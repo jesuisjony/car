@@ -1,0 +1,589 @@
+# Car
+
+A long-distance carpooling monorepo focused on Argentina.
+
+This repository is a low-cost, free-first initial setup designed to maximize code sharing between mobile and web while keeping backend modules ready for trust, safety, payments, and geospatial growth.
+
+## Base References Used
+
+- Main UI and mobile/web baseline inspiration: https://github.com/adrianhajdin/uber
+- Argentina domain and product logic reference:
+  - Frontend: https://github.com/STS-Rosario/carpoolear
+  - Backend: https://github.com/STS-Rosario/carpoolear_backend
+
+## Monorepo Structure
+
+- `app`: Expo application for mobile and web (Expo Router, TanStack Query, NativeWind, Zustand, RHF + Zod, MapLibre web adapter, Expo notifications).
+- `api`: Elysia + Bun backend (Drizzle, PostgreSQL/PostGIS, Upstash Redis-compatible token store abstraction, JWT + refresh tokens, OpenAPI, WebSockets).
+- `web`: Vite + React + Tailwind marketing site, deployable to Cloudflare Pages.
+- `packages/shared`: Zod schemas, shared TS types, API contracts, business utils.
+- `packages/ui`: Shared React Native + web components with NativeWind classes.
+- `packages/integrations-ar`: Argentina-specific integrations and provider adapters.
+
+### Directory mapping note
+
+The original planning prompt used `apps/mobile-web`, `apps/api`, and `apps/marketing`.
+This repository intentionally uses root-level folders per the latest project decision:
+
+- `app` = `apps/mobile-web`
+- `api` = `apps/api`
+- `web` = `apps/marketing`
+
+## Root Tooling
+
+- Bun workspaces
+- Turborepo
+- TypeScript strict mode
+- ESLint + Prettier
+- Husky + lint-staged
+- Docker Compose for local PostGIS + Redis
+- Docker Compose for local PostGIS + Redis + Evolution API (embedded Manager)
+
+## Quick Start
+
+### 1. Prerequisites
+
+- Bun 1.2+
+- Docker + Docker Compose
+
+### 2. Install dependencies
+
+```bash
+bun install
+```
+
+### 3. Create environment file
+
+```bash
+cp .env.example .env
+```
+
+### 4. Start local infrastructure
+
+```bash
+docker compose up -d
+```
+
+This starts:
+- PostgreSQL 16 + PostGIS (`localhost:5432`)
+- Redis (`localhost:6379`)
+- Evolution API + Manager (`localhost:8085`, manager at `/manager`)
+
+### 5. Start all apps
+
+```bash
+bun run dev
+```
+
+Turbo runs:
+- `app` (Expo)
+- `api` (Elysia)
+- `web` (Vite)
+
+You can also run each service directly:
+
+```bash
+bun run dev:app
+bun run dev:api
+bun run dev:web
+```
+
+## Railway Deployment (Selected API Provider)
+
+The API is intended to run on Railway using a low-cost baseline first.
+
+- Selected provider: Railway
+- Baseline profile: one API replica, one region, Hobby plan
+- Deployment files:
+  - `Dockerfile.api`
+  - `railway.json`
+  - `.dockerignore`
+
+### Why Docker for this repository
+
+This repository uses Bun workspaces in a shared monorepo. Railway Bun guidance currently recommends Dockerfile deployment for reliable Bun detection and runtime setup.
+
+### API service setup summary
+
+1. Create Railway project and connect this repository.
+2. Deploy API service from repository root using `railway.json`.
+3. Provision PostGIS-capable database and wire `DATABASE_URL` via Railway service variable reference.
+4. Configure auth and provider env vars (`JWT_*`, Didit, Mercado Pago, CORS).
+5. Run pre-deploy migrations (already configured in `railway.json`).
+6. Verify:
+   - `GET /health`
+   - `GET /docs`
+
+### Cost control recommendations (cheap-first)
+
+1. Keep single replica and single region initially.
+2. Set Railway compute usage email alerts and hard usage limits.
+3. Use private networking variables for database and Redis traffic.
+4. Add extra always-on observability services only when real traffic justifies cost.
+
+## App-Specific Commands
+
+### `app` (mobile + web user app)
+
+```bash
+bun --cwd app run dev
+bun --cwd app run dev:web
+bun --cwd app run android
+bun --cwd app run ios
+```
+
+### `api` (backend)
+
+```bash
+bun --cwd api run dev
+bun --cwd api run catalog:import
+bun --cwd api run db:generate
+bun --cwd api run db:migrate
+```
+
+### `web` (marketing)
+
+```bash
+bun --cwd web run dev
+bun --cwd web run build
+```
+
+### Monorepo quality gates
+
+```bash
+bun run lint
+bun run typecheck
+bun run build
+```
+
+### Testing commands
+
+```bash
+bun run test:unit
+bun run test:api
+bun run test:app
+bun run test:api:integration
+bun run test:prod-like
+bun run test:e2e:web
+bun run test:e2e:native
+```
+
+Production-like test environment details live in `testing/README.md`.
+
+## Environment Variables
+
+See `.env.example` for full list.
+
+### Waitlist discovery with Evolution API
+
+- Evolution API service port is `8085`.
+- Embedded Manager dashboard runs at `http://localhost:8085/manager`.
+- API endpoint for landing lead signup:
+  - `POST /api/waitlist/signup`
+  - body: `{ "name": "...", "phone": "...", "city": "..." }`
+
+When a lead is saved, the API tries to send one welcome WhatsApp message through Evolution API.
+If sending fails, the lead is still stored and flagged for manual follow-up in discovery.
+
+### Waitlist local deployment steps
+
+1. Copy env template and adjust secrets:
+  - `cp .env.example .env`
+2. Start infrastructure:
+  - `docker compose up -d`
+3. Start API:
+  - `bun --cwd api run dev`
+4. Open Evolution Manager:
+  - `http://localhost:8085/manager`
+5. In Manager, create/connect the instance name from `EVOLUTION_INSTANCE_NAME` and scan the QR.
+6. Submit lead signups to `POST http://localhost:3007/api/waitlist/signup`.
+
+### VPS deployment notes (minimal)
+
+1. Use this same `docker-compose.yml` and `.env` on the VPS.
+2. Expose only required ports publicly (`8085` for Evolution, API port for app access).
+3. Put API and Evolution behind HTTPS reverse proxy (Nginx, Caddy, or Traefik).
+4. Keep Postgres (`5432`) and Redis (`6379`) private to the server network.
+
+### Basic security recommendations
+
+1. Use long random values for `EVOLUTION_API_KEY`, `BETTER_AUTH_SECRET`, and JWT secrets.
+2. Restrict `http://<host>:8085/manager` with firewall allowlist, VPN, or reverse-proxy auth.
+3. Do not commit `.env` and rotate provider secrets if exposed.
+4. Enable regular database backups before running campaigns.
+
+### API core
+
+- `API_PORT`, `API_HOST`, `CORS_ORIGIN`
+- `PORT` (injected by Railway; API falls back to this value when present)
+- `DATABASE_URL`
+- `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `BETTER_AUTH_BASE_PATH`, `BETTER_AUTH_TRUSTED_ORIGINS`
+- `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`
+- `JWT_ACCESS_EXPIRES_IN`, `JWT_REFRESH_EXPIRES_IN`
+
+### Authentication providers
+
+- Google:
+  - `GOOGLE_CLIENT_ID`
+  - `GOOGLE_CLIENT_SECRET`
+  - `GOOGLE_WEB_CLIENT_ID`
+  - `GOOGLE_IOS_CLIENT_ID`
+  - `GOOGLE_ANDROID_CLIENT_ID`
+- Apple:
+  - `APPLE_CLIENT_ID`
+  - `APPLE_CLIENT_SECRET`
+  - `APPLE_TEAM_ID`
+  - `APPLE_KEY_ID`
+  - `APPLE_PRIVATE_KEY`
+- Telegram OIDC:
+  - `TELEGRAM_CLIENT_ID`
+  - `TELEGRAM_CLIENT_SECRET`
+  - `TELEGRAM_REDIRECT_URI`
+  - `TELEGRAM_SCOPE`
+- Twilio Verify:
+  - `TWILIO_ACCOUNT_SID`
+  - `TWILIO_AUTH_TOKEN`
+  - `TWILIO_VERIFY_SERVICE_SID`
+  - `TWILIO_VERIFY_DEFAULT_CHANNEL`
+
+### Maps and app
+
+- `EXPO_PUBLIC_API_URL`
+- `EXPO_PUBLIC_OSM_STYLE_URL`
+- `EXPO_PUBLIC_KYC_USER_ID`
+
+### Payments
+
+- dLocal primary gateway:
+  - `DLOCAL_ENV`
+  - `DLOCAL_PAYINS_BASE_URL`
+  - `DLOCAL_PAYINS_X_LOGIN`
+  - `DLOCAL_PAYINS_X_TRANS_KEY`
+  - `DLOCAL_PAYINS_SECRET_KEY`
+  - `DLOCAL_PAYINS_NOTIFICATION_URL`
+  - `DLOCAL_PAYINS_CALLBACK_URL`
+  - `DLOCAL_PAYOUTS_BASE_URL`
+  - `DLOCAL_PAYOUTS_CLIENT_ID`
+  - `DLOCAL_PAYOUTS_CLIENT_SECRET`
+  - `DLOCAL_PAYOUTS_NOTIFICATION_URL`
+  - `DLOCAL_PLATFORM_FEE_BPS`
+  - `DLOCAL_DEFAULT_COUNTRY`
+  - `DLOCAL_DEFAULT_CURRENCY`
+  - `DLOCAL_WEBHOOK_MAX_SKEW_SECONDS`
+- Mercado Pago:
+  - `MERCADO_PAGO_ACCESS_TOKEN`
+  - `MERCADO_PAGO_WEBHOOK_SECRET`
+  - `MERCADO_PAGO_NOTIFICATION_URL`
+  - `MERCADO_PAGO_SUCCESS_URL`
+  - `MERCADO_PAGO_FAILURE_URL`
+  - `MERCADO_PAGO_PENDING_URL`
+- Stripe fallback:
+  - `STRIPE_SECRET_KEY`
+  - `EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY`
+
+### Argentina-specific flows
+
+- Manual transfer:
+  - `MANUAL_TRANSFER_ALIAS`
+  - `MANUAL_TRANSFER_CBU`
+- WhatsApp links:
+  - `WHATSAPP_BASE_URL`
+- Email OTP:
+  - `EMAIL_OTP_PROVIDER`
+  - `EMAIL_OTP_FROM`
+  - `RESEND_API_KEY`
+  - `RESEND_FROM_EMAIL`
+  - `NOTIFICATIONS_CONFIG_PATH` (optional path override for notifications catalog file)
+  - `NOTIFICATION_RATE_LIMIT_WINDOW_SECONDS` (anti-spam protection window)
+- Didit KYC:
+  - `DIDIT_API_KEY`
+  - `DIDIT_WORKFLOW_ID`
+  - `DIDIT_WORKFLOW_IDENTITY` (optional override for identity-only onboarding)
+  - `DIDIT_WORKFLOW_DRIVER_LICENSE` (optional override for Argentine driver-license onboarding)
+  - `DIDIT_WEBHOOK_SECRET`
+  - `DIDIT_API_BASE_URL`
+  - `DIDIT_CALLBACK_URL`
+- API Ninjas car catalog:
+  - `API_NINJAS_API_KEY`
+  - `API_NINJAS_BASE_URL`
+
+### Redis / token persistence
+
+- `REDIS_URL`
+- `REDIS_TOKEN` (required for Upstash REST mode; leave empty for standard Redis mode)
+
+### Secure chat (encryption, retention, attachments)
+
+- `CHAT_MASTER_KEYS_JSON`
+- `CHAT_ACTIVE_KEY_VERSION`
+- `CHAT_RETENTION_DAYS`
+- `CHAT_R2_ACCOUNT_ID`
+- `CHAT_R2_ACCESS_KEY_ID`
+- `CHAT_R2_SECRET_ACCESS_KEY`
+- `CHAT_R2_BUCKET`
+- `CHAT_R2_PUBLIC_BASE_URL`
+- `CHAT_R2_SIGNED_URL_TTL_SECONDS`
+
+### Analytics, error tracking, and feature flags (PostHog / BossHawk)
+
+- API:
+  - `POSTHOG_KEY`
+  - `POSTHOG_HOST`
+  - `POSTHOG_DEBUG`
+  - `POSTHOG_DISABLED`
+  - `POSTHOG_ENABLE_EXCEPTION_AUTOCAPTURE`
+  - `POSTHOG_PERSONAL_API_KEY` (optional, only for local feature flag evaluation strategies)
+- App (Expo public vars):
+  - `EXPO_PUBLIC_POSTHOG_KEY`
+  - `EXPO_PUBLIC_POSTHOG_HOST`
+  - `EXPO_PUBLIC_POSTHOG_DISABLED`
+  - `EXPO_PUBLIC_POSTHOG_DEBUG`
+- Marketing web:
+  - `VITE_PUBLIC_POSTHOG_TOKEN`
+  - `VITE_PUBLIC_POSTHOG_HOST`
+  - `VITE_PUBLIC_POSTHOG_DISABLED`
+  - `VITE_PUBLIC_POSTHOG_DEBUG`
+
+### Marketing web
+
+- `VITE_API_URL`
+- `VITE_APP_NAME`
+
+## Authentication Architecture (Better Auth)
+
+The API now integrates Better Auth as the core auth system on top of Elysia.
+
+### Core design
+
+- Better Auth is mounted in Elysia and handles canonical auth sessions under `/api/auth/*`.
+- Compatibility routes under `/auth/*` are provided for app-facing MVP flows:
+  - `GET /auth/google`
+  - `GET /auth/apple`
+  - `GET /auth/telegram`
+  - `GET /auth/telegram/callback`
+  - `POST /auth/phone/send-otp`
+  - `POST /auth/phone/verify`
+- Session model is cookie-first (`credentials: include` on app requests) with persisted client state for routing UX.
+- Provider account linking and auth session persistence are stored in database tables compatible with Better Auth core schema (`users`, `account`, `session`, `verification`).
+
+### Provider strategy
+
+- Google OAuth: social sign-in bootstrap and account linking.
+- Apple Sign In: iOS-friendly social sign-in path.
+- Telegram OIDC: PKCE + state + nonce flow, with optional `phone` scope.
+- Twilio Verify: OTP send/check for SMS and WhatsApp channels.
+
+### Recommended user flow
+
+1. User signs in with Google, Apple, Telegram, or email/password.
+2. App checks `phoneNumberVerified`.
+3. If not verified, app routes to phone OTP screen (`/(auth)/phone-verify`).
+4. Twilio Verify confirms possession over SMS/WhatsApp.
+5. User can continue to core app routes.
+6. Driver-level trust actions still require KYC/manual verification flows.
+
+### Auth code structure
+
+- API auth core:
+  - `api/src/modules/auth/better-auth.ts`
+  - `api/src/modules/auth/plugin.ts`
+  - `api/src/modules/auth/routes.ts`
+  - `api/src/modules/auth/telegram-oidc.ts`
+  - `api/src/modules/auth/twilio-verify.ts`
+- App auth integration:
+  - `app/src/lib/auth.ts`
+  - `app/src/store/session.ts`
+  - `app/app/(auth)/sign-in.tsx`
+  - `app/app/(auth)/phone-verify.tsx`
+- Shared auth contracts:
+  - `packages/shared/src/schemas/auth.ts`
+
+## Database and PostGIS Setup
+
+The repository includes `docker-compose.yml` with a PostGIS image.
+
+1. Start Docker services:
+
+```bash
+docker compose up -d
+```
+
+2. Ensure `.env` has:
+
+```env
+DATABASE_URL=postgres://car:car@localhost:5432/car
+```
+
+3. Generate and apply migrations:
+
+```bash
+bun --cwd api run db:generate
+bun --cwd api run db:migrate
+```
+
+The API startup also runs:
+
+- `CREATE EXTENSION IF NOT EXISTS postgis`
+
+## How Uber Repo Structure Was Adapted
+
+The original Uber reference is a single Expo codebase. This repository adapts those ideas into monorepo boundaries:
+
+- Route groups in Expo Router (`(auth)`, `(root)`, `(tabs)`)
+- Shared utilities moved to `packages/shared`
+- Shared components moved to `packages/ui`
+- API concerns moved from app-level endpoints to dedicated `api` Elysia service
+- Payments abstracted via `packages/integrations-ar` with Mercado Pago first, Stripe fallback
+- Map integration split by platform (`MapPreview.web.tsx` for MapLibre web, native placeholder adapter)
+
+## Learnings Applied
+
+### From Carpoolear
+
+- Country-specific configuration mindset
+- Feature-flag style rollout of sensitive modules
+- Trust and identity validation as first-class flow
+- Hybrid payment realities: digital provider + manual transfers
+
+### From the broader carpooling ecosystem
+
+- Trust and safety as architecture concern, not just UI feature
+- Clear modular boundaries for growth
+- Operational pragmatism and maintainability
+
+## Integrations AR Package Scope
+
+`packages/integrations-ar` currently includes scaffold adapters for:
+
+- Mercado Pago Checkout Pro + webhook signature checks
+- Stripe fallback payment intents
+- Manual transfer instructions (Alias/CBU)
+- WhatsApp deep links
+- Email OTP generation/send abstraction
+- Manual verification queues (DNI/selfie/vehicle/plate)
+- Expo push notification helper
+
+## OpenAPI and WebSockets
+
+API includes:
+
+- Swagger UI at `/docs`
+- Health endpoint at `/health`
+- WebSocket endpoint at `/ws/rides`
+- WebSocket endpoint at `/ws/chat/:bookingId`
+- Geospatial endpoint at `/rides/nearby` using PostGIS (`ST_DWithin`, `ST_Distance`)
+
+## Didit KYC Setup (Initial Integration)
+
+The current Didit KYC integration uses backend-created sessions plus native SDK launch on mobile:
+
+- `POST /verification/kyc/sessions`
+- `GET /verification/kyc/status/:userId`
+- `GET /verification/kyc/callback`
+- `POST /verification/kyc/webhooks/didit`
+
+Runtime behavior by platform:
+
+- iOS / Android: `@didit-protocol/sdk-react-native` with session token
+- Web: opens Didit `verificationUrl` fallback
+
+### 1. Configure Didit Console
+
+1. Create a KYC workflow in Didit Business Console.
+2. Copy API key, workflow id, and webhook secret.
+3. Configure webhook destination as:
+  - `https://<your-api-host>/verification/kyc/webhooks/didit`
+
+### 2. Configure environment
+
+Add all Didit variables to `.env` and restart `api`.
+
+### 2.1 Install app SDK dependency
+
+```bash
+bun install
+```
+
+This installs `@didit-protocol/sdk-react-native` for the Expo app.
+
+Note: Didit SDK does not run in Expo Go. Use development builds for native verification testing.
+
+### 3. Prepare a test user for app bootstrap
+
+The profile tab starter currently requires an existing API user UUID:
+
+1. Insert or reuse a row in `users` table.
+2. Set `EXPO_PUBLIC_KYC_USER_ID` to that UUID.
+
+### 4. Start verification from app
+
+Open Profile tab and use:
+
+- `Start Didit verification`
+- `Refresh Didit status`
+
+Native testing commands:
+
+```bash
+bun --cwd app run ios
+bun --cwd app run android
+```
+
+### 5. Webhook signature policy
+
+- Primary verification: `X-Signature-V2`
+- Fallback: `X-Signature-Simple`
+- Stale timestamp rejection (> 5 minutes)
+
+### 6. Didit White Label and Design Tokens
+
+Didit capture-screen colors and visual branding are configured in Didit Console White Label settings, not in the SDK API.
+
+Suggested token mapping from `DESIGN.md`:
+
+- Primary/action: `#6F58B5`
+- Active/pressed: `#574694`
+- Light accent background: `#FAF7FE`
+- App neutral background: `#FBF8F2`
+- Success: `#3DA970`
+- Error: `#C75370`
+
+## Testing Architecture
+
+- API unit tests: `api/tests/unit`
+- API PostGIS integration tests: `api/tests/integration`
+- App unit tests: `app/tests`
+- App web E2E tests (Playwright): `app/e2e/specs`
+- App native E2E flows (Maestro): `app/maestro/flows`
+- Dedicated dockerized test infra: `docker-compose.test.yml`
+
+## Copilot / Cursor Rules
+
+Repository AI instructions are under:
+
+- `.github/instructions/copilot.instructions.md`
+- `.github/instructions/cursor.instructions.md`
+- `.github/prompts/bootstrap.prompt.md`
+- `.github/prompts/feature-ar-integrations.prompt.md`
+
+These rules are tailored to this stack and domain constraints.
+
+## Notes on Current Scope
+
+This is an initial architecture scaffold.
+
+Included:
+- Monorepo wiring and strict TS setup
+- End-to-end bootstrappable apps
+- Baseline auth/token and payment adapter contracts
+- PostGIS-ready schema and migration seed
+
+Not included yet:
+- Full production ride matching/pricing engine
+- Complete KYC operator dashboards
+- Full idempotent webhook reconciliation lifecycle
+- Full feature-complete E2E and unit test suites
+
+## License and Upstream References
+
+Check each upstream repository for its license terms before reusing implementation details or assets directly.
