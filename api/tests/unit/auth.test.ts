@@ -1,0 +1,44 @@
+import { describe, expect, it } from 'vitest';
+
+import { createApiApp } from '../../src/app';
+
+describe('auth routes', () => {
+  it('issues access and refresh tokens on login', async () => {
+    const app = await createApiApp({ bootstrapDatabase: false });
+
+    const response = await app.handle(
+      new Request('http://localhost/auth/login', {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json'
+        },
+        body: JSON.stringify({
+          email: 'test@example.com',
+          password: 'password123'
+        })
+      })
+    );
+
+    const payload = (await response.json()) as {
+      user: { id: string; email: string };
+      session: { id: string; userId: string };
+    };
+
+    expect(response.status).toBe(200);
+    expect(payload.user.email).toBe('test@example.com');
+    expect(payload.session.id.length).toBeGreaterThan(0);
+    expect(payload.session.userId).toBe(payload.user.id);
+  });
+
+  it('returns unauthorized when refresh is called without an active session', async () => {
+    const app = await createApiApp({ bootstrapDatabase: false });
+
+    const refreshResponse = await app.handle(
+      new Request('http://localhost/auth/refresh', {
+        method: 'POST'
+      })
+    );
+
+    expect(refreshResponse.status).toBe(401);
+  });
+});

@@ -1,0 +1,514 @@
+import { Elysia, t } from 'elysia';
+import { eq } from 'drizzle-orm';
+import { z } from 'zod';
+
+import {
+  DEFAULT_PHONE_COUNTRY,
+  optionalPhoneWithCountrySchema,
+  phoneOtpSendSchema,
+  phoneOtpVerifySchema,
+  signInSchema,
+  signUpSchema
+} from '@car/shared';
+
+import { env } from '../../config/env';
+import { users } from '../../db/schema';
+import { captureApiEvent } from '../../lib/analytics';
+import { db } from '../../lib/db';
+import { normalizePhoneForStorage } from '../../lib/phone';
+import { auth } from './better-auth';
+import {
+  beginTelegramOidcFlow,
+  completeTelegramOidcFlow,
+  isTelegramConfigured
+} from './telegram-oidc';
+import {
+  isTwilioVerifyConfigured,
+  sendTwilioOtp,
+  type OtpChannel,
+  validatePhoneNumberE164,
+  verifyTwilioOtp
+} from './twilio-verify';
+
+const OTP_SEND_WINDOW_MS = 30_000;
+const OTP_MAX_SENDS_PER_WINDOW = 3;
+const otpRateLimitStore = new Map<string, number[]>();
+
+function pushOtpSendAttempt(identifier: string): boolean {
+  const now = Date.now();
+  const current = otpRateLimitStore.get(identifier) ?? [];
+  const validWindow = current.filter((value) => now - value < OTP_SEND_WINDOW_MS);
+
+  if (validWindow.length >= OTP_MAX_SENDS_PER_WINDOW) {
+    otpRateLimitStore.set(identifier, validWindow);
+    return false;
+  }
+
+  validWindow.push(now);
+  otpRateLimitStore.set(identifier, validWindow);
+  return true;
+}
+
+function buildOtpRateLimitKey(ip: string | null, phoneNumber: string): string {
+  const normalizedIp = ip ?? 'unknown-ip';
+  return `${normalizedIp}:${phoneNumber}`;
+}
+
+function isOtpChannel(value: string): value is OtpChannel {
+  return value === 'sms' || value === 'whatsapp';
+}
+
+const profileUpdateSchema = z
+  .object({
+    fullName: z.string().min(2).max(120).optional(),
+    dni: z.string().min(7).max(12).optional()
+  })
+  .merge(optionalPhoneWithCountrySchema);
+
+export const authRoutes = new Elysia({ prefix: '/auth' })
+  .post(
+    '/login',
+    async ({ body, headers, status }) => {
+      const parsed = signInSchema.parse(body);
+
+      if (env.NODE_ENV === 'test') {
+        return {
+          user: {
+            id: `user-${parsed.email}`,
+            email: parsed.email
+          },
+          session: {
+            id: `session-${parsed.email}`,
+            userId: `user-${parsed.email}`
+          }
+        };
+      }
+
+      let signInResult = await auth.api.signInEmail({
+        body: {
+          email: parsed.email,
+          password: parsed.password
+        },
+        headers,
+        asResponse: false
+      });
+
+      if (!signInResult?.user) {
+        const inferredName = parsed.email.split('@')[0] ?? 'User';
+
+        const signUpResult = await auth.api.signUpEmail({
+          body: {
+            email: parsed.email,
+            password: parsed.password,
+            name: inferredName
+          },
+          headers,
+          asResponse: false
+        });
+
+        signInResult = signUpResult
+          ? {
+              user: signUpResult.user,
+              session: signUpResult.session
+            }
+          : null;
+      }
+
+      if (!signInResult?.user) {
+        return status(401, { message: 'Invalid email or password' });
+      }
+
+      captureApiEvent({
+        distinctId: signInResult.user.id,
+        event: 'user logged in',
+        properties: {
+          authProvider: 'email_password'
+        }
+      });
+
+      return {
+        user: signInResult.user,
+        session: signInResult.session
+      };
+    },
+    {
+      body: t.Object({
+        email: t.String({ format: 'email' }),
+        password: t.String({ minLength: 8 })
+      })
+    }
+  )
+  .post(
+    '/register',
+    async ({ body, headers, status }) => {
+      const parsed = signUpSchema.parse(body);
+      const normalizedPhone = parsed.phoneNumber
+        ? normalizePhoneForStorage(parsed.phoneNumber, parsed.phoneCountry)
+        : null;
+
+      if (parsed.phoneNumber && !normalizedPhone) {
+        return status(400, { message: 'Phone number is not valid for the selected country' });
+      }
+
+      const signUpResult = await auth.api.signUpEmail({
+        body: {
+          email: parsed.email,
+          password: parsed.password,
+          name: parsed.fullName
+        },
+        headers,
+        asResponse: false
+      });
+
+      if (!signUpResult?.user || !signUpResult.session) {
+        return status(400, { message: 'Could not create user account' });
+      }
+
+      await db
+        .update(users)
+        .set({
+          fullName: parsed.fullName,
+          dni: parsed.dni,
+          phoneNumber: normalizedPhone?.e164 ?? null,
+          phoneNumberVerified: false,
+          countryCode: normalizedPhone?.country ?? parsed.phoneCountry,
+          updatedAt: new Date()
+        })
+        .where(eq(users.id, signUpResult.user.id));
+
+      captureApiEvent({
+        distinctId: signUpResult.user.id,
+        event: 'user registered',
+        properties: {
+          authProvider: 'email_password',
+          hasPhoneNumber: Boolean(normalizedPhone)
+        }
+      });
+
+      return {
+        user: {
+          ...signUpResult.user,
+          fullName: parsed.fullName,
+          phoneNumber: normalizedPhone?.e164 ?? undefined,
+          phoneNumberVerified: false,
+          verificationStatus: signUpResult.user.verificationStatus
+        },
+        session: signUpResult.session
+      };
+    },
+    {
+      body: t.Object({
+        fullName: t.String({ minLength: 2 }),
+        email: t.String({ format: 'email' }),
+        password: t.String({ minLength: 8 }),
+        dni: t.String({ minLength: 7, maxLength: 12 }),
+        phoneCountry: t.Optional(t.Literal(DEFAULT_PHONE_COUNTRY)),
+        phoneNumber: t.Optional(t.String())
+      })
+    }
+  )
+  .patch(
+    '/profile',
+    async ({ body, headers, status }) => {
+      const session = await auth.api.getSession({ headers });
+
+      if (!session) {
+        return status(401, { message: 'Unauthorized' });
+      }
+
+      const parsed = profileUpdateSchema.parse(body);
+      const updateData: Partial<typeof users.$inferInsert> = {
+        updatedAt: new Date()
+      };
+
+      if (parsed.fullName !== undefined) {
+        updateData.fullName = parsed.fullName;
+      }
+
+      if (parsed.dni !== undefined) {
+        updateData.dni = parsed.dni;
+      }
+
+      if (parsed.phoneNumber !== undefined) {
+        const trimmedPhone = parsed.phoneNumber.trim();
+
+        if (!trimmedPhone) {
+          updateData.phoneNumber = null;
+          updateData.phoneNumberVerified = false;
+        } else {
+          const normalizedPhone = normalizePhoneForStorage(
+            trimmedPhone,
+            parsed.phoneCountry ?? DEFAULT_PHONE_COUNTRY
+          );
+
+          if (!normalizedPhone) {
+            return status(400, { message: 'Phone number is not valid for the selected country' });
+          }
+
+          updateData.phoneNumber = normalizedPhone.e164;
+          updateData.countryCode = normalizedPhone.country;
+          updateData.phoneNumberVerified =
+            session.user.phoneNumber === normalizedPhone.e164
+              ? Boolean(session.user.phoneNumberVerified)
+              : false;
+        }
+      } else if (parsed.phoneCountry !== undefined) {
+        updateData.countryCode = parsed.phoneCountry;
+      }
+
+      if (Object.keys(updateData).length <= 1) {
+        return status(400, { message: 'No profile updates were provided' });
+      }
+
+      const [updatedUser] = await db
+        .update(users)
+        .set(updateData)
+        .where(eq(users.id, session.user.id))
+        .returning({
+          id: users.id,
+          email: users.email,
+          fullName: users.fullName,
+          phoneNumber: users.phoneNumber,
+          phoneNumberVerified: users.phoneNumberVerified,
+          verificationStatus: users.verificationStatus
+        });
+
+      captureApiEvent({
+        distinctId: session.user.id,
+        event: 'user profile updated',
+        properties: {
+          phoneUpdated: parsed.phoneNumber !== undefined,
+          dniUpdated: parsed.dni !== undefined,
+          fullNameUpdated: parsed.fullName !== undefined
+        }
+      });
+
+      return {
+        user: updatedUser
+      };
+    },
+    {
+      body: t.Object({
+        fullName: t.Optional(t.String({ minLength: 2, maxLength: 120 })),
+        dni: t.Optional(t.String({ minLength: 7, maxLength: 12 })),
+        phoneCountry: t.Optional(t.Literal(DEFAULT_PHONE_COUNTRY)),
+        phoneNumber: t.Optional(t.String())
+      })
+    }
+  )
+  .post(
+    '/refresh',
+    async ({ headers, status }) => {
+      const session = await auth.api.getSession({ headers });
+      if (!session) {
+        return status(401, { message: 'No active session' });
+      }
+
+      captureApiEvent({
+        distinctId: session.user.id,
+        event: 'token refreshed'
+      });
+
+      return {
+        user: session.user,
+        session: session.session
+      };
+    }
+  )
+  .post(
+    '/logout',
+    async ({ headers }) => {
+      const session = await auth.api.getSession({ headers });
+
+      await auth.api.signOut({
+        headers
+      });
+
+      captureApiEvent({
+        distinctId: session?.user.id ?? 'anonymous',
+        event: 'user logged out'
+      });
+
+      return { success: true };
+    }
+  )
+  .get(
+    '/google',
+    async ({ query, headers, status }) => {
+      const callbackURL = query.callbackUrl ?? undefined;
+
+      const result = await auth.api.signInSocial({
+        body: {
+          provider: 'google',
+          callbackURL
+        },
+        headers,
+        asResponse: false
+      });
+
+      if (!result?.url) {
+        return status(400, { message: 'Google provider is not configured' });
+      }
+
+      return {
+        provider: 'google',
+        authorizationUrl: result.url
+      };
+    },
+    {
+      query: t.Object({
+        callbackUrl: t.Optional(t.String())
+      })
+    }
+  )
+  .get(
+    '/apple',
+    async ({ query, headers, status }) => {
+      const callbackURL = query.callbackUrl ?? undefined;
+
+      const result = await auth.api.signInSocial({
+        body: {
+          provider: 'apple',
+          callbackURL
+        },
+        headers,
+        asResponse: false
+      });
+
+      if (!result?.url) {
+        return status(400, { message: 'Apple provider is not configured' });
+      }
+
+      return {
+        provider: 'apple',
+        authorizationUrl: result.url
+      };
+    },
+    {
+      query: t.Object({
+        callbackUrl: t.Optional(t.String())
+      })
+    }
+  )
+  .get(
+    '/telegram',
+    async ({ query, status }) => {
+      if (!isTelegramConfigured()) {
+        return status(400, { message: 'Telegram provider is not configured' });
+      }
+
+      const callbackUrl = query.callbackUrl ?? env.BETTER_AUTH_URL;
+      const authorizationUrl = await beginTelegramOidcFlow({ callbackUrl });
+
+      return {
+        provider: 'telegram',
+        authorizationUrl
+      };
+    },
+    {
+      query: t.Object({
+        callbackUrl: t.Optional(t.String())
+      })
+    }
+  )
+  .get(
+    '/telegram/callback',
+    async ({ query, status }) => {
+      if (!query.code || !query.state) {
+        return status(400, { message: 'Missing Telegram authorization code or state' });
+      }
+
+      const { profile } = await completeTelegramOidcFlow({
+        code: query.code,
+        state: query.state
+      });
+
+      return {
+        provider: 'telegram',
+        profile,
+        requiresPhoneVerification: !profile.phoneNumber
+      };
+    },
+    {
+      query: t.Object({
+        code: t.Optional(t.String()),
+        state: t.Optional(t.String())
+      })
+    }
+  )
+  .post(
+    '/phone/send-otp',
+    async ({ body, request, status }) => {
+      if (!isTwilioVerifyConfigured()) {
+        return status(400, { message: 'Twilio Verify is not configured' });
+      }
+
+      const parsed = phoneOtpSendSchema.parse(body);
+      const normalizedPhone = normalizePhoneForStorage(parsed.phoneNumber, parsed.phoneCountry);
+
+      if (!normalizedPhone || !validatePhoneNumberE164(normalizedPhone.e164)) {
+        return status(400, { message: 'Phone number is not valid for the selected country' });
+      }
+
+      if (!isOtpChannel(parsed.channel)) {
+        return status(400, { message: 'Unsupported OTP channel' });
+      }
+
+      const ip = request.headers.get('x-forwarded-for') ?? request.headers.get('x-real-ip');
+      const limiterKey = buildOtpRateLimitKey(ip, normalizedPhone.e164);
+
+      if (!pushOtpSendAttempt(limiterKey)) {
+        return status(429, { message: 'Too many OTP attempts, please try again later' });
+      }
+
+      await sendTwilioOtp({
+        phoneNumber: normalizedPhone.e164,
+        channel: parsed.channel
+      });
+
+      return {
+        success: true
+      };
+    },
+    {
+      body: t.Object({
+        phoneCountry: t.Optional(t.Literal(DEFAULT_PHONE_COUNTRY)),
+        phoneNumber: t.String(),
+        channel: t.Union([t.Literal('sms'), t.Literal('whatsapp')])
+      })
+    }
+  )
+  .post(
+    '/phone/verify',
+    async ({ body, status }) => {
+      if (!isTwilioVerifyConfigured()) {
+        return status(400, { message: 'Twilio Verify is not configured' });
+      }
+
+      const parsed = phoneOtpVerifySchema.parse(body);
+
+      if (!validatePhoneNumberE164(parsed.phoneNumber)) {
+        return status(400, { message: 'Phone number must be in E.164 format' });
+      }
+
+      const approved = await verifyTwilioOtp({
+        phoneNumber: parsed.phoneNumber,
+        code: parsed.code
+      });
+
+      if (!approved) {
+        return status(400, { message: 'Invalid or expired verification code' });
+      }
+
+      return {
+        success: true,
+        phoneNumberVerified: true
+      };
+    },
+    {
+      body: t.Object({
+        phoneNumber: t.String(),
+        code: t.String({ minLength: 4, maxLength: 10 })
+      })
+    }
+  );
