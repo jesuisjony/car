@@ -51,7 +51,7 @@ const collectImages = async (directory: string): Promise<string[]> => {
 
       const extension = path.extname(entry.name).toLowerCase();
       return IMAGE_EXTENSIONS.has(extension) ? [fullPath] : [];
-    })
+    }),
   );
 
   return files.flat();
@@ -63,13 +63,17 @@ const optimizeImage = async (filePath: string): Promise<ImageResult> => {
   const instance = sharp(filePath, { animated: false });
   const metadata = await instance.metadata();
 
-  const resized = metadata.width && metadata.width > MAX_WIDTH
-    ? instance.resize({ width: MAX_WIDTH, withoutEnlargement: true })
-    : instance;
+  const resized =
+    metadata.width && metadata.width > MAX_WIDTH
+      ? instance.resize({ width: MAX_WIDTH, withoutEnlargement: true })
+      : instance;
 
-  const buffer = extension === '.png'
-    ? await resized.png({ compressionLevel: PNG_COMPRESSION_LEVEL, adaptiveFiltering: true }).toBuffer()
-    : await resized.jpeg({ quality: JPEG_QUALITY, mozjpeg: true }).toBuffer();
+  const buffer =
+    extension === '.png'
+      ? await resized
+          .png({ compressionLevel: PNG_COMPRESSION_LEVEL, adaptiveFiltering: true })
+          .toBuffer()
+      : await resized.jpeg({ quality: JPEG_QUALITY, mozjpeg: true }).toBuffer();
 
   await sharp(buffer).toFile(filePath);
 
@@ -81,12 +85,14 @@ const optimizeImage = async (filePath: string): Promise<ImageResult> => {
     beforeBytes: before.size,
     afterBytes: after.size,
     width: finalMetadata.width ?? metadata.width ?? 0,
-    height: finalMetadata.height ?? metadata.height ?? 0
+    height: finalMetadata.height ?? metadata.height ?? 0,
   };
 };
 
 const main = async () => {
-  const screensDirExists = await stat(SCREENS_DIR).then(() => true).catch(() => false);
+  const screensDirExists = await stat(SCREENS_DIR)
+    .then(() => true)
+    .catch(() => false);
 
   if (!screensDirExists) {
     console.error(`Missing directory: ${SCREENS_DIR}`);
@@ -112,16 +118,20 @@ const main = async () => {
   const totalAfter = results.reduce((sum, result) => sum + result.afterBytes, 0);
   const totalSaved = totalBefore - totalAfter;
 
-  console.log(`Optimized ${results.length} image${results.length === 1 ? '' : 's'} in docs/screens/.`);
+  console.log(
+    `Optimized ${results.length} image${results.length === 1 ? '' : 's'} in docs/screens/.`,
+  );
 
   for (const result of results) {
     const relativePath = path.relative(ROOT_DIR, result.filePath);
     console.log(
-      `- ${relativePath}: ${formatBytes(result.beforeBytes)} -> ${formatBytes(result.afterBytes)} (${result.width}x${result.height})`
+      `- ${relativePath}: ${formatBytes(result.beforeBytes)} -> ${formatBytes(result.afterBytes)} (${result.width}x${result.height})`,
     );
   }
 
-  console.log(`Total saved: ${formatBytes(totalSaved)} (${formatBytes(totalBefore)} -> ${formatBytes(totalAfter)})`);
+  console.log(
+    `Total saved: ${formatBytes(totalSaved)} (${formatBytes(totalBefore)} -> ${formatBytes(totalAfter)})`,
+  );
 };
 
 void main().catch((error: unknown) => {
