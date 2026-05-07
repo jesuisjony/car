@@ -132,6 +132,52 @@ less text — but never at the cost of clarity.
 first-time user, holding the phone with one hand, on a noisy bus, finish
 this step in under five seconds without re-reading anything?" If no, simplify.
 
+### 0.3 Scroll is better than compression
+
+Do not force every flow to fit inside a single 390 × 844 Paper design frame
+when the content needs more room. In the app, the device viewport remains the
+normal mobile height and the user scrolls vertically; in Paper, the artboard
+may be taller so the full scrollable screen can be reviewed at once. Users
+understand vertical scrolling; they do not benefit from cramped controls,
+crowded helper text, or action buttons pressed against dense content.
+
+**Professional rule:** preserve spacing tokens first, then let the screen
+scroll if needed.
+
+**Apply this when:**
+- Identity verification and document capture screens need instructions,
+  camera/upload modules, safety notes, and a primary action.
+- Trip creation or vehicle setup steps include previews, guidance cards,
+  validation messages, or multiple choice rows.
+- Keyboard, safe-area, or bottom-sheet states reduce usable vertical space.
+- A fixed-height design frame causes major sections to sit closer than the
+  documented `space.section` / `space.section-lg` rhythm.
+
+**Do this:**
+- Keep screen padding, section gaps, field spacing, and action spacing intact.
+- Use scroll containers for the body content while keeping critical navigation
+  and the primary action predictable.
+- In Paper design files, increase the artboard height or switch to
+  fit-content when spacing would otherwise be compromised. A taller Paper
+  frame represents the full scrollable content, not an oversized device or a
+  different app viewport.
+- Keep Paper frame heights consistent within the same page or flow. If one
+  screen in `02 · Identity Verification` needs a taller frame to show
+  scrollable content, all sibling screens in that Paper page should use the
+  same frame height so alignment, comparisons, and handoff remain clean.
+- Keep the first decision visible above the fold when possible, but allow
+  supporting details, upload sheets, helper cards, and secondary notes to sit
+  below the fold.
+
+**Don't do this:**
+- Reduce 32 px section gaps to arbitrary 10–18 px gaps just to fit a screen.
+- Shrink touch targets, helper copy, or card padding to avoid scrolling.
+- Pin the CTA directly under dense content without at least `space.section`
+  breathing room.
+- Treat the 844 px Paper frame height as a hard constraint for complex
+  verification, setup, or review screens. The implemented app should keep the
+  normal viewport and scroll the content.
+
 ---
 
 ## 1. Palette Overview
@@ -423,6 +469,35 @@ const config: Config = {
         "2xl": "24px",
         pill: "999px",
       },
+      spacing: {
+        "0": "0px",
+        "px": "1px",
+        "0.5": "2px",
+        "1": "4px",
+        "1.5": "6px",
+        "2": "8px",
+        "3": "12px",
+        "4": "16px",
+        "5": "20px",
+        "6": "24px",
+        "8": "32px",
+        "10": "40px",
+        "12": "48px",
+        "14": "56px",
+        "16": "64px",
+        "20": "80px",
+        screen: "24px",
+        "screen-sm": "16px",
+        section: "32px",
+        "section-lg": "48px",
+        stack: "16px",
+        "stack-sm": "8px",
+        "stack-lg": "24px",
+        card: "16px",
+        "card-lg": "20px",
+        field: "12px",
+        cluster: "8px",
+      },
       boxShadow: {
         card:    "0 4px 16px rgba(20, 33, 61, 0.06)",
         elevated:"0 8px 24px rgba(20, 33, 61, 0.10)",
@@ -565,10 +640,99 @@ the icon. Inactive: `gray-500`.
 
 ---
 
-## 8. Spacing & Radius Scale
+## 8. Spacing, Radius & Layout Tokens
 
-- **Spacing:** 4 / 8 / 12 / 16 / 20 / 24 / 32 / 40 / 56 / 80
-- **Radius:**  8 (chips) / 12 (input) / 16 (button) / 20 (card) / 24 (sheet) / pill
+Spacing is part of the product language: calm, focused screens need clear
+breathing room. Use these tokens instead of one-off values so every screen
+feels related.
+
+### 8.1 Base Spacing Scale
+
+Use the 4 px grid for all layout spacing. Only use `space-px` for hairline
+offsets and borders, never for layout gaps.
+
+| Token | Value | Tailwind | Use |
+|---|---:|---|---|
+| `space-0` | 0 px | `0` | Remove spacing intentionally |
+| `space-px` | 1 px | `px` | Hairlines, optical nudges |
+| `space-0.5` | 2 px | `0.5` | Icon/text optical alignment only |
+| `space-1` | 4 px | `1` | Tight label-to-helper spacing |
+| `space-1.5` | 6 px | `1.5` | Compact metadata groups |
+| `space-2` | 8 px | `2` | Small gaps, icon-label gaps, chips |
+| `space-3` | 12 px | `3` | Field internals, compact rows |
+| `space-4` | 16 px | `4` | Default stack gap, card padding |
+| `space-5` | 20 px | `5` | Large card padding, list row padding |
+| `space-6` | 24 px | `6` | Default screen edge padding |
+| `space-8` | 32 px | `8` | Section gap, header-to-content gap |
+| `space-10` | 40 px | `10` | Major vertical rhythm on detail screens |
+| `space-12` | 48 px | `12` | Large section gap, modal top space |
+| `space-14` | 56 px | `14` | Hero spacing, onboarding visual gap |
+| `space-16` | 64 px | `16` | Empty-state vertical offset |
+| `space-20` | 80 px | `20` | Full-screen hero breathing room |
+
+### 8.2 Semantic Spacing Tokens
+
+Use semantic spacing tokens in components and screens when the intent matters
+more than the raw number.
+
+| Token | Value | Tailwind | Use |
+|---|---:|---|---|
+| `space.screen` | 24 px | `screen` | Default horizontal screen padding |
+| `space.screen-sm` | 16 px | `screen-sm` | Compact screens or very small phones |
+| `space.section` | 32 px | `section` | Gap between major screen sections |
+| `space.section-lg` | 48 px | `section-lg` | Gap before primary action or hero content |
+| `space.stack` | 16 px | `stack` | Default vertical stack gap inside content |
+| `space.stack-sm` | 8 px | `stack-sm` | Related text, metadata, icon-label groups |
+| `space.stack-lg` | 24 px | `stack-lg` | Separate form groups or card clusters |
+| `space.card` | 16 px | `card` | Default card and sheet internal padding |
+| `space.card-lg` | 20 px | `card-lg` | Prominent cards and pricing/earnings cards |
+| `space.field` | 12 px | `field` | Input internal padding and choice rows |
+| `space.cluster` | 8 px | `cluster` | Inline chip/button clusters |
+
+### 8.3 Screen Layout Rules
+
+- **Default screen padding:** `px-screen` (24 px) on mobile. Use
+  `px-screen-sm` (16 px) only when content would otherwise feel cramped on
+  narrow devices.
+- **Scrollable screens are allowed:** never compress content to satisfy a
+  fixed Paper artboard height. If a screen needs more vertical room, keep the
+  spacing tokens and make the app body scroll; in Paper, make the artboard
+  taller or fit-content to show the full scrollable composition.
+- **Keep page artboards aligned:** when one Paper screen in a page/flow becomes
+  taller, update every sibling screen in that page/flow to the same height.
+  Do not mix 844 px and 980 px artboards in one reviewed sequence.
+- **Screen top rhythm:** use 24 px below the navigation/header, then 32 px
+  between the page title block and the first interactive element.
+- **Primary action placement:** keep at least 32 px above the primary button.
+  On one-field onboarding screens, use a flexible spacer so the button sits
+  near the bottom without crowding the input.
+- **Section separation:** use `gap-section` between unrelated sections such as
+  route summary, driver details, pricing, and safety notes.
+- **Content stacks:** default to `gap-stack`; use `gap-stack-sm` only when
+  items are part of the same sentence-level concept, like label + helper text.
+- **Lists:** use 12 px vertical gap between separate list items. Inside a list
+  row, use 16 px horizontal padding and 12 px vertical padding.
+- **Sheets and modals:** use 24 px horizontal padding, 20 px top padding, and
+  32 px between the body and final action area.
+- **Safe areas:** add device safe-area insets on top/bottom in addition to
+  spacing tokens; never replace spacing tokens with safe-area values.
+
+### 8.4 Component Defaults
+
+| Component | Outer spacing | Inner spacing | Notes |
+|---|---|---|---|
+| Button | `gap-cluster` in button groups | `h-12 px-6` | Keep 44 px minimum touch target |
+| Input | `gap-stack-sm` from label/helper | `px-field py-3` | Error text sits 8 px below field |
+| Choice row | `gap-3` between icon/text/control | `p-field` | Use 12 px gap between stacked choices |
+| Card | `gap-stack` between children | `p-card` | Use `p-card-lg` for elevated summary cards |
+| Trip card | 12 px between route rows | `p-card` | Footer starts with `pt-3` and a subtle divider |
+| Bottom nav | n/a | `h-20 px-6` | Respect bottom safe area on native |
+| Toast/banner | `mt-4` from screen edge/content | `p-card` | Icon-to-copy gap is 12 px |
+| Empty state | `gap-stack` in content | `px-screen` | Start around 64 px below top content |
+
+### 8.5 Radius Scale
+
+- **Radius:** 8 (chips) / 12 (input) / 16 (button) / 20 (card) / 24 (sheet) / pill
 - **Touch target:** 44 px minimum
 
 ---

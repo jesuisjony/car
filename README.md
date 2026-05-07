@@ -11,6 +11,16 @@ This repository is a low-cost, free-first initial setup designed to maximize cod
   - Frontend: https://github.com/STS-Rosario/carpoolear
   - Backend: https://github.com/STS-Rosario/carpoolear_backend
 
+## Product Documentation Workflow
+
+Design exports and Mermaid user flows now live under `docs/`.
+
+- Workflow guide: `docs/README.md`
+- Flow template and examples: `docs/user-flows.md`
+- Exported screen assets: `docs/screens/`
+
+Run `bun run docs:images` after exporting screens from Paper to keep image sizes reasonable before committing changes.
+
 ## Monorepo Structure
 
 - `app`: Expo application for mobile and web (Expo Router, TanStack Query, NativeWind, Zustand, RHF + Zod, MapLibre web adapter, Expo notifications).
