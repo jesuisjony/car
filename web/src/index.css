@@ -1,0 +1,14 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color: #0b132b;
+  background: radial-gradient(circle at top left, #fff7ed, #f3f1ea 45%, #d9e6ef);
+}
+
+body {
+  margin: 0;
+  font-family: 'Avenir Next', 'Segoe UI', sans-serif;
+  min-height: 100vh;
+}
