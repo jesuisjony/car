@@ -1,0 +1,24 @@
+{
+  "expo": {
+    "name": "car-mobile-web",
+    "slug": "car-mobile-web",
+    "version": "0.1.0",
+    "scheme": "car",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "plugins": [
+      "expo-router",
+      "@didit-protocol/sdk-react-native",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/notification-icon.png",
+          "color": "#0f172a"
+        }
+      ]
+    ],
+    "web": {
+      "bundler": "metro"
+    }
+  }
+}

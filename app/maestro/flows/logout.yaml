@@ -1,0 +1,11 @@
+appId: ${MAESTRO_APP_ID}
+---
+- runFlow: auth-sign-in.yaml
+- tapOn:
+    id: tab-profile-button
+- assertVisible:
+    id: profile-screen-title
+- tapOn:
+    id: profile-sign-out-button
+- assertVisible:
+    id: sign-in-submit-button

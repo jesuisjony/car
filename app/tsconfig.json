@@ -1,0 +1,13 @@
+{
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    "jsx": "react-jsx"
+  },
+  "include": [
+    "app",
+    "src",
+    "app.config.ts",
+    "nativewind-env.d.ts",
+    "expo-env.d.ts"
+  ]
+}
