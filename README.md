@@ -65,6 +65,7 @@ docker compose up -d
 ```
 
 This starts:
+
 - PostgreSQL 16 + PostGIS (`localhost:5432`)
 - Redis (`localhost:6379`)
 - Evolution API + Manager (`localhost:8085`, manager at `/manager`)
@@ -76,6 +77,7 @@ bun run dev
 ```
 
 Turbo runs:
+
 - `app` (Expo)
 - `api` (Elysia)
 - `web` (Vite)
@@ -188,13 +190,21 @@ If sending fails, the lead is still stored and flagged for manual follow-up in d
 ### Waitlist local deployment steps
 
 1. Copy env template and adjust secrets:
-  - `cp .env.example .env`
+
+- `cp .env.example .env`
+
 2. Start infrastructure:
-  - `docker compose up -d`
+
+- `docker compose up -d`
+
 3. Start API:
-  - `bun --cwd api run dev`
+
+- `bun --cwd api run dev`
+
 4. Open Evolution Manager:
-  - `http://localhost:8085/manager`
+
+- `http://localhost:8085/manager`
+
 5. In Manager, create/connect the instance name from `EVOLUTION_INSTANCE_NAME` and scan the QR.
 6. Submit lead signups to `POST http://localhost:3007/api/waitlist/signup`.
 
@@ -492,7 +502,8 @@ Runtime behavior by platform:
 1. Create a KYC workflow in Didit Business Console.
 2. Copy API key, workflow id, and webhook secret.
 3. Configure webhook destination as:
-  - `https://<your-api-host>/verification/kyc/webhooks/didit`
+
+- `https://<your-api-host>/verification/kyc/webhooks/didit`
 
 ### 2. Configure environment
 
@@ -573,12 +584,14 @@ These rules are tailored to this stack and domain constraints.
 This is an initial architecture scaffold.
 
 Included:
+
 - Monorepo wiring and strict TS setup
 - End-to-end bootstrappable apps
 - Baseline auth/token and payment adapter contracts
 - PostGIS-ready schema and migration seed
 
 Not included yet:
+
 - Full production ride matching/pricing engine
 - Complete KYC operator dashboards
 - Full idempotent webhook reconciliation lifecycle
