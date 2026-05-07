@@ -1,0 +1,31 @@
+version: '3.9'
+services:
+  postgres_test:
+    image: postgis/postgis:16-3.4
+    container_name: car-postgis-test
+    environment:
+      POSTGRES_USER: car
+      POSTGRES_PASSWORD: car
+      POSTGRES_DB: car_test
+    ports:
+      - '5433:5432'
+    volumes:
+      - car_postgres_test_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U car -d car_test']
+      interval: 10s
+      timeout: 5s
+      retries: 8
+
+  redis_test:
+    image: redis:7-alpine
+    container_name: car-redis-test
+    ports:
+      - '6380:6379'
+    command: ['redis-server', '--save', '60', '1', '--loglevel', 'warning']
+    volumes:
+      - car_redis_test_data:/data
+
+volumes:
+  car_postgres_test_data:
+  car_redis_test_data:

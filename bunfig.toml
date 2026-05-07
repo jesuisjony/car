@@ -1,0 +1,6 @@
+[install]
+linkWorkspacePackages = true
+saveTextLockfile = true
+
+[run]
+shell = "system"
