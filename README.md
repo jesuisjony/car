@@ -125,13 +125,11 @@ The API is intended to run on Railway using a low-cost baseline first.
 - Selected provider: Railway
 - Baseline profile: one API replica, one region, Hobby plan
 - Deployment files:
-  - `Dockerfile.api`
   - `railway.json`
-  - `.dockerignore`
 
-### Why Docker for this repository
+### Why no Docker is required on Railway
 
-This repository uses Bun workspaces in a shared monorepo. Railway Bun guidance currently recommends Dockerfile deployment for reliable Bun detection and runtime setup.
+Railway can deploy this monorepo with Nixpacks directly from `railway.json`. The service now uses a Bun build command and a Bun start command, so local and hosted workflows stay aligned without Docker.
 
 ### API service setup summary
 
@@ -251,10 +249,9 @@ If sending fails, the lead is still stored and flagged for manual follow-up in d
 
 ### VPS deployment notes (minimal)
 
-1. You can still use `docker-compose.yml` and `.env` on a VPS if you prefer containerized deployment.
-2. Expose only required ports publicly (`8085` for Evolution, API port for app access).
-3. Put API and Evolution behind HTTPS reverse proxy (Nginx, Caddy, or Traefik).
-4. Keep Postgres (`5432`) and Redis (`6379`) private to the server network.
+1. Expose only required ports publicly (`8085` for Evolution, API port for app access).
+2. Put API and Evolution behind HTTPS reverse proxy (Nginx, Caddy, or Traefik).
+3. Keep Postgres (`5432`) and Redis (`6379`) private to the server network.
 
 ### Basic security recommendations
 

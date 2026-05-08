@@ -1,8 +1,8 @@
 {
   "$schema": "https://railway.com/railway.schema.json",
   "build": {
-    "builder": "DOCKERFILE",
-    "dockerfilePath": "Dockerfile.api",
+    "builder": "NIXPACKS",
+    "buildCommand": "bun install --frozen-lockfile && bun --cwd api run build",
     "watchPatterns": [
       "api/**",
       "packages/shared/**",
@@ -10,11 +10,11 @@
       "package.json",
       "bunfig.toml",
       "tsconfig.base.json",
-      "Dockerfile.api",
       "railway.json"
     ]
   },
   "deploy": {
+    "startCommand": "bun --cwd api run start",
     "preDeployCommand": ["bun --cwd api run db:migrate"],
     "healthcheckPath": "/health",
     "healthcheckTimeout": 300,

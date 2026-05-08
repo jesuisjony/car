@@ -200,7 +200,7 @@ Status in codebase: active token store supports Redis-compatible URL/token confi
 ### Setup steps
 
 1. Choose Redis provider:
-   - Local Docker Redis for development, or
+   - Local Redis for development, or
    - Upstash REST Redis, or
    - Railway Redis (standard Redis URL mode).
 2. Add env vars:
@@ -214,14 +214,14 @@ Status in codebase: active token store supports Redis-compatible URL/token confi
 
 ### Notes
 
-- Local docker setup can run without token depending on provider mode.
+- Local Redis setup can run without token depending on provider mode.
 - Production should use managed credentials and network restrictions.
 
 ---
 
 ## 9. Railway (Selected API Infrastructure)
 
-Status in codebase: selected API hosting provider with Docker-based Bun deployment, healthcheck support, and pre-deploy migrations.
+Status in codebase: selected API hosting provider with Nixpacks Bun deployment, healthcheck support, and pre-deploy migrations.
 
 ### Setup steps
 
