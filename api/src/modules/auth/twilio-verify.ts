@@ -37,12 +37,10 @@ function assertTwilioVerifyConfigured(): void {
 export async function sendTwilioOtp({ phoneNumber, channel }: SendOtpInput): Promise<void> {
   assertTwilioVerifyConfigured();
 
-  await twilioClient!.verify.v2
-    .services(env.TWILIO_VERIFY_SERVICE_SID!)
-    .verifications.create({
-      to: phoneNumber,
-      channel
-    });
+  await twilioClient!.verify.v2.services(env.TWILIO_VERIFY_SERVICE_SID!).verifications.create({
+    to: phoneNumber,
+    channel,
+  });
 }
 
 export async function verifyTwilioOtp({ phoneNumber, code }: VerifyOtpInput): Promise<boolean> {
@@ -52,7 +50,7 @@ export async function verifyTwilioOtp({ phoneNumber, code }: VerifyOtpInput): Pr
     .services(env.TWILIO_VERIFY_SERVICE_SID!)
     .verificationChecks.create({
       to: phoneNumber,
-      code
+      code,
     });
 
   return verificationCheck.status === 'approved';

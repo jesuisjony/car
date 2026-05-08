@@ -12,6 +12,6 @@ export function queueManualVerification(request: ManualVerificationRequest): {
 } {
   return {
     queued: true,
-    reviewId: `review_${request.kind}_${Date.now()}`
+    reviewId: `review_${request.kind}_${Date.now()}`,
   };
 }

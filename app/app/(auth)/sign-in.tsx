@@ -6,27 +6,24 @@ import { Pressable, Text, TextInput, View } from 'react-native';
 
 import { signInSchema, type SignInInput } from '@car/shared';
 
-import {
-  captureAnalyticsEvent,
-  identifyAnalyticsUser
-} from '../../src/lib/analytics';
+import { captureAnalyticsEvent, identifyAnalyticsUser } from '../../src/lib/analytics';
 import { signInWithEmail, startSocialSignIn } from '../../src/lib/auth';
 import { setSessionTokens } from '../../src/store/session';
 
 export default function SignInScreen(): JSX.Element {
   const router = useRouter();
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isSocialSubmitting, setIsSocialSubmitting] = useState<null | 'google' | 'apple' | 'telegram'>(
-    null
-  );
+  const [isSocialSubmitting, setIsSocialSubmitting] = useState<
+    null | 'google' | 'apple' | 'telegram'
+  >(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const form = useForm<SignInInput>({
     resolver: zodResolver(signInSchema),
     defaultValues: {
       email: '',
-      password: ''
-    }
+      password: '',
+    },
   });
 
   const onSubmit = form.handleSubmit(async (values) => {
@@ -39,17 +36,17 @@ export default function SignInScreen(): JSX.Element {
       const loginResult = await signInWithEmail(values);
 
       identifyAnalyticsUser(distinctId, {
-        email: values.email.toLowerCase()
+        email: values.email.toLowerCase(),
       });
 
       captureAnalyticsEvent('user signed in', {
         source: 'app_sign_in_screen',
-        provider: 'email_password'
+        provider: 'email_password',
       });
 
       setSessionTokens({
         accessToken: loginResult.session.id,
-        refreshToken: loginResult.session.id
+        refreshToken: loginResult.session.id,
       });
 
       router.replace('/(root)/(tabs)');
@@ -57,7 +54,7 @@ export default function SignInScreen(): JSX.Element {
       if (__DEV__) {
         setSessionTokens({
           accessToken: `demo-access-${values.email}`,
-          refreshToken: 'demo-refresh-token'
+          refreshToken: 'demo-refresh-token',
         });
         router.replace('/(root)/(tabs)');
         return;
@@ -78,7 +75,7 @@ export default function SignInScreen(): JSX.Element {
 
       captureAnalyticsEvent('social auth started', {
         source: 'app_sign_in_screen',
-        provider
+        provider,
       });
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : 'Unable to start social login');
@@ -184,7 +181,11 @@ export default function SignInScreen(): JSX.Element {
         Verify phone with SMS or WhatsApp
       </Link>
 
-      <Link testID="go-to-sign-up-link" href="/(auth)/sign-up" className="mt-4 text-center text-sm text-slate-700">
+      <Link
+        testID="go-to-sign-up-link"
+        href="/(auth)/sign-up"
+        className="mt-4 text-center text-sm text-slate-700"
+      >
         Need an account? Create one
       </Link>
     </View>

@@ -1,7 +1,7 @@
 import {
   type EmailRenderedTemplate,
   type EmailTemplateContext,
-  type EmailTemplateRenderer
+  type EmailTemplateRenderer,
 } from './types';
 
 function toSafeText(value: unknown): string {
@@ -45,7 +45,7 @@ function renderDefaultHtml(subject: string, textBody: string): string {
     '      </tr>',
     '    </table>',
     '  </body>',
-    '</html>'
+    '</html>',
   ].join('');
 }
 
@@ -81,7 +81,7 @@ const defaultTemplateRenderer: EmailTemplateRenderer = (context) => {
   return {
     subject,
     text,
-    html: renderDefaultHtml(subject, text)
+    html: renderDefaultHtml(subject, text),
   };
 };
 
@@ -108,7 +108,7 @@ export class NotificationEmailTemplateRegistry {
 
 export function interpolateNotificationText(
   template: string,
-  variables: Record<string, string | number | boolean | null | undefined>
+  variables: Record<string, string | number | boolean | null | undefined>,
 ): string {
   return template.replace(/\[([^\]]+)\]/g, (_fullMatch, placeholder) => {
     const key = String(placeholder).trim();
@@ -123,7 +123,11 @@ export function interpolateNotificationText(
 
     const normalizedKey = key.toLowerCase();
     for (const [entryKey, entryValue] of Object.entries(variables)) {
-      if (entryKey.toLowerCase() === normalizedKey && entryValue !== undefined && entryValue !== null) {
+      if (
+        entryKey.toLowerCase() === normalizedKey &&
+        entryValue !== undefined &&
+        entryValue !== null
+      ) {
         return String(entryValue);
       }
     }

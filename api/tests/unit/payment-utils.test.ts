@@ -7,7 +7,7 @@ import {
   dlocalAmountToCents,
   mapDlocalPaymentStatus,
   mapDlocalPayoutStatus,
-  redactPaymentPayload
+  redactPaymentPayload,
 } from '../../src/modules/payments/payment.utils';
 
 describe('payment utilities', () => {
@@ -20,7 +20,7 @@ describe('payment utilities', () => {
     expect(buildPaymentAmounts(10_000, 1_000)).toEqual({
       grossAmountCents: 10_000,
       platformFeeCents: 1_000,
-      driverAmountCents: 9_000
+      driverAmountCents: 9_000,
     });
   });
 
@@ -32,9 +32,15 @@ describe('payment utilities', () => {
 
   it('maps dLocal PayIn statuses to local payment and escrow states', () => {
     expect(mapDlocalPaymentStatus('PAID')).toEqual({ status: 'paid', escrowStatus: 'held' });
-    expect(mapDlocalPaymentStatus('AUTHORIZED')).toEqual({ status: 'authorized', escrowStatus: 'held' });
+    expect(mapDlocalPaymentStatus('AUTHORIZED')).toEqual({
+      status: 'authorized',
+      escrowStatus: 'held',
+    });
     expect(mapDlocalPaymentStatus('REJECTED')).toEqual({ status: 'failed', escrowStatus: 'none' });
-    expect(mapDlocalPaymentStatus('CANCELLED')).toEqual({ status: 'cancelled', escrowStatus: 'none' });
+    expect(mapDlocalPaymentStatus('CANCELLED')).toEqual({
+      status: 'cancelled',
+      escrowStatus: 'none',
+    });
   });
 
   it('maps dLocal payout statuses to local payout states', () => {
@@ -48,12 +54,12 @@ describe('payment utilities', () => {
       redactPaymentPayload({
         authorization: 'secret',
         card: { number: '4111111111111111', cvv: '123', last4: '1111' },
-        beneficiary: { document: { id: '123' } }
-      })
+        beneficiary: { document: { id: '123' } },
+      }),
     ).toEqual({
       authorization: '[REDACTED]',
       card: { number: '[REDACTED]', cvv: '[REDACTED]', last4: '1111' },
-      beneficiary: { document: '[REDACTED]' }
+      beneficiary: { document: '[REDACTED]' },
     });
   });
 });

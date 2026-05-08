@@ -8,29 +8,29 @@ async function resolveSessionUserId(request: Request): Promise<string | null> {
   return session?.user.id ?? null;
 }
 
-function toHttpError(
-  status: (code: number, value: unknown) => unknown,
-  error: unknown
-): unknown {
+function toHttpError(status: (code: number, value: unknown) => unknown, error: unknown): unknown {
   if (error instanceof NotificationServiceError) {
     if (error.code === 'NOTIFICATION_EVENT_NOT_FOUND') {
       return status(404, {
         message: error.message,
-        code: error.code
+        code: error.code,
       });
     }
 
-    if (error.code === 'NOTIFICATION_INVALID_INPUT' || error.code === 'NOTIFICATION_INVALID_PREFERENCE') {
+    if (
+      error.code === 'NOTIFICATION_INVALID_INPUT' ||
+      error.code === 'NOTIFICATION_INVALID_PREFERENCE'
+    ) {
       return status(400, {
         message: error.message,
-        code: error.code
+        code: error.code,
       });
     }
   }
 
   return status(500, {
     message: error instanceof Error ? error.message : 'Unexpected notifications error',
-    code: 'NOTIFICATIONS_UNKNOWN_ERROR'
+    code: 'NOTIFICATIONS_UNKNOWN_ERROR',
   });
 }
 
@@ -50,7 +50,7 @@ export const notificationsRoutes = new Elysia({ prefix: '/notifications' })
         return await service.listUserNotifications({
           userId,
           limit: Number.isNaN(limit) ? 30 : limit,
-          before: query.before
+          before: query.before,
         });
       } catch (error) {
         return toHttpError(status, error);
@@ -59,9 +59,9 @@ export const notificationsRoutes = new Elysia({ prefix: '/notifications' })
     {
       query: t.Object({
         limit: t.Optional(t.String()),
-        before: t.Optional(t.String())
-      })
-    }
+        before: t.Optional(t.String()),
+      }),
+    },
   )
   .post(
     '/mark-as-read',
@@ -77,12 +77,12 @@ export const notificationsRoutes = new Elysia({ prefix: '/notifications' })
         const result = await service.markAsRead({
           userId,
           notificationIds: body.notificationIds,
-          markAll: body.markAll
+          markAll: body.markAll,
         });
 
         return {
           ok: true,
-          ...result
+          ...result,
         };
       } catch (error) {
         return toHttpError(status, error);
@@ -91,9 +91,9 @@ export const notificationsRoutes = new Elysia({ prefix: '/notifications' })
     {
       body: t.Object({
         notificationIds: t.Optional(t.Array(t.String({ format: 'uuid' }))),
-        markAll: t.Optional(t.Boolean())
-      })
-    }
+        markAll: t.Optional(t.Boolean()),
+      }),
+    },
   )
   .get('/preferences', async ({ request, status }) => {
     const userId = await resolveSessionUserId(request);
@@ -105,7 +105,7 @@ export const notificationsRoutes = new Elysia({ prefix: '/notifications' })
 
     try {
       return {
-        items: await service.getUserPreferences(userId)
+        items: await service.getUserPreferences(userId),
       };
     } catch (error) {
       return toHttpError(status, error);
@@ -124,12 +124,12 @@ export const notificationsRoutes = new Elysia({ prefix: '/notifications' })
       try {
         const items = await service.updateUserPreferences({
           userId,
-          entries: body.entries
+          entries: body.entries,
         });
 
         return {
           ok: true,
-          items
+          items,
         };
       } catch (error) {
         return toHttpError(status, error);
@@ -141,9 +141,9 @@ export const notificationsRoutes = new Elysia({ prefix: '/notifications' })
           t.Object({
             eventKey: t.String({ minLength: 1, maxLength: 160 }),
             channel: t.Union([t.Literal('in_app'), t.Literal('push'), t.Literal('email')]),
-            enabled: t.Boolean()
-          })
-        )
-      })
-    }
+            enabled: t.Boolean(),
+          }),
+        ),
+      }),
+    },
   );

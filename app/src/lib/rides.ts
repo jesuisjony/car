@@ -17,7 +17,7 @@ export function useNearbyRides(params?: {
     queryKey: ['rides', 'nearby', latitude, longitude, radiusMeters],
     queryFn: async () =>
       apiRequest<NearbyRidesResponse>(
-        `/rides/nearby?latitude=${latitude}&longitude=${longitude}&radiusMeters=${radiusMeters}`
-      )
+        `/rides/nearby?latitude=${latitude}&longitude=${longitude}&radiusMeters=${radiusMeters}`,
+      ),
   });
 }

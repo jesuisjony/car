@@ -10,13 +10,13 @@ describe('auth routes', () => {
       new Request('http://localhost/auth/login', {
         method: 'POST',
         headers: {
-          'content-type': 'application/json'
+          'content-type': 'application/json',
         },
         body: JSON.stringify({
           email: 'test@example.com',
-          password: 'password123'
-        })
-      })
+          password: 'password123',
+        }),
+      }),
     );
 
     const payload = (await response.json()) as {
@@ -35,8 +35,8 @@ describe('auth routes', () => {
 
     const refreshResponse = await app.handle(
       new Request('http://localhost/auth/refresh', {
-        method: 'POST'
-      })
+        method: 'POST',
+      }),
     );
 
     expect(refreshResponse.status).toBe(401);

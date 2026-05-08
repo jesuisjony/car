@@ -46,6 +46,6 @@ export async function verifyRefreshToken(token: string): Promise<JwtPayload> {
   const { payload } = await jwtVerify(token, refreshSecret);
   return {
     sub: String(payload.sub),
-    email: String(payload.email)
+    email: String(payload.email),
   };
 }

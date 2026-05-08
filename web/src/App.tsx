@@ -1,53 +1,70 @@
 import { useEffect } from 'react';
 
-import {
-  captureWebEvent,
-  useCarVariantFeatureFlag
-} from './lib/posthog';
-
-const bullets = [
-  'Long-distance rides designed for Argentina',
-  'Trust stack: ratings, identity checks, and transparent profiles',
-  'Low-cost launch with open tooling and modular integrations'
-];
+import { captureWebEvent, useCarVariantFeatureFlag } from './lib/posthog';
+import WaitlistPage from './pages/waitlist/WaitlistPage';
 
 export default function App(): JSX.Element {
   const heroVariant = useCarVariantFeatureFlag('marketingHeroExperiment');
 
   const heroSubtitle =
     heroVariant === 'value-focused'
-      ? 'Save money and travel farther with transparent shared ride costs.'
+      ? 'Ahorra en viajes de larga distancia con costos compartidos transparentes.'
       : heroVariant === 'trust-focused'
-        ? 'Trust-first mobility with verification and transparent rider profiles.'
-        : 'Car is a long-distance carpooling product architecture focused on Argentina, balancing low operational cost, shared mobility, and trusted community behaviors.';
+        ? 'Movilidad con confianza: verificación, perfiles públicos y reputación visible.'
+        : 'Carpooling de larga distancia para Argentina, diseñado para crecer con costos bajos y foco en seguridad.';
 
   useEffect(() => {
     captureWebEvent('marketing hero viewed', {
-      variant: heroVariant
+      variant: heroVariant,
     });
   }, [heroVariant]);
 
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-6xl flex-col px-6 py-10">
-      <header className="rounded-3xl bg-ink px-6 py-10 text-sand shadow-2xl md:px-10">
-        <p className="text-sm uppercase tracking-[0.2em] text-mint">Carpooling Platform</p>
-        <h1 className="mt-3 text-4xl font-bold md:text-6xl">Move farther together.</h1>
-        <p className="mt-4 max-w-2xl text-base text-sand/90 md:text-lg">{heroSubtitle}</p>
+    <main className="min-h-screen bg-sand text-ink">
+      <header className="sticky top-0 z-20 border-b border-ink/10 bg-white/90 backdrop-blur">
+        <nav className="mx-auto flex w-full max-w-6xl items-center justify-between px-6 py-4">
+          <p className="text-sm font-bold uppercase tracking-[0.2em]">Car</p>
+          <div className="flex items-center gap-4 text-sm font-semibold">
+            <a href="#waitlist" className="text-ink hover:text-coral">
+              Waitlist
+            </a>
+            <a href="#about" className="text-ink hover:text-coral">
+              About
+            </a>
+            <a href="#contacto" className="text-ink hover:text-coral">
+              Contacto
+            </a>
+          </div>
+        </nav>
       </header>
 
-      <section className="mt-8 grid gap-4 md:grid-cols-3">
-        {bullets.map((bullet) => (
-          <article key={bullet} className="rounded-2xl border border-ink/10 bg-white/80 p-5 backdrop-blur">
-            <h2 className="text-lg font-semibold text-ink">{bullet}</h2>
-          </article>
-        ))}
+      <section id="waitlist" className="mx-auto w-full max-w-6xl px-4 py-8 md:px-6">
+        <div className="mb-6 rounded-3xl bg-ink px-6 py-8 text-sand md:px-10">
+          <p className="text-sm uppercase tracking-[0.2em] text-mint">09 · Waitlist Landing</p>
+          <h1 className="mt-3 text-4xl font-bold md:text-6xl">Viaja más lejos, en comunidad.</h1>
+          <p className="mt-4 max-w-2xl text-base text-sand/90 md:text-lg">{heroSubtitle}</p>
+        </div>
+        <WaitlistPage />
       </section>
 
-      <section className="mt-8 rounded-3xl bg-coral p-6 text-white md:p-8">
-        <h3 className="text-2xl font-bold">Early launch principle</h3>
-        <p className="mt-3 max-w-3xl text-sm md:text-base">
-          Keep fixed costs low until ride liquidity proves demand. Prioritize product quality, security, and clear user communication before expensive infrastructure expansion.
+      <section id="about" className="mx-auto w-full max-w-6xl px-6 py-12">
+        <h2 className="text-3xl font-bold">About</h2>
+        <p className="mt-4 max-w-3xl text-base leading-7 text-ink/80">
+          Car es una plataforma de carpooling de larga distancia para Argentina. Priorizamos
+          verificación, trazabilidad y costos operativos bajos para escalar sin sacrificar
+          confianza.
         </p>
+      </section>
+
+      <section
+        id="contacto"
+        className="mx-auto mb-12 w-full max-w-6xl rounded-3xl bg-coral px-6 py-10 text-white"
+      >
+        <h2 className="text-3xl font-bold">Contacto</h2>
+        <p className="mt-3 text-sm md:text-base">
+          ¿Querés sumar tu ciudad, colaborar o pilotear la plataforma?
+        </p>
+        <p className="mt-3 text-sm md:text-base">Escribinos a hola@car.app</p>
       </section>
     </main>
   );

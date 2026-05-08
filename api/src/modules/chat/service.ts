@@ -8,7 +8,7 @@ import type {
   ChatSendMessageInput,
   ChatUploadTicketRequest,
   ChatUploadTicketResponse,
-  LegalExportResponse
+  LegalExportResponse,
 } from '@car/shared';
 import { chatAttachmentSchema } from '@car/shared';
 
@@ -20,7 +20,7 @@ import {
   chatMessageAttachments,
   chatThreads,
   rides,
-  userRoles
+  userRoles,
 } from '../../db/schema';
 import { db } from '../../lib/db';
 import { decryptChatPayload, encryptChatPayload } from './crypto';
@@ -36,14 +36,14 @@ type BookingContext = {
 
 const storedMessagePayloadSchema = z.object({
   text: z.string().nullable(),
-  attachment: chatAttachmentSchema.nullable()
+  attachment: chatAttachmentSchema.nullable(),
 });
 
 export class ChatServiceError extends Error {
   constructor(
     readonly statusCode: number,
     readonly code: string,
-    message: string
+    message: string,
   ) {
     super(message);
   }
@@ -68,7 +68,7 @@ async function resolveBookingContext(bookingId: string): Promise<BookingContext>
       bookingStatus: bookings.status,
       bookingCompletedAt: bookings.completedAt,
       driverUserId: rides.driverUserId,
-      passengerUserId: bookings.passengerUserId
+      passengerUserId: bookings.passengerUserId,
     })
     .from(bookings)
     .innerJoin(rides, eq(bookings.rideId, rides.id))
@@ -82,7 +82,10 @@ async function resolveBookingContext(bookingId: string): Promise<BookingContext>
   return row[0];
 }
 
-async function requireParticipantContext(bookingId: string, actorUserId: string): Promise<BookingContext> {
+async function requireParticipantContext(
+  bookingId: string,
+  actorUserId: string,
+): Promise<BookingContext> {
   const context = await resolveBookingContext(bookingId);
 
   if (context.driverUserId !== actorUserId && context.passengerUserId !== actorUserId) {
@@ -127,13 +130,19 @@ async function ensureThread(bookingId: string): Promise<{ id: string; bookingId:
     .limit(1);
 
   if (!created[0]) {
-    throw new ChatServiceError(500, 'THREAD_INIT_FAILED', 'Could not initialize booking chat thread');
+    throw new ChatServiceError(
+      500,
+      'THREAD_INIT_FAILED',
+      'Could not initialize booking chat thread',
+    );
   }
 
   return created[0];
 }
 
-async function getThreadByBooking(bookingId: string): Promise<{ id: string; bookingId: string } | null> {
+async function getThreadByBooking(
+  bookingId: string,
+): Promise<{ id: string; bookingId: string } | null> {
   const rows = await db
     .select({ id: chatThreads.id, bookingId: chatThreads.bookingId })
     .from(chatThreads)
@@ -165,13 +174,13 @@ async function writeAuditEvent(input: {
     threadId: input.threadId,
     messageId: input.messageId,
     reason: input.reason,
-    metadata: input.metadata ?? {}
+    metadata: input.metadata ?? {},
   });
 }
 
 async function purgeExpiredBookingMessages(
   bookingContext: BookingContext,
-  actorUserId: string | null
+  actorUserId: string | null,
 ): Promise<void> {
   if (!isRetentionExpired(bookingContext.bookingCompletedAt)) {
     return;
@@ -201,8 +210,8 @@ async function purgeExpiredBookingMessages(
     metadata: {
       deletedCount: deleted.length,
       retentionDays: env.CHAT_RETENTION_DAYS,
-      bookingCompletedAt: bookingContext.bookingCompletedAt?.toISOString() ?? null
-    }
+      bookingCompletedAt: bookingContext.bookingCompletedAt?.toISOString() ?? null,
+    },
   });
 }
 
@@ -222,7 +231,7 @@ async function decodeMessage(row: {
     encryptedContent: row.encryptedContent,
     iv: row.iv,
     authTag: row.authTag,
-    keyVersion: row.keyVersion
+    keyVersion: row.keyVersion,
   });
 
   const payload = storedMessagePayloadSchema.parse(JSON.parse(decryptedRaw) as unknown);
@@ -234,12 +243,12 @@ async function decodeMessage(row: {
     messageType: row.messageType,
     text: payload.text,
     attachment: payload.attachment ?? row.attachment,
-    createdAt: row.createdAt.toISOString()
+    createdAt: row.createdAt.toISOString(),
   };
 }
 
 async function fetchAttachmentsByMessageIds(
-  messageIds: string[]
+  messageIds: string[],
 ): Promise<Map<string, ChatAttachment>> {
   if (messageIds.length === 0) {
     return new Map();
@@ -251,7 +260,7 @@ async function fetchAttachmentsByMessageIds(
       objectKey: chatMessageAttachments.objectKey,
       mimeType: chatMessageAttachments.mimeType,
       sizeBytes: chatMessageAttachments.sizeBytes,
-      sha256: chatMessageAttachments.sha256
+      sha256: chatMessageAttachments.sha256,
     })
     .from(chatMessageAttachments)
     .where(inArray(chatMessageAttachments.messageId, messageIds));
@@ -263,7 +272,7 @@ async function fetchAttachmentsByMessageIds(
       objectKey: row.objectKey,
       mimeType: row.mimeType,
       sizeBytes: row.sizeBytes,
-      sha256: row.sha256
+      sha256: row.sha256,
     });
     map.set(row.messageId, attachment);
   }
@@ -273,7 +282,7 @@ async function fetchAttachmentsByMessageIds(
 
 export async function assertUserCanAccessBookingChat(
   bookingId: string,
-  actorUserId: string
+  actorUserId: string,
 ): Promise<void> {
   await requireParticipantContext(bookingId, actorUserId);
 }
@@ -301,15 +310,15 @@ export async function createChatMessage(input: {
       iv: chatMessages.iv,
       authTag: chatMessages.authTag,
       keyVersion: chatMessages.keyVersion,
-      createdAt: chatMessages.createdAt
+      createdAt: chatMessages.createdAt,
     })
     .from(chatMessages)
     .where(
       and(
         eq(chatMessages.threadId, thread.id),
         eq(chatMessages.clientMessageId, input.payload.clientMessageId),
-        isNull(chatMessages.deletedAt)
-      )
+        isNull(chatMessages.deletedAt),
+      ),
     )
     .limit(1);
 
@@ -325,13 +334,13 @@ export async function createChatMessage(input: {
       authTag: existing[0].authTag,
       keyVersion: existing[0].keyVersion,
       createdAt: existing[0].createdAt,
-      attachment: existingAttachments.get(existing[0].id) ?? null
+      attachment: existingAttachments.get(existing[0].id) ?? null,
     });
   }
 
   const serializedPayload = JSON.stringify({
-    text: input.payload.messageType === 'text' ? input.payload.text?.trim() ?? null : null,
-    attachment: input.payload.messageType === 'image' ? input.payload.attachment ?? null : null
+    text: input.payload.messageType === 'text' ? (input.payload.text?.trim() ?? null) : null,
+    attachment: input.payload.messageType === 'image' ? (input.payload.attachment ?? null) : null,
   });
 
   const encrypted = await encryptChatPayload(serializedPayload);
@@ -346,7 +355,7 @@ export async function createChatMessage(input: {
       encryptedContent: encrypted.encryptedContent,
       iv: encrypted.iv,
       authTag: encrypted.authTag,
-      keyVersion: encrypted.keyVersion
+      keyVersion: encrypted.keyVersion,
     })
     .returning({
       id: chatMessages.id,
@@ -356,7 +365,7 @@ export async function createChatMessage(input: {
       iv: chatMessages.iv,
       authTag: chatMessages.authTag,
       keyVersion: chatMessages.keyVersion,
-      createdAt: chatMessages.createdAt
+      createdAt: chatMessages.createdAt,
     });
 
   if (!inserted[0]) {
@@ -369,7 +378,7 @@ export async function createChatMessage(input: {
       objectKey: input.payload.attachment.objectKey,
       mimeType: input.payload.attachment.mimeType,
       sizeBytes: input.payload.attachment.sizeBytes,
-      sha256: input.payload.attachment.sha256
+      sha256: input.payload.attachment.sha256,
     });
   }
 
@@ -380,8 +389,8 @@ export async function createChatMessage(input: {
     threadId: thread.id,
     messageId: inserted[0].id,
     metadata: {
-      messageType: inserted[0].messageType
-    }
+      messageType: inserted[0].messageType,
+    },
   });
 
   return decodeMessage({
@@ -394,7 +403,7 @@ export async function createChatMessage(input: {
     authTag: inserted[0].authTag,
     keyVersion: inserted[0].keyVersion,
     createdAt: inserted[0].createdAt,
-    attachment: input.payload.attachment ?? null
+    attachment: input.payload.attachment ?? null,
   });
 }
 
@@ -413,7 +422,7 @@ export async function listChatMessages(input: {
     return {
       items: [],
       total: 0,
-      nextCursor: null
+      nextCursor: null,
     };
   }
 
@@ -423,7 +432,7 @@ export async function listChatMessages(input: {
     ? and(
         eq(chatMessages.threadId, thread.id),
         isNull(chatMessages.deletedAt),
-        lt(chatMessages.createdAt, beforeDate)
+        lt(chatMessages.createdAt, beforeDate),
       )
     : and(eq(chatMessages.threadId, thread.id), isNull(chatMessages.deletedAt));
 
@@ -436,7 +445,7 @@ export async function listChatMessages(input: {
       iv: chatMessages.iv,
       authTag: chatMessages.authTag,
       keyVersion: chatMessages.keyVersion,
-      createdAt: chatMessages.createdAt
+      createdAt: chatMessages.createdAt,
     })
     .from(chatMessages)
     .where(whereCondition)
@@ -458,8 +467,8 @@ export async function listChatMessages(input: {
         authTag: row.authTag,
         keyVersion: row.keyVersion,
         createdAt: row.createdAt,
-        attachment: attachmentsByMessageId.get(row.id) ?? null
-      })
+        attachment: attachmentsByMessageId.get(row.id) ?? null,
+      }),
     );
   }
 
@@ -470,17 +479,18 @@ export async function listChatMessages(input: {
     threadId: thread.id,
     metadata: {
       limit: input.limit,
-      resultCount: decoded.length
-    }
+      resultCount: decoded.length,
+    },
   });
 
   const ordered = decoded.reverse();
-  const nextCursor = rows.length === input.limit ? rows[rows.length - 1]?.createdAt.toISOString() ?? null : null;
+  const nextCursor =
+    rows.length === input.limit ? (rows[rows.length - 1]?.createdAt.toISOString() ?? null) : null;
 
   return {
     items: ordered,
     total: ordered.length,
-    nextCursor
+    nextCursor,
   };
 }
 
@@ -501,7 +511,7 @@ export async function decryptMessageForAdmin(input: {
       authTag: chatMessages.authTag,
       keyVersion: chatMessages.keyVersion,
       createdAt: chatMessages.createdAt,
-      bookingId: chatThreads.bookingId
+      bookingId: chatThreads.bookingId,
     })
     .from(chatMessages)
     .innerJoin(chatThreads, eq(chatMessages.threadId, chatThreads.id))
@@ -524,7 +534,7 @@ export async function decryptMessageForAdmin(input: {
     authTag: row[0].authTag,
     keyVersion: row[0].keyVersion,
     createdAt: row[0].createdAt,
-    attachment: attachmentsByMessageId.get(row[0].id) ?? null
+    attachment: attachmentsByMessageId.get(row[0].id) ?? null,
   });
 
   await writeAuditEvent({
@@ -534,8 +544,8 @@ export async function decryptMessageForAdmin(input: {
     messageId: row[0].id,
     reason: input.reason,
     metadata: {
-      messageType: row[0].messageType
-    }
+      messageType: row[0].messageType,
+    },
   });
 
   return decrypted;
@@ -559,15 +569,15 @@ export async function exportBookingChatForLegal(input: {
       bookingId: input.bookingId,
       reason: input.reason,
       metadata: {
-        exportedCount: 0
-      }
+        exportedCount: 0,
+      },
     });
 
     return {
       bookingId: input.bookingId,
       exportedAt: new Date().toISOString(),
       messages: [],
-      attachments: []
+      attachments: [],
     };
   }
 
@@ -580,7 +590,7 @@ export async function exportBookingChatForLegal(input: {
       iv: chatMessages.iv,
       authTag: chatMessages.authTag,
       keyVersion: chatMessages.keyVersion,
-      createdAt: chatMessages.createdAt
+      createdAt: chatMessages.createdAt,
     })
     .from(chatMessages)
     .where(and(eq(chatMessages.threadId, thread.id), isNull(chatMessages.deletedAt)))
@@ -602,8 +612,8 @@ export async function exportBookingChatForLegal(input: {
         authTag: row.authTag,
         keyVersion: row.keyVersion,
         createdAt: row.createdAt,
-        attachment: attachmentsByMessageId.get(row.id) ?? null
-      })
+        attachment: attachmentsByMessageId.get(row.id) ?? null,
+      }),
     );
   }
 
@@ -614,8 +624,8 @@ export async function exportBookingChatForLegal(input: {
     threadId: thread.id,
     reason: input.reason,
     metadata: {
-      exportedCount: messages.length
-    }
+      exportedCount: messages.length,
+    },
   });
 
   return {
@@ -623,8 +633,10 @@ export async function exportBookingChatForLegal(input: {
     exportedAt: new Date().toISOString(),
     messages,
     attachments: messages
-      .filter((message): message is ChatMessage & { attachment: ChatAttachment } => Boolean(message.attachment))
-      .map((message) => message.attachment)
+      .filter((message): message is ChatMessage & { attachment: ChatAttachment } =>
+        Boolean(message.attachment),
+      )
+      .map((message) => message.attachment),
   };
 }
 
@@ -643,7 +655,7 @@ export async function issueBookingAttachmentUploadTicket(input: {
   const thread = await ensureThread(input.bookingId);
   const ticket = buildChatAttachmentUploadTicket({
     bookingId: input.bookingId,
-    mimeType: input.payload.mimeType
+    mimeType: input.payload.mimeType,
   });
 
   await writeAuditEvent({
@@ -654,8 +666,8 @@ export async function issueBookingAttachmentUploadTicket(input: {
     metadata: {
       objectKey: ticket.objectKey,
       mimeType: input.payload.mimeType,
-      sizeBytes: input.payload.sizeBytes
-    }
+      sizeBytes: input.payload.sizeBytes,
+    },
   });
 
   return ticket;

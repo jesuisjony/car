@@ -3,5 +3,5 @@ import { Elysia } from 'elysia';
 export const healthRoutes = new Elysia({ prefix: '/health' }).get('/', () => ({
   status: 'ok',
   service: 'api',
-  timestamp: new Date().toISOString()
+  timestamp: new Date().toISOString(),
 }));

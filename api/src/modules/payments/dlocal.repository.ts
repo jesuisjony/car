@@ -1,8 +1,21 @@
 import { and, desc, eq, or } from 'drizzle-orm';
 
-import { bookings, paymentEvents, payments, payouts, rides, userRoles, users } from '../../db/schema';
+import {
+  bookings,
+  paymentEvents,
+  payments,
+  payouts,
+  rides,
+  userRoles,
+  users,
+} from '../../db/schema';
 import { db } from '../../lib/db';
-import type { PaymentEscrowStatus, PaymentStatus, PayoutStatus, PublicPayment } from './payment.types';
+import type {
+  PaymentEscrowStatus,
+  PaymentStatus,
+  PayoutStatus,
+  PublicPayment,
+} from './payment.types';
 
 export type PaymentBookingContext = {
   bookingId: string;
@@ -19,7 +32,9 @@ export type PaymentBookingContext = {
   destinationCity: string;
 };
 
-export async function getPaymentBookingContext(bookingId: string): Promise<PaymentBookingContext | null> {
+export async function getPaymentBookingContext(
+  bookingId: string,
+): Promise<PaymentBookingContext | null> {
   const rows = await db
     .select({
       bookingId: bookings.id,
@@ -33,7 +48,7 @@ export async function getPaymentBookingContext(bookingId: string): Promise<Payme
       passengerDni: users.dni,
       driverUserId: rides.driverUserId,
       originCity: rides.originCity,
-      destinationCity: rides.destinationCity
+      destinationCity: rides.destinationCity,
     })
     .from(bookings)
     .innerJoin(rides, eq(bookings.rideId, rides.id))
@@ -54,7 +69,10 @@ export async function isAdminUser(userId: string): Promise<boolean> {
   return Boolean(rows[0]);
 }
 
-export async function getPaymentForAccess(paymentId: string, actorUserId: string): Promise<PublicPayment | null> {
+export async function getPaymentForAccess(
+  paymentId: string,
+  actorUserId: string,
+): Promise<PublicPayment | null> {
   const rows = await db
     .select({
       id: payments.id,
@@ -70,14 +88,14 @@ export async function getPaymentForAccess(paymentId: string, actorUserId: string
       providerStatus: payments.providerStatus,
       providerStatusCode: payments.providerStatusCode,
       createdAt: payments.createdAt,
-      updatedAt: payments.updatedAt
+      updatedAt: payments.updatedAt,
     })
     .from(payments)
     .where(
       and(
         eq(payments.id, paymentId),
-        or(eq(payments.passengerUserId, actorUserId), eq(payments.driverUserId, actorUserId))
-      )
+        or(eq(payments.passengerUserId, actorUserId), eq(payments.driverUserId, actorUserId)),
+      ),
     )
     .limit(1);
 
@@ -89,7 +107,9 @@ export async function getPaymentById(paymentId: string) {
   return rows[0] ?? null;
 }
 
-export async function getPaymentByIdempotencyKey(idempotencyKey: string): Promise<PublicPayment | null> {
+export async function getPaymentByIdempotencyKey(
+  idempotencyKey: string,
+): Promise<PublicPayment | null> {
   const rows = await db
     .select({
       id: payments.id,
@@ -105,7 +125,7 @@ export async function getPaymentByIdempotencyKey(idempotencyKey: string): Promis
       providerStatus: payments.providerStatus,
       providerStatusCode: payments.providerStatusCode,
       createdAt: payments.createdAt,
-      updatedAt: payments.updatedAt
+      updatedAt: payments.updatedAt,
     })
     .from(payments)
     .where(eq(payments.idempotencyKey, idempotencyKey))
@@ -114,12 +134,20 @@ export async function getPaymentByIdempotencyKey(idempotencyKey: string): Promis
   return rows[0] ?? null;
 }
 
-export async function getPaymentByProviderReference(input: { providerPaymentId?: string; providerOrderId?: string }) {
+export async function getPaymentByProviderReference(input: {
+  providerPaymentId?: string;
+  providerOrderId?: string;
+}) {
   if (input.providerPaymentId) {
     const rows = await db
       .select()
       .from(payments)
-      .where(and(eq(payments.provider, 'dlocal'), eq(payments.providerPaymentId, input.providerPaymentId)))
+      .where(
+        and(
+          eq(payments.provider, 'dlocal'),
+          eq(payments.providerPaymentId, input.providerPaymentId),
+        ),
+      )
       .limit(1);
 
     if (rows[0]) {
@@ -134,13 +162,18 @@ export async function getPaymentByProviderReference(input: { providerPaymentId?:
   const rows = await db
     .select()
     .from(payments)
-    .where(and(eq(payments.provider, 'dlocal'), eq(payments.providerOrderId, input.providerOrderId)))
+    .where(
+      and(eq(payments.provider, 'dlocal'), eq(payments.providerOrderId, input.providerOrderId)),
+    )
     .limit(1);
 
   return rows[0] ?? null;
 }
 
-export async function listUserPayments(actorUserId: string, limit: number): Promise<PublicPayment[]> {
+export async function listUserPayments(
+  actorUserId: string,
+  limit: number,
+): Promise<PublicPayment[]> {
   return db
     .select({
       id: payments.id,
@@ -156,7 +189,7 @@ export async function listUserPayments(actorUserId: string, limit: number): Prom
       providerStatus: payments.providerStatus,
       providerStatusCode: payments.providerStatusCode,
       createdAt: payments.createdAt,
-      updatedAt: payments.updatedAt
+      updatedAt: payments.updatedAt,
     })
     .from(payments)
     .where(or(eq(payments.passengerUserId, actorUserId), eq(payments.driverUserId, actorUserId)))
@@ -192,7 +225,7 @@ export async function createLocalPayment(input: {
       amountArsCents: input.currency === 'ARS' ? input.grossAmountCents : 0,
       idempotencyKey: input.idempotencyKey,
       notificationUrl: input.notificationUrl,
-      metadata: {}
+      metadata: {},
     })
     .returning();
 
@@ -226,8 +259,9 @@ export async function updatePaymentFromProvider(input: {
       paidAt: input.status === 'paid' ? now : undefined,
       failedAt: input.status === 'failed' ? now : undefined,
       cancelledAt: input.status === 'cancelled' ? now : undefined,
-      refundedAt: input.status === 'refunded' || input.status === 'partially_refunded' ? now : undefined,
-      updatedAt: now
+      refundedAt:
+        input.status === 'refunded' || input.status === 'partially_refunded' ? now : undefined,
+      updatedAt: now,
     })
     .where(eq(payments.id, input.paymentId))
     .returning();
@@ -275,7 +309,7 @@ export async function insertPaymentEvent(input: {
       signatureVerified: input.signatureVerified,
       rawPayload: input.rawPayload ?? {},
       normalizedPayload: input.normalizedPayload ?? {},
-      processedAt: new Date()
+      processedAt: new Date(),
     })
     .onConflictDoNothing({ target: [paymentEvents.provider, paymentEvents.eventDedupeKey] })
     .returning();
@@ -312,7 +346,7 @@ export async function createLocalPayout(input: {
       flowType: input.flowType,
       onHold: true,
       idempotencyKey: input.idempotencyKey,
-      metadata: input.metadata
+      metadata: input.metadata,
     })
     .returning();
 
@@ -324,12 +358,17 @@ export async function getPayoutById(payoutId: string) {
   return rows[0] ?? null;
 }
 
-export async function getPayoutByProviderReference(input: { providerPayoutId?: string; externalId?: string }) {
+export async function getPayoutByProviderReference(input: {
+  providerPayoutId?: string;
+  externalId?: string;
+}) {
   if (input.providerPayoutId) {
     const rows = await db
       .select()
       .from(payouts)
-      .where(and(eq(payouts.provider, 'dlocal'), eq(payouts.providerPayoutId, input.providerPayoutId)))
+      .where(
+        and(eq(payouts.provider, 'dlocal'), eq(payouts.providerPayoutId, input.providerPayoutId)),
+      )
       .limit(1);
 
     if (rows[0]) {
@@ -374,7 +413,7 @@ export async function updatePayoutFromProvider(input: {
       releasedAt: input.status === 'pending' && !input.onHold ? now : undefined,
       paidAt: input.status === 'paid' ? now : undefined,
       failedAt: input.status === 'failed' ? now : undefined,
-      updatedAt: now
+      updatedAt: now,
     })
     .where(eq(payouts.id, input.payoutId))
     .returning();

@@ -7,7 +7,7 @@ import {
   type BooleanFeatureFlagKey,
   type FeatureFlagDefaults,
   type FeatureFlagKey,
-  type VariantFeatureFlagKey
+  type VariantFeatureFlagKey,
 } from '@car/shared';
 
 import { env } from '../config/env';
@@ -16,14 +16,15 @@ type PrimitiveProperty = string | number | boolean | null;
 
 type AnalyticsProperties = Record<string, PrimitiveProperty | undefined>;
 
-const analyticsEnabled = Boolean(env.POSTHOG_KEY) && !env.POSTHOG_DISABLED && env.NODE_ENV !== 'test';
+const analyticsEnabled =
+  Boolean(env.POSTHOG_KEY) && !env.POSTHOG_DISABLED && env.NODE_ENV !== 'test';
 
 const posthog = analyticsEnabled
   ? new PostHog(env.POSTHOG_KEY!, {
       host: env.POSTHOG_HOST,
       personalApiKey: env.POSTHOG_PERSONAL_API_KEY,
       enableExceptionAutocapture: env.POSTHOG_ENABLE_EXCEPTION_AUTOCAPTURE,
-      disableGeoip: true
+      disableGeoip: true,
     })
   : null;
 
@@ -40,7 +41,7 @@ if (posthog) {
 function withBaseProperties(properties?: AnalyticsProperties): Record<string, PrimitiveProperty> {
   const base: Record<string, PrimitiveProperty> = {
     service: 'api',
-    environment: env.NODE_ENV
+    environment: env.NODE_ENV,
   };
 
   if (!properties) {
@@ -71,7 +72,7 @@ export function captureApiEvent(input: {
       distinctId: input.distinctId,
       event: input.event,
       properties: withBaseProperties(input.properties),
-      sendFeatureFlags: input.sendFeatureFlags
+      sendFeatureFlags: input.sendFeatureFlags,
     });
   } catch (error) {
     console.error('[posthog-node] event capture failed', error);
@@ -81,7 +82,7 @@ export function captureApiEvent(input: {
 export function captureApiException(
   error: unknown,
   distinctId: string,
-  properties?: AnalyticsProperties
+  properties?: AnalyticsProperties,
 ): void {
   if (!posthog) {
     return;
@@ -98,7 +99,7 @@ export function captureApiException(
 
 export async function getApiBooleanFeatureFlag(
   flagKey: BooleanFeatureFlagKey,
-  distinctId: string
+  distinctId: string,
 ): Promise<boolean> {
   const fallback = featureFlagDefaults[flagKey];
 
@@ -117,7 +118,7 @@ export async function getApiBooleanFeatureFlag(
 
 export async function getApiVariantFeatureFlag<K extends VariantFeatureFlagKey>(
   flagKey: K,
-  distinctId: string
+  distinctId: string,
 ): Promise<FeatureFlagDefaults[K]> {
   const fallback = featureFlagDefaults[flagKey] as FeatureFlagDefaults[K];
 
@@ -135,10 +136,10 @@ export async function getApiVariantFeatureFlag<K extends VariantFeatureFlagKey>(
 }
 
 export async function getAllApiFeatureFlags(
-  distinctId: string
+  distinctId: string,
 ): Promise<Record<FeatureFlagKey, FeatureFlagDefaults[FeatureFlagKey]>> {
   const flags: Partial<Record<FeatureFlagKey, FeatureFlagDefaults[FeatureFlagKey]>> = {
-    ...featureFlagDefaults
+    ...featureFlagDefaults,
   };
 
   if (!posthog) {

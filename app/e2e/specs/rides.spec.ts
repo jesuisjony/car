@@ -19,16 +19,16 @@ test.describe('rides journeys', () => {
               distanceMeters: 3210,
               destinationCoords: {
                 latitude: -31.4201,
-                longitude: -64.1888
+                longitude: -64.1888,
               },
               originCoords: {
                 latitude: -32.9442,
-                longitude: -60.6505
-              }
-            }
+                longitude: -60.6505,
+              },
+            },
           ],
-          total: 1
-        })
+          total: 1,
+        }),
       });
     });
 
@@ -47,8 +47,8 @@ test.describe('rides journeys', () => {
         contentType: 'application/json',
         body: JSON.stringify({
           items: [],
-          total: 0
-        })
+          total: 0,
+        }),
       });
     });
 
@@ -65,8 +65,8 @@ test.describe('rides journeys', () => {
         status: 500,
         contentType: 'application/json',
         body: JSON.stringify({
-          message: 'simulated server error'
-        })
+          message: 'simulated server error',
+        }),
       });
     });
 

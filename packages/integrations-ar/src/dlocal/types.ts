@@ -6,7 +6,7 @@ export const dlocalPayinStatusSchema = z.enum([
   'REJECTED',
   'CANCELLED',
   'AUTHORIZED',
-  'VERIFIED'
+  'VERIFIED',
 ]);
 
 export type DlocalPayinStatus = z.infer<typeof dlocalPayinStatusSchema>;
@@ -18,7 +18,7 @@ export const dlocalPayoutStatusSchema = z.enum([
   'CANCELLED',
   'DELIVERED',
   'ON_HOLD',
-  'ON_HOLD_BY_COMPLIANCE'
+  'ON_HOLD_BY_COMPLIANCE',
 ]);
 
 export type DlocalPayoutStatus = z.infer<typeof dlocalPayoutStatusSchema>;
@@ -40,7 +40,7 @@ export const dlocalPayinPaymentSchema = z
     redirect_url: z.string().optional(),
     created_date: z.string().optional(),
     approved_date: z.string().optional(),
-    refunds: z.array(z.unknown()).optional()
+    refunds: z.array(z.unknown()).optional(),
   })
   .passthrough();
 
@@ -57,7 +57,7 @@ export const dlocalRefundSchema = z
     status_code: z.union([z.string(), z.number()]).optional(),
     status_detail: z.string().optional(),
     amount_refunded: z.number().optional(),
-    notification_url: z.string().optional()
+    notification_url: z.string().optional(),
   })
   .passthrough();
 
@@ -83,7 +83,7 @@ export const dlocalPayoutSchema = z
     description: z.string().optional(),
     on_hold: z.boolean().optional(),
     notification_url: z.string().optional(),
-    amount_details: z.unknown().optional()
+    amount_details: z.unknown().optional(),
   })
   .passthrough();
 

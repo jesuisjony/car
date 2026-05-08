@@ -4,7 +4,7 @@ import {
   PostHogErrorBoundary,
   PostHogProvider,
   useFeatureFlag,
-  usePostHog
+  usePostHog,
 } from 'posthog-react-native';
 import PostHog from 'posthog-react-native';
 import { Text, View } from 'react-native';
@@ -15,7 +15,7 @@ import {
   isVariantFeatureFlagKey,
   type BooleanFeatureFlagKey,
   type FeatureFlagDefaults,
-  type VariantFeatureFlagKey
+  type VariantFeatureFlagKey,
 } from '@car/shared';
 
 type PrimitiveProperty = string | number | boolean | null;
@@ -38,21 +38,22 @@ const posthogDebug = toBoolean(process.env.EXPO_PUBLIC_POSTHOG_DEBUG, false);
 const posthogClient = new PostHog(posthogKey || 'phc_disabled', {
   host: posthogHost,
   disabled: posthogDisabled,
-  debug: posthogDebug,
   errorTracking: {
     autocapture: {
       uncaughtExceptions: true,
       unhandledRejections: true,
-      console: []
-    }
-  }
+      console: [],
+    },
+  },
 });
 
 if (posthogDebug) {
   posthogClient.debug();
 }
 
-function withDefinedProperties(properties?: AnalyticsProperties): Record<string, PrimitiveProperty> {
+function withDefinedProperties(
+  properties?: AnalyticsProperties,
+): Record<string, PrimitiveProperty> {
   const clean: Record<string, PrimitiveProperty> = {};
 
   if (!properties) {
@@ -72,7 +73,9 @@ function AnalyticsFallback(): JSX.Element {
   return (
     <View className="flex-1 items-center justify-center bg-white px-6">
       <Text className="text-base font-semibold text-slate-900">Something went wrong.</Text>
-      <Text className="mt-2 text-center text-sm text-slate-600">Please restart the app and try again.</Text>
+      <Text className="mt-2 text-center text-sm text-slate-600">
+        Please restart the app and try again.
+      </Text>
     </View>
   );
 }
@@ -102,7 +105,7 @@ export function captureAnalyticsException(error: unknown, properties?: Analytics
 
     posthogClient.capture('$exception', {
       exception_message: String(error),
-      ...withDefinedProperties(properties)
+      ...withDefinedProperties(properties),
     });
   } catch {
     // noop
@@ -137,7 +140,7 @@ export function useCarBooleanFeatureFlag(flagKey: BooleanFeatureFlagKey): boolea
 }
 
 export function useCarVariantFeatureFlag<K extends VariantFeatureFlagKey>(
-  flagKey: K
+  flagKey: K,
 ): FeatureFlagDefaults[K] {
   const remoteValue = useFeatureFlag(flagKey);
   const fallback = featureFlagDefaults[flagKey] as FeatureFlagDefaults[K];

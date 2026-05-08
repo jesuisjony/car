@@ -84,8 +84,8 @@ maybeDescribe('rides nearby (PostGIS integration)', () => {
 
     const response = await app.handle(
       new Request(
-        'http://localhost/rides/nearby?latitude=-32.9442&longitude=-60.6505&radiusMeters=100000&limit=10'
-      )
+        'http://localhost/rides/nearby?latitude=-32.9442&longitude=-60.6505&radiusMeters=100000&limit=10',
+      ),
     );
 
     const payload = (await response.json()) as {

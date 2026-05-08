@@ -24,7 +24,7 @@ export function MapPreview(): JSX.Element {
         container: containerRef.current,
         style: process.env.EXPO_PUBLIC_OSM_STYLE_URL ?? 'https://demotiles.maplibre.org/style.json',
         center: [-60.6505, -32.9442],
-        zoom: 5
+        zoom: 5,
       });
     };
 

@@ -8,7 +8,7 @@ export const waitlistSignupInputSchema = z.object({
     .trim()
     .max(80)
     .optional()
-    .transform((value) => (value && value.length > 0 ? value : undefined))
+    .transform((value) => (value && value.length > 0 ? value : undefined)),
 });
 
 export type WaitlistSignupInput = z.infer<typeof waitlistSignupInputSchema>;

@@ -12,7 +12,7 @@ export default function RootAppLayout(): JSX.Element {
   }
 
   if (!accessToken) {
-    return <Redirect href="/(auth)/sign-in" />;
+    return <Redirect href="/request" />;
   }
 
   return <Stack screenOptions={{ headerShown: false }} />;

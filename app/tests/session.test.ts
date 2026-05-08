@@ -8,7 +8,7 @@ describe('session store', () => {
 
     setSessionTokens({
       accessToken: 'access-token',
-      refreshToken: 'refresh-token'
+      refreshToken: 'refresh-token',
     });
 
     const afterSet = useSessionStore.getState();

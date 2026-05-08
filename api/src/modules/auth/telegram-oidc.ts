@@ -89,7 +89,7 @@ function buildTelegramProfile(payload: Record<string, unknown>): TelegramProfile
     preferredUsername:
       typeof payload.preferred_username === 'string' ? payload.preferred_username : undefined,
     picture: typeof payload.picture === 'string' ? payload.picture : undefined,
-    phoneNumber: typeof payload.phone_number === 'string' ? payload.phone_number : undefined
+    phoneNumber: typeof payload.phone_number === 'string' ? payload.phone_number : undefined,
   };
 }
 
@@ -97,7 +97,9 @@ export function isTelegramConfigured(): boolean {
   return Boolean(env.TELEGRAM_CLIENT_ID && env.TELEGRAM_CLIENT_SECRET && env.TELEGRAM_REDIRECT_URI);
 }
 
-export async function beginTelegramOidcFlow({ callbackUrl }: BeginTelegramFlowInput): Promise<string> {
+export async function beginTelegramOidcFlow({
+  callbackUrl,
+}: BeginTelegramFlowInput): Promise<string> {
   assertTelegramConfig();
 
   const state = randomString();
@@ -109,7 +111,7 @@ export async function beginTelegramOidcFlow({ callbackUrl }: BeginTelegramFlowIn
     callbackUrl,
     nonce,
     codeVerifier,
-    expiresAt: Date.now() + TELEGRAM_FLOW_TTL_MS
+    expiresAt: Date.now() + TELEGRAM_FLOW_TTL_MS,
   });
 
   const authUrl = new URL(TELEGRAM_AUTH_URL);
@@ -127,7 +129,7 @@ export async function beginTelegramOidcFlow({ callbackUrl }: BeginTelegramFlowIn
 
 export async function completeTelegramOidcFlow({
   code,
-  state
+  state,
 }: CompleteTelegramFlowInput): Promise<CompleteTelegramFlowResult> {
   assertTelegramConfig();
 
@@ -144,22 +146,22 @@ export async function completeTelegramOidcFlow({
 
   const basicAuth = Buffer.from(
     `${env.TELEGRAM_CLIENT_ID!}:${env.TELEGRAM_CLIENT_SECRET!}`,
-    'utf8'
+    'utf8',
   ).toString('base64');
 
   const tokenResponse = await fetch(TELEGRAM_TOKEN_URL, {
     method: 'POST',
     headers: {
       authorization: `Basic ${basicAuth}`,
-      'content-type': 'application/x-www-form-urlencoded'
+      'content-type': 'application/x-www-form-urlencoded',
     },
     body: buildTokenRequestBody({
       grant_type: 'authorization_code',
       code,
       redirect_uri: env.TELEGRAM_REDIRECT_URI!,
       client_id: env.TELEGRAM_CLIENT_ID!,
-      code_verifier: flow.codeVerifier
-    })
+      code_verifier: flow.codeVerifier,
+    }),
   });
 
   if (!tokenResponse.ok) {
@@ -174,7 +176,7 @@ export async function completeTelegramOidcFlow({
 
   const verified = await jwtVerify(tokenPayload.id_token, jwks, {
     issuer: TELEGRAM_ISSUER,
-    audience: env.TELEGRAM_CLIENT_ID!
+    audience: env.TELEGRAM_CLIENT_ID!,
   });
 
   if (verified.payload.nonce !== flow.nonce) {
@@ -183,6 +185,6 @@ export async function completeTelegramOidcFlow({
 
   return {
     profile: buildTelegramProfile(verified.payload as Record<string, unknown>),
-    rawIdToken: tokenPayload.id_token
+    rawIdToken: tokenPayload.id_token,
   };
 }

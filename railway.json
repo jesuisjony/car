@@ -15,9 +15,7 @@
     ]
   },
   "deploy": {
-    "preDeployCommand": [
-      "bun --cwd api run db:migrate"
-    ],
+    "preDeployCommand": ["bun --cwd api run db:migrate"],
     "healthcheckPath": "/health",
     "healthcheckTimeout": 300,
     "restartPolicyType": "ON_FAILURE",

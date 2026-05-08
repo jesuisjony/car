@@ -8,11 +8,11 @@ const config: Config = {
         ink: '#0b132b',
         coral: '#f26419',
         sand: '#f3f1ea',
-        mint: '#4c956c'
-      }
-    }
+        mint: '#4c956c',
+      },
+    },
   },
-  plugins: []
+  plugins: [],
 };
 
 export default config;

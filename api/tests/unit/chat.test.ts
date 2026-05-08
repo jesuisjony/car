@@ -7,7 +7,7 @@ describe('chat contracts', () => {
     const parsed = chatSendMessageSchema.parse({
       clientMessageId: 'f0841559-32f5-443f-9910-68453e594f90',
       messageType: 'text',
-      text: 'Driver is arriving in 5 minutes'
+      text: 'Driver is arriving in 5 minutes',
     });
 
     expect(parsed.messageType).toBe('text');
@@ -17,8 +17,8 @@ describe('chat contracts', () => {
     expect(() =>
       chatSendMessageSchema.parse({
         clientMessageId: 'f0841559-32f5-443f-9910-68453e594f90',
-        messageType: 'image'
-      })
+        messageType: 'image',
+      }),
     ).toThrowError();
   });
 });

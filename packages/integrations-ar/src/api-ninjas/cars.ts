@@ -4,11 +4,11 @@ const carCatalogListSchema = z.array(z.string().min(1));
 
 const carModelsInputSchema = z.object({
   make: z.string().min(1),
-  year: z.number().int().min(1886).max(2100).optional()
+  year: z.number().int().min(1886).max(2100).optional(),
 });
 
 const carMakesInputSchema = z.object({
-  year: z.number().int().min(1886).max(2100).optional()
+  year: z.number().int().min(1886).max(2100).optional(),
 });
 
 export type ApiNinjasCarsClientConfig = {
@@ -50,7 +50,7 @@ function dedupeCatalogEntries(entries: string[]): string[] {
 async function fetchCatalogList(
   config: ApiNinjasCarsClientConfig,
   endpoint: 'carmakes' | 'carmodels',
-  query: Record<string, string | undefined>
+  query: Record<string, string | undefined>,
 ): Promise<string[]> {
   const apiKey = config.apiKey.trim();
   if (!apiKey) {
@@ -70,13 +70,15 @@ async function fetchCatalogList(
   const response = await fetch(url.toString(), {
     method: 'GET',
     headers: {
-      'X-Api-Key': apiKey
-    }
+      'X-Api-Key': apiKey,
+    },
   });
 
   if (!response.ok) {
     const body = await response.text();
-    throw new Error(`API Ninjas ${endpoint} request failed with status ${response.status}: ${body}`);
+    throw new Error(
+      `API Ninjas ${endpoint} request failed with status ${response.status}: ${body}`,
+    );
   }
 
   const parsed = carCatalogListSchema.parse(await response.json());
@@ -85,23 +87,23 @@ async function fetchCatalogList(
 
 export async function fetchApiNinjasCarMakes(
   config: ApiNinjasCarsClientConfig,
-  input?: FetchApiNinjasCarMakesInput
+  input?: FetchApiNinjasCarMakesInput,
 ): Promise<string[]> {
   const payload = carMakesInputSchema.parse(input ?? {});
 
   return await fetchCatalogList(config, 'carmakes', {
-    year: payload.year?.toString()
+    year: payload.year?.toString(),
   });
 }
 
 export async function fetchApiNinjasCarModels(
   config: ApiNinjasCarsClientConfig,
-  input: FetchApiNinjasCarModelsInput
+  input: FetchApiNinjasCarModelsInput,
 ): Promise<string[]> {
   const payload = carModelsInputSchema.parse(input);
 
   return await fetchCatalogList(config, 'carmodels', {
     make: payload.make,
-    year: payload.year?.toString()
+    year: payload.year?.toString(),
   });
 }

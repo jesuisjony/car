@@ -1,11 +1,7 @@
 import type { Config } from 'tailwindcss';
 
 const config: Config = {
-  content: [
-    './app/**/*.{ts,tsx}',
-    './src/**/*.{ts,tsx}',
-    '../packages/ui/src/**/*.{ts,tsx}'
-  ],
+  content: ['./app/**/*.{ts,tsx}', './src/**/*.{ts,tsx}', '../packages/ui/src/**/*.{ts,tsx}'],
   presets: [],
   theme: {
     extend: {
@@ -20,7 +16,7 @@ const config: Config = {
           600: '#6F58B5',
           700: '#574694',
           800: '#3F3370',
-          900: '#2A2150'
+          900: '#2A2150',
         },
         mint: {
           50: '#F0FBF6',
@@ -30,7 +26,7 @@ const config: Config = {
           400: '#5BC68B',
           500: '#3DA970',
           600: '#2E885A',
-          700: '#226A46'
+          700: '#226A46',
         },
         peach: {
           50: '#FFF6F0',
@@ -39,12 +35,12 @@ const config: Config = {
           300: '#FFB37A',
           400: '#FB9657',
           500: '#ED7A3F',
-          600: '#C7613E'
+          600: '#C7613E',
         },
         cream: {
           50: '#FBF8F2',
           100: '#F6EFDD',
-          200: '#EDE0BE'
+          200: '#EDE0BE',
         },
         gray: {
           50: '#FAFAF8',
@@ -56,7 +52,7 @@ const config: Config = {
           600: '#635D52',
           700: '#423E37',
           800: '#292621',
-          900: '#181613'
+          900: '#181613',
         },
         success: '#3DA970',
         warning: '#E8A93B',
@@ -67,13 +63,13 @@ const config: Config = {
           100: '#F0E9FB',
           500: '#8B73CC',
           700: '#6F58B5',
-          950: '#2A2150'
+          950: '#2A2150',
         },
-        accent: '#ED7A3F'
-      }
-    }
+        accent: '#ED7A3F',
+      },
+    },
   },
-  plugins: []
+  plugins: [],
 };
 
 export default config;

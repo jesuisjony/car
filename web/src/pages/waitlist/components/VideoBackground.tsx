@@ -5,7 +5,7 @@ type VideoBackgroundProps = {
 
 export function VideoBackground({
   videoSrc = '/media/waitlist-background.mp4',
-  posterSrc
+  posterSrc,
 }: VideoBackgroundProps): JSX.Element {
   return (
     <div aria-hidden="true" className="absolute inset-0 -z-10 overflow-hidden">

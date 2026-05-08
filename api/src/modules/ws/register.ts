@@ -109,10 +109,10 @@ export function registerWebSocket(app: Elysia): void {
         JSON.stringify({
           event: 'ride:update',
           echo: message,
-          at: new Date().toISOString()
-        })
+          at: new Date().toISOString(),
+        }),
       );
-    }
+    },
   });
 
   app.ws('/ws/chat/:bookingId', {
@@ -123,8 +123,8 @@ export function registerWebSocket(app: Elysia): void {
         ws.send(
           JSON.stringify({
             event: 'chat:error',
-            code: 'INVALID_BOOKING_ID'
-          })
+            code: 'INVALID_BOOKING_ID',
+          }),
         );
         ws.close();
         return;
@@ -138,8 +138,8 @@ export function registerWebSocket(app: Elysia): void {
           ws.send(
             JSON.stringify({
               event: 'chat:error',
-              code: 'UNAUTHORIZED'
-            })
+              code: 'UNAUTHORIZED',
+            }),
           );
           ws.close();
           return;
@@ -149,7 +149,7 @@ export function registerWebSocket(app: Elysia): void {
 
         socketState.set(ws, {
           bookingId,
-          userId: session.user.id
+          userId: session.user.id,
         });
         addSubscriber(bookingId, ws);
 
@@ -157,18 +157,18 @@ export function registerWebSocket(app: Elysia): void {
           JSON.stringify({
             event: 'chat:subscribed',
             bookingId,
-            at: new Date().toISOString()
-          })
+            at: new Date().toISOString(),
+          }),
         );
       } catch (error) {
         captureApiException(error, 'ws-chat-open', {
-          route: '/ws/chat/:bookingId'
+          route: '/ws/chat/:bookingId',
         });
         ws.send(
           JSON.stringify({
             event: 'chat:error',
-            code: 'FORBIDDEN'
-          })
+            code: 'FORBIDDEN',
+          }),
         );
         ws.close();
       }
@@ -180,8 +180,8 @@ export function registerWebSocket(app: Elysia): void {
         ws.send(
           JSON.stringify({
             event: 'chat:error',
-            code: 'UNAUTHORIZED'
-          })
+            code: 'UNAUTHORIZED',
+          }),
         );
         ws.close();
         return;
@@ -191,13 +191,13 @@ export function registerWebSocket(app: Elysia): void {
         ws.send(
           JSON.stringify({
             event: 'chat:pong',
-            at: new Date().toISOString()
-          })
+            at: new Date().toISOString(),
+          }),
         );
       }
     },
     close(ws) {
       removeSubscriber(ws);
-    }
+    },
   });
 }

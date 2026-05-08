@@ -8,7 +8,7 @@ export type PhoneCountryCode = CountryCode;
 export const DEFAULT_PHONE_COUNTRY: SupportedPhoneCountry = 'AR';
 
 const PHONE_EXAMPLES: Record<SupportedPhoneCountry, string> = {
-  AR: '11 2345-6789'
+  AR: '11 2345-6789',
 };
 
 function sanitizePhoneInput(value: string): string {
@@ -24,7 +24,7 @@ function sanitizePhoneInput(value: string): string {
 
 export function formatPhoneNumber(
   phone: string,
-  country: PhoneCountryCode = DEFAULT_PHONE_COUNTRY
+  country: PhoneCountryCode = DEFAULT_PHONE_COUNTRY,
 ): string {
   const normalizedInput = phone.trim();
 
@@ -47,14 +47,14 @@ export function formatPhoneNumber(
 
 export function formatPhoneNumberAsYouType(
   phone: string,
-  country: PhoneCountryCode = DEFAULT_PHONE_COUNTRY
+  country: PhoneCountryCode = DEFAULT_PHONE_COUNTRY,
 ): string {
   return new AsYouType(country).input(sanitizePhoneInput(phone));
 }
 
 export function isValidPhoneNumber(
   phone: string,
-  country: PhoneCountryCode = DEFAULT_PHONE_COUNTRY
+  country: PhoneCountryCode = DEFAULT_PHONE_COUNTRY,
 ): boolean {
   const normalizedInput = phone.trim();
 
@@ -80,7 +80,7 @@ export function normalizePhoneNumber(phone: string): string | null {
 
   const parsedWithDefaultCountry = parsePhoneNumberFromString(
     normalizedInput,
-    DEFAULT_PHONE_COUNTRY
+    DEFAULT_PHONE_COUNTRY,
   );
 
   if (parsedWithDefaultCountry?.isValid()) {
@@ -92,7 +92,7 @@ export function normalizePhoneNumber(phone: string): string | null {
 
 export function normalizePhoneNumberForCountry(
   phone: string,
-  country: PhoneCountryCode = DEFAULT_PHONE_COUNTRY
+  country: PhoneCountryCode = DEFAULT_PHONE_COUNTRY,
 ): string | null {
   const normalizedInput = phone.trim();
 

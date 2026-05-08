@@ -6,7 +6,7 @@ import {
   normalizePhoneNumber,
   normalizePhoneNumberForCountry,
   type PhoneCountryCode,
-  type SupportedPhoneCountry
+  type SupportedPhoneCountry,
 } from '@car/shared';
 
 export type NormalizedPhoneResult = {
@@ -17,9 +17,10 @@ export type NormalizedPhoneResult = {
 
 export function normalizePhoneForStorage(
   phoneNumber: string,
-  country: SupportedPhoneCountry = DEFAULT_PHONE_COUNTRY
+  country: SupportedPhoneCountry = DEFAULT_PHONE_COUNTRY,
 ): NormalizedPhoneResult | null {
-  const e164 = normalizePhoneNumberForCountry(phoneNumber, country) ?? normalizePhoneNumber(phoneNumber);
+  const e164 =
+    normalizePhoneNumberForCountry(phoneNumber, country) ?? normalizePhoneNumber(phoneNumber);
 
   if (!e164) {
     return null;
@@ -30,7 +31,7 @@ export function normalizePhoneForStorage(
   return {
     e164,
     country: resolvedCountry,
-    display: formatPhoneNumber(e164, resolvedCountry)
+    display: formatPhoneNumber(e164, resolvedCountry),
   };
 }
 

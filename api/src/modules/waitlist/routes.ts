@@ -4,18 +4,18 @@ import { WaitlistServiceError, getWaitlistService } from './service';
 
 function toHttpError(
   status: (code: number, response: unknown) => unknown,
-  error: unknown
+  error: unknown,
 ): unknown {
   if (error instanceof WaitlistServiceError) {
     return status(error.statusCode, {
       message: error.message,
-      code: error.code
+      code: error.code,
     });
   }
 
   return status(500, {
     message: error instanceof Error ? error.message : 'Unexpected waitlist error',
-    code: 'WAITLIST_UNKNOWN_ERROR'
+    code: 'WAITLIST_UNKNOWN_ERROR',
   });
 }
 
@@ -28,7 +28,7 @@ export const waitlistRoutes = new Elysia({ prefix: '/api/waitlist' }).post(
 
       return {
         ok: true,
-        ...result
+        ...result,
       };
     } catch (error) {
       return toHttpError(status, error);
@@ -38,7 +38,7 @@ export const waitlistRoutes = new Elysia({ prefix: '/api/waitlist' }).post(
     body: t.Object({
       name: t.String({ minLength: 2, maxLength: 120 }),
       phone: t.String({ minLength: 6, maxLength: 24 }),
-      city: t.Optional(t.String({ maxLength: 80 }))
-    })
-  }
+      city: t.Optional(t.String({ maxLength: 80 })),
+    }),
+  },
 );

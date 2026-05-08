@@ -8,7 +8,7 @@ import {
   phoneOtpSendSchema,
   phoneOtpVerifySchema,
   signInSchema,
-  signUpSchema
+  signUpSchema,
 } from '@car/shared';
 
 import { env } from '../../config/env';
@@ -20,14 +20,14 @@ import { auth } from './better-auth';
 import {
   beginTelegramOidcFlow,
   completeTelegramOidcFlow,
-  isTelegramConfigured
+  isTelegramConfigured,
 } from './telegram-oidc';
 import {
   isTwilioVerifyConfigured,
   sendTwilioOtp,
   type OtpChannel,
   validatePhoneNumberE164,
-  verifyTwilioOtp
+  verifyTwilioOtp,
 } from './twilio-verify';
 
 const OTP_SEND_WINDOW_MS = 30_000;
@@ -61,7 +61,7 @@ function isOtpChannel(value: string): value is OtpChannel {
 const profileUpdateSchema = z
   .object({
     fullName: z.string().min(2).max(120).optional(),
-    dni: z.string().min(7).max(12).optional()
+    dni: z.string().min(7).max(12).optional(),
   })
   .merge(optionalPhoneWithCountrySchema);
 
@@ -75,22 +75,22 @@ export const authRoutes = new Elysia({ prefix: '/auth' })
         return {
           user: {
             id: `user-${parsed.email}`,
-            email: parsed.email
+            email: parsed.email,
           },
           session: {
             id: `session-${parsed.email}`,
-            userId: `user-${parsed.email}`
-          }
+            userId: `user-${parsed.email}`,
+          },
         };
       }
 
       let signInResult = await auth.api.signInEmail({
         body: {
           email: parsed.email,
-          password: parsed.password
+          password: parsed.password,
         },
         headers,
-        asResponse: false
+        asResponse: false,
       });
 
       if (!signInResult?.user) {
@@ -100,16 +100,16 @@ export const authRoutes = new Elysia({ prefix: '/auth' })
           body: {
             email: parsed.email,
             password: parsed.password,
-            name: inferredName
+            name: inferredName,
           },
           headers,
-          asResponse: false
+          asResponse: false,
         });
 
         signInResult = signUpResult
           ? {
               user: signUpResult.user,
-              session: signUpResult.session
+              session: signUpResult.session,
             }
           : null;
       }
@@ -122,21 +122,21 @@ export const authRoutes = new Elysia({ prefix: '/auth' })
         distinctId: signInResult.user.id,
         event: 'user logged in',
         properties: {
-          authProvider: 'email_password'
-        }
+          authProvider: 'email_password',
+        },
       });
 
       return {
         user: signInResult.user,
-        session: signInResult.session
+        session: signInResult.session,
       };
     },
     {
       body: t.Object({
         email: t.String({ format: 'email' }),
-        password: t.String({ minLength: 8 })
-      })
-    }
+        password: t.String({ minLength: 8 }),
+      }),
+    },
   )
   .post(
     '/register',
@@ -154,10 +154,10 @@ export const authRoutes = new Elysia({ prefix: '/auth' })
         body: {
           email: parsed.email,
           password: parsed.password,
-          name: parsed.fullName
+          name: parsed.fullName,
         },
         headers,
-        asResponse: false
+        asResponse: false,
       });
 
       if (!signUpResult?.user || !signUpResult.session) {
@@ -172,7 +172,7 @@ export const authRoutes = new Elysia({ prefix: '/auth' })
           phoneNumber: normalizedPhone?.e164 ?? null,
           phoneNumberVerified: false,
           countryCode: normalizedPhone?.country ?? parsed.phoneCountry,
-          updatedAt: new Date()
+          updatedAt: new Date(),
         })
         .where(eq(users.id, signUpResult.user.id));
 
@@ -181,8 +181,8 @@ export const authRoutes = new Elysia({ prefix: '/auth' })
         event: 'user registered',
         properties: {
           authProvider: 'email_password',
-          hasPhoneNumber: Boolean(normalizedPhone)
-        }
+          hasPhoneNumber: Boolean(normalizedPhone),
+        },
       });
 
       return {
@@ -191,9 +191,9 @@ export const authRoutes = new Elysia({ prefix: '/auth' })
           fullName: parsed.fullName,
           phoneNumber: normalizedPhone?.e164 ?? undefined,
           phoneNumberVerified: false,
-          verificationStatus: signUpResult.user.verificationStatus
+          verificationStatus: signUpResult.user.verificationStatus,
         },
-        session: signUpResult.session
+        session: signUpResult.session,
       };
     },
     {
@@ -203,9 +203,9 @@ export const authRoutes = new Elysia({ prefix: '/auth' })
         password: t.String({ minLength: 8 }),
         dni: t.String({ minLength: 7, maxLength: 12 }),
         phoneCountry: t.Optional(t.Literal(DEFAULT_PHONE_COUNTRY)),
-        phoneNumber: t.Optional(t.String())
-      })
-    }
+        phoneNumber: t.Optional(t.String()),
+      }),
+    },
   )
   .patch(
     '/profile',
@@ -218,7 +218,7 @@ export const authRoutes = new Elysia({ prefix: '/auth' })
 
       const parsed = profileUpdateSchema.parse(body);
       const updateData: Partial<typeof users.$inferInsert> = {
-        updatedAt: new Date()
+        updatedAt: new Date(),
       };
 
       if (parsed.fullName !== undefined) {
@@ -238,7 +238,7 @@ export const authRoutes = new Elysia({ prefix: '/auth' })
         } else {
           const normalizedPhone = normalizePhoneForStorage(
             trimmedPhone,
-            parsed.phoneCountry ?? DEFAULT_PHONE_COUNTRY
+            parsed.phoneCountry ?? DEFAULT_PHONE_COUNTRY,
           );
 
           if (!normalizedPhone) {
@@ -270,7 +270,7 @@ export const authRoutes = new Elysia({ prefix: '/auth' })
           fullName: users.fullName,
           phoneNumber: users.phoneNumber,
           phoneNumberVerified: users.phoneNumberVerified,
-          verificationStatus: users.verificationStatus
+          verificationStatus: users.verificationStatus,
         });
 
       captureApiEvent({
@@ -279,12 +279,12 @@ export const authRoutes = new Elysia({ prefix: '/auth' })
         properties: {
           phoneUpdated: parsed.phoneNumber !== undefined,
           dniUpdated: parsed.dni !== undefined,
-          fullNameUpdated: parsed.fullName !== undefined
-        }
+          fullNameUpdated: parsed.fullName !== undefined,
+        },
       });
 
       return {
-        user: updatedUser
+        user: updatedUser,
       };
     },
     {
@@ -292,46 +292,40 @@ export const authRoutes = new Elysia({ prefix: '/auth' })
         fullName: t.Optional(t.String({ minLength: 2, maxLength: 120 })),
         dni: t.Optional(t.String({ minLength: 7, maxLength: 12 })),
         phoneCountry: t.Optional(t.Literal(DEFAULT_PHONE_COUNTRY)),
-        phoneNumber: t.Optional(t.String())
-      })
-    }
+        phoneNumber: t.Optional(t.String()),
+      }),
+    },
   )
-  .post(
-    '/refresh',
-    async ({ headers, status }) => {
-      const session = await auth.api.getSession({ headers });
-      if (!session) {
-        return status(401, { message: 'No active session' });
-      }
-
-      captureApiEvent({
-        distinctId: session.user.id,
-        event: 'token refreshed'
-      });
-
-      return {
-        user: session.user,
-        session: session.session
-      };
+  .post('/refresh', async ({ headers, status }) => {
+    const session = await auth.api.getSession({ headers });
+    if (!session) {
+      return status(401, { message: 'No active session' });
     }
-  )
-  .post(
-    '/logout',
-    async ({ headers }) => {
-      const session = await auth.api.getSession({ headers });
 
-      await auth.api.signOut({
-        headers
-      });
+    captureApiEvent({
+      distinctId: session.user.id,
+      event: 'token refreshed',
+    });
 
-      captureApiEvent({
-        distinctId: session?.user.id ?? 'anonymous',
-        event: 'user logged out'
-      });
+    return {
+      user: session.user,
+      session: session.session,
+    };
+  })
+  .post('/logout', async ({ headers }) => {
+    const session = await auth.api.getSession({ headers });
 
-      return { success: true };
-    }
-  )
+    await auth.api.signOut({
+      headers,
+    });
+
+    captureApiEvent({
+      distinctId: session?.user.id ?? 'anonymous',
+      event: 'user logged out',
+    });
+
+    return { success: true };
+  })
   .get(
     '/google',
     async ({ query, headers, status }) => {
@@ -340,10 +334,10 @@ export const authRoutes = new Elysia({ prefix: '/auth' })
       const result = await auth.api.signInSocial({
         body: {
           provider: 'google',
-          callbackURL
+          callbackURL,
         },
         headers,
-        asResponse: false
+        asResponse: false,
       });
 
       if (!result?.url) {
@@ -352,14 +346,14 @@ export const authRoutes = new Elysia({ prefix: '/auth' })
 
       return {
         provider: 'google',
-        authorizationUrl: result.url
+        authorizationUrl: result.url,
       };
     },
     {
       query: t.Object({
-        callbackUrl: t.Optional(t.String())
-      })
-    }
+        callbackUrl: t.Optional(t.String()),
+      }),
+    },
   )
   .get(
     '/apple',
@@ -369,10 +363,10 @@ export const authRoutes = new Elysia({ prefix: '/auth' })
       const result = await auth.api.signInSocial({
         body: {
           provider: 'apple',
-          callbackURL
+          callbackURL,
         },
         headers,
-        asResponse: false
+        asResponse: false,
       });
 
       if (!result?.url) {
@@ -381,14 +375,14 @@ export const authRoutes = new Elysia({ prefix: '/auth' })
 
       return {
         provider: 'apple',
-        authorizationUrl: result.url
+        authorizationUrl: result.url,
       };
     },
     {
       query: t.Object({
-        callbackUrl: t.Optional(t.String())
-      })
-    }
+        callbackUrl: t.Optional(t.String()),
+      }),
+    },
   )
   .get(
     '/telegram',
@@ -402,14 +396,14 @@ export const authRoutes = new Elysia({ prefix: '/auth' })
 
       return {
         provider: 'telegram',
-        authorizationUrl
+        authorizationUrl,
       };
     },
     {
       query: t.Object({
-        callbackUrl: t.Optional(t.String())
-      })
-    }
+        callbackUrl: t.Optional(t.String()),
+      }),
+    },
   )
   .get(
     '/telegram/callback',
@@ -420,21 +414,21 @@ export const authRoutes = new Elysia({ prefix: '/auth' })
 
       const { profile } = await completeTelegramOidcFlow({
         code: query.code,
-        state: query.state
+        state: query.state,
       });
 
       return {
         provider: 'telegram',
         profile,
-        requiresPhoneVerification: !profile.phoneNumber
+        requiresPhoneVerification: !profile.phoneNumber,
       };
     },
     {
       query: t.Object({
         code: t.Optional(t.String()),
-        state: t.Optional(t.String())
-      })
-    }
+        state: t.Optional(t.String()),
+      }),
+    },
   )
   .post(
     '/phone/send-otp',
@@ -463,20 +457,20 @@ export const authRoutes = new Elysia({ prefix: '/auth' })
 
       await sendTwilioOtp({
         phoneNumber: normalizedPhone.e164,
-        channel: parsed.channel
+        channel: parsed.channel,
       });
 
       return {
-        success: true
+        success: true,
       };
     },
     {
       body: t.Object({
         phoneCountry: t.Optional(t.Literal(DEFAULT_PHONE_COUNTRY)),
         phoneNumber: t.String(),
-        channel: t.Union([t.Literal('sms'), t.Literal('whatsapp')])
-      })
-    }
+        channel: t.Union([t.Literal('sms'), t.Literal('whatsapp')]),
+      }),
+    },
   )
   .post(
     '/phone/verify',
@@ -493,7 +487,7 @@ export const authRoutes = new Elysia({ prefix: '/auth' })
 
       const approved = await verifyTwilioOtp({
         phoneNumber: parsed.phoneNumber,
-        code: parsed.code
+        code: parsed.code,
       });
 
       if (!approved) {
@@ -502,13 +496,13 @@ export const authRoutes = new Elysia({ prefix: '/auth' })
 
       return {
         success: true,
-        phoneNumberVerified: true
+        phoneNumberVerified: true,
       };
     },
     {
       body: t.Object({
         phoneNumber: t.String(),
-        code: t.String({ minLength: 4, maxLength: 10 })
-      })
-    }
+        code: t.String({ minLength: 4, maxLength: 10 }),
+      }),
+    },
   );

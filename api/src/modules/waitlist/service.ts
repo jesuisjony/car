@@ -6,7 +6,11 @@ import { env } from '../../config/env';
 import { waitlistContacts } from '../../db/schema';
 import { normalizePhoneForStorage } from '../../lib/phone';
 import { db } from '../../lib/db';
-import { waitlistSignupInputSchema, type WaitlistSignupInput, type WaitlistSignupResult } from './types';
+import {
+  waitlistSignupInputSchema,
+  type WaitlistSignupInput,
+  type WaitlistSignupResult,
+} from './types';
 
 type WaitlistContactRow = {
   id: string;
@@ -36,7 +40,7 @@ export class WaitlistServiceError extends Error {
   constructor(
     message: string,
     public readonly statusCode: number,
-    public readonly code: 'WAITLIST_INVALID_INPUT'
+    public readonly code: 'WAITLIST_INVALID_INPUT',
   ) {
     super(message);
     this.name = 'WaitlistServiceError';
@@ -58,7 +62,7 @@ export class WaitlistService {
       city: contact.city,
       status: contact.status,
       firstMessageSent: contact.firstMessageSent,
-      createdAt: new Date(contact.createdAt).toISOString()
+      createdAt: new Date(contact.createdAt).toISOString(),
     };
   }
 
@@ -66,7 +70,11 @@ export class WaitlistService {
     const parsed = waitlistSignupInputSchema.safeParse(input);
 
     if (!parsed.success) {
-      throw new WaitlistServiceError('Invalid waitlist signup payload', 400, 'WAITLIST_INVALID_INPUT');
+      throw new WaitlistServiceError(
+        'Invalid waitlist signup payload',
+        400,
+        'WAITLIST_INVALID_INPUT',
+      );
     }
 
     const normalizedPhone = normalizePhoneForStorage(parsed.data.phone);
@@ -78,7 +86,7 @@ export class WaitlistService {
     const contact = await this.options.repository.upsertContact({
       name: parsed.data.name,
       phone: normalizedPhone.e164,
-      city: parsed.data.city
+      city: parsed.data.city,
     });
 
     if (contact.firstMessageSent) {
@@ -87,8 +95,8 @@ export class WaitlistService {
         message: {
           status: 'skipped',
           sent: false,
-          reason: 'Welcome message already sent for this contact'
-        }
+          reason: 'Welcome message already sent for this contact',
+        },
       };
     }
 
@@ -98,15 +106,15 @@ export class WaitlistService {
         message: {
           status: 'skipped',
           sent: false,
-          reason: 'Evolution API sending is disabled'
-        }
+          reason: 'Evolution API sending is disabled',
+        },
       };
     }
 
     try {
       await this.options.messageSender({
         phone: contact.phone,
-        text: this.buildWelcomeMessage(contact.name)
+        text: this.buildWelcomeMessage(contact.name),
       });
 
       const updated = await this.options.repository.markWelcomeSent(contact.id);
@@ -115,8 +123,8 @@ export class WaitlistService {
         contact: this.toContactResponse(updated),
         message: {
           status: 'sent',
-          sent: true
-        }
+          sent: true,
+        },
       };
     } catch (error) {
       const failed = await this.options.repository.markMessageFailed(contact.id);
@@ -126,8 +134,8 @@ export class WaitlistService {
         message: {
           status: 'failed',
           sent: false,
-          reason: error instanceof Error ? error.message : 'Could not send welcome message'
-        }
+          reason: error instanceof Error ? error.message : 'Could not send welcome message',
+        },
       };
     }
   }
@@ -145,14 +153,14 @@ function buildDbRepository(): WaitlistRepository {
           city: input.city ?? null,
           status: 'new',
           firstMessageSent: false,
-          createdAt: now
+          createdAt: now,
         })
         .onConflictDoUpdate({
           target: waitlistContacts.phone,
           set: {
             name: input.name,
-            city: input.city ?? null
-          }
+            city: input.city ?? null,
+          },
         })
         .returning({
           id: waitlistContacts.id,
@@ -161,7 +169,7 @@ function buildDbRepository(): WaitlistRepository {
           city: waitlistContacts.city,
           status: waitlistContacts.status,
           firstMessageSent: waitlistContacts.firstMessageSent,
-          createdAt: waitlistContacts.createdAt
+          createdAt: waitlistContacts.createdAt,
         });
 
       const row = inserted[0];
@@ -177,7 +185,7 @@ function buildDbRepository(): WaitlistRepository {
         .update(waitlistContacts)
         .set({
           status: 'welcome_sent',
-          firstMessageSent: true
+          firstMessageSent: true,
         })
         .where(eq(waitlistContacts.id, contactId))
         .returning({
@@ -187,7 +195,7 @@ function buildDbRepository(): WaitlistRepository {
           city: waitlistContacts.city,
           status: waitlistContacts.status,
           firstMessageSent: waitlistContacts.firstMessageSent,
-          createdAt: waitlistContacts.createdAt
+          createdAt: waitlistContacts.createdAt,
         });
 
       const row = updated[0];
@@ -202,7 +210,7 @@ function buildDbRepository(): WaitlistRepository {
       const updated = await db
         .update(waitlistContacts)
         .set({
-          status: 'message_failed'
+          status: 'message_failed',
         })
         .where(eq(waitlistContacts.id, contactId))
         .returning({
@@ -212,7 +220,7 @@ function buildDbRepository(): WaitlistRepository {
           city: waitlistContacts.city,
           status: waitlistContacts.status,
           firstMessageSent: waitlistContacts.firstMessageSent,
-          createdAt: waitlistContacts.createdAt
+          createdAt: waitlistContacts.createdAt,
         });
 
       const row = updated[0];
@@ -222,7 +230,7 @@ function buildDbRepository(): WaitlistRepository {
       }
 
       return row;
-    }
+    },
   };
 }
 
@@ -244,7 +252,7 @@ function buildMessageSender(): WaitlistMessageSender | undefined {
       instanceName: env.EVOLUTION_INSTANCE_NAME,
       number,
       text,
-      linkPreview: false
+      linkPreview: false,
     });
   };
 }
@@ -263,7 +271,7 @@ export function getWaitlistService(): WaitlistService {
   waitlistServiceSingleton = createWaitlistService({
     repository: buildDbRepository(),
     messageSender: buildMessageSender(),
-    welcomeMessageTemplate: env.WAITLIST_WELCOME_MESSAGE
+    welcomeMessageTemplate: env.WAITLIST_WELCOME_MESSAGE,
   });
 
   return waitlistServiceSingleton;

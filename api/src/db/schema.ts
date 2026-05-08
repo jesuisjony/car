@@ -10,19 +10,20 @@ import {
   timestamp,
   uniqueIndex,
   uuid,
-  varchar
+  varchar,
 } from 'drizzle-orm/pg-core';
 
-const geographyPoint = customType<{ data: { longitude: number; latitude: number }; driverData: string }>(
-  {
-    dataType() {
-      return 'geography(Point,4326)';
-    },
-    toDriver(value) {
-      return `SRID=4326;POINT(${value.longitude} ${value.latitude})`;
-    }
-  }
-);
+const geographyPoint = customType<{
+  data: { longitude: number; latitude: number };
+  driverData: string;
+}>({
+  dataType() {
+    return 'geography(Point,4326)';
+  },
+  toDriver(value) {
+    return `SRID=4326;POINT(${value.longitude} ${value.latitude})`;
+  },
+});
 
 export const verificationStatusEnum = pgEnum('verification_status', [
   'unverified',
@@ -30,19 +31,19 @@ export const verificationStatusEnum = pgEnum('verification_status', [
   'phone_verified',
   'dni_pending',
   'dni_verified',
-  'rejected'
+  'rejected',
 ]);
 
 export const verificationLevelEnum = pgEnum('verification_level', [
   'unverified',
   'identity_verified',
-  'driver_license_verified'
+  'driver_license_verified',
 ]);
 
 export const verificationPurposeEnum = pgEnum('verification_purpose', [
   'onboarding_identity',
   'onboarding_driver_license',
-  'driver_upgrade'
+  'driver_upgrade',
 ]);
 
 export const verificationOutcomeStatusEnum = pgEnum('verification_outcome_status', [
@@ -50,7 +51,7 @@ export const verificationOutcomeStatusEnum = pgEnum('verification_outcome_status
   'approved',
   'rejected',
   'requires_review',
-  'expired'
+  'expired',
 ]);
 
 export const driverDocumentTypeEnum = pgEnum('driver_document_type', ['argentina_driver_license']);
@@ -60,21 +61,21 @@ export const driverDocumentStatusEnum = pgEnum('driver_document_status', [
   'approved',
   'rejected',
   'requires_review',
-  'expired'
+  'expired',
 ]);
 
 export const paymentMethodEnum = pgEnum('payment_method', [
   'dlocal',
   'mercado_pago',
   'stripe',
-  'manual_transfer'
+  'manual_transfer',
 ]);
 
 export const paymentProviderEnum = pgEnum('payment_provider', [
   'dlocal',
   'mercado_pago',
   'stripe',
-  'manual_transfer'
+  'manual_transfer',
 ]);
 
 export const paymentStatusEnum = pgEnum('payment_status', [
@@ -86,7 +87,7 @@ export const paymentStatusEnum = pgEnum('payment_status', [
   'cancelled',
   'refunded',
   'partially_refunded',
-  'chargeback'
+  'chargeback',
 ]);
 
 export const paymentEscrowStatusEnum = pgEnum('payment_escrow_status', [
@@ -95,7 +96,7 @@ export const paymentEscrowStatusEnum = pgEnum('payment_escrow_status', [
   'release_pending',
   'released',
   'refunded',
-  'disputed'
+  'disputed',
 ]);
 
 export const payoutStatusEnum = pgEnum('payout_status', [
@@ -106,14 +107,14 @@ export const payoutStatusEnum = pgEnum('payout_status', [
   'delivered',
   'paid',
   'failed',
-  'cancelled'
+  'cancelled',
 ]);
 
 export const payoutMethodEnum = pgEnum('payout_method', [
   'bank_transfer',
   'instant_payment',
   'card',
-  'cash_pick_up'
+  'cash_pick_up',
 ]);
 
 export const paymentEventTypeEnum = pgEnum('payment_event_type', [
@@ -125,21 +126,21 @@ export const paymentEventTypeEnum = pgEnum('payment_event_type', [
   'payout_updated',
   'payout_released',
   'webhook_received',
-  'webhook_rejected'
+  'webhook_rejected',
 ]);
 
 export const paymentEventSourceEnum = pgEnum('payment_event_source', [
   'api',
   'webhook',
   'internal',
-  'sandbox'
+  'sandbox',
 ]);
 
 export const bookingStatusEnum = pgEnum('booking_status', [
   'pending',
   'confirmed',
   'completed',
-  'cancelled'
+  'cancelled',
 ]);
 
 export const verificationProviderEnum = pgEnum('verification_provider', ['didit', 'manual']);
@@ -156,7 +157,7 @@ export const chatAuditEventTypeEnum = pgEnum('chat_audit_event_type', [
   'admin_decrypt',
   'legal_export',
   'retention_purge',
-  'upload_ticket_issued'
+  'upload_ticket_issued',
 ]);
 
 export const notificationChannelEnum = pgEnum('notification_channel', ['in_app', 'push', 'email']);
@@ -165,7 +166,7 @@ export const notificationDeliveryStatusEnum = pgEnum('notification_delivery_stat
   'pending',
   'delivered',
   'failed',
-  'skipped'
+  'skipped',
 ]);
 
 export const emailProviderEnum = pgEnum('email_provider', ['resend', 'brevo']);
@@ -174,7 +175,7 @@ export const emailDeliveryStatusEnum = pgEnum('email_delivery_status', [
   'pending',
   'sent',
   'failed',
-  'skipped'
+  'skipped',
 ]);
 
 export const users = pgTable('users', {
@@ -197,7 +198,7 @@ export const users = pgTable('users', {
   driverLicenseExpiresAt: timestamp('driver_license_expires_at', { withTimezone: true }),
   driverLicenseVerifiedAt: timestamp('driver_license_verified_at', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 });
 
 export const sessions = pgTable('session', {
@@ -210,7 +211,7 @@ export const sessions = pgTable('session', {
   ipAddress: varchar('ip_address', { length: 120 }),
   userAgent: text('user_agent'),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 });
 
 export const accounts = pgTable(
@@ -230,14 +231,14 @@ export const accounts = pgTable(
     idToken: text('id_token'),
     password: text('password'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => ({
     accountProviderUnique: uniqueIndex('account_provider_account_id_unique').on(
       table.providerId,
-      table.accountId
-    )
-  })
+      table.accountId,
+    ),
+  }),
 );
 
 export const verifications = pgTable(
@@ -248,19 +249,21 @@ export const verifications = pgTable(
     value: text('value').notNull(),
     expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => ({
     identifierValueUnique: uniqueIndex('verification_identifier_value_unique').on(
       table.identifier,
-      table.value
-    )
-  })
+      table.value,
+    ),
+  }),
 );
 
 export const rides = pgTable('rides', {
   id: uuid('id').defaultRandom().primaryKey(),
-  driverUserId: uuid('driver_user_id').notNull().references(() => users.id),
+  driverUserId: uuid('driver_user_id')
+    .notNull()
+    .references(() => users.id),
   originCity: varchar('origin_city', { length: 80 }).notNull(),
   destinationCity: varchar('destination_city', { length: 80 }).notNull(),
   originGeom: geographyPoint('origin_geom').notNull(),
@@ -268,20 +271,24 @@ export const rides = pgTable('rides', {
   departureAt: timestamp('departure_at', { withTimezone: true }).notNull(),
   availableSeats: integer('available_seats').notNull().default(1),
   seatPriceArsCents: integer('seat_price_ars_cents').notNull(),
-  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 });
 
 export const bookings = pgTable('bookings', {
   id: uuid('id').defaultRandom().primaryKey(),
-  rideId: uuid('ride_id').notNull().references(() => rides.id),
-  passengerUserId: uuid('passenger_user_id').notNull().references(() => users.id),
+  rideId: uuid('ride_id')
+    .notNull()
+    .references(() => rides.id),
+  passengerUserId: uuid('passenger_user_id')
+    .notNull()
+    .references(() => users.id),
   status: bookingStatusEnum('status').notNull().default('pending'),
   seatsReserved: integer('seats_reserved').notNull().default(1),
   totalPriceArsCents: integer('total_price_ars_cents').notNull(),
   completedAt: timestamp('completed_at', { withTimezone: true }),
   cancelledAt: timestamp('cancelled_at', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 });
 
 export const chatThreads = pgTable(
@@ -291,11 +298,11 @@ export const chatThreads = pgTable(
     bookingId: uuid('booking_id')
       .notNull()
       .references(() => bookings.id, { onDelete: 'cascade' }),
-    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => ({
-    bookingUnique: uniqueIndex('chat_threads_booking_id_unique').on(table.bookingId)
-  })
+    bookingUnique: uniqueIndex('chat_threads_booking_id_unique').on(table.bookingId),
+  }),
 );
 
 export const chatKeyVersions = pgTable(
@@ -307,11 +314,11 @@ export const chatKeyVersions = pgTable(
     wrapIv: varchar('wrap_iv', { length: 64 }).notNull(),
     wrapAuthTag: varchar('wrap_auth_tag', { length: 64 }).notNull(),
     isActive: boolean('is_active').notNull().default(false),
-    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => ({
-    versionUnique: uniqueIndex('chat_key_versions_version_unique').on(table.version)
-  })
+    versionUnique: uniqueIndex('chat_key_versions_version_unique').on(table.version),
+  }),
 );
 
 export const chatMessages = pgTable(
@@ -331,15 +338,18 @@ export const chatMessages = pgTable(
     authTag: varchar('auth_tag', { length: 64 }).notNull(),
     keyVersion: integer('key_version').notNull(),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-    deletedAt: timestamp('deleted_at', { withTimezone: true })
+    deletedAt: timestamp('deleted_at', { withTimezone: true }),
   },
   (table) => ({
-    threadCreatedAtIdx: index('chat_messages_thread_created_at_idx').on(table.threadId, table.createdAt),
+    threadCreatedAtIdx: index('chat_messages_thread_created_at_idx').on(
+      table.threadId,
+      table.createdAt,
+    ),
     threadClientUnique: uniqueIndex('chat_messages_thread_client_message_id_unique').on(
       table.threadId,
-      table.clientMessageId
-    )
-  })
+      table.clientMessageId,
+    ),
+  }),
 );
 
 export const chatMessageAttachments = pgTable(
@@ -353,11 +363,11 @@ export const chatMessageAttachments = pgTable(
     mimeType: varchar('mime_type', { length: 64 }).notNull(),
     sizeBytes: integer('size_bytes').notNull(),
     sha256: varchar('sha256', { length: 64 }).notNull(),
-    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => ({
-    messageUnique: uniqueIndex('chat_message_attachments_message_id_unique').on(table.messageId)
-  })
+    messageUnique: uniqueIndex('chat_message_attachments_message_id_unique').on(table.messageId),
+  }),
 );
 
 export const userRoles = pgTable(
@@ -368,12 +378,14 @@ export const userRoles = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
     role: userRoleEnum('role').notNull(),
-    grantedByUserId: uuid('granted_by_user_id').references(() => users.id, { onDelete: 'set null' }),
-    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
+    grantedByUserId: uuid('granted_by_user_id').references(() => users.id, {
+      onDelete: 'set null',
+    }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => ({
-    userRoleUnique: uniqueIndex('user_roles_user_id_role_unique').on(table.userId, table.role)
-  })
+    userRoleUnique: uniqueIndex('user_roles_user_id_role_unique').on(table.userId, table.role),
+  }),
 );
 
 export const chatAuditEvents = pgTable(
@@ -387,20 +399,29 @@ export const chatAuditEvents = pgTable(
     messageId: uuid('message_id').references(() => chatMessages.id, { onDelete: 'set null' }),
     reason: text('reason'),
     metadata: jsonb('metadata').notNull().default({}),
-    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => ({
-    bookingCreatedAtIdx: index('chat_audit_events_booking_created_at_idx').on(table.bookingId, table.createdAt)
-  })
+    bookingCreatedAtIdx: index('chat_audit_events_booking_created_at_idx').on(
+      table.bookingId,
+      table.createdAt,
+    ),
+  }),
 );
 
 export const payments = pgTable(
   'payments',
   {
     id: uuid('id').defaultRandom().primaryKey(),
-    bookingId: uuid('booking_id').notNull().references(() => bookings.id),
-    passengerUserId: uuid('passenger_user_id').notNull().references(() => users.id),
-    driverUserId: uuid('driver_user_id').notNull().references(() => users.id),
+    bookingId: uuid('booking_id')
+      .notNull()
+      .references(() => bookings.id),
+    passengerUserId: uuid('passenger_user_id')
+      .notNull()
+      .references(() => users.id),
+    driverUserId: uuid('driver_user_id')
+      .notNull()
+      .references(() => users.id),
     provider: paymentProviderEnum('provider').notNull().default('dlocal'),
     method: paymentMethodEnum('method').notNull().default('dlocal'),
     providerPaymentId: varchar('provider_payment_id', { length: 120 }),
@@ -427,28 +448,46 @@ export const payments = pgTable(
     refundedAt: timestamp('refunded_at', { withTimezone: true }),
     releasedAt: timestamp('released_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => ({
-    bookingCreatedAtIdx: index('payments_booking_created_at_idx').on(table.bookingId, table.createdAt),
-    passengerCreatedAtIdx: index('payments_passenger_created_at_idx').on(table.passengerUserId, table.createdAt),
-    driverCreatedAtIdx: index('payments_driver_created_at_idx').on(table.driverUserId, table.createdAt),
+    bookingCreatedAtIdx: index('payments_booking_created_at_idx').on(
+      table.bookingId,
+      table.createdAt,
+    ),
+    passengerCreatedAtIdx: index('payments_passenger_created_at_idx').on(
+      table.passengerUserId,
+      table.createdAt,
+    ),
+    driverCreatedAtIdx: index('payments_driver_created_at_idx').on(
+      table.driverUserId,
+      table.createdAt,
+    ),
     providerPaymentUnique: uniqueIndex('payments_provider_payment_id_unique').on(
       table.provider,
-      table.providerPaymentId
+      table.providerPaymentId,
     ),
-    providerOrderUnique: uniqueIndex('payments_provider_order_id_unique').on(table.provider, table.providerOrderId),
-    idempotencyUnique: uniqueIndex('payments_idempotency_key_unique').on(table.idempotencyKey)
-  })
+    providerOrderUnique: uniqueIndex('payments_provider_order_id_unique').on(
+      table.provider,
+      table.providerOrderId,
+    ),
+    idempotencyUnique: uniqueIndex('payments_idempotency_key_unique').on(table.idempotencyKey),
+  }),
 );
 
 export const payouts = pgTable(
   'payouts',
   {
     id: uuid('id').defaultRandom().primaryKey(),
-    paymentId: uuid('payment_id').notNull().references(() => payments.id),
-    bookingId: uuid('booking_id').notNull().references(() => bookings.id),
-    driverUserId: uuid('driver_user_id').notNull().references(() => users.id),
+    paymentId: uuid('payment_id')
+      .notNull()
+      .references(() => payments.id),
+    bookingId: uuid('booking_id')
+      .notNull()
+      .references(() => bookings.id),
+    driverUserId: uuid('driver_user_id')
+      .notNull()
+      .references(() => users.id),
     provider: paymentProviderEnum('provider').notNull().default('dlocal'),
     providerPayoutId: varchar('provider_payout_id', { length: 120 }),
     externalId: varchar('external_id', { length: 125 }).notNull(),
@@ -468,18 +507,27 @@ export const payouts = pgTable(
     paidAt: timestamp('paid_at', { withTimezone: true }),
     failedAt: timestamp('failed_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => ({
-    paymentCreatedAtIdx: index('payouts_payment_created_at_idx').on(table.paymentId, table.createdAt),
-    driverCreatedAtIdx: index('payouts_driver_created_at_idx').on(table.driverUserId, table.createdAt),
+    paymentCreatedAtIdx: index('payouts_payment_created_at_idx').on(
+      table.paymentId,
+      table.createdAt,
+    ),
+    driverCreatedAtIdx: index('payouts_driver_created_at_idx').on(
+      table.driverUserId,
+      table.createdAt,
+    ),
     providerPayoutUnique: uniqueIndex('payouts_provider_payout_id_unique').on(
       table.provider,
-      table.providerPayoutId
+      table.providerPayoutId,
     ),
-    externalIdUnique: uniqueIndex('payouts_external_id_unique').on(table.provider, table.externalId),
-    idempotencyUnique: uniqueIndex('payouts_idempotency_key_unique').on(table.idempotencyKey)
-  })
+    externalIdUnique: uniqueIndex('payouts_external_id_unique').on(
+      table.provider,
+      table.externalId,
+    ),
+    idempotencyUnique: uniqueIndex('payouts_idempotency_key_unique').on(table.idempotencyKey),
+  }),
 );
 
 export const paymentEvents = pgTable(
@@ -498,13 +546,22 @@ export const paymentEvents = pgTable(
     normalizedPayload: jsonb('normalized_payload').notNull().default({}),
     receivedAt: timestamp('received_at', { withTimezone: true }).notNull().defaultNow(),
     processedAt: timestamp('processed_at', { withTimezone: true }),
-    processingError: text('processing_error')
+    processingError: text('processing_error'),
   },
   (table) => ({
-    paymentReceivedAtIdx: index('payment_events_payment_received_at_idx').on(table.paymentId, table.receivedAt),
-    payoutReceivedAtIdx: index('payment_events_payout_received_at_idx').on(table.payoutId, table.receivedAt),
-    dedupeUnique: uniqueIndex('payment_events_dedupe_key_unique').on(table.provider, table.eventDedupeKey)
-  })
+    paymentReceivedAtIdx: index('payment_events_payment_received_at_idx').on(
+      table.paymentId,
+      table.receivedAt,
+    ),
+    payoutReceivedAtIdx: index('payment_events_payout_received_at_idx').on(
+      table.payoutId,
+      table.receivedAt,
+    ),
+    dedupeUnique: uniqueIndex('payment_events_dedupe_key_unique').on(
+      table.provider,
+      table.eventDedupeKey,
+    ),
+  }),
 );
 
 export const notifications = pgTable(
@@ -527,19 +584,22 @@ export const notifications = pgTable(
     readAt: timestamp('read_at', { withTimezone: true }),
     sentAt: timestamp('sent_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => ({
-    userCreatedAtIdx: index('notifications_user_id_created_at_idx').on(table.userId, table.createdAt),
-    userReadAtIdx: index('notifications_user_id_read_at_idx').on(table.userId, table.readAt),
-    eventCreatedAtIdx: index('notifications_event_key_created_at_idx').on(table.eventKey, table.createdAt),
-    userEventChannelDedupeUnique: uniqueIndex('notifications_user_event_channel_dedupe_key_unique').on(
+    userCreatedAtIdx: index('notifications_user_id_created_at_idx').on(
       table.userId,
+      table.createdAt,
+    ),
+    userReadAtIdx: index('notifications_user_id_read_at_idx').on(table.userId, table.readAt),
+    eventCreatedAtIdx: index('notifications_event_key_created_at_idx').on(
       table.eventKey,
-      table.channel,
-      table.dedupeKey
-    )
-  })
+      table.createdAt,
+    ),
+    userEventChannelDedupeUnique: uniqueIndex(
+      'notifications_user_event_channel_dedupe_key_unique',
+    ).on(table.userId, table.eventKey, table.channel, table.dedupeKey),
+  }),
 );
 
 export const notificationPreferences = pgTable(
@@ -553,16 +613,19 @@ export const notificationPreferences = pgTable(
     channel: notificationChannelEnum('channel').notNull(),
     enabled: boolean('enabled').notNull().default(true),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => ({
     userEventChannelUnique: uniqueIndex('notification_preferences_user_event_channel_unique').on(
       table.userId,
       table.eventKey,
-      table.channel
+      table.channel,
     ),
-    userChannelIdx: index('notification_preferences_user_id_channel_idx').on(table.userId, table.channel)
-  })
+    userChannelIdx: index('notification_preferences_user_id_channel_idx').on(
+      table.userId,
+      table.channel,
+    ),
+  }),
 );
 
 export const emailLogs = pgTable(
@@ -570,7 +633,7 @@ export const emailLogs = pgTable(
   {
     id: uuid('id').defaultRandom().primaryKey(),
     notificationId: uuid('notification_id').references(() => notifications.id, {
-      onDelete: 'set null'
+      onDelete: 'set null',
     }),
     userId: uuid('user_id').references(() => users.id, { onDelete: 'set null' }),
     eventKey: varchar('event_key', { length: 160 }).notNull(),
@@ -587,13 +650,16 @@ export const emailLogs = pgTable(
     providerError: text('provider_error'),
     sentAt: timestamp('sent_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => ({
-    eventCreatedAtIdx: index('email_logs_event_key_created_at_idx').on(table.eventKey, table.createdAt),
+    eventCreatedAtIdx: index('email_logs_event_key_created_at_idx').on(
+      table.eventKey,
+      table.createdAt,
+    ),
     userCreatedAtIdx: index('email_logs_user_id_created_at_idx').on(table.userId, table.createdAt),
-    providerMessageIdIdx: index('email_logs_provider_message_id_idx').on(table.providerMessageId)
-  })
+    providerMessageIdIdx: index('email_logs_provider_message_id_idx').on(table.providerMessageId),
+  }),
 );
 
 export const waitlistContacts = pgTable(
@@ -605,27 +671,34 @@ export const waitlistContacts = pgTable(
     city: varchar('city', { length: 80 }),
     status: varchar('status', { length: 32 }).notNull().default('new'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-    firstMessageSent: boolean('first_message_sent').notNull().default(false)
+    firstMessageSent: boolean('first_message_sent').notNull().default(false),
   },
   (table) => ({
     phoneUnique: uniqueIndex('waitlist_contacts_phone_unique').on(table.phone),
-    statusCreatedAtIdx: index('waitlist_contacts_status_created_at_idx').on(table.status, table.createdAt),
-    createdAtIdx: index('waitlist_contacts_created_at_idx').on(table.createdAt)
-  })
+    statusCreatedAtIdx: index('waitlist_contacts_status_created_at_idx').on(
+      table.status,
+      table.createdAt,
+    ),
+    createdAtIdx: index('waitlist_contacts_created_at_idx').on(table.createdAt),
+  }),
 );
 
 export const manualVerifications = pgTable('manual_verifications', {
   id: uuid('id').defaultRandom().primaryKey(),
-  userId: uuid('user_id').notNull().references(() => users.id),
+  userId: uuid('user_id')
+    .notNull()
+    .references(() => users.id),
   kind: varchar('kind', { length: 40 }).notNull(),
   status: varchar('status', { length: 40 }).notNull().default('pending'),
   notes: text('notes'),
-  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 });
 
 export const verificationSessions = pgTable('verification_sessions', {
   id: uuid('id').defaultRandom().primaryKey(),
-  userId: uuid('user_id').notNull().references(() => users.id),
+  userId: uuid('user_id')
+    .notNull()
+    .references(() => users.id),
   provider: verificationProviderEnum('provider').notNull().default('didit'),
   providerSessionId: uuid('provider_session_id').notNull().unique(),
   providerSessionNumber: integer('provider_session_number'),
@@ -642,7 +715,7 @@ export const verificationSessions = pgTable('verification_sessions', {
   consentAcceptedAt: timestamp('consent_accepted_at', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
-  completedAt: timestamp('completed_at', { withTimezone: true })
+  completedAt: timestamp('completed_at', { withTimezone: true }),
 });
 
 export const verificationEvents = pgTable('verification_events', {
@@ -654,7 +727,7 @@ export const verificationEvents = pgTable('verification_events', {
   webhookType: varchar('webhook_type', { length: 60 }).notNull(),
   payload: jsonb('payload').notNull().default({}),
   receivedAt: timestamp('received_at', { withTimezone: true }).notNull().defaultNow(),
-  signatureVerified: boolean('signature_verified').notNull().default(false)
+  signatureVerified: boolean('signature_verified').notNull().default(false),
 });
 
 export const userVerifications = pgTable(
@@ -669,24 +742,32 @@ export const userVerifications = pgTable(
     targetLevel: verificationLevelEnum('target_level').notNull(),
     achievedLevel: verificationLevelEnum('achieved_level').notNull().default('unverified'),
     status: verificationOutcomeStatusEnum('status').notNull().default('pending'),
-    verificationSessionId: uuid('verification_session_id').references(() => verificationSessions.id, {
-      onDelete: 'set null'
-    }),
+    verificationSessionId: uuid('verification_session_id').references(
+      () => verificationSessions.id,
+      {
+        onDelete: 'set null',
+      },
+    ),
     manualVerificationId: uuid('manual_verification_id').references(() => manualVerifications.id, {
-      onDelete: 'set null'
+      onDelete: 'set null',
     }),
     countryCode: varchar('country_code', { length: 2 }),
     notes: text('notes'),
     metadata: jsonb('metadata').notNull().default({}),
     reviewedAt: timestamp('reviewed_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => ({
-    userCreatedAtIdx: index('user_verifications_user_id_created_at_idx').on(table.userId, table.createdAt),
+    userCreatedAtIdx: index('user_verifications_user_id_created_at_idx').on(
+      table.userId,
+      table.createdAt,
+    ),
     userStatusIdx: index('user_verifications_user_id_status_idx').on(table.userId, table.status),
-    verificationSessionIdx: index('user_verifications_session_id_idx').on(table.verificationSessionId)
-  })
+    verificationSessionIdx: index('user_verifications_session_id_idx').on(
+      table.verificationSessionId,
+    ),
+  }),
 );
 
 export const driverDocuments = pgTable(
@@ -697,9 +778,11 @@ export const driverDocuments = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
     userVerificationId: uuid('user_verification_id').references(() => userVerifications.id, {
-      onDelete: 'set null'
+      onDelete: 'set null',
     }),
-    documentType: driverDocumentTypeEnum('document_type').notNull().default('argentina_driver_license'),
+    documentType: driverDocumentTypeEnum('document_type')
+      .notNull()
+      .default('argentina_driver_license'),
     status: driverDocumentStatusEnum('status').notNull().default('pending'),
     issuingCountry: varchar('issuing_country', { length: 2 }).notNull(),
     licenseNumber: varchar('license_number', { length: 64 }),
@@ -713,16 +796,16 @@ export const driverDocuments = pgTable(
     rejectionReason: text('rejection_reason'),
     reviewedAt: timestamp('reviewed_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => ({
     userTypeCreatedAtIdx: index('driver_documents_user_id_type_created_at_idx').on(
       table.userId,
       table.documentType,
-      table.createdAt
+      table.createdAt,
     ),
-    userStatusIdx: index('driver_documents_user_id_status_idx').on(table.userId, table.status)
-  })
+    userStatusIdx: index('driver_documents_user_id_status_idx').on(table.userId, table.status),
+  }),
 );
 
 export const carMakes = pgTable(
@@ -734,11 +817,11 @@ export const carMakes = pgTable(
     source: carCatalogSourceEnum('source').notNull().default('api_ninjas'),
     sourceYear: integer('source_year'),
     importedAt: timestamp('imported_at', { withTimezone: true }).notNull().defaultNow(),
-    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => ({
-    normalizedNameUnique: uniqueIndex('car_makes_normalized_name_unique').on(table.normalizedName)
-  })
+    normalizedNameUnique: uniqueIndex('car_makes_normalized_name_unique').on(table.normalizedName),
+  }),
 );
 
 export const carModels = pgTable(
@@ -753,12 +836,12 @@ export const carModels = pgTable(
     source: carCatalogSourceEnum('source').notNull().default('api_ninjas'),
     sourceYear: integer('source_year'),
     importedAt: timestamp('imported_at', { withTimezone: true }).notNull().defaultNow(),
-    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => ({
     makeIdNormalizedNameUnique: uniqueIndex('car_models_make_id_normalized_name_unique').on(
       table.makeId,
-      table.normalizedName
-    )
-  })
+      table.normalizedName,
+    ),
+  }),
 );

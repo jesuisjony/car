@@ -10,7 +10,7 @@ function createRepositoryMock() {
   return {
     upsertContact: vi.fn(),
     markWelcomeSent: vi.fn(),
-    markMessageFailed: vi.fn()
+    markMessageFailed: vi.fn(),
   };
 }
 
@@ -28,16 +28,16 @@ describe('waitlist service', () => {
         city: 'Rosario',
         status: 'welcome_sent',
         firstMessageSent: true,
-        createdAt: '2026-05-07T12:00:00.000Z'
+        createdAt: '2026-05-07T12:00:00.000Z',
       },
       message: {
         status: 'sent',
-        sent: true
-      }
+        sent: true,
+      },
     });
 
     vi.spyOn(waitlistServiceModule, 'getWaitlistService').mockReturnValue({
-      signup
+      signup,
     } as unknown as WaitlistService);
 
     const app = new Elysia().use(waitlistRoutes);
@@ -46,21 +46,21 @@ describe('waitlist service', () => {
       new Request('http://localhost/api/waitlist/signup', {
         method: 'POST',
         headers: {
-          'content-type': 'application/json'
+          'content-type': 'application/json',
         },
         body: JSON.stringify({
           name: 'Lucia',
           phone: '+54 9 341 555 0009',
-          city: 'Rosario'
-        })
-      })
+          city: 'Rosario',
+        }),
+      }),
     );
 
     expect(response.status).toBe(200);
     expect(signup).toHaveBeenCalledWith({
       name: 'Lucia',
       phone: '+54 9 341 555 0009',
-      city: 'Rosario'
+      city: 'Rosario',
     });
   });
 
@@ -68,15 +68,15 @@ describe('waitlist service', () => {
     const repository = createRepositoryMock();
     const service = new WaitlistService({
       repository,
-      welcomeMessageTemplate: 'Hola {{name}}'
+      welcomeMessageTemplate: 'Hola {{name}}',
     });
 
     await expect(
       service.signup({
         name: 'Lucia',
         phone: 'abc',
-        city: 'Rosario'
-      })
+        city: 'Rosario',
+      }),
     ).rejects.toBeInstanceOf(WaitlistServiceError);
 
     expect(repository.upsertContact).not.toHaveBeenCalled();
@@ -93,7 +93,7 @@ describe('waitlist service', () => {
       city: 'Rosario',
       status: 'new',
       firstMessageSent: false,
-      createdAt: new Date('2026-05-07T12:00:00.000Z')
+      createdAt: new Date('2026-05-07T12:00:00.000Z'),
     });
 
     repository.markWelcomeSent.mockResolvedValue({
@@ -103,34 +103,34 @@ describe('waitlist service', () => {
       city: 'Rosario',
       status: 'welcome_sent',
       firstMessageSent: true,
-      createdAt: new Date('2026-05-07T12:00:00.000Z')
+      createdAt: new Date('2026-05-07T12:00:00.000Z'),
     });
 
     const service = new WaitlistService({
       repository,
       messageSender,
-      welcomeMessageTemplate: 'Hola {{name}}, gracias por sumarte!'
+      welcomeMessageTemplate: 'Hola {{name}}, gracias por sumarte!',
     });
 
     const result = await service.signup({
       name: 'Lucia',
       phone: '+54 9 341 555 0001',
-      city: 'Rosario'
+      city: 'Rosario',
     });
 
     expect(repository.upsertContact).toHaveBeenCalledWith({
       name: 'Lucia',
       phone: '+5493415550001',
-      city: 'Rosario'
+      city: 'Rosario',
     });
     expect(messageSender).toHaveBeenCalledWith({
       phone: '+5493415550001',
-      text: 'Hola Lucia, gracias por sumarte!'
+      text: 'Hola Lucia, gracias por sumarte!',
     });
     expect(repository.markWelcomeSent).toHaveBeenCalledWith('contact-1');
     expect(result.message).toEqual({
       status: 'sent',
-      sent: true
+      sent: true,
     });
     expect(result.contact.firstMessageSent).toBe(true);
     expect(result.contact.status).toBe('welcome_sent');
@@ -147,19 +147,19 @@ describe('waitlist service', () => {
       city: 'Buenos Aires',
       status: 'welcome_sent',
       firstMessageSent: true,
-      createdAt: new Date('2026-05-07T12:00:00.000Z')
+      createdAt: new Date('2026-05-07T12:00:00.000Z'),
     });
 
     const service = new WaitlistService({
       repository,
       messageSender,
-      welcomeMessageTemplate: 'Hola {{name}}'
+      welcomeMessageTemplate: 'Hola {{name}}',
     });
 
     const result = await service.signup({
       name: 'Martin',
       phone: '+54 9 11 6665 0001',
-      city: 'Buenos Aires'
+      city: 'Buenos Aires',
     });
 
     expect(messageSender).not.toHaveBeenCalled();
@@ -179,7 +179,7 @@ describe('waitlist service', () => {
       city: 'Mendoza',
       status: 'new',
       firstMessageSent: false,
-      createdAt: new Date('2026-05-07T12:00:00.000Z')
+      createdAt: new Date('2026-05-07T12:00:00.000Z'),
     });
 
     repository.markMessageFailed.mockResolvedValue({
@@ -189,19 +189,19 @@ describe('waitlist service', () => {
       city: 'Mendoza',
       status: 'message_failed',
       firstMessageSent: false,
-      createdAt: new Date('2026-05-07T12:00:00.000Z')
+      createdAt: new Date('2026-05-07T12:00:00.000Z'),
     });
 
     const service = new WaitlistService({
       repository,
       messageSender,
-      welcomeMessageTemplate: 'Hola {{name}}'
+      welcomeMessageTemplate: 'Hola {{name}}',
     });
 
     const result = await service.signup({
       name: 'Sofia',
       phone: '+54 9 261 555 0001',
-      city: 'Mendoza'
+      city: 'Mendoza',
     });
 
     expect(repository.upsertContact).toHaveBeenCalledTimes(1);

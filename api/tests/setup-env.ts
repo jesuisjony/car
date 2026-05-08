@@ -10,7 +10,8 @@ process.env.JWT_ACCESS_SECRET ??= 'test-access-secret-123456';
 process.env.JWT_REFRESH_SECRET ??= 'test-refresh-secret-123456';
 process.env.JWT_ACCESS_EXPIRES_IN ??= '15m';
 process.env.JWT_REFRESH_EXPIRES_IN ??= '30d';
-process.env.DATABASE_URL ??= process.env.TEST_DATABASE_URL ?? 'postgres://car:car@localhost:5432/car';
+process.env.DATABASE_URL ??=
+  process.env.TEST_DATABASE_URL ?? 'postgres://car:car@localhost:5432/car';
 process.env.REDIS_URL ??= '';
 process.env.REDIS_TOKEN ??= '';
 process.env.MERCADO_PAGO_ACCESS_TOKEN ??= '';
@@ -58,4 +59,4 @@ process.env.EVOLUTION_API_KEY ??= '';
 process.env.EVOLUTION_INSTANCE_NAME ??= 'car-waitlist-test';
 process.env.EVOLUTION_SEND_ENABLED ??= 'false';
 process.env.WAITLIST_WELCOME_MESSAGE ??=
-	'Hola {{name}}! Gracias por sumarte a la lista de espera de Car. Te escribimos pronto para conocerte.';
+  'Hola {{name}}! Gracias por sumarte a la lista de espera de Car. Te escribimos pronto para conocerte.';

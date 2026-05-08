@@ -30,14 +30,14 @@ export async function sendEmailOtp(params: {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${params.resendApiKey}`,
-        'Content-Type': 'application/json'
+        'Content-Type': 'application/json',
       },
       body: JSON.stringify({
         from: params.from,
         to: [params.email],
         subject: params.subject ?? 'Your verification code',
-        html: `<p>Your verification code is <strong>${params.otp}</strong>.</p>`
-      })
+        html: `<p>Your verification code is <strong>${params.otp}</strong>.</p>`,
+      }),
     });
 
     if (!response.ok) {
@@ -48,7 +48,7 @@ export async function sendEmailOtp(params: {
     return {
       delivered: true,
       provider: 'resend',
-      messageId: data.id
+      messageId: data.id,
     };
   }
 

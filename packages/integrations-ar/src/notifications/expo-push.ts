@@ -6,6 +6,6 @@ export async function sendExpoPushNotification(params: {
   console.log(`Sending push to ${params.expoPushToken}: ${params.title}`);
   return {
     accepted: true,
-    ticketId: `expo_${Date.now()}`
+    ticketId: `expo_${Date.now()}`,
   };
 }

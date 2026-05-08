@@ -17,6 +17,6 @@ export async function notifyDomainEvent(input: {
     channels: ['in_app', 'push', 'email'],
     dedupeKey: input.dedupeKey,
     payload: input.payload,
-    actorUserId: input.actorUserId
+    actorUserId: input.actorUserId,
   });
 }

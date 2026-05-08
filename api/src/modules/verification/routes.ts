@@ -7,13 +7,13 @@ import {
   processDiditWebhook,
   startVerification,
   submitManualDriverLicense,
-  validateDiditWebhookSignature
+  validateDiditWebhookSignature,
 } from './service';
 import { env } from '../../config/env';
 import {
   captureApiEvent,
   captureApiException,
-  getApiBooleanFeatureFlag
+  getApiBooleanFeatureFlag,
 } from '../../lib/analytics';
 import { auth } from '../auth/better-auth';
 
@@ -30,13 +30,13 @@ export const verificationRoutes = new Elysia({ prefix: '/verification' })
 
       if (!actorUserId) {
         return status(401, {
-          message: 'Unauthorized'
+          message: 'Unauthorized',
         });
       }
 
       if (actorUserId !== body.userId) {
         return status(403, {
-          message: 'You can only start verification for your own user account'
+          message: 'You can only start verification for your own user account',
         });
       }
 
@@ -44,7 +44,7 @@ export const verificationRoutes = new Elysia({ prefix: '/verification' })
 
       if (!verificationEnabled) {
         return status(503, {
-          message: 'Didit KYC flow is temporarily disabled'
+          message: 'Didit KYC flow is temporarily disabled',
         });
       }
 
@@ -57,7 +57,7 @@ export const verificationRoutes = new Elysia({ prefix: '/verification' })
           hasArgentineDriversLicense: body.hasArgentineDriversLicense,
           identityDocumentPreference: body.identityDocumentPreference,
           callbackUrl: body.callbackUrl,
-          language: body.language
+          language: body.language,
         });
 
         captureApiEvent({
@@ -66,20 +66,20 @@ export const verificationRoutes = new Elysia({ prefix: '/verification' })
           properties: {
             provider: 'didit',
             purpose: created.purpose,
-            hasArgentineDriversLicense: body.hasArgentineDriversLicense
+            hasArgentineDriversLicense: body.hasArgentineDriversLicense,
           },
-          sendFeatureFlags: true
+          sendFeatureFlags: true,
         });
 
         return created;
       } catch (error) {
         captureApiException(error, body.userId, {
           route: '/verification/start',
-          provider: 'didit'
+          provider: 'didit',
         });
 
         return status(400, {
-          message: error instanceof Error ? error.message : 'Could not start verification'
+          message: error instanceof Error ? error.message : 'Could not start verification',
         });
       }
     },
@@ -89,11 +89,13 @@ export const verificationRoutes = new Elysia({ prefix: '/verification' })
         consentAccepted: t.Literal(true),
         consentVersion: t.String({ minLength: 1 }),
         hasArgentineDriversLicense: t.Boolean(),
-        identityDocumentPreference: t.Optional(t.Union([t.Literal('dni_selfie'), t.Literal('passport')])),
+        identityDocumentPreference: t.Optional(
+          t.Union([t.Literal('dni_selfie'), t.Literal('passport')]),
+        ),
         callbackUrl: t.Optional(t.String({ format: 'uri' })),
-        language: t.Optional(t.String())
-      })
-    }
+        language: t.Optional(t.String()),
+      }),
+    },
   )
   .post(
     '/kyc/sessions',
@@ -102,7 +104,7 @@ export const verificationRoutes = new Elysia({ prefix: '/verification' })
 
       if (!kycEnabled) {
         return status(503, {
-          message: 'Didit KYC flow is temporarily disabled'
+          message: 'Didit KYC flow is temporarily disabled',
         });
       }
 
@@ -112,27 +114,27 @@ export const verificationRoutes = new Elysia({ prefix: '/verification' })
           consentAccepted: body.consentAccepted,
           consentVersion: body.consentVersion,
           callbackUrl: body.callbackUrl,
-          language: body.language
+          language: body.language,
         });
 
         captureApiEvent({
           distinctId: body.userId,
           event: 'kyc session created',
           properties: {
-            provider: 'didit'
+            provider: 'didit',
           },
-          sendFeatureFlags: true
+          sendFeatureFlags: true,
         });
 
         return created;
       } catch (error) {
         captureApiException(error, body.userId, {
           route: '/verification/kyc/sessions',
-          provider: 'didit'
+          provider: 'didit',
         });
 
         return status(400, {
-          message: error instanceof Error ? error.message : 'Could not create KYC session'
+          message: error instanceof Error ? error.message : 'Could not create KYC session',
         });
       }
     },
@@ -142,9 +144,9 @@ export const verificationRoutes = new Elysia({ prefix: '/verification' })
         consentAccepted: t.Literal(true),
         consentVersion: t.String({ minLength: 1 }),
         callbackUrl: t.Optional(t.String({ format: 'uri' })),
-        language: t.Optional(t.String())
-      })
-    }
+        language: t.Optional(t.String()),
+      }),
+    },
   )
   .get(
     '/kyc/status/:userId',
@@ -157,27 +159,27 @@ export const verificationRoutes = new Elysia({ prefix: '/verification' })
           event: 'kyc status checked',
           properties: {
             provider: 'didit',
-            localStatus: latestStatus.localStatus
-          }
+            localStatus: latestStatus.localStatus,
+          },
         });
 
         return latestStatus;
       } catch (error) {
         captureApiException(error, params.userId, {
           route: '/verification/kyc/status/:userId',
-          provider: 'didit'
+          provider: 'didit',
         });
 
         return status(404, {
-          message: error instanceof Error ? error.message : 'Could not load KYC status'
+          message: error instanceof Error ? error.message : 'Could not load KYC status',
         });
       }
     },
     {
       params: t.Object({
-        userId: t.String({ format: 'uuid' })
-      })
-    }
+        userId: t.String({ format: 'uuid' }),
+      }),
+    },
   )
   .post(
     '/driver-license/manual',
@@ -186,13 +188,13 @@ export const verificationRoutes = new Elysia({ prefix: '/verification' })
 
       if (!actorUserId) {
         return status(401, {
-          message: 'Unauthorized'
+          message: 'Unauthorized',
         });
       }
 
       if (actorUserId !== body.userId) {
         return status(403, {
-          message: 'You can only submit manual verification for your own user account'
+          message: 'You can only submit manual verification for your own user account',
         });
       }
 
@@ -206,7 +208,7 @@ export const verificationRoutes = new Elysia({ prefix: '/verification' })
           frontEvidenceUrl: body.frontEvidenceUrl,
           backEvidenceUrl: body.backEvidenceUrl,
           selfieEvidenceUrl: body.selfieEvidenceUrl,
-          notes: body.notes
+          notes: body.notes,
         });
 
         captureApiEvent({
@@ -214,18 +216,21 @@ export const verificationRoutes = new Elysia({ prefix: '/verification' })
           event: 'manual driver license submitted',
           properties: {
             status: submitted.status,
-            canDrive: submitted.canDrive
-          }
+            canDrive: submitted.canDrive,
+          },
         });
 
         return submitted;
       } catch (error) {
         captureApiException(error, body.userId, {
-          route: '/verification/driver-license/manual'
+          route: '/verification/driver-license/manual',
         });
 
         return status(400, {
-          message: error instanceof Error ? error.message : 'Could not submit manual driver license verification'
+          message:
+            error instanceof Error
+              ? error.message
+              : 'Could not submit manual driver license verification',
         });
       }
     },
@@ -239,9 +244,9 @@ export const verificationRoutes = new Elysia({ prefix: '/verification' })
         frontEvidenceUrl: t.String({ format: 'uri' }),
         backEvidenceUrl: t.Optional(t.String({ format: 'uri' })),
         selfieEvidenceUrl: t.Optional(t.String({ format: 'uri' })),
-        notes: t.Optional(t.String({ maxLength: 500 }))
-      })
-    }
+        notes: t.Optional(t.String({ maxLength: 500 })),
+      }),
+    },
   )
   .get(
     '/can-drive/:userId',
@@ -250,13 +255,13 @@ export const verificationRoutes = new Elysia({ prefix: '/verification' })
 
       if (!actorUserId) {
         return status(401, {
-          message: 'Unauthorized'
+          message: 'Unauthorized',
         });
       }
 
       if (actorUserId !== params.userId) {
         return status(403, {
-          message: 'You can only check driver eligibility for your own user account'
+          message: 'You can only check driver eligibility for your own user account',
         });
       }
 
@@ -265,26 +270,26 @@ export const verificationRoutes = new Elysia({ prefix: '/verification' })
         return canDrive;
       } catch (error) {
         captureApiException(error, params.userId, {
-          route: '/verification/can-drive/:userId'
+          route: '/verification/can-drive/:userId',
         });
 
         return status(400, {
-          message: error instanceof Error ? error.message : 'Could not compute driver eligibility'
+          message: error instanceof Error ? error.message : 'Could not compute driver eligibility',
         });
       }
     },
     {
       params: t.Object({
-        userId: t.String({ format: 'uuid' })
-      })
-    }
+        userId: t.String({ format: 'uuid' }),
+      }),
+    },
   )
   .get('/kyc/callback', ({ query }) => {
     return {
       ok: true,
       provider: 'didit',
       verificationSessionId: query.verificationSessionId ?? null,
-      status: query.status ?? null
+      status: query.status ?? null,
     };
   })
   .post('/kyc/webhooks/didit', async ({ body, headers, status }) => {
@@ -297,7 +302,7 @@ export const verificationRoutes = new Elysia({ prefix: '/verification' })
       signatureV2: typeof signatureV2 === 'string' ? signatureV2 : undefined,
       signatureSimple: typeof signatureSimple === 'string' ? signatureSimple : undefined,
       timestampHeader: typeof timestamp === 'string' ? timestamp : undefined,
-      payload: body
+      payload: body,
     });
 
     if (!verified) {
@@ -306,13 +311,13 @@ export const verificationRoutes = new Elysia({ prefix: '/verification' })
         event: 'kyc webhook rejected',
         properties: {
           provider: 'didit',
-          signatureVerified: false
-        }
+          signatureVerified: false,
+        },
       });
 
       return status(401, {
         ok: false,
-        message: 'Invalid Didit webhook signature'
+        message: 'Invalid Didit webhook signature',
       });
     }
 
@@ -324,23 +329,23 @@ export const verificationRoutes = new Elysia({ prefix: '/verification' })
         event: 'kyc webhook processed',
         properties: {
           provider: 'didit',
-          signatureVerified: true
-        }
+          signatureVerified: true,
+        },
       });
 
       return {
         ok: true,
-        ...result
+        ...result,
       };
     } catch (error) {
       captureApiException(error, 'verification-webhook-didit', {
         route: '/verification/kyc/webhooks/didit',
-        provider: 'didit'
+        provider: 'didit',
       });
 
       return status(400, {
         ok: false,
-        message: error instanceof Error ? error.message : 'Could not process Didit webhook'
+        message: error instanceof Error ? error.message : 'Could not process Didit webhook',
       });
     }
   });

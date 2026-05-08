@@ -17,9 +17,9 @@ function extensionForMimeType(mimeType: 'image/jpeg' | 'image/png' | 'image/webp
 function isR2TicketConfigReady(): boolean {
   return Boolean(
     env.CHAT_R2_ACCOUNT_ID &&
-      env.CHAT_R2_ACCESS_KEY_ID &&
-      env.CHAT_R2_SECRET_ACCESS_KEY &&
-      env.CHAT_R2_BUCKET
+    env.CHAT_R2_ACCESS_KEY_ID &&
+    env.CHAT_R2_SECRET_ACCESS_KEY &&
+    env.CHAT_R2_BUCKET,
   );
 }
 
@@ -43,6 +43,6 @@ export function buildChatAttachmentUploadTicket(input: {
   return {
     objectKey,
     uploadUrl: `${env.CHAT_R2_PUBLIC_BASE_URL.replace(/\/$/, '')}/${objectKey}`,
-    expiresAt: expiresAt.toISOString()
+    expiresAt: expiresAt.toISOString(),
   };
 }

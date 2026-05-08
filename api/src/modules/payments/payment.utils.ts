@@ -1,6 +1,11 @@
 import type { DlocalPayinStatus, DlocalPayoutStatus } from '@car/integrations-ar';
 
-import type { PaymentEscrowStatus, PaymentStatus, PayoutStatus, PublicPayment } from './payment.types';
+import type {
+  PaymentEscrowStatus,
+  PaymentStatus,
+  PayoutStatus,
+  PublicPayment,
+} from './payment.types';
 
 const SENSITIVE_KEYS = new Set([
   'authorization',
@@ -12,7 +17,7 @@ const SENSITIVE_KEYS = new Set([
   'cvv',
   'encrypted_data',
   'bank_account',
-  'document'
+  'document',
 ]);
 
 export function centsToDlocalAmount(cents: number): number {
@@ -27,7 +32,10 @@ export function calculatePlatformFeeCents(grossAmountCents: number, feeBps: numb
   return Math.round((grossAmountCents * feeBps) / 10_000);
 }
 
-export function buildPaymentAmounts(grossAmountCents: number, feeBps: number): {
+export function buildPaymentAmounts(
+  grossAmountCents: number,
+  feeBps: number,
+): {
   grossAmountCents: number;
   platformFeeCents: number;
   driverAmountCents: number;
@@ -36,7 +44,7 @@ export function buildPaymentAmounts(grossAmountCents: number, feeBps: number): {
   return {
     grossAmountCents,
     platformFeeCents,
-    driverAmountCents: grossAmountCents - platformFeeCents
+    driverAmountCents: grossAmountCents - platformFeeCents,
   };
 }
 
@@ -94,8 +102,8 @@ export function redactPaymentPayload(value: unknown): unknown {
   return Object.fromEntries(
     Object.entries(value as Record<string, unknown>).map(([key, item]) => [
       key,
-      SENSITIVE_KEYS.has(key) ? '[REDACTED]' : redactPaymentPayload(item)
-    ])
+      SENSITIVE_KEYS.has(key) ? '[REDACTED]' : redactPaymentPayload(item),
+    ]),
   );
 }
 
@@ -114,6 +122,6 @@ export function toPublicPayment(payment: PublicPayment): PublicPayment {
     providerStatus: payment.providerStatus,
     providerStatusCode: payment.providerStatusCode,
     createdAt: payment.createdAt,
-    updatedAt: payment.updatedAt
+    updatedAt: payment.updatedAt,
   };
 }

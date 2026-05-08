@@ -12,8 +12,8 @@ describe('mercado pago webhook signature verification', () => {
     const payload = {
       action: 'payment.updated',
       data: {
-        id: '987654321'
-      }
+        id: '987654321',
+      },
     };
 
     const manifest = `id:${payload.data.id};request-id:${requestId};ts:${ts};`;
@@ -23,7 +23,7 @@ describe('mercado pago webhook signature verification', () => {
       webhookSecret: secret,
       signatureHeader: `ts=${ts},v1=${signature}`,
       requestId,
-      payload
+      payload,
     });
 
     expect(verified).toBe(true);
@@ -35,8 +35,8 @@ describe('mercado pago webhook signature verification', () => {
       signatureHeader: 'ts=1714910000,v1=deadbeef',
       requestId: 'request-abc-123',
       payload: {
-        action: 'payment.updated'
-      }
+        action: 'payment.updated',
+      },
     });
 
     expect(verified).toBe(false);
@@ -49,9 +49,9 @@ describe('mercado pago webhook signature verification', () => {
       requestId: 'request-abc-123',
       payload: {
         data: {
-          id: '987654321'
-        }
-      }
+          id: '987654321',
+        },
+      },
     });
 
     expect(verified).toBe(false);

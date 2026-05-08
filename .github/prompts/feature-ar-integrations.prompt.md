@@ -9,6 +9,7 @@ Implement a new Argentina-specific integration using this contract style:
 - Document required env variables in `.env.example`.
 
 Security requirements:
+
 - Verify webhook signatures.
 - Ensure idempotency keys for payment updates.
 - Log audit-friendly metadata for manual reviews.

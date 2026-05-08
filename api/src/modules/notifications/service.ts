@@ -4,12 +4,7 @@ import { and, desc, eq, gt, inArray, isNull, lt } from 'drizzle-orm';
 
 import { env } from '../../config/env';
 import { db } from '../../lib/db';
-import {
-  emailLogs,
-  notificationPreferences,
-  notifications,
-  users
-} from '../../db/schema';
+import { emailLogs, notificationPreferences, notifications, users } from '../../db/schema';
 import { loadNotificationCatalog, createEventMap } from './catalog';
 import { DisabledEmailProvider, ResendEmailProvider } from './email-provider';
 import { NotificationEmailTemplateRegistry, interpolateNotificationText } from './email-templates';
@@ -25,7 +20,7 @@ import {
   type NotificationPreferenceView,
   type NotificationPushProvider,
   type NotificationRecipient,
-  type TriggerNotificationInput
+  type TriggerNotificationInput,
 } from './types';
 
 export class NotificationServiceError extends Error {
@@ -34,7 +29,7 @@ export class NotificationServiceError extends Error {
     public readonly code:
       | 'NOTIFICATION_EVENT_NOT_FOUND'
       | 'NOTIFICATION_INVALID_PREFERENCE'
-      | 'NOTIFICATION_INVALID_INPUT'
+      | 'NOTIFICATION_INVALID_INPUT',
   ) {
     super(message);
     this.name = 'NotificationServiceError';
@@ -96,14 +91,16 @@ export class NotificationService {
     return this.options.catalog;
   }
 
-  onDispatched(listener: (item: NotificationDispatchResultItem & { eventKey: string }) => void): () => void {
+  onDispatched(
+    listener: (item: NotificationDispatchResultItem & { eventKey: string }) => void,
+  ): () => void {
     this.emitter.on('notification:dispatched', listener);
     return () => this.emitter.off('notification:dispatched', listener);
   }
 
   onEvent(
     eventKey: string,
-    listener: (item: NotificationDispatchResultItem & { eventKey: string }) => void
+    listener: (item: NotificationDispatchResultItem & { eventKey: string }) => void,
   ): () => void {
     const topic = `notification:event:${eventKey}`;
     this.emitter.on(topic, listener);
@@ -116,7 +113,7 @@ export class NotificationService {
     if (!event) {
       throw new NotificationServiceError(
         `Unknown notification event key: ${eventKey}`,
-        'NOTIFICATION_EVENT_NOT_FOUND'
+        'NOTIFICATION_EVENT_NOT_FOUND',
       );
     }
 
@@ -125,19 +122,20 @@ export class NotificationService {
 
   private resolveNotificationTemplate(
     event: NotificationEventDefinition,
-    channel: NotificationChannel
+    channel: NotificationChannel,
   ): { title: string; body: string } {
     const directTemplate = event.templates[channel];
     if (directTemplate) {
       return directTemplate;
     }
 
-    const fallbackTemplate = event.templates.in_app ?? event.templates.push ?? event.templates.email;
+    const fallbackTemplate =
+      event.templates.in_app ?? event.templates.push ?? event.templates.email;
 
     if (!fallbackTemplate) {
       throw new NotificationServiceError(
         `Event ${event.key} has no template configured`,
-        'NOTIFICATION_INVALID_INPUT'
+        'NOTIFICATION_INVALID_INPUT',
       );
     }
 
@@ -155,7 +153,7 @@ export class NotificationService {
       .select({
         eventKey: notificationPreferences.eventKey,
         channel: notificationPreferences.channel,
-        enabled: notificationPreferences.enabled
+        enabled: notificationPreferences.enabled,
       })
       .from(notificationPreferences)
       .where(eq(notificationPreferences.userId, userId));
@@ -166,13 +164,13 @@ export class NotificationService {
   private resolvePreference(
     rows: Array<{ eventKey: string; channel: NotificationChannel; enabled: boolean }>,
     eventKey: string,
-    channel: NotificationChannel
+    channel: NotificationChannel,
   ): { enabled: boolean; source: 'default' | 'global' | 'event' } {
     const eventSpecific = rows.find((row) => row.eventKey === eventKey && row.channel === channel);
     if (eventSpecific) {
       return {
         enabled: eventSpecific.enabled,
-        source: 'event'
+        source: 'event',
       };
     }
 
@@ -180,13 +178,13 @@ export class NotificationService {
     if (wildcard) {
       return {
         enabled: wildcard.enabled,
-        source: 'global'
+        source: 'global',
       };
     }
 
     return {
       enabled: true,
-      source: 'default'
+      source: 'default',
     };
   }
 
@@ -194,7 +192,7 @@ export class NotificationService {
     userId: string,
     eventKey: string,
     channel: NotificationChannel,
-    now: Date
+    now: Date,
   ): Promise<boolean> {
     // A short anti-spam window limits repeated sends for the same user/event/channel triple.
     const threshold = new Date(now.getTime() - this.options.rateLimitWindowSeconds * 1000);
@@ -207,8 +205,8 @@ export class NotificationService {
           eq(notifications.userId, userId),
           eq(notifications.eventKey, eventKey),
           eq(notifications.channel, channel),
-          gt(notifications.createdAt, threshold)
-        )
+          gt(notifications.createdAt, threshold),
+        ),
       )
       .limit(1);
 
@@ -248,7 +246,7 @@ export class NotificationService {
         readAt: input.readAt ?? null,
         sentAt: input.sentAt ?? null,
         createdAt: input.now,
-        updatedAt: input.now
+        updatedAt: input.now,
       })
       .returning({ id: notifications.id });
 
@@ -263,7 +261,7 @@ export class NotificationService {
   private emitDispatch(item: NotificationDispatchResultItem, eventKey: string): void {
     const payload = {
       ...item,
-      eventKey
+      eventKey,
     };
 
     this.emitter.emit('notification:dispatched', payload);
@@ -274,7 +272,7 @@ export class NotificationService {
     const pageSize = Math.max(1, Math.min(input.limit ?? 30, 100));
     const whereClauses = [
       eq(notifications.userId, input.userId),
-      eq(notifications.channel, 'in_app' as const)
+      eq(notifications.channel, 'in_app' as const),
     ];
 
     if (input.before) {
@@ -295,7 +293,7 @@ export class NotificationService {
         deliveryStatus: notifications.deliveryStatus,
         readAt: notifications.readAt,
         sentAt: notifications.sentAt,
-        createdAt: notifications.createdAt
+        createdAt: notifications.createdAt,
       })
       .from(notifications)
       .where(and(...whereClauses))
@@ -318,9 +316,9 @@ export class NotificationService {
         deliveryStatus: row.deliveryStatus,
         readAt: row.readAt ? new Date(row.readAt).toISOString() : null,
         sentAt: row.sentAt ? new Date(row.sentAt).toISOString() : null,
-        createdAt: new Date(row.createdAt).toISOString()
+        createdAt: new Date(row.createdAt).toISOString(),
       })),
-      nextCursor: nextCursorCandidate ? new Date(nextCursorCandidate).toISOString() : null
+      nextCursor: nextCursorCandidate ? new Date(nextCursorCandidate).toISOString() : null,
     };
   }
 
@@ -332,7 +330,7 @@ export class NotificationService {
     if (!input.markAll && (!input.notificationIds || input.notificationIds.length === 0)) {
       throw new NotificationServiceError(
         'Provide notificationIds or set markAll=true',
-        'NOTIFICATION_INVALID_INPUT'
+        'NOTIFICATION_INVALID_INPUT',
       );
     }
 
@@ -340,7 +338,7 @@ export class NotificationService {
     const conditions = [
       eq(notifications.userId, input.userId),
       eq(notifications.channel, 'in_app' as const),
-      isNull(notifications.readAt)
+      isNull(notifications.readAt),
     ];
 
     if (!input.markAll && input.notificationIds && input.notificationIds.length > 0) {
@@ -351,13 +349,13 @@ export class NotificationService {
       .update(notifications)
       .set({
         readAt: now,
-        updatedAt: now
+        updatedAt: now,
       })
       .where(and(...conditions))
       .returning({ id: notifications.id });
 
     return {
-      updatedCount: updated.length
+      updatedCount: updated.length,
     };
   }
 
@@ -374,7 +372,7 @@ export class NotificationService {
           eventName: event.name,
           channel,
           enabled: resolved.enabled,
-          source: resolved.source
+          source: resolved.source,
         });
       }
     }
@@ -382,7 +380,9 @@ export class NotificationService {
     return preferences;
   }
 
-  async updateUserPreferences(input: UpdateNotificationPreferencesInput): Promise<NotificationPreferenceView[]> {
+  async updateUserPreferences(
+    input: UpdateNotificationPreferencesInput,
+  ): Promise<NotificationPreferenceView[]> {
     if (input.entries.length === 0) {
       return this.getUserPreferences(input.userId);
     }
@@ -390,7 +390,7 @@ export class NotificationService {
     if (input.entries.length > 100) {
       throw new NotificationServiceError(
         'Too many preference entries in one request',
-        'NOTIFICATION_INVALID_INPUT'
+        'NOTIFICATION_INVALID_INPUT',
       );
     }
 
@@ -399,7 +399,7 @@ export class NotificationService {
       if (!eventExists) {
         throw new NotificationServiceError(
           `Unknown event key in preferences: ${entry.eventKey}`,
-          'NOTIFICATION_INVALID_PREFERENCE'
+          'NOTIFICATION_INVALID_PREFERENCE',
         );
       }
     }
@@ -413,18 +413,18 @@ export class NotificationService {
             eventKey: entry.eventKey,
             channel: entry.channel,
             enabled: entry.enabled,
-            updatedAt: new Date()
+            updatedAt: new Date(),
           })
           .onConflictDoUpdate({
             target: [
               notificationPreferences.userId,
               notificationPreferences.eventKey,
-              notificationPreferences.channel
+              notificationPreferences.channel,
             ],
             set: {
               enabled: entry.enabled,
-              updatedAt: new Date()
-            }
+              updatedAt: new Date(),
+            },
           });
       }
     });
@@ -452,14 +452,14 @@ export class NotificationService {
       now: input.now,
       status: 'delivered',
       readAt: null,
-      sentAt: input.now
+      sentAt: input.now,
     });
 
     return {
       userId: input.recipient.userId,
       channel: 'in_app',
       status: 'delivered',
-      notificationId
+      notificationId,
     };
   }
 
@@ -481,7 +481,7 @@ export class NotificationService {
       payload: input.payload,
       dedupeKey: input.dedupeKey,
       now: input.now,
-      status: 'pending'
+      status: 'pending',
     });
 
     const pushTokens = input.recipient.pushTokens?.filter((token) => token.trim().length > 0) ?? [];
@@ -491,7 +491,7 @@ export class NotificationService {
         .set({
           deliveryStatus: 'skipped',
           providerError: 'Recipient has no push tokens',
-          updatedAt: input.now
+          updatedAt: input.now,
         })
         .where(eq(notifications.id, notificationId));
 
@@ -500,7 +500,7 @@ export class NotificationService {
         channel: 'push',
         status: 'skipped',
         notificationId,
-        reason: 'Recipient has no push tokens'
+        reason: 'Recipient has no push tokens',
       };
     }
 
@@ -509,8 +509,8 @@ export class NotificationService {
         to: token,
         title: input.title,
         body: input.body,
-        data: input.payload
-      }))
+        data: input.payload,
+      })),
     );
 
     const successfulTickets = tickets.filter((ticket) => ticket.status === 'ok');
@@ -527,11 +527,14 @@ export class NotificationService {
           failedTickets.length > 0
             ? failedTickets
                 .map((ticket) => ticket.error)
-                .filter((errorText): errorText is string => typeof errorText === 'string' && errorText.length > 0)
+                .filter(
+                  (errorText): errorText is string =>
+                    typeof errorText === 'string' && errorText.length > 0,
+                )
                 .join(' | ')
             : null,
         sentAt: status === 'delivered' ? input.now : null,
-        updatedAt: input.now
+        updatedAt: input.now,
       })
       .where(eq(notifications.id, notificationId));
 
@@ -540,7 +543,7 @@ export class NotificationService {
       channel: 'push',
       status,
       notificationId,
-      reason: failedTickets.length > 0 ? `Failed push tickets: ${failedTickets.length}` : undefined
+      reason: failedTickets.length > 0 ? `Failed push tickets: ${failedTickets.length}` : undefined,
     };
   }
 
@@ -566,7 +569,7 @@ export class NotificationService {
       payload: input.payload,
       dedupeKey: input.dedupeKey,
       now: input.now,
-      status: 'pending'
+      status: 'pending',
     });
 
     const recipientEmail = input.recipient.email?.trim();
@@ -578,7 +581,7 @@ export class NotificationService {
       event: input.event,
       recipient: input.recipient,
       variables: input.variables,
-      fallbackTemplate
+      fallbackTemplate,
     });
 
     if (!recipientEmail) {
@@ -597,7 +600,7 @@ export class NotificationService {
         deliveryStatus: 'skipped',
         providerError: 'Recipient has no email address',
         createdAt: input.now,
-        updatedAt: input.now
+        updatedAt: input.now,
       });
 
       await this.options.dbClient
@@ -605,7 +608,7 @@ export class NotificationService {
         .set({
           deliveryStatus: 'skipped',
           providerError: 'Recipient has no email address',
-          updatedAt: input.now
+          updatedAt: input.now,
         })
         .where(eq(notifications.id, notificationId));
 
@@ -614,7 +617,7 @@ export class NotificationService {
         channel: 'email',
         status: 'skipped',
         notificationId,
-        reason: 'Recipient has no email address'
+        reason: 'Recipient has no email address',
       };
     }
 
@@ -634,7 +637,7 @@ export class NotificationService {
         deliveryStatus: 'failed',
         providerError: 'Missing sender email configuration',
         createdAt: input.now,
-        updatedAt: input.now
+        updatedAt: input.now,
       });
 
       await this.options.dbClient
@@ -642,7 +645,7 @@ export class NotificationService {
         .set({
           deliveryStatus: 'failed',
           providerError: 'Missing sender email configuration',
-          updatedAt: input.now
+          updatedAt: input.now,
         })
         .where(eq(notifications.id, notificationId));
 
@@ -651,7 +654,7 @@ export class NotificationService {
         channel: 'email',
         status: 'failed',
         notificationId,
-        reason: 'Missing sender email configuration'
+        reason: 'Missing sender email configuration',
       };
     }
 
@@ -666,9 +669,9 @@ export class NotificationService {
         tags: [
           {
             name: 'event_key',
-            value: input.event.key
-          }
-        ]
+            value: input.event.key,
+          },
+        ],
       });
 
       await this.options.dbClient.insert(emailLogs).values({
@@ -687,7 +690,7 @@ export class NotificationService {
         providerMessageId: emailResult.providerMessageId,
         sentAt: input.now,
         createdAt: input.now,
-        updatedAt: input.now
+        updatedAt: input.now,
       });
 
       await this.options.dbClient
@@ -696,7 +699,7 @@ export class NotificationService {
           deliveryStatus: 'delivered',
           providerMessageId: emailResult.providerMessageId ?? null,
           sentAt: input.now,
-          updatedAt: input.now
+          updatedAt: input.now,
         })
         .where(eq(notifications.id, notificationId));
 
@@ -704,10 +707,11 @@ export class NotificationService {
         userId: input.recipient.userId,
         channel: 'email',
         status: 'delivered',
-        notificationId
+        notificationId,
       };
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : 'Unknown email delivery failure';
+      const errorMessage =
+        error instanceof Error ? error.message : 'Unknown email delivery failure';
 
       await this.options.dbClient.insert(emailLogs).values({
         notificationId,
@@ -724,7 +728,7 @@ export class NotificationService {
         deliveryStatus: 'failed',
         providerError: errorMessage,
         createdAt: input.now,
-        updatedAt: input.now
+        updatedAt: input.now,
       });
 
       await this.options.dbClient
@@ -732,7 +736,7 @@ export class NotificationService {
         .set({
           deliveryStatus: 'failed',
           providerError: errorMessage,
-          updatedAt: input.now
+          updatedAt: input.now,
         })
         .where(eq(notifications.id, notificationId));
 
@@ -741,14 +745,14 @@ export class NotificationService {
         channel: 'email',
         status: 'failed',
         notificationId,
-        reason: errorMessage
+        reason: errorMessage,
       };
     }
   }
 
   private resolveChannels(
     event: NotificationEventDefinition,
-    channelsOverride: NotificationChannel[] | undefined
+    channelsOverride: NotificationChannel[] | undefined,
   ): NotificationChannel[] {
     if (!channelsOverride || channelsOverride.length === 0) {
       return event.defaultChannels;
@@ -759,7 +763,10 @@ export class NotificationService {
 
   async trigger(input: TriggerNotificationInput): Promise<NotificationDispatchResult> {
     if (input.recipients.length === 0) {
-      throw new NotificationServiceError('At least one recipient is required', 'NOTIFICATION_INVALID_INPUT');
+      throw new NotificationServiceError(
+        'At least one recipient is required',
+        'NOTIFICATION_INVALID_INPUT',
+      );
     }
 
     const event = this.assertEvent(input.eventKey);
@@ -781,7 +788,7 @@ export class NotificationService {
             userId: recipient.userId,
             channel,
             status: 'skipped',
-            reason: `Preference disabled (${resolvedPreference.source})`
+            reason: `Preference disabled (${resolvedPreference.source})`,
           };
           resultItems.push(item);
           this.emitDispatch(item, event.key);
@@ -795,7 +802,7 @@ export class NotificationService {
               userId: recipient.userId,
               channel,
               status: 'skipped',
-              reason: 'Rate limit window active'
+              reason: 'Rate limit window active',
             };
             resultItems.push(item);
             this.emitDispatch(item, event.key);
@@ -810,7 +817,7 @@ export class NotificationService {
           ...(input.payload ?? {}),
           actorUserId: input.actorUserId ?? null,
           eventKey: event.key,
-          eventName: event.name
+          eventName: event.name,
         };
 
         const channelResult =
@@ -822,7 +829,7 @@ export class NotificationService {
                 body,
                 payload,
                 dedupeKey: input.dedupeKey,
-                now
+                now,
               })
             : channel === 'push'
               ? await this.dispatchPush({
@@ -832,7 +839,7 @@ export class NotificationService {
                   body,
                   payload,
                   dedupeKey: input.dedupeKey,
-                  now
+                  now,
                 })
               : await this.dispatchEmail({
                   recipient,
@@ -845,7 +852,7 @@ export class NotificationService {
                   variables,
                   templateId: input.email?.templateId,
                   fromEmail: input.email?.fromEmail,
-                  replyTo: input.email?.replyTo
+                  replyTo: input.email?.replyTo,
                 });
 
         resultItems.push(channelResult);
@@ -856,7 +863,7 @@ export class NotificationService {
     return {
       eventKey: event.key,
       processedAt: now.toISOString(),
-      items: resultItems
+      items: resultItems,
     };
   }
 
@@ -876,13 +883,16 @@ export class NotificationService {
     };
   }): Promise<NotificationDispatchResult> {
     if (input.userIds.length === 0) {
-      throw new NotificationServiceError('At least one userId is required', 'NOTIFICATION_INVALID_INPUT');
+      throw new NotificationServiceError(
+        'At least one userId is required',
+        'NOTIFICATION_INVALID_INPUT',
+      );
     }
 
     const recipients = await this.options.dbClient
       .select({
         id: users.id,
-        email: users.email
+        email: users.email,
       })
       .from(users)
       .where(inArray(users.id, input.userIds));
@@ -891,7 +901,7 @@ export class NotificationService {
       eventKey: input.eventKey,
       recipients: recipients.map((recipient) => ({
         userId: recipient.id,
-        email: recipient.email
+        email: recipient.email,
       })),
       channels: input.channels,
       variables: input.variables,
@@ -899,7 +909,7 @@ export class NotificationService {
       payload: input.payload,
       actorUserId: input.actorUserId,
       skipRateLimit: input.skipRateLimit,
-      email: input.email
+      email: input.email,
     });
   }
 }
@@ -927,7 +937,7 @@ export function getNotificationService(): NotificationService {
     emailProvider: createEmailProvider(),
     pushProvider: new ExpoPushProvider(),
     defaultFromEmail: env.RESEND_FROM_EMAIL,
-    rateLimitWindowSeconds: env.NOTIFICATION_RATE_LIMIT_WINDOW_SECONDS
+    rateLimitWindowSeconds: env.NOTIFICATION_RATE_LIMIT_WINDOW_SECONDS,
   });
 
   return serviceSingleton;

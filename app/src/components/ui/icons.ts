@@ -29,6 +29,6 @@ export {
   Trash2,
   User,
   X,
-  iconRegistry
+  iconRegistry,
 } from '@car/ui';
 export type { IconComponent, IconName } from '@car/ui';

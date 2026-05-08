@@ -27,8 +27,8 @@ export async function createApiApp(options?: CreateApiAppOptions): Promise<Elysi
   const app = new Elysia()
     .use(
       cors({
-        origin: env.CORS_ORIGIN.split(',').map((origin) => origin.trim())
-      })
+        origin: env.CORS_ORIGIN.split(',').map((origin) => origin.trim()),
+      }),
     )
     .use(
       swagger({
@@ -38,15 +38,15 @@ export async function createApiApp(options?: CreateApiAppOptions): Promise<Elysi
             title: 'Car API',
             version: '0.1.0',
             description:
-              'Long-distance carpool API focused on Argentina, using Elysia, Drizzle, PostGIS, and integration adapters.'
-          }
-        }
-      })
+              'Long-distance carpool API focused on Argentina, using Elysia, Drizzle, PostGIS, and integration adapters.',
+          },
+        },
+      }),
     )
     .get('/', () => ({
       service: 'car-api',
       status: 'online',
-      docs: '/docs'
+      docs: '/docs',
     }))
     .use(betterAuthPlugin)
     .use(healthRoutes)
@@ -65,7 +65,7 @@ export async function createApiApp(options?: CreateApiAppOptions): Promise<Elysi
       captureApiException(error, 'api-system', {
         code,
         method: request.method,
-        path
+        path,
       });
     });
 

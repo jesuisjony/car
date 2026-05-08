@@ -1,14 +1,11 @@
 import { Elysia, t } from 'elysia';
 
-import {
-  carCatalogMakeListResponseSchema,
-  carCatalogModelListResponseSchema
-} from '@car/shared';
+import { carCatalogMakeListResponseSchema, carCatalogModelListResponseSchema } from '@car/shared';
 
 import {
   listCatalogMakes,
   listCatalogModelsByMakeId,
-  listCatalogModelsByMakeName
+  listCatalogModelsByMakeName,
 } from './service';
 
 export const carCatalogRoutes = new Elysia({ prefix: '/car-catalog' })
@@ -17,7 +14,7 @@ export const carCatalogRoutes = new Elysia({ prefix: '/car-catalog' })
 
     return carCatalogMakeListResponseSchema.parse({
       items,
-      total: items.length
+      total: items.length,
     });
   })
   .get(
@@ -25,7 +22,7 @@ export const carCatalogRoutes = new Elysia({ prefix: '/car-catalog' })
     async ({ query, status }) => {
       if (!query.makeId && !query.make) {
         return status(400, {
-          message: 'Either makeId or make query param is required'
+          message: 'Either makeId or make query param is required',
         });
       }
 
@@ -35,13 +32,13 @@ export const carCatalogRoutes = new Elysia({ prefix: '/car-catalog' })
 
       return carCatalogModelListResponseSchema.parse({
         items,
-        total: items.length
+        total: items.length,
       });
     },
     {
       query: t.Object({
         makeId: t.Optional(t.String({ format: 'uuid' })),
-        make: t.Optional(t.String())
-      })
-    }
+        make: t.Optional(t.String()),
+      }),
+    },
   );

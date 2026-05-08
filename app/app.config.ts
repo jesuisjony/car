@@ -14,11 +14,11 @@ const config: ExpoConfig = {
       NFCReaderUsageDescription:
         'We use NFC to read supported identity document chips for enhanced verification.',
       NSLocationWhenInUseUsageDescription:
-        'We use location signals during verification for fraud prevention checks.'
-    }
+        'We use location signals during verification for fraud prevention checks.',
+    },
   },
   experiments: {
-    typedRoutes: true
+    typedRoutes: true,
   },
   plugins: [
     'expo-router',
@@ -28,16 +28,16 @@ const config: ExpoConfig = {
       'expo-notifications',
       {
         icon: './assets/notification-icon.png',
-        color: '#0f172a'
-      }
-    ]
+        color: '#0f172a',
+      },
+    ],
   ],
   extra: {
     apiUrl: process.env.EXPO_PUBLIC_API_URL,
     osmStyleUrl: process.env.EXPO_PUBLIC_OSM_STYLE_URL,
     stripePublishableKey: process.env.EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY,
-    mercadoPagoPublicKey: process.env.EXPO_PUBLIC_MERCADO_PAGO_PUBLIC_KEY
-  }
+    mercadoPagoPublicKey: process.env.EXPO_PUBLIC_MERCADO_PAGO_PUBLIC_KEY,
+  },
 };
 
 export default config;

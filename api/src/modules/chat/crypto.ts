@@ -69,7 +69,7 @@ function encryptRaw(key: Buffer, plaintext: string): EncryptedValue {
   return {
     encrypted: encrypted.toString('base64'),
     iv: iv.toString('base64'),
-    authTag: authTag.toString('base64')
+    authTag: authTag.toString('base64'),
   };
 }
 
@@ -78,7 +78,7 @@ function decryptRaw(key: Buffer, input: EncryptedValue): string {
   decipher.setAuthTag(Buffer.from(input.authTag, 'base64'));
   const decrypted = Buffer.concat([
     decipher.update(Buffer.from(input.encrypted, 'base64')),
-    decipher.final()
+    decipher.final(),
   ]);
   return decrypted.toString('utf8');
 }
@@ -89,7 +89,7 @@ async function ensureDataKeyVersion(version: number): Promise<ActiveDataKey> {
       version: chatKeyVersions.version,
       wrappedDek: chatKeyVersions.wrappedDek,
       wrapIv: chatKeyVersions.wrapIv,
-      wrapAuthTag: chatKeyVersions.wrapAuthTag
+      wrapAuthTag: chatKeyVersions.wrapAuthTag,
     })
     .from(chatKeyVersions)
     .where(eq(chatKeyVersions.version, version))
@@ -112,7 +112,7 @@ async function ensureDataKeyVersion(version: number): Promise<ActiveDataKey> {
         wrappedDek: wrapped.encrypted,
         wrapIv: wrapped.iv,
         wrapAuthTag: wrapped.authTag,
-        isActive: true
+        isActive: true,
       })
       .onConflictDoNothing({ target: chatKeyVersions.version });
 
@@ -121,7 +121,7 @@ async function ensureDataKeyVersion(version: number): Promise<ActiveDataKey> {
         version: chatKeyVersions.version,
         wrappedDek: chatKeyVersions.wrappedDek,
         wrapIv: chatKeyVersions.wrapIv,
-        wrapAuthTag: chatKeyVersions.wrapAuthTag
+        wrapAuthTag: chatKeyVersions.wrapAuthTag,
       })
       .from(chatKeyVersions)
       .where(eq(chatKeyVersions.version, version))
@@ -134,24 +134,24 @@ async function ensureDataKeyVersion(version: number): Promise<ActiveDataKey> {
     const unwrapped = decryptRaw(masterKey, {
       encrypted: inserted[0].wrappedDek,
       iv: inserted[0].wrapIv,
-      authTag: inserted[0].wrapAuthTag
+      authTag: inserted[0].wrapAuthTag,
     });
 
     return {
       version: inserted[0].version,
-      key: decodeBase64Key(unwrapped, `data key version ${version}`)
+      key: decodeBase64Key(unwrapped, `data key version ${version}`),
     };
   }
 
   const unwrapped = decryptRaw(masterKey, {
     encrypted: row[0].wrappedDek,
     iv: row[0].wrapIv,
-    authTag: row[0].wrapAuthTag
+    authTag: row[0].wrapAuthTag,
   });
 
   return {
     version: row[0].version,
-    key: decodeBase64Key(unwrapped, `data key version ${version}`)
+    key: decodeBase64Key(unwrapped, `data key version ${version}`),
   };
 }
 
@@ -172,7 +172,7 @@ export async function encryptChatPayload(payload: string): Promise<{
     encryptedContent: encrypted.encrypted,
     iv: encrypted.iv,
     authTag: encrypted.authTag,
-    keyVersion: activeDataKey.version
+    keyVersion: activeDataKey.version,
   };
 }
 
@@ -187,6 +187,6 @@ export async function decryptChatPayload(input: {
   return decryptRaw(keyMaterial.key, {
     encrypted: input.encryptedContent,
     iv: input.iv,
-    authTag: input.authTag
+    authTag: input.authTag,
   });
 }

@@ -5,6 +5,6 @@ export default {
   out: './src/db/migrations',
   dialect: 'postgresql',
   dbCredentials: {
-    url: process.env.DATABASE_URL ?? 'postgres://car:car@localhost:5432/car'
-  }
+    url: process.env.DATABASE_URL ?? 'postgres://car:car@localhost:5432/car',
+  },
 } satisfies Config;

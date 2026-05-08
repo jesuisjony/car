@@ -8,7 +8,13 @@ export type ExtractedDiditLicenseDecision = {
   documentType: string | null;
 };
 
-const licenseDocumentTypes = new Set(['DL', 'DRIVER_LICENSE', 'DRIVER_LICENCE', 'LICENSE', 'LICENCE']);
+const licenseDocumentTypes = new Set([
+  'DL',
+  'DRIVER_LICENSE',
+  'DRIVER_LICENCE',
+  'LICENSE',
+  'LICENCE',
+]);
 
 function asRecord(value: unknown): UnknownRecord {
   return typeof value === 'object' && value !== null ? (value as UnknownRecord) : {};
@@ -28,7 +34,10 @@ function getNestedValue(value: UnknownRecord, path: readonly string[]): unknown 
   return current;
 }
 
-function pickFirstString(value: UnknownRecord, paths: readonly (readonly string[])[]): string | null {
+function pickFirstString(
+  value: UnknownRecord,
+  paths: readonly (readonly string[])[],
+): string | null {
   for (const path of paths) {
     const candidate = getNestedValue(value, path);
 
@@ -71,8 +80,8 @@ export function extractDiditLicenseDecision(decision: unknown): ExtractedDiditLi
       ['issuingCountry'],
       ['country_code'],
       ['countryCode'],
-      ['country']
-    ])
+      ['country'],
+    ]),
   );
 
   const documentType = normalizeDocumentType(
@@ -84,8 +93,8 @@ export function extractDiditLicenseDecision(decision: unknown): ExtractedDiditLi
       ['documentType'],
       ['id_type'],
       ['idType'],
-      ['type']
-    ])
+      ['type'],
+    ]),
   );
 
   const licenseNumber = pickFirstString(payload, [
@@ -94,7 +103,7 @@ export function extractDiditLicenseDecision(decision: unknown): ExtractedDiditLi
     ['license_number'],
     ['licenseNumber'],
     ['document', 'number'],
-    ['number']
+    ['number'],
   ]);
 
   const licenseCategory = pickFirstString(payload, [
@@ -103,7 +112,7 @@ export function extractDiditLicenseDecision(decision: unknown): ExtractedDiditLi
     ['license_class'],
     ['licenseClass'],
     ['category'],
-    ['class']
+    ['class'],
   ]);
 
   const expiresAt = pickFirstString(payload, [
@@ -114,7 +123,7 @@ export function extractDiditLicenseDecision(decision: unknown): ExtractedDiditLi
     ['expiry_date'],
     ['expiryDate'],
     ['expiration_date'],
-    ['expirationDate']
+    ['expirationDate'],
   ]);
 
   return {
@@ -122,7 +131,7 @@ export function extractDiditLicenseDecision(decision: unknown): ExtractedDiditLi
     licenseNumber,
     licenseCategory,
     expiresAt,
-    documentType
+    documentType,
   };
 }
 

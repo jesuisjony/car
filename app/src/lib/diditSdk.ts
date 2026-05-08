@@ -29,7 +29,7 @@ function shouldUseNativeSdk(): boolean {
 }
 
 export async function startDiditVerification(
-  input: DiditSdkLaunchInput
+  input: DiditSdkLaunchInput,
 ): Promise<DiditSdkLaunchResult> {
   if (!shouldUseNativeSdk()) {
     await Linking.openURL(input.verificationUrl);
@@ -41,14 +41,14 @@ export async function startDiditVerification(
 
     const result = await sdk.startVerification(input.sessionToken, {
       languageCode: input.languageCode ?? 'es',
-      loggingEnabled: false
+      loggingEnabled: false,
     });
 
     if (result.type === 'completed') {
       return {
         type: 'completed',
         sessionId: result.session.sessionId,
-        sessionStatus: String(result.session.status)
+        sessionStatus: String(result.session.status),
       };
     }
 
@@ -59,7 +59,7 @@ export async function startDiditVerification(
     return {
       type: 'failed',
       message: result.error.message,
-      errorType: result.error.type
+      errorType: result.error.type,
     };
   } catch (error) {
     if (input.verificationUrl) {
@@ -70,7 +70,7 @@ export async function startDiditVerification(
     return {
       type: 'failed',
       message: error instanceof Error ? error.message : 'Didit SDK failed unexpectedly.',
-      errorType: 'unknown'
+      errorType: 'unknown',
     };
   }
 }

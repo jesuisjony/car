@@ -21,7 +21,7 @@ function createTokenStoreClient(): TokenStoreClient | null {
   if (env.REDIS_TOKEN) {
     const upstash = new UpstashRedis({
       url: env.REDIS_URL,
-      token: env.REDIS_TOKEN
+      token: env.REDIS_TOKEN,
     });
 
     return {
@@ -34,14 +34,14 @@ function createTokenStoreClient(): TokenStoreClient | null {
       },
       async del(key: string): Promise<void> {
         await upstash.del(key);
-      }
+      },
     };
   }
 
   // Standard Redis mode: suitable for Railway Redis and local redis:// URLs.
   const redis = new IORedis(env.REDIS_URL, {
     maxRetriesPerRequest: 2,
-    enableReadyCheck: false
+    enableReadyCheck: false,
   });
 
   return {
@@ -53,7 +53,7 @@ function createTokenStoreClient(): TokenStoreClient | null {
     },
     async del(key: string): Promise<void> {
       await redis.del(key);
-    }
+    },
   };
 }
 

@@ -6,7 +6,7 @@ import {
   SUPPORTED_PHONE_COUNTRIES,
   formatPhoneNumberAsYouType,
   getPhoneExample,
-  type SupportedPhoneCountry
+  type SupportedPhoneCountry,
 } from '@car/shared';
 
 type PhoneInputProps = {
@@ -33,8 +33,8 @@ const COUNTRY_OPTIONS: Record<SupportedPhoneCountry, CountryOption> = {
   AR: {
     code: 'AR',
     label: 'Argentina',
-    dialCode: '+54'
-  }
+    dialCode: '+54',
+  },
 };
 
 export function PhoneInput({
@@ -48,16 +48,17 @@ export function PhoneInput({
   placeholder,
   error,
   disabled,
-  testIDPrefix = 'phone-input'
+  testIDPrefix = 'phone-input',
 }: PhoneInputProps): JSX.Element {
   const [isSelectorOpen, setIsSelectorOpen] = useState(false);
 
   const countryOptions = useMemo(
     () =>
-      (allowedCountries && allowedCountries.length > 0 ? allowedCountries : SUPPORTED_PHONE_COUNTRIES).map(
-        (countryCode) => COUNTRY_OPTIONS[countryCode]
-      ),
-    [allowedCountries]
+      (allowedCountries && allowedCountries.length > 0
+        ? allowedCountries
+        : SUPPORTED_PHONE_COUNTRIES
+      ).map((countryCode) => COUNTRY_OPTIONS[countryCode]),
+    [allowedCountries],
   );
 
   const selectedCountry = COUNTRY_OPTIONS[country] ?? COUNTRY_OPTIONS[DEFAULT_PHONE_COUNTRY];

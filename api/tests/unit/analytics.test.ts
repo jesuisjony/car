@@ -6,7 +6,7 @@ import {
   getAllApiFeatureFlags,
   getApiBooleanFeatureFlag,
   getApiVariantFeatureFlag,
-  shutdownAnalytics
+  shutdownAnalytics,
 } from '../../src/lib/analytics';
 
 describe('analytics adapter', () => {
@@ -16,8 +16,8 @@ describe('analytics adapter', () => {
         distinctId: 'test-user',
         event: 'test event',
         properties: {
-          source: 'unit-test'
-        }
+          source: 'unit-test',
+        },
       });
     }).not.toThrow();
   });
@@ -25,7 +25,7 @@ describe('analytics adapter', () => {
   it('captures exceptions without throwing when disabled', () => {
     expect(() => {
       captureApiException(new Error('boom'), 'test-user', {
-        scope: 'unit-test'
+        scope: 'unit-test',
       });
     }).not.toThrow();
   });

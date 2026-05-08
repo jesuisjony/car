@@ -1,129 +1,92 @@
-import { zodResolver } from '@hookform/resolvers/zod';
 import { Link, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Controller, useForm } from 'react-hook-form';
-import { Pressable, Text, TextInput, View } from 'react-native';
-
-import { signUpSchema, type SignUpInput } from '@car/shared';
+import { Pressable, Text, View } from 'react-native';
 
 import { captureAnalyticsEvent } from '../../src/lib/analytics';
-import { signUpWithEmail } from '../../src/lib/auth';
-import { PhoneInput } from '../../src/components/PhoneInput';
+import { startSocialSignIn } from '../../src/lib/auth';
 
 export default function SignUpScreen(): JSX.Element {
   const router = useRouter();
-  const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [providerSubmitting, setProviderSubmitting] = useState<'apple' | 'google' | null>(null);
 
-  const form = useForm<SignUpInput>({
-    resolver: zodResolver(signUpSchema),
-    defaultValues: {
-      fullName: '',
-      email: '',
-      password: '',
-      dni: '',
-      phoneCountry: 'AR',
-      phoneNumber: ''
-    }
-  });
-
-  const selectedPhoneCountry = form.watch('phoneCountry') ?? 'AR';
-
-  const onSubmit = form.handleSubmit(async (values) => {
+  const handleSocialStart = async (provider: 'apple' | 'google'): Promise<void> => {
     setErrorMessage(null);
-    setIsSubmitting(true);
+    setProviderSubmitting(provider);
 
     try {
-      await signUpWithEmail(values);
-
-      captureAnalyticsEvent('user sign up submitted', {
-        source: 'app_sign_up_screen',
-        hasPhoneNumber: Boolean(values.phoneNumber?.trim())
+      await startSocialSignIn(provider);
+      captureAnalyticsEvent('social signup started', {
+        source: 'entry_account_sign_up',
+        provider,
       });
 
-      router.replace('/(auth)/sign-in');
+      router.push({
+        pathname: '/(auth)/sign-up-phone',
+        params: {
+          mode: 'social',
+        },
+      });
     } catch (error) {
-      if (__DEV__) {
-        router.replace('/(auth)/sign-in');
-        return;
-      }
-
-      setErrorMessage(error instanceof Error ? error.message : 'Unable to create account right now');
+      setErrorMessage(error instanceof Error ? error.message : 'No pudimos iniciar este proveedor');
     } finally {
-      setIsSubmitting(false);
+      setProviderSubmitting(null);
     }
-  });
-
-  const inputTestIds: Record<keyof SignUpInput, string> = {
-    fullName: 'sign-up-full-name-input',
-    email: 'sign-up-email-input',
-    password: 'sign-up-password-input',
-    dni: 'sign-up-dni-input'
   };
 
   return (
-    <View className="flex-1 justify-center bg-brand-50 px-6">
-      <Text className="mb-2 text-3xl font-bold text-brand-950">Create account</Text>
-      <Text className="mb-6 text-sm text-slate-600">
-        Argentina-first profile with DNI support and trust checks.
-      </Text>
-
-      {errorMessage ? <Text className="mb-3 text-sm text-red-600">{errorMessage}</Text> : null}
-
-      {(['fullName', 'email', 'dni', 'password'] as const).map((fieldName) => (
-        <Controller
-          key={fieldName}
-          control={form.control}
-          name={fieldName}
-          render={({ field: { onChange, value } }) => (
-            <TextInput
-              testID={inputTestIds[fieldName]}
-              autoCapitalize={fieldName === 'fullName' ? 'words' : 'none'}
-              secureTextEntry={fieldName === 'password'}
-              onChangeText={onChange}
-              placeholder={fieldName}
-              value={value}
-              className="mb-3 rounded-xl border border-slate-300 bg-white px-4 py-3"
-            />
-          )}
-        />
-      ))}
-
-      <Controller
-        control={form.control}
-        name="phoneNumber"
-        render={({ field: { onChange, onBlur, value } }) => (
-          <PhoneInput
-            testIDPrefix="sign-up-phone-input"
-            value={value ?? ''}
-            onChange={onChange}
-            onBlur={onBlur}
-            country={selectedPhoneCountry}
-            onCountryChange={(country) => {
-              form.setValue('phoneCountry', country, {
-                shouldDirty: true,
-                shouldValidate: true
-              });
-            }}
-            error={form.formState.errors.phoneNumber?.message}
-          />
-        )}
-      />
-
-      <Pressable
-        testID="sign-up-submit-button"
-        onPress={onSubmit}
-        disabled={isSubmitting}
-        className="rounded-xl bg-accent px-4 py-3 disabled:opacity-60"
-      >
-        <Text className="text-center font-semibold text-white">
-          {isSubmitting ? 'Creating account...' : 'Create account'}
+    <View className="flex-1 justify-between bg-cream-50 px-6 py-10">
+      <View>
+        <Text className="text-xs font-semibold uppercase tracking-wide text-primary-500">
+          01d · Crear cuenta
         </Text>
-      </Pressable>
+        <Text className="mt-3 text-3xl font-bold text-primary-900">
+          Crea tu cuenta en pocos pasos
+        </Text>
+        <Text className="mt-3 text-base leading-6 text-gray-600">
+          Si elegís Apple o Google, usamos los datos disponibles del proveedor y solo te pedimos lo
+          que falte.
+        </Text>
 
-      <Link testID="go-to-sign-in-link" href="/(auth)/sign-in" className="mt-4 text-center text-sm text-slate-700">
-        Already registered? Sign in
-      </Link>
+        {errorMessage ? <Text className="mt-4 text-sm text-error">{errorMessage}</Text> : null}
+
+        <View className="mt-8 gap-3">
+          <Pressable
+            onPress={() => {
+              void handleSocialStart('apple');
+            }}
+            disabled={providerSubmitting !== null}
+            className="rounded-xl border border-primary-200 bg-white px-4 py-3"
+          >
+            <Text className="text-center font-semibold text-primary-900">
+              {providerSubmitting === 'apple' ? 'Abriendo Apple...' : 'Continuar con Apple'}
+            </Text>
+          </Pressable>
+
+          <Pressable
+            onPress={() => {
+              void handleSocialStart('google');
+            }}
+            disabled={providerSubmitting !== null}
+            className="rounded-xl border border-primary-200 bg-white px-4 py-3"
+          >
+            <Text className="text-center font-semibold text-primary-900">
+              {providerSubmitting === 'google' ? 'Abriendo Google...' : 'Continuar con Google'}
+            </Text>
+          </Pressable>
+        </View>
+      </View>
+
+      <View className="gap-3">
+        <Link href="/(auth)/sign-up-name" asChild>
+          <Pressable className="rounded-xl bg-primary-600 px-4 py-3">
+            <Text className="text-center font-semibold text-white">Continuar con email</Text>
+          </Pressable>
+        </Link>
+        <Link href="/(auth)/sign-in" className="text-center text-sm font-semibold text-primary-700">
+          Ya tengo cuenta
+        </Link>
+      </View>
     </View>
   );
 }

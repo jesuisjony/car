@@ -48,7 +48,7 @@ async function readSession(): Promise<StoredSession | null> {
 
   return {
     accessToken: parsed.accessToken,
-    refreshToken: parsed.refreshToken
+    refreshToken: parsed.refreshToken,
   };
 }
 
@@ -80,13 +80,13 @@ export const useSessionStore = create<SessionState>((set) => ({
     set({
       accessToken: session.accessToken,
       refreshToken: session.refreshToken,
-      hydrated: true
+      hydrated: true,
     });
   },
   clear: () => {
     set({ accessToken: null, refreshToken: null });
     void clearStoredSession();
-  }
+  },
 }));
 
 export function setSessionTokens(tokens: { accessToken: string; refreshToken: string }): void {

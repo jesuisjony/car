@@ -29,7 +29,7 @@ describe('didit webhook signature verification', () => {
       session_id: '11111111-2222-3333-4444-555555555555',
       status: 'Approved',
       webhook_type: 'status.updated',
-      timestamp: Number(timestamp)
+      timestamp: Number(timestamp),
     };
 
     const canonical = JSON.stringify(sortKeysRecursively(payload));
@@ -39,7 +39,7 @@ describe('didit webhook signature verification', () => {
       webhookSecret: secret,
       signatureV2,
       timestampHeader: timestamp,
-      payload
+      payload,
     });
 
     expect(verified).toBe(true);
@@ -52,7 +52,7 @@ describe('didit webhook signature verification', () => {
       session_id: '11111111-2222-3333-4444-555555555555',
       status: 'Approved',
       webhook_type: 'status.updated',
-      timestamp: Number(timestamp)
+      timestamp: Number(timestamp),
     };
 
     const canonicalSimple = `${payload.timestamp}:${payload.session_id}:${payload.status}:${payload.webhook_type}`;
@@ -64,7 +64,7 @@ describe('didit webhook signature verification', () => {
       webhookSecret: secret,
       signatureSimple,
       timestampHeader: timestamp,
-      payload
+      payload,
     });
 
     expect(verified).toBe(true);
@@ -82,8 +82,8 @@ describe('didit webhook signature verification', () => {
         session_id: '11111111-2222-3333-4444-555555555555',
         status: 'Approved',
         webhook_type: 'status.updated',
-        timestamp: Number(staleTimestamp)
-      }
+        timestamp: Number(staleTimestamp),
+      },
     });
 
     expect(verified).toBe(false);

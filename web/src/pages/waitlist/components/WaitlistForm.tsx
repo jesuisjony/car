@@ -2,11 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 
-import {
-  toWaitlistPayload,
-  waitlistFormSchema,
-  type WaitlistFormValues
-} from '../schema';
+import { toWaitlistPayload, waitlistFormSchema, type WaitlistFormValues } from '../schema';
 
 type WaitlistFormProps = {
   onSuccess: () => void;
@@ -21,8 +17,8 @@ export function WaitlistForm({ onSuccess }: WaitlistFormProps): JSX.Element {
       name: '',
       email: '',
       location: '',
-      phone: ''
-    }
+      phone: '',
+    },
   });
 
   const onSubmit = form.handleSubmit(async (values) => {
@@ -31,9 +27,9 @@ export function WaitlistForm({ onSuccess }: WaitlistFormProps): JSX.Element {
     const response = await fetch('/api/waitlist', {
       method: 'POST',
       headers: {
-        'Content-Type': 'application/json'
+        'Content-Type': 'application/json',
       },
-      body: JSON.stringify(toWaitlistPayload(values))
+      body: JSON.stringify(toWaitlistPayload(values)),
     });
 
     if (!response.ok) {
@@ -51,12 +47,7 @@ export function WaitlistForm({ onSuccess }: WaitlistFormProps): JSX.Element {
       <fieldset className="space-y-4" disabled={form.formState.isSubmitting}>
         <div>
           <label htmlFor="waitlist-name">Name</label>
-          <input
-            id="waitlist-name"
-            type="text"
-            autoComplete="name"
-            {...form.register('name')}
-          />
+          <input id="waitlist-name" type="text" autoComplete="name" {...form.register('name')} />
           {form.formState.errors.name ? <p>{form.formState.errors.name.message}</p> : null}
         </div>
 
@@ -84,12 +75,7 @@ export function WaitlistForm({ onSuccess }: WaitlistFormProps): JSX.Element {
 
         <div>
           <label htmlFor="waitlist-phone">Phone (optional)</label>
-          <input
-            id="waitlist-phone"
-            type="tel"
-            autoComplete="tel"
-            {...form.register('phone')}
-          />
+          <input id="waitlist-phone" type="tel" autoComplete="tel" {...form.register('phone')} />
           {form.formState.errors.phone ? <p>{form.formState.errors.phone.message}</p> : null}
         </div>
 

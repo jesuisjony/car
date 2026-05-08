@@ -18,12 +18,12 @@ describe('notifications routes', () => {
       new Request('http://localhost/notifications/mark-as-read', {
         method: 'POST',
         headers: {
-          'content-type': 'application/json'
+          'content-type': 'application/json',
         },
         body: JSON.stringify({
-          markAll: true
-        })
-      })
+          markAll: true,
+        }),
+      }),
     );
 
     expect(response.status).toBe(401);

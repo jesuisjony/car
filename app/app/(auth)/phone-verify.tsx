@@ -6,7 +6,7 @@ import {
   DEFAULT_PHONE_COUNTRY,
   normalizePhoneNumberForCountry,
   type PhoneOtpChannel,
-  type SupportedPhoneCountry
+  type SupportedPhoneCountry,
 } from '@car/shared';
 
 import { sendPhoneOtp, verifyPhoneOtp } from '../../src/lib/auth';
@@ -69,7 +69,7 @@ export default function PhoneVerifyScreen(): JSX.Element {
 
       captureAnalyticsEvent('phone otp sent', {
         source: 'phone_verify_screen',
-        channel
+        channel,
       });
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : 'Unable to send OTP right now');
@@ -95,7 +95,7 @@ export default function PhoneVerifyScreen(): JSX.Element {
 
       captureAnalyticsEvent('phone otp verified', {
         source: 'phone_verify_screen',
-        channel
+        channel,
       });
 
       router.replace('/(root)/(tabs)');
@@ -132,7 +132,9 @@ export default function PhoneVerifyScreen(): JSX.Element {
             channel === 'sms' ? 'bg-brand-700' : 'border border-slate-300 bg-white'
           }`}
         >
-          <Text className={`text-center font-semibold ${channel === 'sms' ? 'text-white' : 'text-slate-900'}`}>
+          <Text
+            className={`text-center font-semibold ${channel === 'sms' ? 'text-white' : 'text-slate-900'}`}
+          >
             SMS
           </Text>
         </Pressable>
@@ -144,7 +146,9 @@ export default function PhoneVerifyScreen(): JSX.Element {
             channel === 'whatsapp' ? 'bg-brand-700' : 'border border-slate-300 bg-white'
           }`}
         >
-          <Text className={`text-center font-semibold ${channel === 'whatsapp' ? 'text-white' : 'text-slate-900'}`}>
+          <Text
+            className={`text-center font-semibold ${channel === 'whatsapp' ? 'text-white' : 'text-slate-900'}`}
+          >
             WhatsApp
           </Text>
         </Pressable>

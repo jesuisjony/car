@@ -6,7 +6,7 @@ import type { MapNavigationInput, MapProvider } from '../lib/mapNavigation';
 import {
   getDefaultMapProviders,
   getMapProviderOption,
-  openWithExpoLinking
+  openWithExpoLinking,
 } from '../lib/mapNavigation';
 
 type NavigationButtonExpoLinkingProps = MapNavigationInput & {
@@ -22,15 +22,18 @@ export function NavigationButtonExpoLinking({
   originLatitude,
   originLongitude,
   className,
-  disabled
+  disabled,
 }: NavigationButtonExpoLinkingProps): JSX.Element {
   const [isExpanded, setIsExpanded] = useState(false);
   const [launchingProvider, setLaunchingProvider] = useState<MapProvider | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const rootClassName = useMemo(
-    () => ['rounded-2xl border border-primary-200 bg-primary-50 p-3', className].filter(Boolean).join(' '),
-    [className]
+    () =>
+      ['rounded-2xl border border-primary-200 bg-primary-50 p-3', className]
+        .filter(Boolean)
+        .join(' '),
+    [className],
   );
 
   const subtitle =
@@ -50,7 +53,7 @@ export function NavigationButtonExpoLinking({
       address,
       tripTitle,
       originLatitude,
-      originLongitude
+      originLongitude,
     };
 
     try {
