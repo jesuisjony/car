@@ -540,8 +540,8 @@ Status in codebase: active for initial waitlist lead communication (`POST /api/w
    - `EVOLUTION_API_KEY=<strong-random-value>`
    - `EVOLUTION_INSTANCE_NAME=car-waitlist`
    - `EVOLUTION_SEND_ENABLED=true`
-3. Start infrastructure:
-   - `docker compose up -d`
+3. Ensure local services are reachable:
+   - `bun run stack:check`
 4. Open manager dashboard:
    - `http://localhost:8085/manager`
 5. Create/connect the same instance configured in `EVOLUTION_INSTANCE_NAME` and scan the QR code.
