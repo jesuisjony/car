@@ -18,7 +18,7 @@ const config: ExpoConfig = {
     },
   },
   experiments: {
-    typedRoutes: true,
+    typedRoutes: false,
   },
   plugins: [
     'expo-router',

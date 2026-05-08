@@ -41,20 +41,28 @@ This repository intentionally uses root-level folders per the latest project dec
 
 ## Root Tooling
 
+- mise (tool version manager and task runner)
 - Bun workspaces
 - Turborepo
 - TypeScript strict mode
 - ESLint + Prettier
 - Husky + lint-staged
-- Docker Compose for local PostGIS + Redis
-- Docker Compose for local PostGIS + Redis + Evolution API (embedded Manager)
+- Local PostgreSQL 16 + PostGIS
+- Local Redis 7
 
 ## Quick Start
 
 ### 1. Prerequisites
 
-- Bun 1.2+
-- Docker + Docker Compose
+- mise
+- Local PostgreSQL 16 with PostGIS extension enabled
+- Local Redis 7
+
+Install project tools with mise:
+
+```bash
+mise install
+```
 
 ### 2. Install dependencies
 
@@ -68,17 +76,27 @@ bun install
 cp .env.example .env
 ```
 
-### 4. Start local infrastructure
+### 4. Verify local infrastructure
+
+Ensure your local PostgreSQL and Redis services are running, then validate readiness:
 
 ```bash
-docker compose up -d
+bun run stack:check
 ```
 
-This starts:
+or run the bootstrap shortcut:
+
+```bash
+bun run dev:bootstrap
+```
+
+`dev:bootstrap` validates local infrastructure and runs API migrations.
+
+Expected local services:
 
 - PostgreSQL 16 + PostGIS (`localhost:5432`)
 - Redis (`localhost:6379`)
-- Evolution API + Manager (`localhost:8085`, manager at `/manager`)
+- Evolution API is optional in local mode (`EVOLUTION_SEND_ENABLED=false` by default)
 
 ### 5. Start all apps
 
@@ -175,9 +193,20 @@ bun run test:unit
 bun run test:api
 bun run test:app
 bun run test:api:integration
+bun run test:api:integration:local
+bun run test:api:integration:stack
 bun run test:prod-like
+bun run test:prod-like:stack
 bun run test:e2e:web
 bun run test:e2e:native
+```
+
+### Stack readiness checks
+
+```bash
+bun run stack:check
+bun run stack:check:test
+bun run stack:check:full
 ```
 
 Production-like test environment details live in `testing/README.md`.
@@ -188,7 +217,9 @@ See `.env.example` for full list.
 
 ### Waitlist discovery with Evolution API
 
-- Evolution API service port is `8085`.
+- Evolution API is optional in local development.
+- When `EVOLUTION_SEND_ENABLED=false`, waitlist signups are still persisted and can be tested without running Evolution.
+- If you enable Evolution locally, service port is `8085`.
 - Embedded Manager dashboard runs at `http://localhost:8085/manager`.
 - API endpoint for landing lead signup:
   - `POST /api/waitlist/signup`
@@ -203,24 +234,24 @@ If sending fails, the lead is still stored and flagged for manual follow-up in d
 
 - `cp .env.example .env`
 
-2. Start infrastructure:
+2. Ensure local Postgres and Redis are running:
 
-- `docker compose up -d`
+- `bun run stack:check`
 
 3. Start API:
 
 - `bun --cwd api run dev`
 
-4. Open Evolution Manager:
+4. Optional: open Evolution Manager (only if `EVOLUTION_SEND_ENABLED=true`):
 
 - `http://localhost:8085/manager`
 
-5. In Manager, create/connect the instance name from `EVOLUTION_INSTANCE_NAME` and scan the QR.
+5. If using Evolution, in Manager create/connect the instance name from `EVOLUTION_INSTANCE_NAME` and scan the QR.
 6. Submit lead signups to `POST http://localhost:3007/api/waitlist/signup`.
 
 ### VPS deployment notes (minimal)
 
-1. Use this same `docker-compose.yml` and `.env` on the VPS.
+1. You can still use `docker-compose.yml` and `.env` on a VPS if you prefer containerized deployment.
 2. Expose only required ports publicly (`8085` for Evolution, API port for app access).
 3. Put API and Evolution behind HTTPS reverse proxy (Nginx, Caddy, or Traefik).
 4. Keep Postgres (`5432`) and Redis (`6379`) private to the server network.
