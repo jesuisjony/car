@@ -1,6 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
 
-const WEB_PORT = 8082;
+const WEB_PORT = 8083;
 const WEB_BASE_URL = `http://127.0.0.1:${WEB_PORT}`;
 
 export default defineConfig({

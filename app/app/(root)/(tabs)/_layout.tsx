@@ -1,6 +1,8 @@
 import { Tabs } from 'expo-router';
 import { Pressable } from 'react-native';
 
+import { TabBar } from '../../../src/components/TabBar';
+
 function tabBarButtonTestID(testID: string) {
   return {
     tabBarButton: (props: React.ComponentProps<typeof Pressable>) => (
@@ -12,10 +14,9 @@ function tabBarButtonTestID(testID: string) {
 export default function TabsLayout(): JSX.Element {
   return (
     <Tabs
+      tabBar={(props) => <TabBar {...props} />}
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: '#14213D',
-        tabBarInactiveTintColor: '#847D6E',
       }}
     >
       <Tabs.Screen
