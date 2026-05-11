@@ -1,29 +1,65 @@
 import { Link } from 'expo-router';
 import { Pressable, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 export default function AuthWelcomeScreen(): JSX.Element {
+  const insets = useSafeAreaInsets();
+
   return (
-    <View className="flex-1 justify-between bg-cream-50 px-6 py-10">
-      <View>
-        <Text className="text-xs font-semibold uppercase tracking-wide text-primary-500">
-          01 · Bienvenida
-        </Text>
-        <Text className="mt-3 text-4xl font-bold text-primary-900">Seguí con tu viaje</Text>
-        <Text className="mt-3 text-base leading-6 text-gray-600">
-          Para reservar este viaje necesitamos crear tu cuenta o iniciar sesión.
-        </Text>
+    <View
+      className="flex-1 bg-cream-50 px-6"
+      style={{ paddingTop: insets.top + 32, paddingBottom: Math.max(insets.bottom, 16) + 24 }}
+    >
+      <View className="flex-1 justify-center" style={{ gap: 24 }}>
+        <View className="flex size-24 items-center justify-center rounded-[26px] bg-primary-600">
+          <Text
+            className="text-[34px] font-black text-white"
+            style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
+          >
+            A
+          </Text>
+        </View>
+
+        <View style={{ gap: 8 }}>
+          <Text
+            className="text-[42px] font-black text-primary-600"
+            style={{
+              fontFamily: 'PlusJakartaSans-Black',
+              fontVariationSettings: "'wght' 900",
+              lineHeight: 46,
+            }}
+          >
+            Compartí el viaje.
+          </Text>
+          <Text
+            className="text-base font-semibold text-warm-600"
+            style={{ fontFamily: 'PlusJakartaSans-SemiBold', lineHeight: 24 }}
+          >
+            Movete por Buenos Aires y alrededores compartiendo gastos con personas verificadas.
+          </Text>
+        </View>
       </View>
 
-      <View className="gap-3">
+      <View style={{ gap: 12 }}>
         <Link href="/(auth)/sign-up" asChild>
-          <Pressable className="rounded-xl bg-primary-600 px-4 py-3">
-            <Text className="text-center font-semibold text-white">Crear cuenta</Text>
+          <Pressable className="h-[54px] items-center justify-center rounded-lg bg-primary-600">
+            <Text
+              className="text-base font-extrabold text-white"
+              style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
+            >
+              Crear cuenta
+            </Text>
           </Pressable>
         </Link>
 
         <Link href="/(auth)/sign-in" asChild>
-          <Pressable className="rounded-xl border border-primary-200 bg-white px-4 py-3">
-            <Text className="text-center font-semibold text-primary-900">Ya tengo cuenta</Text>
+          <Pressable className="h-[52px] items-center justify-center rounded-lg border border-warm-200 bg-white">
+            <Text
+              className="text-[15px] font-extrabold text-primary-600"
+              style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
+            >
+              Ya tengo cuenta
+            </Text>
           </Pressable>
         </Link>
       </View>

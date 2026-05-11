@@ -8,7 +8,7 @@ export default function AuthLayout(): JSX.Element {
   const hydrated = useSessionStore((state) => state.hydrated);
 
   if (!hydrated) {
-    return <View className="flex-1 bg-brand-50" />;
+    return <View className="flex-1 bg-cream-50" />;
   }
 
   if (accessToken) {

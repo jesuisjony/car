@@ -1,15 +1,18 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { DEFAULT_PHONE_COUNTRY, type SupportedPhoneCountry } from '@car/shared';
 
-import { sendPhoneOtp } from '../../src/lib/auth';
+import { AuthHeader, AuthProgressBar } from '../../src/components/auth';
 import { PhoneInput } from '../../src/components/PhoneInput';
+import { sendPhoneOtp } from '../../src/lib/auth';
 
 export default function SignUpPhoneScreen(): JSX.Element {
   const router = useRouter();
   const params = useLocalSearchParams<{ fullName?: string; email?: string; mode?: string }>();
+  const insets = useSafeAreaInsets();
   const [phoneCountry, setPhoneCountry] = useState<SupportedPhoneCountry>(DEFAULT_PHONE_COUNTRY);
   const [phoneNumber, setPhoneNumber] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -18,7 +21,6 @@ export default function SignUpPhoneScreen(): JSX.Element {
   const handleContinue = async (): Promise<void> => {
     setErrorMessage(null);
     setIsSubmitting(true);
-
     try {
       await sendPhoneOtp(phoneNumber, 'sms', phoneCountry);
     } catch (error) {
@@ -28,7 +30,6 @@ export default function SignUpPhoneScreen(): JSX.Element {
         return;
       }
     }
-
     setIsSubmitting(false);
     router.push({
       pathname: '/(auth)/sign-up-code',
@@ -43,17 +44,34 @@ export default function SignUpPhoneScreen(): JSX.Element {
   };
 
   return (
-    <View className="flex-1 justify-between bg-cream-50 px-6 py-10">
-      <View>
-        <Text className="text-xs font-semibold uppercase tracking-wide text-primary-500">
-          01g · Cuenta · Telefono
-        </Text>
-        <Text className="mt-3 text-3xl font-bold text-primary-900">Agrega tu telefono</Text>
-        <Text className="mt-3 text-base text-gray-600">
-          Te mandamos un OTP para validar la cuenta.
-        </Text>
+    <View
+      className="flex-1 bg-cream-50 px-6"
+      style={{ paddingTop: insets.top + 18, paddingBottom: Math.max(insets.bottom, 16) + 24 }}
+    >
+      <View style={{ gap: 24 }}>
+        <AuthHeader stepText="Paso 3 de 5" onBackPress={() => router.back()} />
+        <AuthProgressBar step={3} total={5} />
 
-        <View className="mt-8">
+        <View style={{ gap: 8, marginTop: 24 }}>
+          <Text
+            className="text-[34px] font-black text-primary-600"
+            style={{
+              fontFamily: 'PlusJakartaSans-Black',
+              fontVariationSettings: "'wght' 900",
+              lineHeight: 40,
+            }}
+          >
+            ¿Cuál es tu teléfono?
+          </Text>
+          <Text
+            className="text-[15px] font-semibold text-warm-600"
+            style={{ fontFamily: 'PlusJakartaSans-SemiBold', lineHeight: 22 }}
+          >
+            Te mandamos un código para verificar que sos vos.
+          </Text>
+        </View>
+
+        <View className="mt-4 rounded-xl border border-primary-600 bg-white px-4">
           <PhoneInput
             value={phoneNumber}
             onChange={setPhoneNumber}
@@ -62,18 +80,23 @@ export default function SignUpPhoneScreen(): JSX.Element {
           />
         </View>
 
-        {errorMessage ? <Text className="mt-3 text-sm text-error">{errorMessage}</Text> : null}
+        {errorMessage ? <Text className="text-sm text-error">{errorMessage}</Text> : null}
       </View>
+
+      <View className="flex-1" />
 
       <Pressable
         disabled={phoneNumber.trim().length < 6 || isSubmitting}
         onPress={() => {
           void handleContinue();
         }}
-        className="rounded-xl bg-primary-600 px-4 py-3 disabled:opacity-40"
+        className="h-[54px] items-center justify-center rounded-2xl bg-primary-600 disabled:opacity-40"
       >
-        <Text className="text-center font-semibold text-white">
-          {isSubmitting ? 'Enviando codigo...' : 'Continuar'}
+        <Text
+          className="text-base font-extrabold text-white"
+          style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
+        >
+          {isSubmitting ? 'Enviando código...' : 'Enviar código'}
         </Text>
       </Pressable>
     </View>

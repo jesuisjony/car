@@ -1,7 +1,9 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AuthHeader } from '../../src/components/auth';
 import { captureAnalyticsEvent } from '../../src/lib/analytics';
 import { signInWithEmail } from '../../src/lib/auth';
 import { setSessionTokens } from '../../src/store/session';
@@ -10,6 +12,7 @@ export default function SignInPasswordScreen(): JSX.Element {
   const router = useRouter();
   const params = useLocalSearchParams<{ email?: string }>();
   const email = params.email ?? '';
+  const insets = useSafeAreaInsets();
   const [password, setPassword] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -17,22 +20,12 @@ export default function SignInPasswordScreen(): JSX.Element {
   const handleSubmit = async (): Promise<void> => {
     setIsSubmitting(true);
     setErrorMessage(null);
-
     try {
-      const response = await signInWithEmail({
-        email,
-        password,
-      });
-
-      setSessionTokens({
-        accessToken: response.session.id,
-        refreshToken: response.session.id,
-      });
-
+      const response = await signInWithEmail({ email, password });
+      setSessionTokens({ accessToken: response.session.id, refreshToken: response.session.id });
       captureAnalyticsEvent('entry account sign in completed', {
         source: 'sign_in_password_screen',
       });
-
       router.replace('/(root)/(tabs)');
     } catch (error) {
       if (__DEV__) {
@@ -43,7 +36,6 @@ export default function SignInPasswordScreen(): JSX.Element {
         router.replace('/(root)/(tabs)');
         return;
       }
-
       setErrorMessage(error instanceof Error ? error.message : 'No pudimos iniciar sesion');
     } finally {
       setIsSubmitting(false);
@@ -51,38 +43,61 @@ export default function SignInPasswordScreen(): JSX.Element {
   };
 
   return (
-    <View className="flex-1 justify-between bg-cream-50 px-6 py-10">
-      <View>
-        <Text className="text-xs font-semibold uppercase tracking-wide text-primary-500">
-          01c · Login · Contraseña
-        </Text>
-        <Text className="mt-3 text-3xl font-bold text-primary-900">Ingresa tu contraseña</Text>
-        <Text className="mt-3 text-base text-gray-600">Cuenta: {email || 'sin email cargado'}</Text>
+    <View
+      className="flex-1 bg-cream-50 px-6"
+      style={{ paddingTop: insets.top + 18, paddingBottom: Math.max(insets.bottom, 16) + 24 }}
+    >
+      <View style={{ gap: 24 }}>
+        <AuthHeader onBackPress={() => router.back()} />
+
+        <View style={{ gap: 8 }}>
+          <Text
+            className="text-[34px] font-black text-primary-600"
+            style={{
+              fontFamily: 'PlusJakartaSans-Black',
+              fontVariationSettings: "'wght' 900",
+              lineHeight: 40,
+            }}
+          >
+            Ingresá tu contraseña
+          </Text>
+          <Text
+            className="text-[15px] font-semibold text-warm-600"
+            style={{ fontFamily: 'PlusJakartaSans-SemiBold', lineHeight: 22 }}
+          >
+            Cuenta: {email || 'sin email cargado'}
+          </Text>
+        </View>
 
         <TextInput
           value={password}
           onChangeText={setPassword}
           secureTextEntry
           placeholder="Tu contraseña"
-          className="mt-8 rounded-xl border border-gray-300 bg-white px-4 py-3"
+          className="h-[60px] rounded-xl border border-primary-600 bg-white px-4 text-lg font-extrabold text-primary-600"
+          style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
+          placeholderTextColor="#9FAFC5"
         />
 
-        {errorMessage ? <Text className="mt-3 text-sm text-error">{errorMessage}</Text> : null}
+        {errorMessage ? <Text className="text-sm text-error">{errorMessage}</Text> : null}
       </View>
 
-      <View className="gap-3">
-        <Pressable
-          disabled={!email || password.length < 8 || isSubmitting}
-          onPress={() => {
-            void handleSubmit();
-          }}
-          className="rounded-xl bg-primary-600 px-4 py-3 disabled:opacity-40"
+      <View className="flex-1" />
+
+      <Pressable
+        disabled={!email || password.length < 8 || isSubmitting}
+        onPress={() => {
+          void handleSubmit();
+        }}
+        className="h-[54px] items-center justify-center rounded-2xl bg-primary-600 disabled:opacity-40"
+      >
+        <Text
+          className="text-base font-extrabold text-white"
+          style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
         >
-          <Text className="text-center font-semibold text-white">
-            {isSubmitting ? 'Ingresando...' : 'Continuar'}
-          </Text>
-        </Pressable>
-      </View>
+          {isSubmitting ? 'Ingresando...' : 'Continuar'}
+        </Text>
+      </Pressable>
     </View>
   );
 }
