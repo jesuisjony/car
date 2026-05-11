@@ -2,6 +2,12 @@
 bun = "1.2.15"
 node = "22"
 
+[env]
+# Ensure postgresql@17 tools (psql, createdb, etc.) are on PATH.
+# pg17 runs on port 5433 to coexist with any other postgres instance.
+PATH = "/opt/homebrew/opt/postgresql@17/bin:{{env.PATH}}"
+PGPORT = "5433"
+
 [tasks.install]
 description = "Install all workspace dependencies"
 run = "bun install"

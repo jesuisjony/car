@@ -1,8 +1,9 @@
 import type { Config } from 'tailwindcss';
+import nativewindPreset from 'nativewind/preset';
 
 const config: Config = {
   content: ['./app/**/*.{ts,tsx}', './src/**/*.{ts,tsx}', '../packages/ui/src/**/*.{ts,tsx}'],
-  presets: [],
+  presets: [nativewindPreset],
   theme: {
     extend: {
       colors: {

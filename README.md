@@ -47,7 +47,7 @@ This repository intentionally uses root-level folders per the latest project dec
 - TypeScript strict mode
 - ESLint + Prettier
 - Husky + lint-staged
-- Local PostgreSQL 16 + PostGIS
+- Local PostgreSQL 17 + PostGIS on port 5433
 - Local Redis 7
 
 ## Quick Start
@@ -55,7 +55,7 @@ This repository intentionally uses root-level folders per the latest project dec
 ### 1. Prerequisites
 
 - mise
-- Local PostgreSQL 16 with PostGIS extension enabled
+- Local PostgreSQL 17 with PostGIS extension enabled on port 5433
 - Local Redis 7
 
 Install project tools with mise:
@@ -94,7 +94,7 @@ bun run dev:bootstrap
 
 Expected local services:
 
-- PostgreSQL 16 + PostGIS (`localhost:5432`)
+- PostgreSQL 17 + PostGIS (`localhost:5433`)
 - Redis (`localhost:6379`)
 - Evolution API is optional in local mode (`EVOLUTION_SEND_ENABLED=false` by default)
 
@@ -114,9 +114,21 @@ You can also run each service directly:
 
 ```bash
 bun run dev:app
+bun run dev:ios
+bun run dev:ios:simulator
+bun run dev:ios:clean
+bun run dev:ios:device
+bun run dev:android
+bun run dev:android:device
 bun run dev:api
 bun run dev:web
 ```
+
+For a real installed app on a simulator or physical device, use the native run commands above instead of Expo Go. The first run will generate local `ios/` and `android/` folders via Expo prebuild and install a development build on the selected target.
+
+`bun run dev:ios`, `bun run dev:ios:simulator`, and `bun run dev:ios:clean` match the davar workflow and use plain Expo iOS commands (`expo run:ios` and `expo run:ios --no-build-cache` after prebuild). `bun run dev:ios:device` uses Expo iOS with `--device` for explicit physical iPhone selection and requires Apple code signing in Xcode.
+
+Important note for local simulator builds: Apple Sign-In capability can force code signing even on simulator. In this repository it is opt-in with `IOS_ENABLE_APPLE_SIGN_IN=true` (default `false` in `.env.example`) so local simulator runs can work without Apple certificates.
 
 ## Railway Deployment (Selected API Provider)
 
@@ -156,8 +168,11 @@ Railway can deploy this monorepo with Nixpacks directly from `railway.json`. The
 ```bash
 bun --cwd app run dev
 bun --cwd app run dev:web
+bun --cwd app run prebuild
 bun --cwd app run android
+bun --cwd app run android:device
 bun --cwd app run ios
+bun --cwd app run ios:device
 ```
 
 ### `api` (backend)

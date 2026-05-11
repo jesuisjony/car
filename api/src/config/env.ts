@@ -48,6 +48,11 @@ function loadEnvFile(filePath: string): void {
 loadEnvFile(resolve(import.meta.dir, '../../../.env'));
 loadEnvFile(resolve(import.meta.dir, '../../../.env.local'));
 
+// Treat empty-string env vars as absent so optional validators don't fire on blank placeholders.
+const rawEnv = Object.fromEntries(
+  Object.entries(process.env).map(([k, v]) => [k, v === '' ? undefined : v]),
+);
+
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().optional(),
@@ -151,7 +156,7 @@ const envSchema = z.object({
   DIDIT_CALLBACK_URL: z.string().url().default('http://localhost:8082/verification/complete'),
 });
 
-const parsedEnv = envSchema.parse(process.env);
+const parsedEnv = envSchema.parse(rawEnv);
 
 export const env = {
   ...parsedEnv,

@@ -18,7 +18,7 @@ const geographyPoint = customType<{
   driverData: string;
 }>({
   dataType() {
-    return 'geography(Point,4326)';
+    return 'geography';
   },
   toDriver(value) {
     return `SRID=4326;POINT(${value.longitude} ${value.latitude})`;
