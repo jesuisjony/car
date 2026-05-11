@@ -1,10 +1,19 @@
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useThreads } from '../../src/lib/chat';
+import { useTrip } from '../../src/lib/trips';
+
 export default function MessagesTripContextScreen(): JSX.Element {
   const router = useRouter();
+  const { threadId } = useLocalSearchParams<{ threadId?: string }>();
   const insets = useSafeAreaInsets();
+
+  const { data: threadsData } = useThreads();
+  const thread = threadsData?.items.find((t) => t.id === threadId);
+  const { data: tripData } = useTrip(thread?.tripId ?? '');
+  const trip = tripData?.trip;
 
   return (
     <ScrollView
@@ -51,7 +60,7 @@ export default function MessagesTripContextScreen(): JSX.Element {
             className="text-base font-extrabold text-primary-600"
             style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
           >
-            Retiro, Buenos Aires
+            {trip?.origin ?? '—'}
           </Text>
         </View>
         <View className="flex-row items-center justify-between">
@@ -65,7 +74,7 @@ export default function MessagesTripContextScreen(): JSX.Element {
             className="text-base font-extrabold text-primary-600"
             style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
           >
-            Mar del Plata
+            {trip?.destination ?? '—'}
           </Text>
         </View>
         <View className="flex-row items-center justify-between">
@@ -79,7 +88,7 @@ export default function MessagesTripContextScreen(): JSX.Element {
             className="text-base font-extrabold text-primary-600"
             style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
           >
-            15 Dic, 10:00
+            {trip?.date ?? '—'} · {trip?.departureTime ?? '—'}
           </Text>
         </View>
         <View className="flex-row items-center justify-between">
@@ -93,7 +102,7 @@ export default function MessagesTripContextScreen(): JSX.Element {
             className="text-base font-extrabold text-primary-600"
             style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
           >
-            ARS 12.400
+            {trip?.currency} {trip?.price.toLocaleString('es-AR')}
           </Text>
         </View>
       </View>

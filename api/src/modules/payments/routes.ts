@@ -37,67 +37,7 @@ function toHttpError(
   throw error;
 }
 
-const mockWallet = {
-  balance: 45200,
-  currency: 'ARS',
-  transactions: [
-    {
-      id: 'tx-1',
-      description: 'Viaje a Pinamar',
-      amount: -2500,
-      currency: 'ARS',
-      date: '15 Dic 2025',
-      type: 'debit',
-    },
-    {
-      id: 'tx-2',
-      description: 'Retiro a Palermo',
-      amount: -2200,
-      currency: 'ARS',
-      date: '12 Dic 2025',
-      type: 'debit',
-    },
-    {
-      id: 'tx-3',
-      description: 'Recarga de saldo',
-      amount: 10000,
-      currency: 'ARS',
-      date: '10 Dic 2025',
-      type: 'credit',
-    },
-    {
-      id: 'tx-4',
-      description: 'Viaje La Plata - Córdoba',
-      amount: -28000,
-      currency: 'ARS',
-      date: '10 Nov 2025',
-      type: 'debit',
-    },
-  ],
-};
-
-const mockPaymentMethods = [
-  {
-    id: 'pm-1',
-    type: 'card',
-    label: 'Visa',
-    last4: '4242',
-    default: true,
-  },
-  {
-    id: 'pm-2',
-    type: 'card',
-    label: 'Mastercard',
-    last4: '8888',
-    default: false,
-  },
-  {
-    id: 'pm-3',
-    type: 'mercado-pago',
-    label: 'Mercado Pago',
-    default: false,
-  },
-];
+import { demoWallet, demoPaymentMethods } from '../../fixtures/demo-data';
 
 export const paymentsRoutes = new Elysia({ prefix: '/payments' })
   .get('/wallet', async ({ request, status }) => {
@@ -107,7 +47,7 @@ export const paymentsRoutes = new Elysia({ prefix: '/payments' })
       return status(401, { message: 'Unauthorized' });
     }
 
-    return { wallet: mockWallet };
+    return { wallet: demoWallet };
   })
   .get('/methods', async ({ request, status }) => {
     const actorUserId = await resolveSessionUserId(request);
@@ -116,7 +56,7 @@ export const paymentsRoutes = new Elysia({ prefix: '/payments' })
       return status(401, { message: 'Unauthorized' });
     }
 
-    return { items: mockPaymentMethods, total: mockPaymentMethods.length };
+    return { items: demoPaymentMethods, total: demoPaymentMethods.length };
   })
   .post('/create', async ({ body, request, status }) => {
     const actorUserId = await resolveSessionUserId(request);

@@ -6,10 +6,26 @@ import { useTrip } from '../../src/lib/trips';
 
 export default function TripsReceiptsScreen(): JSX.Element {
   const router = useRouter();
-  const { tripId } = useLocalSearchParams<{ tripId?: string }>();
+  const { tripId } = useLocalSearchParams<{ tripId: string }>();
   const insets = useSafeAreaInsets();
-  const { data } = useTrip(tripId ?? 'trip-301');
+  const { data, isLoading } = useTrip(tripId);
   const trip = data?.trip;
+
+  if (isLoading || !trip) {
+    return (
+      <View
+        className="flex-1 items-center justify-center bg-cream-50"
+        style={{ paddingTop: insets.top + 24 }}
+      >
+        <Text
+          className="text-base font-bold text-warm-500"
+          style={{ fontFamily: 'PlusJakartaSans-Bold' }}
+        >
+          Cargando...
+        </Text>
+      </View>
+    );
+  }
 
   return (
     <ScrollView
@@ -37,7 +53,7 @@ export default function TripsReceiptsScreen(): JSX.Element {
           Recibo
         </Text>
         <Text className="text-sm text-warm-500" style={{ fontFamily: 'PlusJakartaSans-Regular' }}>
-          {trip?.date} · {trip?.currency} {trip?.price.toLocaleString('es-AR')}
+          {trip.date} · {trip.currency} {trip.price.toLocaleString('es-AR')}
         </Text>
       </View>
 
@@ -53,7 +69,7 @@ export default function TripsReceiptsScreen(): JSX.Element {
             className="text-base font-extrabold text-primary-600"
             style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
           >
-            {trip?.origin} → {trip?.destination}
+            {trip.origin} → {trip.destination}
           </Text>
         </View>
         <View className="flex-row items-center justify-between">
@@ -67,7 +83,7 @@ export default function TripsReceiptsScreen(): JSX.Element {
             className="text-base font-extrabold text-primary-600"
             style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
           >
-            {trip?.driverName}
+            {trip.driverName}
           </Text>
         </View>
         <View className="flex-row items-center justify-between">
@@ -95,7 +111,7 @@ export default function TripsReceiptsScreen(): JSX.Element {
             className="text-lg font-black text-primary-600"
             style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
           >
-            {trip?.currency} {trip?.price.toLocaleString('es-AR')}
+            {trip.currency} {trip.price.toLocaleString('es-AR')}
           </Text>
         </View>
       </View>

@@ -3,10 +3,13 @@ import { Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { OnboardingHeader, OnboardingProgressBar } from '../../src/components/onboarding';
+import { useOfferFormStore } from '../../src/store/offerForm';
 
 export default function OfferPickupReviewScreen(): JSX.Element {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { origin, destination, date, time, seats, baggage, price, meetingPoint } =
+    useOfferFormStore();
 
   return (
     <View
@@ -42,13 +45,13 @@ export default function OfferPickupReviewScreen(): JSX.Element {
               className="text-base font-black text-primary-600"
               style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
             >
-              Buenos Aires → Pinamar
+              {origin || 'Origen'} → {destination || 'Destino'}
             </Text>
             <Text
               className="text-base font-black text-peach-500"
               style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
             >
-              ARS 2.500
+              ARS {price || '0'}
             </Text>
           </View>
           <View className="h-px bg-warm-200" />
@@ -57,19 +60,20 @@ export default function OfferPickupReviewScreen(): JSX.Element {
               className="text-sm text-warm-600"
               style={{ fontFamily: 'PlusJakartaSans-Regular' }}
             >
-              Sábado 17 de mayo · 08:30
+              {date || 'Fecha'} · {time || 'Hora'}
             </Text>
             <Text
               className="text-sm text-warm-600"
               style={{ fontFamily: 'PlusJakartaSans-Regular' }}
             >
-              2 asientos · Valija de cabina
+              {seats} asiento{seats !== 1 ? 's' : ''} ·{' '}
+              {baggage === 'none' ? 'Sin equipaje' : baggage}
             </Text>
             <Text
               className="text-sm text-warm-600"
               style={{ fontFamily: 'PlusJakartaSans-Regular' }}
             >
-              Punto: Shell Av. Libertador
+              Punto: {meetingPoint || 'A definir'}
             </Text>
           </View>
         </View>

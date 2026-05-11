@@ -11,119 +11,22 @@ import {
 import { sql } from '../../lib/db';
 import { auth } from '../auth/better-auth';
 import { computeCanDrive } from '../verification/service';
-
-type RideItem = {
-  id: string;
-  originCity: string;
-  destinationCity: string;
-  departureAt: string;
-  seatPriceArsCents: number;
-};
-
-const mockRides: RideItem[] = [
-  {
-    id: 'ride-1',
-    originCity: 'Palermo',
-    destinationCity: 'Retiro',
-    departureAt: new Date().toISOString(),
-    seatPriceArsCents: 2500,
-  },
-  {
-    id: 'ride-2',
-    originCity: 'Palermo',
-    destinationCity: 'Retiro',
-    departureAt: new Date(Date.now() + 3600000).toISOString(),
-    seatPriceArsCents: 2200,
-  },
-  {
-    id: 'ride-3',
-    originCity: 'Palermo',
-    destinationCity: 'Retiro',
-    departureAt: new Date(Date.now() + 7200000).toISOString(),
-    seatPriceArsCents: 2000,
-  },
-];
+import { demoRides, demoRideDetails } from '../../fixtures/demo-data';
 
 async function resolveSessionUserId(request: Request): Promise<string | null> {
   const session = await auth.api.getSession({ headers: request.headers });
   return session?.user.id ?? null;
 }
 
-const rideDetails = new Map([
-  [
-    'ride-1',
-    {
-      id: 'ride-1',
-      originCity: 'Palermo',
-      destinationCity: 'Retiro',
-      departureAt: new Date().toISOString(),
-      seatPriceArsCents: 2500,
-      driverId: 'user-cecilia',
-      driverName: 'Cecilia Greirson',
-      driverInitials: 'CG',
-      driverRating: 4.9,
-      driverTripCount: 27,
-      driverLocation: 'Palermo, Buenos Aires',
-      seats: 2,
-      availableSeats: 1,
-      duration: '20m',
-      conditions: ['Aire acondicionado', 'Mascotas pequeñas'],
-      meetingPoint: 'Esquina de Av. Santa Fe y Callao',
-    },
-  ],
-  [
-    'ride-2',
-    {
-      id: 'ride-2',
-      originCity: 'Palermo',
-      destinationCity: 'Retiro',
-      departureAt: new Date(Date.now() + 3600000).toISOString(),
-      seatPriceArsCents: 2200,
-      driverId: 'user-manuel',
-      driverName: 'Manuel Belgrano',
-      driverInitials: 'MB',
-      driverRating: 4.7,
-      driverTripCount: 43,
-      driverLocation: 'Retiro, Buenos Aires',
-      seats: 3,
-      availableSeats: 2,
-      duration: '25m',
-      conditions: ['No fumar'],
-      meetingPoint: 'Estación Retiro',
-    },
-  ],
-  [
-    'ride-3',
-    {
-      id: 'ride-3',
-      originCity: 'Palermo',
-      destinationCity: 'Retiro',
-      departureAt: new Date(Date.now() + 7200000).toISOString(),
-      seatPriceArsCents: 2000,
-      driverId: 'user-lucia',
-      driverName: 'Lucía Herrera',
-      driverInitials: 'LH',
-      driverRating: 4.8,
-      driverTripCount: 15,
-      driverLocation: 'La Plata, Buenos Aires',
-      seats: 2,
-      availableSeats: 1,
-      duration: '22m',
-      conditions: ['Música suave'],
-      meetingPoint: 'Subte Linea D - Bulnes',
-    },
-  ],
-]);
-
 export const ridesRoutes = new Elysia({ prefix: '/rides' })
   .get('/', () => ({
-    items: mockRides,
-    total: mockRides.length,
+    items: demoRides,
+    total: demoRides.length,
   }))
   .get(
     '/:id',
     async ({ params, status }) => {
-      const ride = rideDetails.get(params.id) ?? mockRides.find((r) => r.id === params.id);
+      const ride = demoRideDetails.get(params.id) ?? demoRides.find((r) => r.id === params.id);
 
       if (!ride) {
         return status(404, { message: 'Ride not found' });
@@ -282,14 +185,14 @@ export const ridesRoutes = new Elysia({ prefix: '/rides' })
       }
 
       const payload = ridePublishSchema.parse(body) as RidePublishInput;
-      const ride: RideItem = {
+      const ride = {
         id: `ride-${Date.now()}`,
         originCity: payload.originCity,
         destinationCity: payload.destinationCity,
         departureAt: payload.departureAt,
         seatPriceArsCents: payload.seatPriceArsCents,
       };
-      mockRides.unshift(ride);
+      demoRides.unshift(ride);
 
       captureApiEvent({
         distinctId: actorUserId,

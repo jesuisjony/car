@@ -7,11 +7,27 @@ import { useTrip } from '../../src/lib/trips';
 
 export default function TripsRatingScreen(): JSX.Element {
   const router = useRouter();
-  const { tripId } = useLocalSearchParams<{ tripId?: string }>();
+  const { tripId } = useLocalSearchParams<{ tripId: string }>();
   const insets = useSafeAreaInsets();
   const [rating, setRating] = useState(0);
-  const { data } = useTrip(tripId ?? 'trip-301');
+  const { data, isLoading } = useTrip(tripId);
   const trip = data?.trip;
+
+  if (isLoading || !trip) {
+    return (
+      <View
+        className="flex-1 items-center justify-center bg-cream-50"
+        style={{ paddingTop: insets.top + 24 }}
+      >
+        <Text
+          className="text-base font-bold text-warm-500"
+          style={{ fontFamily: 'PlusJakartaSans-Bold' }}
+        >
+          Cargando...
+        </Text>
+      </View>
+    );
+  }
 
   return (
     <View
@@ -33,14 +49,14 @@ export default function TripsRatingScreen(): JSX.Element {
               className="text-xl font-black text-primary-600"
               style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
             >
-              {trip?.driverInitials ?? '—'}
+              {trip.driverInitials}
             </Text>
           </View>
           <Text
             className="text-xl font-black text-primary-600"
             style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
           >
-            ¿Cómo fue tu viaje con {trip?.driverName?.split(' ')[0] ?? 'el conductor'}?
+            ¿Cómo fue tu viaje con {trip.driverName?.split(' ')[0]}?
           </Text>
         </View>
 

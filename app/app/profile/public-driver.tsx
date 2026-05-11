@@ -8,10 +8,26 @@ export default function ProfilePublicDriverScreen(): JSX.Element {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id?: string }>();
   const insets = useSafeAreaInsets();
-  const { data: userData } = useUser(id ?? 'user-cecilia');
-  const { data: verificationsData } = useUserVerifications(id ?? 'user-cecilia');
+  const { data: userData, isLoading } = useUser(id ?? '');
+  const { data: verificationsData } = useUserVerifications(id ?? '');
   const user = userData?.user;
   const verifications = verificationsData?.verifications ?? [];
+
+  if (isLoading || !user) {
+    return (
+      <View
+        className="flex-1 items-center justify-center bg-cream-50"
+        style={{ paddingTop: insets.top + 24 }}
+      >
+        <Text
+          className="text-base font-bold text-warm-500"
+          style={{ fontFamily: 'PlusJakartaSans-Bold' }}
+        >
+          Cargando...
+        </Text>
+      </View>
+    );
+  }
 
   return (
     <ScrollView
@@ -37,7 +53,7 @@ export default function ProfilePublicDriverScreen(): JSX.Element {
             className="text-2xl font-black text-primary-600"
             style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
           >
-            {user?.initials ?? '—'}
+            {user.initials}
           </Text>
         </View>
         <View className="items-center" style={{ gap: 4 }}>
@@ -45,10 +61,10 @@ export default function ProfilePublicDriverScreen(): JSX.Element {
             className="text-2xl font-black text-primary-600"
             style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
           >
-            {user?.name ?? 'Conductor'}
+            {user.name}
           </Text>
           <Text className="text-sm text-warm-600" style={{ fontFamily: 'PlusJakartaSans-Regular' }}>
-            Conductor · {user?.rating} · {user?.tripCount} viajes
+            Conductor · {user.rating} · {user.tripCount} viajes
           </Text>
         </View>
       </View>
@@ -58,7 +74,7 @@ export default function ProfilePublicDriverScreen(): JSX.Element {
           className="text-base text-warm-700"
           style={{ fontFamily: 'PlusJakartaSans-Regular', lineHeight: 24 }}
         >
-          {user?.bio ?? 'Sin descripción.'}
+          {user.bio}
         </Text>
       </View>
 
@@ -82,7 +98,7 @@ export default function ProfilePublicDriverScreen(): JSX.Element {
         ))}
       </View>
 
-      {user?.vehicle ? (
+      {user.vehicle ? (
         <View className="rounded-2xl border border-warm-200 bg-white p-4" style={{ gap: 12 }}>
           <Text
             className="text-sm font-black tracking-widest text-gray-500"

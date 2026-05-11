@@ -8,8 +8,24 @@ export default function ProfilePublicPassengerScreen(): JSX.Element {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id?: string }>();
   const insets = useSafeAreaInsets();
-  const { data: userData } = useUser(id ?? 'user-marcos');
+  const { data: userData, isLoading } = useUser(id ?? '');
   const user = userData?.user;
+
+  if (isLoading || !user) {
+    return (
+      <View
+        className="flex-1 items-center justify-center bg-cream-50"
+        style={{ paddingTop: insets.top + 24 }}
+      >
+        <Text
+          className="text-base font-bold text-warm-500"
+          style={{ fontFamily: 'PlusJakartaSans-Bold' }}
+        >
+          Cargando...
+        </Text>
+      </View>
+    );
+  }
 
   return (
     <ScrollView
@@ -35,7 +51,7 @@ export default function ProfilePublicPassengerScreen(): JSX.Element {
             className="text-2xl font-black text-primary-600"
             style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
           >
-            {user?.initials ?? '—'}
+            {user.initials}
           </Text>
         </View>
         <View className="items-center" style={{ gap: 4 }}>
@@ -43,10 +59,10 @@ export default function ProfilePublicPassengerScreen(): JSX.Element {
             className="text-2xl font-black text-primary-600"
             style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
           >
-            {user?.name ?? 'Pasajero'}
+            {user.name}
           </Text>
           <Text className="text-sm text-warm-600" style={{ fontFamily: 'PlusJakartaSans-Regular' }}>
-            Pasajera · {user?.tripCount ?? 0} viajes
+            Pasajera · {user.tripCount} viajes
           </Text>
         </View>
       </View>
@@ -56,7 +72,7 @@ export default function ProfilePublicPassengerScreen(): JSX.Element {
           className="text-base text-warm-700"
           style={{ fontFamily: 'PlusJakartaSans-Regular', lineHeight: 24 }}
         >
-          {user?.bio ?? 'Sin descripción.'}
+          {user.bio}
         </Text>
       </View>
     </ScrollView>

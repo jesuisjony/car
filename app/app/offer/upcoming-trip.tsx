@@ -4,9 +4,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PrimaryButton, SecondaryButton, StatusBadge } from '@car/ui';
 
+import { useDriverUpcoming } from '../../src/lib/driver';
+
 export default function OfferUpcomingTripScreen(): JSX.Element {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { data } = useDriverUpcoming();
+  const trip = data?.items[0];
 
   return (
     <ScrollView
@@ -38,13 +42,14 @@ export default function OfferUpcomingTripScreen(): JSX.Element {
             lineHeight: 34,
           }}
         >
-          Buenos Aires → Pinamar
+          {trip?.origin ?? 'Origen'} → {trip?.destination ?? 'Destino'}
         </Text>
         <Text
           className="text-[15px] text-warm-600"
           style={{ fontFamily: 'PlusJakartaSans-Regular', lineHeight: 22 }}
         >
-          Sábado 17 de mayo · 08:30 · 2 asientos disponibles
+          {trip?.date ?? '—'} · {trip?.departureTime ?? '—'} · {trip?.availableSeats ?? 0} asientos
+          disponibles
         </Text>
       </View>
 

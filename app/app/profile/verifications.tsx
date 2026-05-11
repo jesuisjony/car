@@ -2,15 +2,14 @@ import { useRouter } from 'expo-router';
 import { ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { useCurrentUser } from '../../src/lib/user';
-import { useUserVerifications } from '../../src/lib/user';
+import { useCurrentUser, useUserVerifications } from '../../src/lib/user';
 
 export default function ProfileVerificationsScreen(): JSX.Element {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { data: userData } = useCurrentUser();
-  const userId = userData?.user?.id ?? 'user-cecilia';
-  const { data } = useUserVerifications(userId);
+  const userId = userData?.user?.id;
+  const { data, isLoading } = useUserVerifications(userId ?? '');
   const verifications = data?.verifications ?? [];
 
   return (
@@ -39,6 +38,15 @@ export default function ProfileVerificationsScreen(): JSX.Element {
         </Text>
         <View className="w-10" />
       </View>
+
+      {isLoading ? (
+        <Text
+          className="text-center text-base font-bold text-warm-500"
+          style={{ fontFamily: 'PlusJakartaSans-Bold' }}
+        >
+          Cargando...
+        </Text>
+      ) : null}
 
       <View className="rounded-2xl border border-warm-200 bg-white overflow-hidden">
         {verifications.map((v, i) => (

@@ -5,25 +5,40 @@ import { OptionList, StepScreen } from '@car/ui';
 
 import { useRequestFormStore } from '../../src/store/requestForm';
 
-type DateOptionId = 'sat-17' | 'sun-18' | 'flexible';
+function getNextSaturday(): string {
+  const d = new Date();
+  d.setDate(d.getDate() + ((6 - d.getDay() + 7) % 7 || 7));
+  return d.toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' });
+}
+
+function getNextSunday(): string {
+  const d = new Date();
+  d.setDate(d.getDate() + ((0 - d.getDay() + 7) % 7 || 7));
+  return d.toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' });
+}
+
+type DateOptionId = 'next-sat' | 'next-sun' | 'flexible';
 
 export default function RequestCalendarScreen(): JSX.Element {
   const router = useRouter();
   const { date, setDate } = useRequestFormStore();
   const [selectedDate, setSelectedDate] = useState<DateOptionId>(
-    (date as DateOptionId) ?? 'sat-17',
+    (date as DateOptionId) ?? 'next-sat',
   );
+
+  const satLabel = getNextSaturday();
+  const sunLabel = getNextSunday();
 
   const dateOptions = useMemo(
     () => [
       {
-        id: 'sat-17' as const,
-        label: 'Sábado 17 de mayo · 08:30',
+        id: 'next-sat' as const,
+        label: `${satLabel} · 08:30`,
         description: 'Más resultados disponibles',
       },
       {
-        id: 'sun-18' as const,
-        label: 'Domingo 18 de mayo · 09:00',
+        id: 'next-sun' as const,
+        label: `${sunLabel} · 09:00`,
         description: 'Opciones con menor tarifa',
       },
       {
@@ -32,7 +47,7 @@ export default function RequestCalendarScreen(): JSX.Element {
         description: 'Mostrame resultados cercanos',
       },
     ],
-    [],
+    [satLabel, sunLabel],
   );
 
   return (

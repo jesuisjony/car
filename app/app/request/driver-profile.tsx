@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -6,9 +6,10 @@ import { useUser, useUserVerifications } from '../../src/lib/user';
 
 export default function RequestDriverProfileScreen(): JSX.Element {
   const router = useRouter();
+  const { id } = useLocalSearchParams<{ id?: string }>();
   const insets = useSafeAreaInsets();
-  const { data: userData } = useUser('user-cecilia');
-  const { data: verificationsData } = useUserVerifications('user-cecilia');
+  const { data: userData } = useUser(id ?? '');
+  const { data: verificationsData } = useUserVerifications(id ?? '');
   const user = userData?.user;
   const verifications = verificationsData?.verifications ?? [];
 
@@ -36,7 +37,7 @@ export default function RequestDriverProfileScreen(): JSX.Element {
             className="text-2xl font-black text-primary-600"
             style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
           >
-            {user?.initials ?? 'CG'}
+            {user?.initials ?? '—'}
           </Text>
         </View>
         <View className="items-center" style={{ gap: 4 }}>
@@ -44,10 +45,10 @@ export default function RequestDriverProfileScreen(): JSX.Element {
             className="text-2xl font-black text-primary-600"
             style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
           >
-            {user?.name ?? 'Cecilia Greirson'}
+            {user?.name ?? 'Conductor'}
           </Text>
           <Text className="text-sm text-warm-600" style={{ fontFamily: 'PlusJakartaSans-Regular' }}>
-            {user?.location ?? 'Palermo, Buenos Aires'} · {user?.rating} · {user?.tripCount} viajes
+            {user?.location ?? '—'} · {user?.rating ?? '—'} · {user?.tripCount ?? 0} viajes
           </Text>
         </View>
       </View>
@@ -57,7 +58,7 @@ export default function RequestDriverProfileScreen(): JSX.Element {
           className="text-base text-warm-700"
           style={{ fontFamily: 'PlusJakartaSans-Regular', lineHeight: 24 }}
         >
-          {user?.bio ?? 'Viajo seguido hacia Retiro y Aeroparque.'}
+          {user?.bio ?? 'Sin descripción.'}
         </Text>
       </View>
 

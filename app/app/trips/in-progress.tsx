@@ -4,9 +4,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PrimaryButton, SecondaryButton } from '@car/ui';
 
+import { useActiveTrip } from '../../src/lib/trips';
+
 export default function TripInProgressScreen(): JSX.Element {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { data, isLoading } = useActiveTrip();
+  const trip = data?.trip;
 
   return (
     <View
@@ -34,13 +38,18 @@ export default function TripInProgressScreen(): JSX.Element {
             className="text-center text-[15px] text-warm-600"
             style={{ fontFamily: 'PlusJakartaSans-Regular', lineHeight: 22 }}
           >
-            Buenos Aires → Pinamar · Llegada estimada: 12:30
+            {isLoading
+              ? 'Cargando...'
+              : `${trip?.origin ?? '—'} → ${trip?.destination ?? '—'} · Llegada estimada: ${trip?.arrivalTime ?? '—'}`}
           </Text>
         </View>
       </View>
 
       <View style={{ gap: 12 }}>
-        <PrimaryButton label="Ver detalle" onPress={() => router.push('/trips/trip-1')} />
+        <PrimaryButton
+          label="Ver detalle"
+          onPress={() => router.push(`/trips/${trip?.id ?? 'trip-401'}`)}
+        />
         <SecondaryButton
           label="Contactar conductor"
           onPress={() => router.push('/messages/thread-1')}

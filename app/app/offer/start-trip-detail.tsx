@@ -4,9 +4,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PrimaryButton, SecondaryButton } from '@car/ui';
 
+import { useDriverUpcoming } from '../../src/lib/driver';
+
 export default function OfferStartTripDetailScreen(): JSX.Element {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { data } = useDriverUpcoming();
+  const trip = data?.items[0];
 
   return (
     <ScrollView
@@ -40,16 +44,16 @@ export default function OfferStartTripDetailScreen(): JSX.Element {
             className="text-lg font-black text-primary-600"
             style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
           >
-            Buenos Aires → Pinamar
+            {trip?.origin ?? 'Origen'} → {trip?.destination ?? 'Destino'}
           </Text>
         </View>
         <View className="h-px bg-warm-200" />
         <View style={{ gap: 4 }}>
           <Text className="text-sm text-warm-600" style={{ fontFamily: 'PlusJakartaSans-Regular' }}>
-            Salida: 08:30 · Llegada estimada: 12:30
+            Salida: {trip?.departureTime ?? '—'} · Llegada estimada: {trip?.arrivalTime ?? '—'}
           </Text>
           <Text className="text-sm text-warm-600" style={{ fontFamily: 'PlusJakartaSans-Regular' }}>
-            Pasajeros: 2 confirmados
+            Pasajeros: {trip?.availableSeats ?? 0} confirmados
           </Text>
         </View>
       </View>
