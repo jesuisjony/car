@@ -17,3 +17,5 @@ export * from './components/SectionHeader';
 export * from './components/SearchCard';
 export * from './components/RecentRoutesCard';
 export * from './components/UpcomingTripCard';
+export * from './components/TripResultCard';
+export * from './components/FilterChip';
