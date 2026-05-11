@@ -4,12 +4,17 @@ import { useState } from 'react';
 import { OptionList, StepScreen } from '@car/ui';
 import { useAppOverlay } from '../../src/providers/AppOverlayProvider';
 
+import { useRequestFormStore } from '../../src/store/requestForm';
+
 type PaymentMethodId = 'card' | 'mercado-pago' | 'cash';
 
 export default function RequestPaymentMethodScreen(): JSX.Element {
   const router = useRouter();
   const { showPaymentResult } = useAppOverlay();
-  const [selectedMethod, setSelectedMethod] = useState<PaymentMethodId>('mercado-pago');
+  const { paymentMethod, setPaymentMethod } = useRequestFormStore();
+  const [selectedMethod, setSelectedMethod] = useState<PaymentMethodId>(
+    paymentMethod ?? 'mercado-pago',
+  );
 
   return (
     <StepScreen
@@ -17,6 +22,7 @@ export default function RequestPaymentMethodScreen(): JSX.Element {
       title="Elegí método de pago"
       description="Guardamos el método ahora y solo procesamos el cobro si el conductor acepta tu solicitud."
       onPrimaryPress={() => {
+        setPaymentMethod(selectedMethod);
         showPaymentResult({
           status: 'success',
           title: 'Método confirmado',

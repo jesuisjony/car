@@ -3,11 +3,16 @@ import { useMemo, useState } from 'react';
 
 import { OptionList, StepScreen } from '@car/ui';
 
+import { useRequestFormStore } from '../../src/store/requestForm';
+
 type DateOptionId = 'sat-17' | 'sun-18' | 'flexible';
 
 export default function RequestCalendarScreen(): JSX.Element {
   const router = useRouter();
-  const [selectedDate, setSelectedDate] = useState<DateOptionId>('sat-17');
+  const { date, setDate } = useRequestFormStore();
+  const [selectedDate, setSelectedDate] = useState<DateOptionId>(
+    (date as DateOptionId) ?? 'sat-17',
+  );
 
   const dateOptions = useMemo(
     () => [
@@ -36,6 +41,7 @@ export default function RequestCalendarScreen(): JSX.Element {
       title="¿Cuándo querés viajar?"
       description="Seleccioná una fecha para filtrar resultados disponibles."
       onPrimaryPress={() => {
+        setDate(selectedDate);
         router.push('/request/origin');
       }}
       onSecondaryPress={() => {

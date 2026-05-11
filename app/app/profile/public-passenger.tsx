@@ -1,10 +1,15 @@
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useUser } from '../../src/lib/user';
+
 export default function ProfilePublicPassengerScreen(): JSX.Element {
   const router = useRouter();
+  const { id } = useLocalSearchParams<{ id?: string }>();
   const insets = useSafeAreaInsets();
+  const { data: userData } = useUser(id ?? 'user-marcos');
+  const user = userData?.user;
 
   return (
     <ScrollView
@@ -30,7 +35,7 @@ export default function ProfilePublicPassengerScreen(): JSX.Element {
             className="text-2xl font-black text-primary-600"
             style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
           >
-            CG
+            {user?.initials ?? '—'}
           </Text>
         </View>
         <View className="items-center" style={{ gap: 4 }}>
@@ -38,10 +43,10 @@ export default function ProfilePublicPassengerScreen(): JSX.Element {
             className="text-2xl font-black text-primary-600"
             style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
           >
-            Cecilia Greirson
+            {user?.name ?? 'Pasajero'}
           </Text>
           <Text className="text-sm text-warm-600" style={{ fontFamily: 'PlusJakartaSans-Regular' }}>
-            Pasajera · 12 viajes
+            Pasajera · {user?.tripCount ?? 0} viajes
           </Text>
         </View>
       </View>
@@ -51,7 +56,7 @@ export default function ProfilePublicPassengerScreen(): JSX.Element {
           className="text-base text-warm-700"
           style={{ fontFamily: 'PlusJakartaSans-Regular', lineHeight: 24 }}
         >
-          Uso Car para viajar seguido a la costa. Siempre puntual y con buena onda.
+          {user?.bio ?? 'Sin descripción.'}
         </Text>
       </View>
     </ScrollView>

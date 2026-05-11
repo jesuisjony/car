@@ -1,13 +1,25 @@
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { useCurrentUser } from '../../src/lib/user';
 
 export default function ProfileEditScreen(): JSX.Element {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const [name, setName] = useState('Cecilia Greirson');
-  const [email, setEmail] = useState('cecilia@example.com');
+  const { data: userData } = useCurrentUser();
+  const user = userData?.user;
+
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+
+  useEffect(() => {
+    if (user) {
+      setName(user.name);
+      setEmail(user.email);
+    }
+  }, [user]);
 
   return (
     <View

@@ -5,12 +5,15 @@ import { Text, View } from 'react-native';
 import { OptionList, SectionCard, StepScreen } from '@car/ui';
 import { useSessionStore } from '../../src/store/session';
 
+import { useRequestFormStore } from '../../src/store/requestForm';
+
 type BaggageOptionId = 'backpack' | 'carry-on' | 'large-suitcase';
 
 export default function RequestBaggageScreen(): JSX.Element {
   const router = useRouter();
   const accessToken = useSessionStore((state) => state.accessToken);
-  const [selectedBaggage, setSelectedBaggage] = useState<BaggageOptionId>('carry-on');
+  const { baggage, setBaggage } = useRequestFormStore();
+  const [selectedBaggage, setSelectedBaggage] = useState<BaggageOptionId>(baggage ?? 'carry-on');
 
   return (
     <StepScreen
@@ -18,11 +21,12 @@ export default function RequestBaggageScreen(): JSX.Element {
       title="Confirmá tu equipaje"
       description="El conductor confirma el espacio disponible antes de aceptar la solicitud."
       onPrimaryPress={() => {
+        setBaggage(selectedBaggage);
         router.push(accessToken ? '/request/payment-method' : '/(auth)');
       }}
       primaryLabel={accessToken ? 'Continuar al pago' : 'Crear cuenta para continuar'}
       onSecondaryPress={() => {
-        router.push('/request/demo-trip');
+        router.push('/request/results');
       }}
       footerNote="Todavía no se te cobra."
     >

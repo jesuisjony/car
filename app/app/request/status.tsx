@@ -1,25 +1,36 @@
 import { useRouter } from 'expo-router';
-import { Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { PrimaryButton, SecondaryButton } from '@car/ui';
+import { useTrip } from '../../src/lib/trips';
+import { useRequestFormStore } from '../../src/store/requestForm';
 
 export default function RequestStatusScreen(): JSX.Element {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { selectedTripId } = useRequestFormStore();
+  const { data } = useTrip(selectedTripId ?? 'trip-401');
+  const trip = data?.trip;
 
   return (
-    <View
+    <ScrollView
       className="flex-1 bg-cream-50"
-      style={{
+      contentContainerStyle={{
         paddingTop: insets.top + 24,
         paddingBottom: Math.max(insets.bottom, 16) + 32,
         paddingHorizontal: 24,
         gap: 24,
       }}
     >
-      {/* Status illustration */}
-      <View className="items-center pt-8">
+      <Text
+        className="text-[22px] text-primary-600"
+        style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
+        onPress={() => router.back()}
+      >
+        ‹
+      </Text>
+
+      <View className="items-center" style={{ gap: 16 }}>
         <View className="flex size-24 items-center justify-center rounded-full bg-mint-100">
           <Text
             className="text-[40px] font-black text-mint-600"
@@ -28,78 +39,67 @@ export default function RequestStatusScreen(): JSX.Element {
             ✓
           </Text>
         </View>
-      </View>
-
-      {/* Title */}
-      <View className="items-center" style={{ gap: 8 }}>
-        <Text
-          className="text-center text-3xl font-black text-primary-600"
-          style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
-        >
-          Solicitud enviada
-        </Text>
-        <Text
-          className="text-center text-[15px] font-bold text-warm-600"
-          style={{ fontFamily: 'PlusJakartaSans-Bold', lineHeight: 22 }}
-        >
-          Te avisamos cuando el conductor confirme o rechace el viaje. Si lo acepta, recién entonces
-          procesaremos el cobro con este método.
-        </Text>
-      </View>
-
-      {/* Info card */}
-      <View className="rounded-[22px] border border-warm-200 bg-white p-4">
-        <View className="flex-row items-center justify-between py-2">
+        <View className="items-center" style={{ gap: 8 }}>
           <Text
-            className="text-sm font-extrabold text-gray-500"
-            style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
+            className="text-center text-3xl font-black text-primary-600"
+            style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
           >
-            Conductor
+            Solicitud enviada
           </Text>
           <Text
-            className="text-sm font-black text-primary-600"
-            style={{ fontFamily: 'PlusJakartaSans-Black' }}
+            className="text-center text-[15px] text-warm-600"
+            style={{ fontFamily: 'PlusJakartaSans-Regular', lineHeight: 22 }}
           >
-            Cecilia Greirson
+            {trip?.driverName ?? 'El conductor'} recibió tu solicitud. Te notificaremos cuando la
+            acepte.
           </Text>
         </View>
-        <View className="flex-row items-center justify-between py-2">
+      </View>
+
+      <View className="rounded-2xl border border-warm-200 bg-white p-4" style={{ gap: 12 }}>
+        <View className="flex-row items-center justify-between">
           <Text
-            className="text-sm font-extrabold text-gray-500"
-            style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
+            className="text-sm font-bold text-warm-600"
+            style={{ fontFamily: 'PlusJakartaSans-Bold' }}
           >
             Ruta
           </Text>
           <Text
-            className="text-sm font-black text-primary-600"
-            style={{ fontFamily: 'PlusJakartaSans-Black' }}
+            className="text-base font-extrabold text-primary-600"
+            style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
           >
-            Palermo → Retiro
+            {trip?.origin ?? '—'} → {trip?.destination ?? '—'}
           </Text>
         </View>
-        <View className="flex-row items-center justify-between py-2">
+        <View className="flex-row items-center justify-between">
           <Text
-            className="text-sm font-extrabold text-gray-500"
-            style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
+            className="text-sm font-bold text-warm-600"
+            style={{ fontFamily: 'PlusJakartaSans-Bold' }}
           >
             Salida
           </Text>
           <Text
-            className="text-sm font-black text-primary-600"
-            style={{ fontFamily: 'PlusJakartaSans-Black' }}
+            className="text-base font-extrabold text-primary-600"
+            style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
           >
-            18:45
+            {trip?.departureTime ?? '—'}
+          </Text>
+        </View>
+        <View className="flex-row items-center justify-between">
+          <Text
+            className="text-sm font-bold text-warm-600"
+            style={{ fontFamily: 'PlusJakartaSans-Bold' }}
+          >
+            Precio
+          </Text>
+          <Text
+            className="text-base font-extrabold text-primary-600"
+            style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
+          >
+            {trip?.currency} {trip?.price.toLocaleString('es-AR')}
           </Text>
         </View>
       </View>
-
-      <View className="flex-1" />
-
-      {/* Actions */}
-      <View style={{ gap: 12 }}>
-        <PrimaryButton label="Continuar" onPress={() => router.push('/request/rating')} />
-        <SecondaryButton label="Volver al inicio" onPress={() => router.push('/(root)/(tabs)')} />
-      </View>
-    </View>
+    </ScrollView>
   );
 }

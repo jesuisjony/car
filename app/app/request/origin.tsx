@@ -3,9 +3,12 @@ import { useState } from 'react';
 
 import { LabeledInputField, StepScreen } from '@car/ui';
 
+import { useRequestFormStore } from '../../src/store/requestForm';
+
 export default function RequestOriginScreen(): JSX.Element {
   const router = useRouter();
-  const [origin, setOrigin] = useState('Palermo');
+  const { origin: storedOrigin, setOrigin } = useRequestFormStore();
+  const [origin, setOriginLocal] = useState(storedOrigin ?? '');
   const [hasSubmitted, setHasSubmitted] = useState(false);
 
   const errorMessage =
@@ -21,6 +24,7 @@ export default function RequestOriginScreen(): JSX.Element {
         if (origin.trim().length === 0) {
           return;
         }
+        setOrigin(origin);
         router.push('/request/destination');
       }}
       onSecondaryPress={() => {
@@ -31,7 +35,7 @@ export default function RequestOriginScreen(): JSX.Element {
       <LabeledInputField
         label="Punto de salida"
         value={origin}
-        onChangeText={setOrigin}
+        onChangeText={setOriginLocal}
         placeholder="Ej: Palermo, CABA"
         autoCapitalize="words"
         autoCorrect={false}

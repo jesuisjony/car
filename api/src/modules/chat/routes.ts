@@ -38,7 +38,172 @@ function toHttpError(status: (code: number, value: unknown) => unknown, error: u
   });
 }
 
+const mockThreads = [
+  {
+    id: 'thread-1',
+    participantId: 'user-cecilia',
+    participantName: 'Cecilia Greirson',
+    participantInitials: 'CG',
+    lastMessage: '¿Nos encontramos en la puerta principal?',
+    lastMessageTime: '10:30',
+    unread: true,
+    tripId: 'trip-401',
+  },
+  {
+    id: 'thread-2',
+    participantId: 'user-manuel',
+    participantName: 'Manuel Belgrano',
+    participantInitials: 'MB',
+    lastMessage: 'Perfecto, te espero ahí.',
+    lastMessageTime: 'Ayer',
+    unread: false,
+    tripId: 'trip-201',
+  },
+  {
+    id: 'thread-3',
+    participantId: 'user-lucia',
+    participantName: 'Lucía Herrera',
+    participantInitials: 'LH',
+    lastMessage: 'Gracias por el viaje.',
+    lastMessageTime: 'Lun',
+    unread: false,
+    tripId: 'trip-302',
+  },
+];
+
+const mockMessages = new Map([
+  [
+    'thread-1',
+    [
+      {
+        id: 'msg-1',
+        threadId: 'thread-1',
+        text: '¡Hola! ¿Ya saliste?',
+        fromMe: false,
+        time: '10:25',
+      },
+      {
+        id: 'msg-2',
+        threadId: 'thread-1',
+        text: 'Sí, en camino. Llego en 10 minutos.',
+        fromMe: true,
+        time: '10:26',
+      },
+      {
+        id: 'msg-3',
+        threadId: 'thread-1',
+        text: '¿Nos encontramos en la puerta principal?',
+        fromMe: false,
+        time: '10:30',
+      },
+    ],
+  ],
+  [
+    'thread-2',
+    [
+      {
+        id: 'msg-4',
+        threadId: 'thread-2',
+        text: 'Buen día, ¿todo confirmado para mañana?',
+        fromMe: true,
+        time: 'Ayer 09:00',
+      },
+      {
+        id: 'msg-5',
+        threadId: 'thread-2',
+        text: 'Sí, todo confirmado. Salgo a las 8:30.',
+        fromMe: false,
+        time: 'Ayer 09:15',
+      },
+      {
+        id: 'msg-6',
+        threadId: 'thread-2',
+        text: 'Perfecto, te espero ahí.',
+        fromMe: true,
+        time: 'Ayer 09:20',
+      },
+    ],
+  ],
+  [
+    'thread-3',
+    [
+      {
+        id: 'msg-7',
+        threadId: 'thread-3',
+        text: 'Gracias por el viaje.',
+        fromMe: false,
+        time: 'Lun 14:30',
+      },
+      {
+        id: 'msg-8',
+        threadId: 'thread-3',
+        text: 'Un placer, ¡buen viaje de vuelta!',
+        fromMe: true,
+        time: 'Lun 14:35',
+      },
+    ],
+  ],
+]);
+
 export const chatRoutes = new Elysia({ prefix: '/chat' })
+  .get('/threads', async ({ request, status }) => {
+    const userId = await resolveSessionUserId(request);
+
+    if (!userId) {
+      return status(401, { message: 'Unauthorized' });
+    }
+
+    return { items: mockThreads, total: mockThreads.length };
+  })
+  .get(
+    '/threads/:threadId/messages',
+    async ({ params, request, status }) => {
+      const userId = await resolveSessionUserId(request);
+
+      if (!userId) {
+        return status(401, { message: 'Unauthorized' });
+      }
+
+      const messages = mockMessages.get(params.threadId) ?? [];
+      return { items: messages, total: messages.length };
+    },
+    {
+      params: t.Object({
+        threadId: t.String({ minLength: 1 }),
+      }),
+    },
+  )
+  .post(
+    '/threads/:threadId/messages',
+    async ({ body, params, request, status }) => {
+      const userId = await resolveSessionUserId(request);
+
+      if (!userId) {
+        return status(401, { message: 'Unauthorized' });
+      }
+
+      const message = {
+        id: `msg-${Date.now()}`,
+        threadId: params.threadId,
+        text: body.text,
+        fromMe: true,
+        time: new Date().toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' }),
+      };
+
+      const existing = mockMessages.get(params.threadId) ?? [];
+      mockMessages.set(params.threadId, [...existing, message]);
+
+      return { item: message };
+    },
+    {
+      params: t.Object({
+        threadId: t.String({ minLength: 1 }),
+      }),
+      body: t.Object({
+        text: t.String({ minLength: 1, maxLength: 4000 }),
+      }),
+    },
+  )
   .post(
     '/bookings/:bookingId/messages',
     async ({ body, params, request, status }) => {

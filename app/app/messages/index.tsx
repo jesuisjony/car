@@ -2,33 +2,60 @@ import { useRouter } from 'expo-router';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-const threads = [
-  {
-    id: '1',
-    name: 'Cecilia Greirson',
-    message: '¿Nos encontramos en la puerta principal?',
-    time: '10:30',
-    unread: true,
-  },
-  {
-    id: '2',
-    name: 'Marcos Díaz',
-    message: 'Perfecto, te espero ahí.',
-    time: 'Ayer',
-    unread: false,
-  },
-  {
-    id: '3',
-    name: 'Lucía Fernández',
-    message: 'Gracias por el viaje.',
-    time: 'Lun',
-    unread: false,
-  },
-];
+import { useThreads } from '../../src/lib/chat';
 
 export default function MessagesScreen(): JSX.Element {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { data, isLoading } = useThreads();
+  const threads = data?.items ?? [];
+
+  if (isLoading) {
+    return (
+      <View
+        className="flex-1 items-center justify-center bg-cream-50"
+        style={{ paddingTop: insets.top + 24 }}
+      >
+        <Text
+          className="text-base font-bold text-warm-500"
+          style={{ fontFamily: 'PlusJakartaSans-Bold' }}
+        >
+          Cargando...
+        </Text>
+      </View>
+    );
+  }
+
+  if (threads.length === 0) {
+    return (
+      <View
+        className="flex-1 bg-cream-50 px-6"
+        style={{ paddingTop: insets.top + 24, paddingBottom: Math.max(insets.bottom, 16) + 24 }}
+      >
+        <Text
+          className="text-2xl font-black text-primary-600"
+          style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
+        >
+          Mensajes
+        </Text>
+
+        <View className="flex-1 items-center justify-center" style={{ gap: 16 }}>
+          <Text
+            className="text-center text-lg font-extrabold text-warm-500"
+            style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
+          >
+            No tenés mensajes aún
+          </Text>
+          <Text
+            className="text-center text-[15px] text-warm-600"
+            style={{ fontFamily: 'PlusJakartaSans-Regular', lineHeight: 22 }}
+          >
+            Cuando confirmes un viaje vas a poder chatear con el conductor o pasajero.
+          </Text>
+        </View>
+      </View>
+    );
+  }
 
   return (
     <ScrollView
@@ -52,7 +79,9 @@ export default function MessagesScreen(): JSX.Element {
           <Pressable
             key={t.id}
             onPress={() => router.push(`/messages/${t.id}`)}
-            className={`rounded-2xl border border-warm-200 bg-white p-4 ${i < threads.length - 1 ? 'mb-3' : ''}`}
+            className={`rounded-2xl border border-warm-200 bg-white p-4 ${
+              i < threads.length - 1 ? 'mb-3' : ''
+            }`}
           >
             <View className="flex-row items-start justify-between">
               <View className="flex-row items-center" style={{ gap: 12 }}>
@@ -64,10 +93,7 @@ export default function MessagesScreen(): JSX.Element {
                       fontVariationSettings: "'wght' 900",
                     }}
                   >
-                    {t.name
-                      .split(' ')
-                      .map((n) => n[0])
-                      .join('')}
+                    {t.participantInitials}
                   </Text>
                 </View>
                 <View style={{ gap: 2 }}>
@@ -75,7 +101,7 @@ export default function MessagesScreen(): JSX.Element {
                     className="text-base font-extrabold text-primary-600"
                     style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
                   >
-                    {t.name}
+                    {t.participantName}
                   </Text>
                   <Text
                     className={`text-sm ${t.unread ? 'font-bold text-primary-600' : 'text-warm-500'}`}
@@ -83,7 +109,7 @@ export default function MessagesScreen(): JSX.Element {
                       fontFamily: t.unread ? 'PlusJakartaSans-Bold' : 'PlusJakartaSans-Regular',
                     }}
                   >
-                    {t.message}
+                    {t.lastMessage}
                   </Text>
                 </View>
               </View>
@@ -92,7 +118,7 @@ export default function MessagesScreen(): JSX.Element {
                   className="text-xs font-semibold text-warm-500"
                   style={{ fontFamily: 'PlusJakartaSans-SemiBold' }}
                 >
-                  {t.time}
+                  {t.lastMessageTime}
                 </Text>
                 {t.unread ? <View className="size-2.5 rounded-full bg-peach-500" /> : null}
               </View>

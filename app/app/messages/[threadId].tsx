@@ -3,17 +3,24 @@ import { useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useThreadMessages, useSendMessage } from '../../src/lib/chat';
+
 export default function MessageThreadScreen(): JSX.Element {
   const router = useRouter();
-  useLocalSearchParams<{ threadId: string }>();
+  const { threadId } = useLocalSearchParams<{ threadId: string }>();
   const insets = useSafeAreaInsets();
   const [input, setInput] = useState('');
 
-  const messages = [
-    { id: '1', text: '¡Hola! ¿Ya saliste?', fromMe: false, time: '10:25' },
-    { id: '2', text: 'Sí, en camino. Llego en 10 minutos.', fromMe: true, time: '10:26' },
-    { id: '3', text: '¿Nos encontramos en la puerta principal?', fromMe: false, time: '10:30' },
-  ];
+  const { data, isLoading } = useThreadMessages(threadId);
+  const sendMessage = useSendMessage(threadId);
+  const messages = data?.items ?? [];
+
+  const handleSend = () => {
+    if (!input.trim()) return;
+    sendMessage.mutate(input.trim(), {
+      onSuccess: () => setInput(''),
+    });
+  };
 
   return (
     <View className="flex-1 bg-cream-50">
@@ -33,7 +40,7 @@ export default function MessageThreadScreen(): JSX.Element {
             className="text-[15px] font-black text-primary-600"
             style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
           >
-            Cecilia Greirson
+            {isLoading ? 'Cargando...' : 'Conversación'}
           </Text>
           <Text
             className="text-xs font-semibold text-mint-500"
@@ -59,7 +66,7 @@ export default function MessageThreadScreen(): JSX.Element {
               className={`rounded-2xl px-4 py-3 ${
                 m.fromMe
                   ? 'rounded-tr-md bg-primary-600'
-                  : 'rounded-tl-md bg-white border border-warm-200'
+                  : 'rounded-tl-md border border-warm-200 bg-white'
               }`}
             >
               <Text
@@ -92,9 +99,11 @@ export default function MessageThreadScreen(): JSX.Element {
           className="mr-3 h-[44px] flex-1 rounded-xl border border-warm-200 bg-cream-50 px-4 text-base text-primary-600"
           style={{ fontFamily: 'PlusJakartaSans-Regular' }}
           placeholderTextColor="#9FAFC5"
+          onSubmitEditing={handleSend}
         />
         <Pressable
-          disabled={!input.trim()}
+          disabled={!input.trim() || sendMessage.isPending}
+          onPress={handleSend}
           className="flex size-11 items-center justify-center rounded-xl bg-primary-600 disabled:opacity-40"
         >
           <Text className="text-lg font-bold text-white">↑</Text>

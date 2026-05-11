@@ -1,12 +1,17 @@
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useTrip } from '../../src/lib/trips';
+
 export default function TripsRatingScreen(): JSX.Element {
   const router = useRouter();
+  const { tripId } = useLocalSearchParams<{ tripId?: string }>();
   const insets = useSafeAreaInsets();
   const [rating, setRating] = useState(0);
+  const { data } = useTrip(tripId ?? 'trip-301');
+  const trip = data?.trip;
 
   return (
     <View
@@ -28,14 +33,14 @@ export default function TripsRatingScreen(): JSX.Element {
               className="text-xl font-black text-primary-600"
               style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
             >
-              CG
+              {trip?.driverInitials ?? '—'}
             </Text>
           </View>
           <Text
             className="text-xl font-black text-primary-600"
             style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
           >
-            ¿Cómo fue tu viaje con Cecilia?
+            ¿Cómo fue tu viaje con {trip?.driverName?.split(' ')[0] ?? 'el conductor'}?
           </Text>
         </View>
 

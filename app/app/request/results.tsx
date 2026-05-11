@@ -4,9 +4,30 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { FilterChip, TripResultCard } from '@car/ui';
 
+import { apiRequest } from '../../src/lib/api';
+import { useRequestFormStore } from '../../src/store/requestForm';
+import { useQuery } from '@tanstack/react-query';
+
 export default function RequestResultsScreen(): JSX.Element {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { origin, destination } = useRequestFormStore();
+
+  const { data } = useQuery({
+    queryKey: ['rides', 'list'],
+    queryFn: () =>
+      apiRequest<{
+        items: Array<{
+          id: string;
+          originCity: string;
+          destinationCity: string;
+          departureAt: string;
+          seatPriceArsCents: number;
+        }>;
+      }>('/rides'),
+  });
+
+  const rides = data?.items ?? [];
 
   return (
     <ScrollView
@@ -31,7 +52,7 @@ export default function RequestResultsScreen(): JSX.Element {
           className="text-[13px] font-black text-gray-500"
           style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
         >
-          Palermo → Retiro
+          {origin || 'Origen'} → {destination || 'Destino'}
         </Text>
       </View>
 
@@ -41,13 +62,13 @@ export default function RequestResultsScreen(): JSX.Element {
           className="text-3xl font-black text-primary-600"
           style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
         >
-          3 viajes encontrados
+          {rides.length} viajes encontrados
         </Text>
         <Text
           className="text-[15px] font-bold text-warm-600"
           style={{ fontFamily: 'PlusJakartaSans-Bold' }}
         >
-          Hoy, 1 asiento, llegan antes de las 19:20.
+          Hoy, 1 asiento, ordenados por mejor opción.
         </Text>
       </View>
 
@@ -59,48 +80,38 @@ export default function RequestResultsScreen(): JSX.Element {
 
       {/* Results list */}
       <View className="flex-col" style={{ gap: 10 }}>
-        <TripResultCard
-          departureTime="18:45"
-          arrivalTime="19:05"
-          duration="20m"
-          origin="Buenos Aires"
-          destination="Pinamar"
-          price="ARS 2.500"
-          driverName="Cecilia Greirson"
-          rating={4.9}
-          seats={2}
-          tags={[
-            { label: 'x 1', variant: 'mint' },
-            { label: 'x 2', variant: 'peach' },
-            { label: 'x 1', variant: 'cream' },
-          ]}
-          highlighted
-          onPress={() => router.push('/request/demo-trip')}
-        />
-        <TripResultCard
-          departureTime="19:15"
-          arrivalTime="19:35"
-          duration="20m"
-          origin="Palermo"
-          destination="Retiro"
-          price="ARS 2.200"
-          driverName="Manuel Belgrano"
-          rating={4.7}
-          seats={1}
-          onPress={() => router.push('/request/demo-trip')}
-        />
-        <TripResultCard
-          departureTime="20:00"
-          arrivalTime="20:25"
-          duration="25m"
-          origin="Palermo"
-          destination="Retiro"
-          price="ARS 2.000"
-          driverName="Lucia Herrera"
-          rating={4.8}
-          seats={3}
-          onPress={() => router.push('/request/demo-trip')}
-        />
+        {rides.map((ride, index) => (
+          <TripResultCard
+            key={ride.id}
+            departureTime={new Date(ride.departureAt).toLocaleTimeString('es-AR', {
+              hour: '2-digit',
+              minute: '2-digit',
+            })}
+            arrivalTime={new Date(
+              new Date(ride.departureAt).getTime() + 20 * 60000,
+            ).toLocaleTimeString('es-AR', {
+              hour: '2-digit',
+              minute: '2-digit',
+            })}
+            duration="20m"
+            origin={ride.originCity}
+            destination={ride.destinationCity}
+            price={`ARS ${(ride.seatPriceArsCents / 100).toLocaleString('es-AR')}`}
+            driverName="Conductor"
+            rating={4.5}
+            seats={2}
+            highlighted={index === 0}
+            onPress={() => router.push(`/request/${ride.id}`)}
+          />
+        ))}
+        {rides.length === 0 ? (
+          <Text
+            className="text-center text-base font-bold text-warm-500"
+            style={{ fontFamily: 'PlusJakartaSans-Bold' }}
+          >
+            No se encontraron viajes para esta ruta.
+          </Text>
+        ) : null}
       </View>
     </ScrollView>
   );

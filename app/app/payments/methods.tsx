@@ -2,11 +2,13 @@ import { useRouter } from 'expo-router';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { PrimaryButton } from '@car/ui';
+import { usePaymentMethods } from '../../src/lib/payments';
 
 export default function PaymentsMethodsScreen(): JSX.Element {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { data, isLoading } = usePaymentMethods();
+  const methods = data?.items ?? [];
 
   return (
     <ScrollView
@@ -18,71 +20,59 @@ export default function PaymentsMethodsScreen(): JSX.Element {
         gap: 16,
       }}
     >
-      <View className="flex-row items-center justify-between">
+      <Text
+        className="text-2xl font-black text-primary-600"
+        style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
+      >
+        Métodos de pago
+      </Text>
+
+      {isLoading ? (
         <Text
-          className="text-[22px] text-primary-600"
-          style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
-          onPress={() => router.back()}
+          className="text-center text-base font-bold text-warm-500"
+          style={{ fontFamily: 'PlusJakartaSans-Bold' }}
         >
-          ‹
+          Cargando...
         </Text>
-        <Text
-          className="text-[15px] font-black text-primary-600"
-          style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
-        >
-          Métodos de pago
-        </Text>
-        <View className="w-10" />
-      </View>
+      ) : null}
 
       <View style={{ gap: 12 }}>
-        <Pressable
-          onPress={() => router.push('/payments/choose-method')}
-          className="h-[70px] flex-row items-center justify-between rounded-xl border-2 border-mint-500 bg-white px-4"
-        >
-          <View>
-            <Text
-              className="text-base font-black text-primary-600"
-              style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
-            >
-              Mercado Pago
-            </Text>
-            <Text
-              className="text-[13px] text-warm-600"
-              style={{ fontFamily: 'PlusJakartaSans-Regular' }}
-            >
-              Predeterminado
-            </Text>
-          </View>
-          <View className="size-5.5 rounded-full bg-mint-500" style={{ width: 22, height: 22 }} />
-        </Pressable>
-
-        <Pressable
-          onPress={() => router.push('/payments/add-card')}
-          className="h-[70px] flex-row items-center justify-between rounded-xl border border-warm-200 bg-white px-4"
-        >
-          <View>
-            <Text
-              className="text-base font-bold text-primary-600"
-              style={{ fontFamily: 'PlusJakartaSans-Bold' }}
-            >
-              Tarjeta de crédito
-            </Text>
-            <Text
-              className="text-[13px] text-warm-600"
-              style={{ fontFamily: 'PlusJakartaSans-Regular' }}
-            >
-              Visa terminada en 4421
-            </Text>
-          </View>
+        {methods.map((m) => (
           <View
-            className="size-5.5 rounded-full border border-warm-300 bg-white"
-            style={{ width: 22, height: 22 }}
-          />
-        </Pressable>
+            key={m.id}
+            className="flex-row items-center justify-between rounded-2xl border border-warm-200 bg-white p-4"
+          >
+            <Text
+              className="text-base font-extrabold text-primary-600"
+              style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
+            >
+              {m.label} {m.last4 ? `···· ${m.last4}` : ''}
+            </Text>
+            {m.default ? (
+              <View className="rounded-full bg-mint-100 px-3 py-1">
+                <Text
+                  className="text-xs font-extrabold text-mint-600"
+                  style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
+                >
+                  Predeterminado
+                </Text>
+              </View>
+            ) : null}
+          </View>
+        ))}
       </View>
 
-      <PrimaryButton label="Agregar método" onPress={() => router.push('/payments/add-card')} />
+      <Pressable
+        onPress={() => router.push('/payments/add-card')}
+        className="h-[54px] items-center justify-center rounded-2xl border-2 border-primary-600 bg-white"
+      >
+        <Text
+          className="text-base font-extrabold text-primary-600"
+          style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
+        >
+          + Agregar método
+        </Text>
+      </Pressable>
     </ScrollView>
   );
 }

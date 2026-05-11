@@ -3,9 +3,12 @@ import { useState } from 'react';
 
 import { LabeledInputField, StepScreen } from '@car/ui';
 
+import { useRequestFormStore } from '../../src/store/requestForm';
+
 export default function RequestDestinationScreen(): JSX.Element {
   const router = useRouter();
-  const [destination, setDestination] = useState('Mar del Plata');
+  const { destination: storedDestination, setDestination } = useRequestFormStore();
+  const [destination, setDestinationLocal] = useState(storedDestination ?? '');
   const [hasSubmitted, setHasSubmitted] = useState(false);
 
   const errorMessage =
@@ -21,6 +24,7 @@ export default function RequestDestinationScreen(): JSX.Element {
         if (destination.trim().length === 0) {
           return;
         }
+        setDestination(destination);
         router.push('/request/results');
       }}
       onSecondaryPress={() => {
@@ -31,7 +35,7 @@ export default function RequestDestinationScreen(): JSX.Element {
       <LabeledInputField
         label="Punto de destino"
         value={destination}
-        onChangeText={setDestination}
+        onChangeText={setDestinationLocal}
         placeholder="Ej: Mar del Plata"
         autoCapitalize="words"
         autoCorrect={false}

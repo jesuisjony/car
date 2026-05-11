@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRouter } from 'expo-router';
 import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -10,38 +10,37 @@ import {
   UserGreeting,
 } from '@car/ui';
 
-const recentRoutes = [
-  {
-    id: '1',
-    from: 'Buenos Aires',
-    to: 'Santa Fe',
-    subtitle: 'Hoy · 2 opciones cerca',
-    price: 'ARS 3.200',
-  },
-  {
-    id: '2',
-    from: 'Rosario',
-    to: 'Paraná',
-    subtitle: '',
-    price: 'ARS 2.000',
-  },
-];
-
-const upcomingTrips = [
-  {
-    id: '1',
-    title: 'Viaje a Pinamar',
-    subtitle: 'Hoy · 18:45',
-    detail: 'Cecilia · Buenos Aires → Pinamar',
-    price: 'ARS 2.500',
-    status: 'CONFIRMADO',
-    statusVariant: 'success' as const,
-  },
-];
+import { useCurrentUser } from '../../../src/lib/user';
+import { useTripsUpcoming } from '../../../src/lib/trips';
+import { useState } from 'react';
 
 export default function HomeTab(): JSX.Element {
+  const router = useRouter();
   const insets = useSafeAreaInsets();
   const [mode, setMode] = useState('search');
+  const { data: userData } = useCurrentUser();
+  const { data: upcomingData } = useTripsUpcoming();
+
+  const user = userData?.user;
+  const upcomingTrips =
+    upcomingData?.items.map((trip) => ({
+      id: trip.id,
+      title: `Viaje a ${trip.destination}`,
+      subtitle: `${trip.date} · ${trip.departureTime}`,
+      detail: `${trip.driverName ?? 'Conductor'} · ${trip.origin} → ${trip.destination}`,
+      price: `${trip.currency} ${trip.price.toLocaleString('es-AR')}`,
+      status: trip.status === 'upcoming' ? 'CONFIRMADO' : trip.status.toUpperCase(),
+      statusVariant: 'success' as const,
+    })) ?? [];
+
+  const recentRoutes =
+    upcomingData?.items.slice(0, 2).map((trip) => ({
+      id: trip.id,
+      from: trip.origin,
+      to: trip.destination,
+      subtitle: `${trip.date} · ${trip.departureTime}`,
+      price: `${trip.currency} ${trip.price.toLocaleString('es-AR')}`,
+    })) ?? [];
 
   return (
     <ScrollView
@@ -53,7 +52,12 @@ export default function HomeTab(): JSX.Element {
       }}
     >
       <View className="gap-section px-screen">
-        <UserGreeting initials="CG" greeting="Buen día," name="Cecilia" status="online" />
+        <UserGreeting
+          initials={user?.initials ?? '—'}
+          greeting="Buen día,"
+          name={user?.name?.split(' ')[0] ?? 'Viajero'}
+          status="online"
+        />
 
         <SegmentedControl
           options={[
@@ -61,14 +65,22 @@ export default function HomeTab(): JSX.Element {
             { label: 'Ofrecer', value: 'offer' },
           ]}
           value={mode}
-          onChange={setMode}
+          onChange={(value) => {
+            setMode(value);
+            if (value === 'offer') {
+              router.push('/offer');
+            }
+          }}
         />
 
-        <SearchCard origin="Buenos Aires" destination="Pinamar" />
+        <SearchCard
+          origin={recentRoutes[0]?.from ?? 'Origen'}
+          destination={recentRoutes[0]?.to ?? 'Destino'}
+        />
 
         <RecentRoutesCard routes={recentRoutes} />
 
-        <UpcomingTripCard trips={upcomingTrips} />
+        {upcomingTrips.length > 0 ? <UpcomingTripCard trips={upcomingTrips} /> : null}
       </View>
     </ScrollView>
   );

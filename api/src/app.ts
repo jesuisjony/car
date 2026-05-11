@@ -16,6 +16,9 @@ import { registerWebSocket } from './modules/ws/register';
 import { chatRoutes } from './modules/chat/routes';
 import { notificationsRoutes } from './modules/notifications/routes';
 import { waitlistRoutes } from './modules/waitlist/routes';
+import { usersRoutes } from './modules/users/routes';
+import { driverRoutes } from './modules/driver/routes';
+import { tripsRoutes } from './modules/trips/routes';
 
 type CreateApiAppOptions = {
   bootstrapDatabase?: boolean;
@@ -152,6 +155,9 @@ export async function createApiApp(options?: CreateApiAppOptions): Promise<Elysi
     .use(chatRoutes)
     .use(notificationsRoutes)
     .use(waitlistRoutes)
+    .use(usersRoutes)
+    .use(driverRoutes)
+    .use(tripsRoutes)
     .onError(({ code, error, request }) => {
       const path = new URL(request.url).pathname;
 

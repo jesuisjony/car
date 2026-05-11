@@ -2,14 +2,13 @@ import { useRouter } from 'expo-router';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { usePaymentMethods } from '../../src/lib/payments';
+
 export default function PaymentsMethodsSheetScreen(): JSX.Element {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-
-  const methods = [
-    { id: '1', type: 'card', label: 'Visa ···· 4242', default: true },
-    { id: '2', type: 'card', label: 'Mastercard ···· 8888', default: false },
-  ];
+  const { data, isLoading } = usePaymentMethods();
+  const methods = data?.items ?? [];
 
   return (
     <ScrollView
@@ -44,6 +43,15 @@ export default function PaymentsMethodsSheetScreen(): JSX.Element {
         </Text>
       </View>
 
+      {isLoading ? (
+        <Text
+          className="text-center text-base font-bold text-warm-500"
+          style={{ fontFamily: 'PlusJakartaSans-Bold' }}
+        >
+          Cargando...
+        </Text>
+      ) : null}
+
       <View style={{ gap: 12 }}>
         {methods.map((m) => (
           <View
@@ -54,7 +62,7 @@ export default function PaymentsMethodsSheetScreen(): JSX.Element {
               className="text-base font-extrabold text-primary-600"
               style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
             >
-              {m.label}
+              {m.label} {m.last4 ? `···· ${m.last4}` : ''}
             </Text>
             {m.default ? (
               <View className="rounded-full bg-mint-100 px-3 py-1">

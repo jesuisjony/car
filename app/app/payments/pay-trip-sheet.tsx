@@ -2,14 +2,15 @@ import { useRouter } from 'expo-router';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { usePaymentMethods } from '../../src/lib/payments';
+import { useRequestFormStore } from '../../src/store/requestForm';
+
 export default function PaymentsPayTripSheetScreen(): JSX.Element {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-
-  const methods = [
-    { id: '1', label: 'Visa ···· 4242', default: true },
-    { id: '2', label: 'Mastercard ···· 8888', default: false },
-  ];
+  const { data } = usePaymentMethods();
+  const methods = data?.items ?? [];
+  const { origin, destination } = useRequestFormStore();
 
   return (
     <ScrollView
@@ -40,7 +41,7 @@ export default function PaymentsPayTripSheetScreen(): JSX.Element {
           className="text-[15px] text-warm-600"
           style={{ fontFamily: 'PlusJakartaSans-Regular', lineHeight: 22 }}
         >
-          Retiro → Mar del Plata · ARS 12.400
+          {origin || 'Origen'} → {destination || 'Destino'}
         </Text>
       </View>
 
@@ -57,7 +58,7 @@ export default function PaymentsPayTripSheetScreen(): JSX.Element {
               className="text-base font-extrabold text-primary-600"
               style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
             >
-              {m.label}
+              {m.label} {m.last4 ? `···· ${m.last4}` : ''}
             </Text>
             {m.default ? (
               <View className="size-4 rounded-full border-4 border-primary-600 bg-white" />
@@ -90,7 +91,7 @@ export default function PaymentsPayTripSheetScreen(): JSX.Element {
           className="text-base font-extrabold text-white"
           style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
         >
-          Confirmar pago · ARS 12.400
+          Confirmar pago
         </Text>
       </Pressable>
     </ScrollView>

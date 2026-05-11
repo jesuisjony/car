@@ -1,14 +1,66 @@
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PrimaryButton, SecondaryButton } from '@car/ui';
 
+import { apiRequest } from '../../src/lib/api';
+import { useRequestFormStore } from '../../src/store/requestForm';
+import { useQuery } from '@tanstack/react-query';
+
 export default function RequestTripDetailScreen(): JSX.Element {
   const router = useRouter();
-  // const params = useLocalSearchParams<{ tripId?: string }>();
-  // const tripId = params.tripId ?? 'trip';
+  const { tripId } = useLocalSearchParams<{ tripId: string }>();
   const insets = useSafeAreaInsets();
+  const { setSelectedTripId } = useRequestFormStore();
+
+  const { data, isLoading } = useQuery({
+    queryKey: ['rides', tripId],
+    queryFn: () =>
+      apiRequest<{
+        ride: {
+          id: string;
+          originCity: string;
+          destinationCity: string;
+          departureAt: string;
+          seatPriceArsCents: number;
+          driverId?: string;
+          driverName?: string;
+          driverInitials?: string;
+          driverRating?: number;
+          driverTripCount?: number;
+          driverLocation?: string;
+          duration?: string;
+        };
+      }>(`/rides/${tripId}`),
+    enabled: Boolean(tripId),
+  });
+
+  const ride = data?.ride;
+
+  if (isLoading || !ride) {
+    return (
+      <View
+        className="flex-1 items-center justify-center bg-cream-50"
+        style={{ paddingTop: insets.top + 24 }}
+      >
+        <Text
+          className="text-base font-bold text-warm-500"
+          style={{ fontFamily: 'PlusJakartaSans-Bold' }}
+        >
+          Cargando...
+        </Text>
+      </View>
+    );
+  }
+
+  const departureTime = new Date(ride.departureAt).toLocaleTimeString('es-AR', {
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+  const arrivalTime = new Date(
+    new Date(ride.departureAt).getTime() + (parseInt(ride.duration ?? '20') || 20) * 60000,
+  ).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
 
   return (
     <ScrollView
@@ -45,13 +97,13 @@ export default function RequestTripDetailScreen(): JSX.Element {
           className="text-[29px] font-black text-primary-600"
           style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
         >
-          Cecilia puede llevarte
+          {ride.driverName ?? 'Conductor'} puede llevarte
         </Text>
         <Text
           className="text-[15px] font-bold text-warm-600"
           style={{ fontFamily: 'PlusJakartaSans-Bold' }}
         >
-          Palermo a Retiro
+          {ride.originCity} a {ride.destinationCity}
         </Text>
       </View>
 
@@ -87,7 +139,7 @@ export default function RequestTripDetailScreen(): JSX.Element {
             className="mt-1.5 text-[22px] font-black text-primary-600"
             style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
           >
-            18:45
+            {departureTime}
           </Text>
         </View>
         <View className="flex-1 py-3.5 px-4">
@@ -101,7 +153,7 @@ export default function RequestTripDetailScreen(): JSX.Element {
             className="mt-1.5 text-[22px] font-black text-primary-600"
             style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
           >
-            19:05
+            {arrivalTime}
           </Text>
         </View>
       </View>
@@ -113,7 +165,7 @@ export default function RequestTripDetailScreen(): JSX.Element {
             className="text-[28px] font-black text-primary-600"
             style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
           >
-            CG
+            {ride.driverInitials ?? '—'}
           </Text>
         </View>
         <View className="flex-1">
@@ -121,32 +173,21 @@ export default function RequestTripDetailScreen(): JSX.Element {
             className="text-2xl font-black text-primary-600"
             style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
           >
-            Cecilia Greirson
+            {ride.driverName ?? 'Conductor'}
           </Text>
           <Text
             className="mt-1.5 text-[15px] text-warm-600"
             style={{ fontFamily: 'PlusJakartaSans-Regular' }}
           >
-            Palermo, Buenos Aires
+            {ride.driverLocation ?? ride.originCity}
           </Text>
           <Text
             className="mt-1.5 text-sm font-black text-mint-600"
             style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
           >
-            4,9 · 27 viajes
+            {ride.driverRating} · {ride.driverTripCount} viajes
           </Text>
         </View>
-      </View>
-
-      {/* Bio */}
-      <View className="rounded-[22px] border border-warm-200 bg-white p-4">
-        <Text
-          className="text-base text-warm-700"
-          style={{ fontFamily: 'PlusJakartaSans-Regular', lineHeight: 24 }}
-        >
-          Viajo seguido hacia Retiro y Aeroparque. Coordino el punto de encuentro por mensaje antes
-          de salir.
-        </Text>
       </View>
 
       {/* Info banner */}
@@ -171,7 +212,7 @@ export default function RequestTripDetailScreen(): JSX.Element {
           className="text-[21px] font-black text-peach-500"
           style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
         >
-          ARS 2.500
+          ARS {(ride.seatPriceArsCents / 100).toLocaleString('es-AR')}
         </Text>
       </View>
 
@@ -179,11 +220,16 @@ export default function RequestTripDetailScreen(): JSX.Element {
       <View style={{ gap: 12 }}>
         <PrimaryButton
           label="Solicitar este viaje"
-          onPress={() => router.push('/request/baggage')}
+          onPress={() => {
+            setSelectedTripId(ride.id);
+            router.push('/request/baggage');
+          }}
         />
         <SecondaryButton
           label="Ver perfil del conductor"
-          onPress={() => router.push('/request/driver-profile')}
+          onPress={() =>
+            router.push(`/profile/public-driver?id=${ride.driverId ?? 'user-cecilia'}`)
+          }
         />
       </View>
     </ScrollView>

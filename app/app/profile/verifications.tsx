@@ -2,17 +2,16 @@ import { useRouter } from 'expo-router';
 import { ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useCurrentUser } from '../../src/lib/user';
+import { useUserVerifications } from '../../src/lib/user';
+
 export default function ProfileVerificationsScreen(): JSX.Element {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-
-  const verifications = [
-    { label: 'Identidad validada', done: true },
-    { label: 'Teléfono verificado', done: true },
-    { label: 'Licencia de conducir', done: true },
-    { label: 'Vehículo verificado', done: false },
-    { label: 'Antecedentes penales', done: false },
-  ];
+  const { data: userData } = useCurrentUser();
+  const userId = userData?.user?.id ?? 'user-cecilia';
+  const { data } = useUserVerifications(userId);
+  const verifications = data?.verifications ?? [];
 
   return (
     <ScrollView

@@ -1,35 +1,14 @@
 import { useRouter } from 'expo-router';
-import { ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { UpcomingTripCard } from '@car/ui';
+import { useTripsUpcoming } from '../../src/lib/trips';
 
-export default function UpcomingTripsScreen(): JSX.Element {
+export default function TripsUpcomingScreen(): JSX.Element {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-
-  const trips = [
-    {
-      id: 'trip-1',
-      origin: 'Buenos Aires',
-      destination: 'Pinamar',
-      date: 'Sábado 17 de mayo',
-      time: '08:30',
-      price: 'ARS 18.500',
-      status: 'CONFIRMADO' as const,
-      driver: 'Manuel Belgrano',
-    },
-    {
-      id: 'trip-2',
-      origin: 'Palermo',
-      destination: 'Retiro',
-      date: 'Hoy',
-      time: '18:45',
-      price: 'ARS 2.500',
-      status: 'PENDIENTE' as const,
-      driver: 'Cecilia Greirson',
-    },
-  ];
+  const { data, isLoading } = useTripsUpcoming();
+  const trips = data?.items ?? [];
 
   return (
     <ScrollView
@@ -41,25 +20,78 @@ export default function UpcomingTripsScreen(): JSX.Element {
         gap: 16,
       }}
     >
-      {/* Header */}
-      <View className="flex-row items-center justify-between">
-        <Text
-          className="text-[22px] text-primary-600"
-          style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
-          onPress={() => router.push('/(root)/(tabs)')}
-        >
-          ‹
-        </Text>
-        <Text
-          className="text-[15px] font-black text-primary-600"
-          style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
-        >
-          Próximos viajes
-        </Text>
-        <View className="w-10" />
-      </View>
+      <Text
+        className="text-2xl font-black text-primary-600"
+        style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
+      >
+        Próximos viajes
+      </Text>
 
-      <UpcomingTripCard trips={trips} onTripPress={(id) => router.push(`/trips/${id}`)} />
+      {isLoading ? (
+        <Text
+          className="text-center text-base font-bold text-warm-500"
+          style={{ fontFamily: 'PlusJakartaSans-Bold' }}
+        >
+          Cargando...
+        </Text>
+      ) : null}
+
+      <View style={{ gap: 12 }}>
+        {trips.map((t) => (
+          <Pressable
+            key={t.id}
+            onPress={() => router.push(`/trips/${t.id}`)}
+            className="rounded-2xl border border-warm-200 bg-white p-4"
+          >
+            <View className="flex-row items-start justify-between">
+              <View style={{ gap: 4, flex: 1 }}>
+                <Text
+                  className="text-base font-extrabold text-primary-600"
+                  style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
+                >
+                  {t.origin} → {t.destination}
+                </Text>
+                <Text
+                  className="text-sm text-warm-500"
+                  style={{ fontFamily: 'PlusJakartaSans-Regular' }}
+                >
+                  {t.date} · {t.departureTime}
+                </Text>
+                <Text
+                  className="text-xs text-warm-500"
+                  style={{ fontFamily: 'PlusJakartaSans-Regular' }}
+                >
+                  {t.driverName}
+                </Text>
+              </View>
+              <View className="items-end" style={{ gap: 4 }}>
+                <View className="rounded-full bg-lavender-100 px-3 py-1">
+                  <Text
+                    className="text-xs font-extrabold text-lavender-700"
+                    style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
+                  >
+                    Confirmado
+                  </Text>
+                </View>
+                <Text
+                  className="text-sm font-bold text-primary-600"
+                  style={{ fontFamily: 'PlusJakartaSans-Bold' }}
+                >
+                  {t.currency} {t.price.toLocaleString('es-AR')}
+                </Text>
+              </View>
+            </View>
+          </Pressable>
+        ))}
+        {trips.length === 0 && !isLoading ? (
+          <Text
+            className="text-center text-base font-bold text-warm-500"
+            style={{ fontFamily: 'PlusJakartaSans-Bold' }}
+          >
+            No tenés viajes programados.
+          </Text>
+        ) : null}
+      </View>
     </ScrollView>
   );
 }

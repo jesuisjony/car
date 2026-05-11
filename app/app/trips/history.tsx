@@ -2,36 +2,13 @@ import { useRouter } from 'expo-router';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-const trips = [
-  {
-    id: '1',
-    origin: 'Retiro, Buenos Aires',
-    destination: 'Mar del Plata',
-    date: '15 Dic 2025',
-    status: 'Completado',
-    price: 'ARS 12.400',
-  },
-  {
-    id: '2',
-    origin: 'La Plata',
-    destination: 'Córdoba',
-    date: '10 Nov 2025',
-    status: 'Completado',
-    price: 'ARS 28.000',
-  },
-  {
-    id: '3',
-    origin: 'Rosario',
-    destination: 'Buenos Aires',
-    date: '5 Oct 2025',
-    status: 'Cancelado',
-    price: '-',
-  },
-];
+import { useTripsHistory } from '../../src/lib/trips';
 
 export default function TripsHistoryScreen(): JSX.Element {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { data, isLoading } = useTripsHistory();
+  const trips = data?.items ?? [];
 
   return (
     <ScrollView
@@ -50,11 +27,20 @@ export default function TripsHistoryScreen(): JSX.Element {
         Historial de viajes
       </Text>
 
+      {isLoading ? (
+        <Text
+          className="text-center text-base font-bold text-warm-500"
+          style={{ fontFamily: 'PlusJakartaSans-Bold' }}
+        >
+          Cargando...
+        </Text>
+      ) : null}
+
       <View style={{ gap: 12 }}>
         {trips.map((t) => (
           <Pressable
             key={t.id}
-            onPress={() => router.push(`/trips/receipts`)}
+            onPress={() => router.push(`/trips/receipts?tripId=${t.id}`)}
             className="rounded-2xl border border-warm-200 bg-white p-4"
           >
             <View className="flex-row items-start justify-between">
@@ -74,16 +60,18 @@ export default function TripsHistoryScreen(): JSX.Element {
               </View>
               <View className="items-end" style={{ gap: 4 }}>
                 <Text
-                  className={`text-xs font-semibold ${t.status === 'Completado' ? 'text-mint-500' : 'text-gray-400'}`}
+                  className={`text-xs font-semibold ${
+                    t.status === 'completed' ? 'text-mint-500' : 'text-gray-400'
+                  }`}
                   style={{ fontFamily: 'PlusJakartaSans-SemiBold' }}
                 >
-                  {t.status}
+                  {t.status === 'completed' ? 'Completado' : 'Cancelado'}
                 </Text>
                 <Text
                   className="text-sm font-bold text-primary-600"
                   style={{ fontFamily: 'PlusJakartaSans-Bold' }}
                 >
-                  {t.price}
+                  {t.currency} {t.price.toLocaleString('es-AR')}
                 </Text>
               </View>
             </View>

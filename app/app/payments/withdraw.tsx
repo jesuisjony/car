@@ -3,9 +3,13 @@ import { useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useWallet } from '../../src/lib/payments';
+
 export default function PaymentsWithdrawScreen(): JSX.Element {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { data } = useWallet();
+  const wallet = data?.wallet;
   const [amount, setAmount] = useState('');
 
   return (
@@ -31,39 +35,31 @@ export default function PaymentsWithdrawScreen(): JSX.Element {
               lineHeight: 36,
             }}
           >
-            Retirar fondos
+            Retirar dinero
           </Text>
           <Text
             className="text-[15px] text-warm-600"
-            style={{ fontFamily: 'PlusJakartaSans-Regular', lineHeight: 23 }}
+            style={{ fontFamily: 'PlusJakartaSans-Regular', lineHeight: 22 }}
           >
-            Saldo disponible: ARS 45.200
+            Saldo disponible: {wallet?.currency} {wallet?.balance.toLocaleString('es-AR')}
           </Text>
         </View>
 
-        <View className="flex-row items-center gap-2">
-          <Text
-            className="text-[17px] font-black text-primary-600"
-            style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
-          >
-            ARS
-          </Text>
-          <TextInput
-            value={amount}
-            onChangeText={setAmount}
-            keyboardType="number-pad"
-            placeholder="0"
-            className="h-[60px] flex-1 rounded-xl border border-primary-600 bg-white px-4 text-2xl font-black text-primary-600"
-            style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
-            placeholderTextColor="#9FAFC5"
-          />
-        </View>
+        <TextInput
+          value={amount}
+          onChangeText={setAmount}
+          keyboardType="number-pad"
+          placeholder="Monto a retirar"
+          className="h-[60px] rounded-xl border border-primary-600 bg-white px-4 text-lg font-extrabold text-primary-600"
+          style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
+          placeholderTextColor="#9FAFC5"
+        />
       </View>
 
       <View className="flex-1" />
 
       <Pressable
-        disabled={amount.trim().length === 0}
+        disabled={!amount.trim()}
         onPress={() => router.push('/payments/withdraw-sent')}
         className="h-[54px] items-center justify-center rounded-2xl bg-primary-600 disabled:opacity-40"
       >
@@ -71,7 +67,7 @@ export default function PaymentsWithdrawScreen(): JSX.Element {
           className="text-base font-extrabold text-white"
           style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
         >
-          Solicitar retiro
+          Confirmar retiro
         </Text>
       </Pressable>
     </View>

@@ -1,12 +1,18 @@
-import { useRouter } from 'expo-router';
 import { ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { PrimaryButton, SectionHeader, UpcomingTripCard } from '@car/ui';
+import { useCurrentUser } from '../../src/lib/user';
+import { useDriverStats, useDriverUpcoming } from '../../src/lib/driver';
 
-export default function OfferHomeScreen(): JSX.Element {
-  const router = useRouter();
+export default function OfferDashboardScreen(): JSX.Element {
   const insets = useSafeAreaInsets();
+  const { data: userData } = useCurrentUser();
+  const { data: statsData } = useDriverStats();
+  const { data: upcomingData } = useDriverUpcoming();
+
+  const user = userData?.user;
+  const stats = statsData?.stats;
+  const upcomingTrips = upcomingData?.items ?? [];
 
   return (
     <ScrollView
@@ -18,127 +24,101 @@ export default function OfferHomeScreen(): JSX.Element {
         gap: 24,
       }}
     >
-      {/* Header */}
       <View className="flex-row items-center justify-between">
-        <View className="flex-row items-center gap-3">
-          <View className="flex size-11 items-center justify-center rounded-full bg-brand-100">
-            <Text
-              className="text-base font-bold text-brand-800"
-              style={{ fontFamily: 'PlusJakartaSans-Bold' }}
-            >
-              CG
-            </Text>
-          </View>
-          <View>
-            <Text
-              className="text-[13px] font-medium text-warm-600"
-              style={{ fontFamily: 'PlusJakartaSans-Medium' }}
-            >
-              Buen día,
-            </Text>
-            <Text
-              className="text-lg font-bold text-primary-600"
-              style={{ fontFamily: 'PlusJakartaSans-Bold' }}
-            >
-              Cecilia
-            </Text>
-          </View>
-        </View>
-      </View>
-
-      {/* Earnings card */}
-      <View className="relative overflow-hidden rounded-3xl bg-primary-600 p-5" style={{ gap: 16 }}>
-        <View
-          className="absolute -right-8 -top-8 size-35 rounded-full bg-white/15"
-          style={{ zIndex: 0 }}
-        />
-        <View
-          className="absolute bottom-10 right-10 size-22.5 rounded-full bg-white/10"
-          style={{ zIndex: 0 }}
-        />
-
-        <View className="relative flex-row items-start justify-between" style={{ gap: 12 }}>
-          <View style={{ gap: 4 }}>
-            <Text
-              className="text-xs font-semibold tracking-widest text-white/90"
-              style={{ fontFamily: 'PlusJakartaSans-SemiBold' }}
-            >
-              GANASTE ESTA SEMANA
-            </Text>
-            <Text
-              className="text-3xl font-black text-white"
-              style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
-            >
-              ARS 12.400
-            </Text>
-          </View>
-          <View className="flex-row items-center gap-1 rounded-full bg-white/25 px-2.5 py-1.5">
-            <Text
-              className="text-xs font-bold text-white"
-              style={{ fontFamily: 'PlusJakartaSans-Bold' }}
-            >
-              +18%
-            </Text>
-          </View>
-        </View>
-
-        <View className="relative flex-row items-center justify-between border-t border-white/25 pt-2">
+        <Text
+          className="text-2xl font-black text-primary-600"
+          style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
+        >
+          {user?.name?.split(' ')[0] ?? 'Conductor'}
+        </Text>
+        <View className="flex size-10 items-center justify-center rounded-full border-2 border-primary-600 bg-primary-100">
           <Text
-            className="text-[13px] font-medium text-white/90"
-            style={{ fontFamily: 'PlusJakartaSans-Medium' }}
+            className="text-sm font-black text-primary-600"
+            style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
           >
-            4 viajes · 12,4 kg CO₂ evitados
-          </Text>
-          <Text
-            className="text-[13px] font-semibold text-white"
-            style={{ fontFamily: 'PlusJakartaSans-SemiBold' }}
-          >
-            Ver todo ›
+            {user?.initials ?? '—'}
           </Text>
         </View>
       </View>
 
-      {/* Mode toggle */}
-      <View className="flex-row rounded-lg bg-mint-50 p-1">
-        <View className="flex-1 flex-row items-center justify-center gap-2 rounded-[14px] py-2.5">
+      <View className="relative rounded-3xl bg-primary-600 p-5">
+        <Text className="text-xs font-semibold uppercase tracking-wide text-white/80">
+          GANASTE ESTA SEMANA
+        </Text>
+        <Text
+          className="mt-2 text-3xl font-bold text-white"
+          style={{ fontFamily: 'PlusJakartaSans-Black' }}
+        >
+          ARS {stats?.weeklyEarnings.toLocaleString('es-AR') ?? '0'}
+        </Text>
+        <Text className="mt-1 text-sm text-white/70">
+          +{stats?.weeklyChangePercent ?? 0}% vs. semana pasada
+        </Text>
+      </View>
+
+      <View className="flex-row" style={{ gap: 12 }}>
+        <View className="flex-1 rounded-2xl border border-warm-200 bg-white p-4">
           <Text
-            className="text-[15px] font-bold text-warm-600"
-            style={{ fontFamily: 'PlusJakartaSans-Bold' }}
+            className="text-2xl font-black text-primary-600"
+            style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
           >
-            Buscar
+            {stats?.weeklyTrips ?? 0}
+          </Text>
+          <Text
+            className="mt-1 text-sm text-warm-600"
+            style={{ fontFamily: 'PlusJakartaSans-Regular' }}
+          >
+            Viajes esta semana
           </Text>
         </View>
-        <View className="flex-1 flex-row items-center justify-center gap-2 rounded-[14px] bg-white py-2.5 shadow-sm">
+        <View className="flex-1 rounded-2xl border border-warm-200 bg-white p-4">
           <Text
-            className="text-[15px] font-bold text-primary-600"
-            style={{ fontFamily: 'PlusJakartaSans-Bold' }}
+            className="text-2xl font-black text-primary-600"
+            style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
           >
-            Ofrecer
+            {stats?.co2SavedKg ?? 0} kg
+          </Text>
+          <Text
+            className="mt-1 text-sm text-warm-600"
+            style={{ fontFamily: 'PlusJakartaSans-Regular' }}
+          >
+            CO₂ evitado
           </Text>
         </View>
       </View>
 
-      {/* CTA */}
-      <PrimaryButton label="Publicar un viaje" onPress={() => router.push('/offer/origin')} />
-
-      {/* Upcoming trip */}
-      <View>
-        <SectionHeader title="Próximo viaje" />
-        <UpcomingTripCard
-          trips={[
-            {
-              id: 'offer-1',
-              origin: 'Buenos Aires',
-              destination: 'Pinamar',
-              date: 'Sábado 17 de mayo',
-              time: '08:30',
-              price: 'ARS 18.500',
-              status: 'PENDIENTE',
-              driver: 'Vos',
-            },
-          ]}
-          onTripPress={() => router.push('/offer/upcoming-trip')}
-        />
+      <View style={{ gap: 8 }}>
+        <Text
+          className="text-xl font-black text-primary-600"
+          style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
+        >
+          Próximo viaje
+        </Text>
+        {upcomingTrips.map((trip) => (
+          <View
+            key={trip.id}
+            className="rounded-2xl border border-warm-200 bg-white p-4"
+            style={{ gap: 8 }}
+          >
+            <Text
+              className="text-base font-extrabold text-primary-600"
+              style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
+            >
+              {trip.origin} → {trip.destination}
+            </Text>
+            <Text
+              className="text-sm text-warm-600"
+              style={{ fontFamily: 'PlusJakartaSans-Regular' }}
+            >
+              {trip.date} · {trip.departureTime} · {trip.availableSeats} asientos disponibles
+            </Text>
+          </View>
+        ))}
+        {upcomingTrips.length === 0 ? (
+          <Text className="text-sm text-warm-500" style={{ fontFamily: 'PlusJakartaSans-Regular' }}>
+            No tenés viajes programados.
+          </Text>
+        ) : null}
       </View>
     </ScrollView>
   );

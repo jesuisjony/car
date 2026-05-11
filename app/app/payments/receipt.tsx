@@ -2,9 +2,13 @@ import { useRouter } from 'expo-router';
 import { ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useWallet } from '../../src/lib/payments';
+
 export default function PaymentsReceiptScreen(): JSX.Element {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { data } = useWallet();
+  const transactions = data?.wallet.transactions ?? [];
 
   return (
     <ScrollView
@@ -16,49 +20,49 @@ export default function PaymentsReceiptScreen(): JSX.Element {
         gap: 16,
       }}
     >
-      <View className="flex-row items-center justify-between">
-        <Text
-          className="text-[22px] text-primary-600"
-          style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
-          onPress={() => router.back()}
-        >
-          ‹
-        </Text>
-        <Text
-          className="text-[15px] font-black text-primary-600"
-          style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
-        >
-          Movimientos
-        </Text>
-        <View className="w-10" />
-      </View>
+      <Text
+        className="text-[22px] text-primary-600"
+        style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
+        onPress={() => router.back()}
+      >
+        ‹
+      </Text>
 
-      <View className="rounded-2xl border border-warm-200 bg-white p-4" style={{ gap: 12 }}>
-        {[
-          { label: 'Viaje a Pinamar', amount: '- ARS 2.500', date: '17 may' },
-          { label: 'Retiro a Palermo', amount: '- ARS 2.200', date: '15 may' },
-          { label: 'Recarga billetera', amount: '+ ARS 10.000', date: '10 may' },
-        ].map((item, i) => (
-          <View key={i} className="flex-row items-center justify-between py-2">
-            <View>
+      <Text
+        className="text-2xl font-black text-primary-600"
+        style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
+      >
+        Recibos
+      </Text>
+
+      <View style={{ gap: 12 }}>
+        {transactions.map((tx) => (
+          <View
+            key={tx.id}
+            className="flex-row items-center justify-between rounded-2xl border border-warm-200 bg-white p-4"
+          >
+            <View style={{ gap: 2 }}>
               <Text
                 className="text-base font-bold text-primary-600"
                 style={{ fontFamily: 'PlusJakartaSans-Bold' }}
               >
-                {item.label}
+                {tx.description}
               </Text>
               <Text
-                className="text-[13px] text-warm-600"
+                className="text-sm text-warm-500"
                 style={{ fontFamily: 'PlusJakartaSans-Regular' }}
               >
-                {item.date}
+                {tx.date}
               </Text>
             </View>
             <Text
-              className={`text-base font-black ${item.amount.startsWith('+') ? 'text-mint-600' : 'text-primary-600'}`}
-              style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
+              className={`text-base font-extrabold ${
+                tx.type === 'credit' ? 'text-mint-600' : 'text-primary-600'
+              }`}
+              style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
             >
-              {item.amount}
+              {tx.type === 'credit' ? '+' : ''}
+              {tx.currency} {tx.amount.toLocaleString('es-AR')}
             </Text>
           </View>
         ))}

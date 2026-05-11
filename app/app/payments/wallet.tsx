@@ -1,12 +1,14 @@
 import { useRouter } from 'expo-router';
-import { ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { PrimaryButton, SecondaryButton } from '@car/ui';
+import { useWallet } from '../../src/lib/payments';
 
 export default function PaymentsWalletScreen(): JSX.Element {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { data, isLoading } = useWallet();
+  const wallet = data?.wallet;
 
   return (
     <ScrollView
@@ -15,51 +17,83 @@ export default function PaymentsWalletScreen(): JSX.Element {
         paddingTop: insets.top + 24,
         paddingBottom: Math.max(insets.bottom, 16) + 32,
         paddingHorizontal: 24,
-        gap: 24,
+        gap: 16,
       }}
     >
-      <View className="flex-row items-center justify-between">
-        <Text
-          className="text-[22px] text-primary-600"
-          style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
-          onPress={() => router.back()}
-        >
-          ‹
-        </Text>
-        <Text
-          className="text-[15px] font-black text-primary-600"
-          style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
-        >
-          Billetera
-        </Text>
-        <View className="w-10" />
-      </View>
+      <Text
+        className="text-2xl font-black text-primary-600"
+        style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
+      >
+        Billetera
+      </Text>
 
-      <View className="relative overflow-hidden rounded-3xl bg-primary-600 p-5" style={{ gap: 16 }}>
-        <View
-          className="absolute -right-8 -top-8 size-35 rounded-full bg-white/15"
-          style={{ zIndex: 0 }}
-        />
-        <View className="relative" style={{ gap: 4 }}>
-          <Text
-            className="text-xs font-semibold tracking-widest text-white/90"
-            style={{ fontFamily: 'PlusJakartaSans-SemiBold' }}
-          >
-            SALDO DISPONIBLE
-          </Text>
-          <Text
-            className="text-3xl font-black text-white"
-            style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
-          >
-            ARS 45.200
-          </Text>
-        </View>
+      <View className="rounded-2xl border border-warm-200 bg-white p-4" style={{ gap: 8 }}>
+        <Text
+          className="text-sm font-bold text-warm-600"
+          style={{ fontFamily: 'PlusJakartaSans-Bold' }}
+        >
+          Saldo disponible
+        </Text>
+        <Text
+          className="text-3xl font-black text-primary-600"
+          style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
+        >
+          {isLoading
+            ? 'Cargando...'
+            : `${wallet?.currency} ${wallet?.balance.toLocaleString('es-AR')}`}
+        </Text>
       </View>
 
       <View style={{ gap: 12 }}>
-        <PrimaryButton label="Retirar fondos" onPress={() => router.push('/payments/withdraw')} />
-        <SecondaryButton label="Ver movimientos" onPress={() => router.push('/payments/receipt')} />
+        <Text
+          className="text-lg font-black text-primary-600"
+          style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
+        >
+          Movimientos
+        </Text>
+        {wallet?.transactions.map((tx) => (
+          <View
+            key={tx.id}
+            className="flex-row items-center justify-between rounded-2xl border border-warm-200 bg-white p-4"
+          >
+            <View style={{ gap: 2 }}>
+              <Text
+                className="text-base font-bold text-primary-600"
+                style={{ fontFamily: 'PlusJakartaSans-Bold' }}
+              >
+                {tx.description}
+              </Text>
+              <Text
+                className="text-sm text-warm-500"
+                style={{ fontFamily: 'PlusJakartaSans-Regular' }}
+              >
+                {tx.date}
+              </Text>
+            </View>
+            <Text
+              className={`text-base font-extrabold ${
+                tx.type === 'credit' ? 'text-mint-600' : 'text-primary-600'
+              }`}
+              style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
+            >
+              {tx.type === 'credit' ? '+' : ''}
+              {tx.currency} {tx.amount.toLocaleString('es-AR')}
+            </Text>
+          </View>
+        ))}
       </View>
+
+      <Pressable
+        onPress={() => router.push('/payments/withdraw')}
+        className="h-[54px] items-center justify-center rounded-2xl bg-primary-600"
+      >
+        <Text
+          className="text-base font-extrabold text-white"
+          style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
+        >
+          Retirar dinero
+        </Text>
+      </Pressable>
     </ScrollView>
   );
 }
