@@ -21,6 +21,63 @@ type CreateApiAppOptions = {
   bootstrapDatabase?: boolean;
 };
 
+const requestStartTimes = new WeakMap<Request, number>();
+const isRequestLoggingEnabled = env.NODE_ENV === 'development';
+const isColorEnabled = process.stdout.isTTY;
+
+const ansi = {
+  reset: '\u001b[0m',
+  dim: '\u001b[2m',
+  cyan: '\u001b[36m',
+  green: '\u001b[32m',
+  yellow: '\u001b[33m',
+  red: '\u001b[31m',
+} as const;
+
+function colorize(text: string, color: string): string {
+  if (!isColorEnabled) {
+    return text;
+  }
+
+  return `${color}${text}${ansi.reset}`;
+}
+
+function getStatusColor(statusCode: number): string {
+  if (statusCode >= 500) {
+    return ansi.red;
+  }
+
+  if (statusCode >= 400) {
+    return ansi.yellow;
+  }
+
+  return ansi.green;
+}
+
+function getPath(request: Request): string {
+  return new URL(request.url).pathname;
+}
+
+function shouldSkipRequestLog(path: string): boolean {
+  return path === '/health' || path === '/docs' || path.startsWith('/docs/');
+}
+
+function toStatusCode(status: number | string | undefined): number {
+  if (typeof status === 'number') {
+    return status;
+  }
+
+  if (typeof status === 'string') {
+    const parsed = Number(status);
+
+    if (Number.isFinite(parsed)) {
+      return parsed;
+    }
+  }
+
+  return 200;
+}
+
 export async function createApiApp(options?: CreateApiAppOptions): Promise<Elysia> {
   const bootstrapDatabase = options?.bootstrapDatabase ?? true;
 
@@ -48,6 +105,42 @@ export async function createApiApp(options?: CreateApiAppOptions): Promise<Elysi
       status: 'online',
       docs: '/docs',
     }))
+    .onRequest(({ request }) => {
+      if (!isRequestLoggingEnabled) {
+        return;
+      }
+
+      const path = getPath(request);
+
+      if (shouldSkipRequestLog(path)) {
+        return;
+      }
+
+      requestStartTimes.set(request, performance.now());
+    })
+    .onAfterHandle(({ request, set }) => {
+      if (!isRequestLoggingEnabled) {
+        return;
+      }
+
+      const path = getPath(request);
+
+      if (shouldSkipRequestLog(path)) {
+        return;
+      }
+
+      const startedAt = requestStartTimes.get(request);
+      requestStartTimes.delete(request);
+
+      const durationMs = startedAt === undefined ? 0 : performance.now() - startedAt;
+      const statusCode = toStatusCode(set.status);
+
+      const methodLabel = colorize(request.method, ansi.cyan);
+      const statusLabel = colorize(String(statusCode), getStatusColor(statusCode));
+      const durationLabel = colorize(`${durationMs.toFixed(1)}ms`, ansi.dim);
+
+      console.log(`${methodLabel} ${path} ${statusLabel} ${durationLabel}`);
+    })
     .use(betterAuthPlugin)
     .use(healthRoutes)
     .use(authRoutes)
@@ -61,6 +154,14 @@ export async function createApiApp(options?: CreateApiAppOptions): Promise<Elysi
     .use(waitlistRoutes)
     .onError(({ code, error, request }) => {
       const path = new URL(request.url).pathname;
+
+      requestStartTimes.delete(request);
+
+      if (isRequestLoggingEnabled && !shouldSkipRequestLog(path)) {
+        const message = error instanceof Error ? error.message : String(error);
+        const codeLabel = colorize(String(code), ansi.red);
+        console.error(`${colorize(request.method, ansi.cyan)} ${path} ${codeLabel} ${message}`);
+      }
 
       captureApiException(error, 'api-system', {
         code,
