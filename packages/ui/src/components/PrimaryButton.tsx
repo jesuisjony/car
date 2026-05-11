@@ -1,14 +1,106 @@
 import type { PropsWithChildren } from 'react';
-import { Pressable, Text } from 'react-native';
+import { Pressable, StyleSheet, Text, type ViewStyle, type TextStyle } from 'react-native';
+
+type PrimaryButtonSize = 'sm' | 'md' | 'lg';
 
 type PrimaryButtonProps = PropsWithChildren<{
   onPress?: () => void;
+  disabled?: boolean;
+  loading?: boolean;
+  size?: PrimaryButtonSize;
+  className?: string;
+  textClassName?: string;
 }>;
 
-export function PrimaryButton({ children, onPress }: PrimaryButtonProps): JSX.Element {
+const SIZE_CLASS_NAMES: Record<PrimaryButtonSize, string> = {
+  sm: 'h-10 px-4 rounded-md',
+  md: 'h-12 px-6 rounded-lg',
+  lg: 'h-14 px-6 rounded-xl',
+};
+
+const SIZE_TEXT_CLASS_NAMES: Record<PrimaryButtonSize, string> = {
+  sm: 'text-small',
+  md: 'text-body',
+  lg: 'text-heading',
+};
+
+const buttonSizeStyles: Record<PrimaryButtonSize, ViewStyle> = {
+  sm: { height: 40, paddingHorizontal: 16, borderRadius: 12 },
+  md: { height: 48, paddingHorizontal: 24, borderRadius: 16 },
+  lg: { height: 56, paddingHorizontal: 24, borderRadius: 20 },
+};
+
+const textSizeStyles: Record<PrimaryButtonSize, TextStyle> = {
+  sm: { fontSize: 14, lineHeight: 20 },
+  md: { fontSize: 16, lineHeight: 24 },
+  lg: { fontSize: 20, lineHeight: 27 },
+};
+
+function joinClasses(...classNames: Array<string | undefined>): string {
+  return classNames.filter(Boolean).join(' ');
+}
+
+export function PrimaryButton({
+  children,
+  onPress,
+  disabled = false,
+  loading = false,
+  size = 'md',
+  className,
+  textClassName,
+}: PrimaryButtonProps): JSX.Element {
+  const isDisabled = disabled || loading;
+
   return (
-    <Pressable className="rounded-xl bg-brand-700 px-4 py-3" onPress={onPress}>
-      <Text className="text-center font-semibold text-white">{children}</Text>
+    <Pressable
+      style={[styles.buttonBase, buttonSizeStyles[size], isDisabled ? styles.buttonDisabled : null]}
+      className={joinClasses(
+        'items-center justify-center bg-primary-600 shadow-button active:bg-primary-700',
+        'disabled:bg-gray-200',
+        SIZE_CLASS_NAMES[size],
+        className,
+      )}
+      onPress={onPress}
+      disabled={isDisabled}
+      accessibilityRole="button"
+    >
+      <Text
+        style={[styles.textBase, textSizeStyles[size], isDisabled ? styles.textDisabled : null]}
+        className={joinClasses(
+          'text-center font-semibold text-white',
+          'disabled:text-gray-400',
+          SIZE_TEXT_CLASS_NAMES[size],
+          textClassName,
+        )}
+      >
+        {loading ? 'Cargando...' : children}
+      </Text>
     </Pressable>
   );
 }
+
+const styles = StyleSheet.create({
+  buttonBase: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#14213D',
+    shadowColor: '#14213D',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.25,
+    shadowRadius: 12,
+    elevation: 3,
+  },
+  buttonDisabled: {
+    backgroundColor: '#E5E2DA',
+    shadowOpacity: 0,
+    elevation: 0,
+  },
+  textBase: {
+    color: '#FFFFFF',
+    textAlign: 'center',
+    fontWeight: '600',
+  },
+  textDisabled: {
+    color: '#A8A294',
+  },
+});
