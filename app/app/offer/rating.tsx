@@ -1,8 +1,8 @@
-import { FlowScaffoldScreen } from '../../src/components/flow/FlowScaffoldScreen';
+import { StepScreen } from '@car/ui';
 
 export default function OfferRatingScreen(): JSX.Element {
   return (
-    <FlowScaffoldScreen
+    <StepScreen
       eyebrow="03z · Ofrecer · Calificar pasajeros"
       title="Califica a tus pasajeros"
       description="Tu calificación mejora la seguridad de la comunidad."

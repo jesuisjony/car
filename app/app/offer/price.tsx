@@ -1,11 +1,11 @@
 import { useOfferStep } from '../../src/hooks/useFlowStep';
-import { FlowScaffoldScreen } from '../../src/components/flow/FlowScaffoldScreen';
+import { StepScreen } from '@car/ui';
 
 export default function OfferPriceScreen(): JSX.Element {
   useOfferStep('price');
 
   return (
-    <FlowScaffoldScreen
+    <StepScreen
       eyebrow="03r · Ofrecer · Precio"
       title="Define el precio por asiento"
       nextHref="/offer/payment-method-sheet"

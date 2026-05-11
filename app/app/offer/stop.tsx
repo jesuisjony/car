@@ -1,11 +1,11 @@
 import { useOfferStep } from '../../src/hooks/useFlowStep';
-import { FlowScaffoldScreen } from '../../src/components/flow/FlowScaffoldScreen';
+import { StepScreen } from '@car/ui';
 
 export default function OfferStopScreen(): JSX.Element {
   useOfferStep('stop');
 
   return (
-    <FlowScaffoldScreen
+    <StepScreen
       eyebrow="03m · Ofrecer · Parada"
       title="Configura una parada"
       nextHref="/offer/schedule"

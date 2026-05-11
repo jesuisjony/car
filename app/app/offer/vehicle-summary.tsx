@@ -1,11 +1,11 @@
 import { useOfferStep } from '../../src/hooks/useFlowStep';
-import { FlowScaffoldScreen } from '../../src/components/flow/FlowScaffoldScreen';
+import { StepScreen } from '@car/ui';
 
 export default function OfferVehicleSummaryScreen(): JSX.Element {
   useOfferStep('vehicle-summary');
 
   return (
-    <FlowScaffoldScreen
+    <StepScreen
       eyebrow="03g · Verificación · Vehículo resumen"
       title="Revisa los datos del vehículo"
       nextHref="/offer/license-plate"

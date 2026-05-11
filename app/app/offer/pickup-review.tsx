@@ -1,11 +1,11 @@
 import { useOfferStep } from '../../src/hooks/useFlowStep';
-import { FlowScaffoldScreen } from '../../src/components/flow/FlowScaffoldScreen';
+import { StepScreen } from '@car/ui';
 
 export default function OfferPickupReviewScreen(): JSX.Element {
   useOfferStep('pickup-review');
 
   return (
-    <FlowScaffoldScreen
+    <StepScreen
       eyebrow="03s · Ofrecer · Revisar punto de recogida"
       title="Revisá el punto de recogida"
       nextHref="/offer/upcoming-trip"

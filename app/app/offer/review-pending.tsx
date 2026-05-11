@@ -1,11 +1,11 @@
 import { useOfferStep } from '../../src/hooks/useFlowStep';
-import { FlowScaffoldScreen } from '../../src/components/flow/FlowScaffoldScreen';
+import { StepScreen } from '@car/ui';
 
 export default function OfferReviewPendingScreen(): JSX.Element {
   useOfferStep('review-pending');
 
   return (
-    <FlowScaffoldScreen
+    <StepScreen
       eyebrow="03i · Verificación · En revisión"
       title="Tu verificación está en revisión"
       description="Estamos revisando tu licencia y vehículo. Te avisaremos cuando puedas volver a configurar y publicar viajes."

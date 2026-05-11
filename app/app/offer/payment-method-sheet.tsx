@@ -1,16 +1,15 @@
 import { Link } from 'expo-router';
 import { Text } from 'react-native';
 
-import { SectionCard } from '@car/ui';
+import { SectionCard, StepScreen } from '@car/ui';
 
 import { useOfferStep } from '../../src/hooks/useFlowStep';
-import { FlowScaffoldScreen } from '../../src/components/flow/FlowScaffoldScreen';
 
 export default function OfferPaymentMethodSheetScreen(): JSX.Element {
   useOfferStep('payment-method-sheet');
 
   return (
-    <FlowScaffoldScreen
+    <StepScreen
       eyebrow="03u · Ofrecer · Método de pago sheet"
       title="Método para procesar pagos"
       description="Elegí tarjeta o cuenta bancaria para continuar."
@@ -32,6 +31,6 @@ export default function OfferPaymentMethodSheetScreen(): JSX.Element {
           También podés volver y agregar saldo desde el flujo de precio.
         </Text>
       </SectionCard>
-    </FlowScaffoldScreen>
+    </StepScreen>
   );
 }

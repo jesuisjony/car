@@ -1,8 +1,8 @@
-import { FlowScaffoldScreen } from '../../src/components/flow/FlowScaffoldScreen';
+import { StepScreen } from '@car/ui';
 
 export default function OfferAddFundsSheetScreen(): JSX.Element {
   return (
-    <FlowScaffoldScreen
+    <StepScreen
       eyebrow="03t · Ofrecer · Agregar saldo sheet"
       title="Agregar saldo"
       description="Carga saldo para costos operativos y validaciones previas."

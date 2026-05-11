@@ -1,11 +1,11 @@
 import { useOfferStep } from '../../src/hooks/useFlowStep';
-import { FlowScaffoldScreen } from '../../src/components/flow/FlowScaffoldScreen';
+import { StepScreen } from '@car/ui';
 
 export default function OfferScheduleScreen(): JSX.Element {
   useOfferStep('schedule');
 
   return (
-    <FlowScaffoldScreen
+    <StepScreen
       eyebrow="03n · Ofrecer · Horario"
       title="Define horario de salida"
       nextHref="/offer/meeting-point"

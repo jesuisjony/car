@@ -1,11 +1,11 @@
 import { useOfferStep } from '../../src/hooks/useFlowStep';
-import { FlowScaffoldScreen } from '../../src/components/flow/FlowScaffoldScreen';
+import { StepScreen } from '@car/ui';
 
 export default function OfferLicensePlateScreen(): JSX.Element {
   useOfferStep('license-plate');
 
   return (
-    <FlowScaffoldScreen
+    <StepScreen
       eyebrow="03h · Verificación · Patente"
       title="Ingresa tu patente"
       nextHref="/offer/review-pending"

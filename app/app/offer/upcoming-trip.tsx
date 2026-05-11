@@ -1,11 +1,11 @@
 import { useOfferStep } from '../../src/hooks/useFlowStep';
-import { FlowScaffoldScreen } from '../../src/components/flow/FlowScaffoldScreen';
+import { StepScreen } from '@car/ui';
 
 export default function OfferUpcomingTripScreen(): JSX.Element {
   useOfferStep('upcoming-trip');
 
   return (
-    <FlowScaffoldScreen
+    <StepScreen
       eyebrow="03aa · Próximo viaje · Detalle"
       title="Tu viaje está publicado"
       description="Cuando se acerque la fecha, podrás iniciar el viaje desde aquí."

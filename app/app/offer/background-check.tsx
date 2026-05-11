@@ -1,11 +1,11 @@
 import { useOfferStep } from '../../src/hooks/useFlowStep';
-import { FlowScaffoldScreen } from '../../src/components/flow/FlowScaffoldScreen';
+import { StepScreen } from '@car/ui';
 
 export default function OfferBackgroundCheckScreen(): JSX.Element {
   useOfferStep('background-check');
 
   return (
-    <FlowScaffoldScreen
+    <StepScreen
       eyebrow="03c · Verificación · Antecedentes"
       title="Validación de antecedentes"
       description="Procesamos chequeos requeridos para habilitar viajes como conductor."
