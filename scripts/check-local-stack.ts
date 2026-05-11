@@ -100,7 +100,7 @@ const targetsByMode: Record<string, CheckTarget[]> = {
       port: redisHostPort.port,
     },
     { kind: 'http', name: 'api-health', url: 'http://127.0.0.1:3007/health' },
-    { kind: 'tcp', name: 'app-web', host: '127.0.0.1', port: 8082 },
+    { kind: 'tcp', name: 'app-web', host: '127.0.0.1', port: 8083 },
     { kind: 'tcp', name: 'marketing-web', host: '127.0.0.1', port: 5173 },
   ],
 };

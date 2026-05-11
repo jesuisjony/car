@@ -139,9 +139,9 @@ export const paymentsRoutes = new Elysia({ prefix: '/payments' })
         unitPriceArsCents: body.unitPriceArsCents,
         quantity: body.quantity,
         payerEmail: body.payerEmail,
-        successUrl: env.MERCADO_PAGO_SUCCESS_URL ?? 'http://localhost:8082/payment/success',
-        failureUrl: env.MERCADO_PAGO_FAILURE_URL ?? 'http://localhost:8082/payment/failure',
-        pendingUrl: env.MERCADO_PAGO_PENDING_URL ?? 'http://localhost:8082/payment/pending',
+        successUrl: env.MERCADO_PAGO_SUCCESS_URL ?? 'http://localhost:8083/payment/success',
+        failureUrl: env.MERCADO_PAGO_FAILURE_URL ?? 'http://localhost:8083/payment/failure',
+        pendingUrl: env.MERCADO_PAGO_PENDING_URL ?? 'http://localhost:8083/payment/pending',
         notificationUrl: env.MERCADO_PAGO_NOTIFICATION_URL,
         accessToken: env.MERCADO_PAGO_ACCESS_TOKEN,
       });

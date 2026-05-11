@@ -58,13 +58,13 @@ const envSchema = z.object({
   PORT: z.coerce.number().optional(),
   API_PORT: z.coerce.number().default(3007),
   API_HOST: z.string().default('0.0.0.0'),
-  CORS_ORIGIN: z.string().default('http://localhost:8082,http://localhost:5173'),
+  CORS_ORIGIN: z.string().default('http://localhost:8083,http://localhost:5173'),
   BETTER_AUTH_SECRET: z.string().min(32),
   BETTER_AUTH_URL: z.string().url().default('http://localhost:3007'),
   BETTER_AUTH_BASE_PATH: z.string().default('/api/auth'),
   BETTER_AUTH_TRUSTED_ORIGINS: z
     .string()
-    .default('http://localhost:8082,http://localhost:5173,http://localhost:19006'),
+    .default('http://localhost:8083,http://localhost:5173,http://localhost:19006'),
   DATABASE_URL: z.string().min(1),
   REDIS_URL: z.string().optional(),
   REDIS_TOKEN: z.string().optional(),
@@ -133,7 +133,7 @@ const envSchema = z.object({
   DLOCAL_PAYINS_CALLBACK_URL: z
     .string()
     .url()
-    .default('http://localhost:8082/payment/dlocal/return'),
+    .default('http://localhost:8083/payment/dlocal/return'),
   DLOCAL_PAYOUTS_BASE_URL: z.string().url().default('https://sandbox.dlocal.com'),
   DLOCAL_PAYOUTS_CLIENT_ID: z.string().optional(),
   DLOCAL_PAYOUTS_CLIENT_SECRET: z.string().optional(),
@@ -153,7 +153,7 @@ const envSchema = z.object({
   DIDIT_WORKFLOW_DRIVER_LICENSE: z.string().min(1).optional(),
   DIDIT_WEBHOOK_SECRET: z.string().min(1),
   DIDIT_API_BASE_URL: z.string().url().default('https://verification.didit.me/v3'),
-  DIDIT_CALLBACK_URL: z.string().url().default('http://localhost:8082/verification/complete'),
+  DIDIT_CALLBACK_URL: z.string().url().default('http://localhost:8083/verification/complete'),
 });
 
 const parsedEnv = envSchema.parse(rawEnv);
