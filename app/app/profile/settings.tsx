@@ -1,8 +1,8 @@
-import { FlowScaffoldScreen } from '../../src/components/flow/FlowScaffoldScreen';
+import { StepScreen } from '@car/ui';
 
 export default function ProfileSettingsScreen(): JSX.Element {
   return (
-    <FlowScaffoldScreen
+    <StepScreen
       eyebrow="07g · Perfil · Ajustes"
       title="Ajustes"
       backHref="/(root)/(tabs)/profile"

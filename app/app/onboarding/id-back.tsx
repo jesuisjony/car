@@ -1,11 +1,11 @@
 import { useOnboardingStep } from '../../src/hooks/useFlowStep';
-import { FlowScaffoldScreen } from '../../src/components/flow/FlowScaffoldScreen';
+import { StepScreen } from '@car/ui';
 
 export default function OnboardingIdBackScreen(): JSX.Element {
   useOnboardingStep('id-back');
 
   return (
-    <FlowScaffoldScreen
+    <StepScreen
       eyebrow="02e · ID · Dorso"
       title="Subí el dorso del documento"
       description="Incluí todos los bordes para evitar rechazos por calidad."

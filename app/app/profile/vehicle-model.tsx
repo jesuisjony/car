@@ -1,8 +1,8 @@
-import { FlowScaffoldScreen } from '../../src/components/flow/FlowScaffoldScreen';
+import { StepScreen } from '@car/ui';
 
 export default function ProfileVehicleModelScreen(): JSX.Element {
   return (
-    <FlowScaffoldScreen
+    <StepScreen
       eyebrow="07j · Vehículo · Modelo"
       title="Modelo"
       nextHref="/profile/vehicle-year"

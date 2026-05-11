@@ -1,8 +1,8 @@
-import { FlowScaffoldScreen } from '../../src/components/flow/FlowScaffoldScreen';
+import { StepScreen } from '@car/ui';
 
 export default function PaymentsChooseMethodScreen(): JSX.Element {
   return (
-    <FlowScaffoldScreen
+    <StepScreen
       eyebrow="06f · Pagos · Elegir método"
       title="Elegí método"
       nextHref="/payments/confirm-payment"

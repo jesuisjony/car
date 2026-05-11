@@ -1,8 +1,8 @@
-import { FlowScaffoldScreen } from '../../src/components/flow/FlowScaffoldScreen';
+import { StepScreen } from '@car/ui';
 
 export default function PaymentsAddCardScreen(): JSX.Element {
   return (
-    <FlowScaffoldScreen
+    <StepScreen
       eyebrow="06c · Pagos · Agregar tarjeta"
       title="Agregar tarjeta"
       description="Guardamos métodos para futuros pagos y reservas."

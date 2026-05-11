@@ -1,11 +1,11 @@
 import { useOnboardingStep } from '../../src/hooks/useFlowStep';
-import { FlowScaffoldScreen } from '../../src/components/flow/FlowScaffoldScreen';
+import { StepScreen } from '@car/ui';
 
 export default function OnboardingLicenseDocumentScreen(): JSX.Element {
   useOnboardingStep('license-document');
 
   return (
-    <FlowScaffoldScreen
+    <StepScreen
       eyebrow="02a · Licencia · Documento"
       title="Confirma tu documento"
       description="Vamos a pedir fotos claras de tu licencia o documento válido."

@@ -1,8 +1,8 @@
-import { FlowScaffoldScreen } from '../../src/components/flow/FlowScaffoldScreen';
+import { StepScreen } from '@car/ui';
 
 export default function PaymentsMethodsScreen(): JSX.Element {
   return (
-    <FlowScaffoldScreen
+    <StepScreen
       eyebrow="06b · Pagos · Métodos"
       title="Métodos de pago"
       description="Gestioná tarjetas y cuentas bancarias."

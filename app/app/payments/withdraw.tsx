@@ -1,8 +1,8 @@
-import { FlowScaffoldScreen } from '../../src/components/flow/FlowScaffoldScreen';
+import { StepScreen } from '@car/ui';
 
 export default function PaymentsWithdrawScreen(): JSX.Element {
   return (
-    <FlowScaffoldScreen
+    <StepScreen
       eyebrow="06d · Pagos · Retirar"
       title="Retirar saldo"
       nextHref="/payments/withdraw-sent"

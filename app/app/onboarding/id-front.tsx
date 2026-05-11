@@ -1,11 +1,11 @@
 import { useOnboardingStep } from '../../src/hooks/useFlowStep';
-import { FlowScaffoldScreen } from '../../src/components/flow/FlowScaffoldScreen';
+import { StepScreen } from '@car/ui';
 
 export default function OnboardingIdFrontScreen(): JSX.Element {
   useOnboardingStep('id-front');
 
   return (
-    <FlowScaffoldScreen
+    <StepScreen
       eyebrow="02d · ID · Frente"
       title="Subí el frente del documento"
       description="Asegurate de que la foto esté nítida y completa."
