@@ -1,29 +1,41 @@
-import { Link } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { Text } from 'react-native';
 
-import { SectionCard } from '@car/ui';
-
-import { FlowScaffoldScreen } from '../../src/components/flow/FlowScaffoldScreen';
+import { SectionCard, StepScreen } from '@car/ui';
 
 export default function MessagesInboxScreen(): JSX.Element {
+  const router = useRouter();
+
   return (
-    <FlowScaffoldScreen
+    <StepScreen
       eyebrow="08a · Messages · Inbox"
       title="Inbox"
       description="Conversaciones activas sobre tus viajes."
-      backHref="/(root)/(tabs)/messages"
+      onSecondaryPress={() => {
+        router.push('/(root)/(tabs)/messages');
+      }}
     >
       <SectionCard title="Chat activo">
-        <Link href="/messages/demo-thread" className="text-sm font-semibold text-primary-700">
+        <Text
+          className="text-small font-semibold text-primary-600"
+          onPress={() => {
+            router.push('/messages/demo-thread');
+          }}
+        >
           Abrir conversación
-        </Link>
+        </Text>
       </SectionCard>
-      <Link href="/messages/empty" className="text-sm font-semibold text-primary-700">
+      <Text
+        className="text-small font-semibold text-primary-600"
+        onPress={() => {
+          router.push('/messages/empty');
+        }}
+      >
         Ver estado vacío
-      </Link>
-      <Text className="text-xs text-gray-500">
+      </Text>
+      <Text className="text-caption text-gray-500">
         Las acciones de mensaje se muestran como sheet global.
       </Text>
-    </FlowScaffoldScreen>
+    </StepScreen>
   );
 }
