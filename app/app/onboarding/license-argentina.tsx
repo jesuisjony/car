@@ -1,17 +1,123 @@
-import { useOnboardingStep } from '../../src/hooks/useFlowStep';
-import { StepScreen } from '@car/ui';
+import { useRouter } from 'expo-router';
+import { useState } from 'react';
+import { Pressable, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-export default function OnboardingLicenseArgentinaScreen(): JSX.Element {
-  useOnboardingStep('license-argentina');
+import { OnboardingHeader, OnboardingProgressBar } from '../../src/components/onboarding';
+
+type OptionId = 'license' | 'other';
+
+export default function LicenseArgentinaScreen(): JSX.Element {
+  const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const [selected, setSelected] = useState<OptionId>('license');
 
   return (
-    <StepScreen
-      eyebrow="02 · Licencia Argentina"
-      title="Comencemos tu verificación"
-      description="Necesitamos validar identidad y documentos para habilitar todos los viajes."
-      nextHref="/onboarding/license-document"
-      nextLabel="Continuar"
-      backHref="/request"
-    />
+    <View
+      className="flex-1 bg-cream-50 px-6"
+      style={{ paddingTop: insets.top + 10, paddingBottom: Math.max(insets.bottom, 16) + 24 }}
+    >
+      <View style={{ gap: 24 }}>
+        <OnboardingHeader stepText="Paso 1 de 6" onBackPress={() => router.back()} />
+        <OnboardingProgressBar step={1} total={6} />
+
+        <View style={{ gap: 8, marginTop: 16 }}>
+          <Text
+            className="text-3xl font-black text-primary-600"
+            style={{
+              fontFamily: 'PlusJakartaSans-Black',
+              fontVariationSettings: "'wght' 900",
+              lineHeight: 36,
+            }}
+          >
+            ¿Tenés licencia de conducir argentina a mano?
+          </Text>
+          <Text
+            className="text-[15px] text-warm-600"
+            style={{ fontFamily: 'PlusJakartaSans-Regular', lineHeight: 23 }}
+          >
+            Si la tenés, usala para verificarte más rápido como conductor.
+          </Text>
+        </View>
+
+        <View style={{ gap: 12 }}>
+          <Pressable
+            onPress={() => setSelected('license')}
+            className={`h-[72px] flex-row items-center justify-between rounded-xl px-3 ${
+              selected === 'license'
+                ? 'border-2 border-mint-500 bg-white'
+                : 'border border-warm-200 bg-white'
+            }`}
+          >
+            <View style={{ gap: 4 }}>
+              <Text
+                className="text-base font-black text-primary-600"
+                style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
+              >
+                Sí, tengo licencia argentina
+              </Text>
+              <Text
+                className="text-[13px] text-warm-600"
+                style={{ fontFamily: 'PlusJakartaSans-Regular' }}
+              >
+                Usar licencia de conducir
+              </Text>
+            </View>
+            <View
+              className={`size-5.5 rounded-full ${selected === 'license' ? 'bg-mint-500' : 'border border-warm-300 bg-white'}`}
+              style={{ width: 22, height: 22 }}
+            />
+          </Pressable>
+
+          <Pressable
+            onPress={() => setSelected('other')}
+            className={`h-[72px] flex-row items-center justify-between rounded-xl px-3 ${
+              selected === 'other'
+                ? 'border-2 border-mint-500 bg-white'
+                : 'border border-warm-200 bg-white'
+            }`}
+          >
+            <View style={{ gap: 4 }}>
+              <Text
+                className="text-base font-black text-primary-600"
+                style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
+              >
+                No, usar otro documento
+              </Text>
+              <Text
+                className="text-[13px] text-warm-600"
+                style={{ fontFamily: 'PlusJakartaSans-Regular' }}
+              >
+                DNI argentino o pasaporte
+              </Text>
+            </View>
+            <View
+              className={`size-5.5 rounded-full ${selected === 'other' ? 'bg-mint-500' : 'border border-warm-300 bg-white'}`}
+              style={{ width: 22, height: 22 }}
+            />
+          </Pressable>
+        </View>
+      </View>
+
+      <View className="flex-1" />
+
+      <Pressable
+        onPress={() => {
+          if (selected === 'license') {
+            router.push('/onboarding/license-document');
+          } else {
+            router.push('/onboarding/id-country');
+          }
+        }}
+        className="h-[54px] items-center justify-center rounded-2xl bg-primary-600"
+      >
+        <Text
+          className="text-base font-extrabold text-white"
+          style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
+        >
+          Continuar
+        </Text>
+      </Pressable>
+    </View>
   );
 }
