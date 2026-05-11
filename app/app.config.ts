@@ -42,11 +42,11 @@ const config: ExpoConfig = {
   },
   plugins: [
     'expo-router',
-    '@didit-protocol/sdk-react-native',
+    // TEMP: disabled for clean builds — Didit SDK download fails from GitHub
+    // '@didit-protocol/sdk-react-native',
     [
       'expo-notifications',
       {
-        icon: './assets/notification-icon.png',
         color: '#0f172a',
       },
     ],
