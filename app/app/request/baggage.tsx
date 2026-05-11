@@ -1,32 +1,64 @@
+import { useRouter } from 'expo-router';
+import { useState } from 'react';
 import { Text, View } from 'react-native';
 
-import { SectionCard } from '@car/ui';
-
-import { FlowScaffoldScreen } from '../../src/components/flow/FlowScaffoldScreen';
+import { OptionList, SectionCard, StepScreen } from '@car/ui';
 import { useSessionStore } from '../../src/store/session';
 
+type BaggageOptionId = 'backpack' | 'carry-on' | 'large-suitcase';
+
 export default function RequestBaggageScreen(): JSX.Element {
+  const router = useRouter();
   const accessToken = useSessionStore((state) => state.accessToken);
+  const [selectedBaggage, setSelectedBaggage] = useState<BaggageOptionId>('carry-on');
 
   return (
-    <FlowScaffoldScreen
+    <StepScreen
       eyebrow="04h · Solicitar · Equipaje"
       title="Confirmá tu equipaje"
       description="El conductor confirma el espacio disponible antes de aceptar la solicitud."
-      nextHref={accessToken ? '/request/payment-method' : '/(auth)'}
-      nextLabel={accessToken ? 'Continuar al pago' : 'Crear cuenta para continuar'}
-      backHref="/request/demo-trip"
+      onPrimaryPress={() => {
+        router.push(accessToken ? '/request/payment-method' : '/(auth)');
+      }}
+      primaryLabel={accessToken ? 'Continuar al pago' : 'Crear cuenta para continuar'}
+      onSecondaryPress={() => {
+        router.push('/request/demo-trip');
+      }}
       footerNote="Todavía no se te cobra."
     >
       <SectionCard title="Opciones">
-        <Text className="text-sm text-gray-700">Mochila, carry-on o valija grande.</Text>
+        <Text className="text-small text-gray-700">
+          Indicá el tamaño principal para asegurar lugar.
+        </Text>
       </SectionCard>
 
+      <OptionList
+        options={[
+          {
+            id: 'backpack',
+            label: 'Mochila',
+            description: 'Equipaje liviano y compacto',
+          },
+          {
+            id: 'carry-on',
+            label: 'Carry-on',
+            description: 'Valija de cabina',
+          },
+          {
+            id: 'large-suitcase',
+            label: 'Valija grande',
+            description: 'Sujeto a disponibilidad del baúl',
+          },
+        ]}
+        selectedId={selectedBaggage}
+        onSelect={setSelectedBaggage}
+      />
+
       <View className="rounded-xl bg-mint-50 p-3">
-        <Text className="text-xs text-mint-700">
+        <Text className="text-caption text-mint-700">
           Si aún no tenés cuenta, te pedimos crearla al continuar.
         </Text>
       </View>
-    </FlowScaffoldScreen>
+    </StepScreen>
   );
 }

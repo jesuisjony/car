@@ -1,55 +1,56 @@
 import { useRouter } from 'expo-router';
-import { Pressable, Text, View } from 'react-native';
+import { useState } from 'react';
 
+import { OptionList, StepScreen } from '@car/ui';
 import { useAppOverlay } from '../../src/providers/AppOverlayProvider';
 
-import { FlowScaffoldScreen } from '../../src/components/flow/FlowScaffoldScreen';
+type PaymentMethodId = 'card' | 'mercado-pago' | 'cash';
 
 export default function RequestPaymentMethodScreen(): JSX.Element {
   const router = useRouter();
   const { showPaymentResult } = useAppOverlay();
+  const [selectedMethod, setSelectedMethod] = useState<PaymentMethodId>('mercado-pago');
 
   return (
-    <FlowScaffoldScreen
+    <StepScreen
       eyebrow="04i · Solicitar · Elegir método"
       title="Elegí método de pago"
       description="Guardamos el método ahora y solo procesamos el cobro si el conductor acepta tu solicitud."
-      nextHref="/request/status"
-      nextLabel="Confirmar solicitud"
-      backHref="/request/baggage"
+      onPrimaryPress={() => {
+        showPaymentResult({
+          status: 'success',
+          title: 'Método confirmado',
+          message:
+            'Tu solicitud fue enviada. Solo procesaremos el cobro si el conductor acepta el viaje.',
+        });
+        router.push('/request/status');
+      }}
+      primaryLabel="Confirmar solicitud"
+      onSecondaryPress={() => {
+        router.push('/request/baggage');
+      }}
     >
-      <View className="gap-3">
-        <Pressable
-          className="rounded-xl border border-primary-200 bg-white px-4 py-3"
-          onPress={() => {
-            showPaymentResult({
-              status: 'failed',
-              title: 'No pudimos guardar el método',
-              message: 'Verifica los datos e intenta nuevamente. Aún no se te cobró nada.',
-            });
-          }}
-        >
-          <Text className="text-center font-semibold text-primary-900">
-            Simular error del método
-          </Text>
-        </Pressable>
-        <Pressable
-          className="rounded-xl border border-mint-500 bg-mint-50 px-4 py-3"
-          onPress={() => {
-            showPaymentResult({
-              status: 'success',
-              title: 'Método confirmado',
-              message:
-                'Tu solicitud fue enviada. Solo procesaremos el cobro si el conductor acepta el viaje.',
-            });
-            router.push('/request/status');
-          }}
-        >
-          <Text className="text-center font-semibold text-mint-700">
-            Guardar método y enviar solicitud
-          </Text>
-        </Pressable>
-      </View>
-    </FlowScaffoldScreen>
+      <OptionList
+        options={[
+          {
+            id: 'mercado-pago',
+            label: 'Mercado Pago',
+            description: 'Débito, crédito o saldo en cuenta',
+          },
+          {
+            id: 'card',
+            label: 'Tarjeta guardada',
+            description: 'Visa terminada en 4421',
+          },
+          {
+            id: 'cash',
+            label: 'Efectivo',
+            description: 'Pagás al iniciar el viaje',
+          },
+        ]}
+        selectedId={selectedMethod}
+        onSelect={setSelectedMethod}
+      />
+    </StepScreen>
   );
 }
