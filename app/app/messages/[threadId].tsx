@@ -1,17 +1,105 @@
-import { useLocalSearchParams } from 'expo-router';
-
-import { StepScreen } from '@car/ui';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useState } from 'react';
+import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 export default function MessageThreadScreen(): JSX.Element {
-  const params = useLocalSearchParams<{ threadId?: string }>();
+  const router = useRouter();
+  useLocalSearchParams<{ threadId: string }>();
+  const insets = useSafeAreaInsets();
+  const [input, setInput] = useState('');
+
+  const messages = [
+    { id: '1', text: '¡Hola! ¿Ya saliste?', fromMe: false, time: '10:25' },
+    { id: '2', text: 'Sí, en camino. Llego en 10 minutos.', fromMe: true, time: '10:26' },
+    { id: '3', text: '¿Nos encontramos en la puerta principal?', fromMe: false, time: '10:30' },
+  ];
 
   return (
-    <StepScreen
-      eyebrow="08b · Messages · Chat"
-      title={`Chat ${params.threadId ?? ''}`}
-      nextHref="/messages/trip-context"
-      nextLabel="Ver contexto del viaje"
-      backHref="/messages"
-    />
+    <View className="flex-1 bg-cream-50">
+      <View
+        className="flex-row items-center justify-between border-b border-warm-200 bg-white px-4"
+        style={{ paddingTop: insets.top + 12, paddingBottom: 12 }}
+      >
+        <Text
+          className="text-[22px] text-primary-600"
+          style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
+          onPress={() => router.back()}
+        >
+          ‹
+        </Text>
+        <View className="items-center" style={{ gap: 2 }}>
+          <Text
+            className="text-[15px] font-black text-primary-600"
+            style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
+          >
+            Cecilia Greirson
+          </Text>
+          <Text
+            className="text-xs font-semibold text-mint-500"
+            style={{ fontFamily: 'PlusJakartaSans-SemiBold' }}
+          >
+            En línea
+          </Text>
+        </View>
+        <Pressable onPress={() => router.push('/messages/trip-context')}>
+          <Text
+            className="text-sm font-extrabold text-primary-600"
+            style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
+          >
+            Viaje
+          </Text>
+        </Pressable>
+      </View>
+
+      <ScrollView className="flex-1 px-4" contentContainerStyle={{ paddingVertical: 16, gap: 12 }}>
+        {messages.map((m) => (
+          <View key={m.id} className={`max-w-[80%] ${m.fromMe ? 'self-end' : 'self-start'}`}>
+            <View
+              className={`rounded-2xl px-4 py-3 ${
+                m.fromMe
+                  ? 'rounded-tr-md bg-primary-600'
+                  : 'rounded-tl-md bg-white border border-warm-200'
+              }`}
+            >
+              <Text
+                className={`text-[15px] leading-[22px] ${
+                  m.fromMe ? 'text-white' : 'text-primary-600'
+                }`}
+                style={{ fontFamily: 'PlusJakartaSans-Regular' }}
+              >
+                {m.text}
+              </Text>
+            </View>
+            <Text
+              className={`mt-1 text-xs text-warm-500 ${m.fromMe ? 'text-right' : 'text-left'}`}
+              style={{ fontFamily: 'PlusJakartaSans-Regular' }}
+            >
+              {m.time}
+            </Text>
+          </View>
+        ))}
+      </ScrollView>
+
+      <View
+        className="flex-row items-center border-t border-warm-200 bg-white px-4 py-3"
+        style={{ paddingBottom: Math.max(insets.bottom, 8) + 8 }}
+      >
+        <TextInput
+          value={input}
+          onChangeText={setInput}
+          placeholder="Escribir mensaje..."
+          className="mr-3 h-[44px] flex-1 rounded-xl border border-warm-200 bg-cream-50 px-4 text-base text-primary-600"
+          style={{ fontFamily: 'PlusJakartaSans-Regular' }}
+          placeholderTextColor="#9FAFC5"
+        />
+        <Pressable
+          disabled={!input.trim()}
+          className="flex size-11 items-center justify-center rounded-xl bg-primary-600 disabled:opacity-40"
+        >
+          <Text className="text-lg font-bold text-white">↑</Text>
+        </Pressable>
+      </View>
+    </View>
   );
 }

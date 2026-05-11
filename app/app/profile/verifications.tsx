@@ -1,40 +1,64 @@
 import { useRouter } from 'expo-router';
-import { Text } from 'react-native';
-
-import { SectionCard, StepScreen } from '@car/ui';
+import { ScrollView, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 export default function ProfileVerificationsScreen(): JSX.Element {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
+
+  const verifications = [
+    { label: 'Identidad validada', done: true },
+    { label: 'Teléfono verificado', done: true },
+    { label: 'Licencia de conducir', done: true },
+    { label: 'Vehículo verificado', done: false },
+    { label: 'Antecedentes penales', done: false },
+  ];
 
   return (
-    <StepScreen
-      eyebrow="07c · Perfil · Verificaciones"
-      title="Verificaciones"
-      description="Aquí verás el estado actual de tus verificaciones. Solo mostraremos acciones de recuperación cuando alguna venza o falle."
-      onSecondaryPress={() => {
-        router.push('/(root)/(tabs)/profile');
+    <ScrollView
+      className="flex-1 bg-cream-50"
+      contentContainerStyle={{
+        paddingTop: insets.top + 24,
+        paddingBottom: Math.max(insets.bottom, 16) + 32,
+        paddingHorizontal: 24,
+        gap: 16,
       }}
     >
-      <SectionCard title="Identidad">
-        <Text className="text-small text-gray-700">En revisión</Text>
-        <Text className="text-caption leading-5 text-gray-500">
-          Cuando la revisión finalice, actualizaremos este estado y te avisaremos desde la app.
+      <View className="flex-row items-center justify-between">
+        <Text
+          className="text-[22px] text-primary-600"
+          style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
+          onPress={() => router.back()}
+        >
+          ‹
         </Text>
-      </SectionCard>
+        <Text
+          className="text-[15px] font-black text-primary-600"
+          style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
+        >
+          Verificaciones
+        </Text>
+        <View className="w-10" />
+      </View>
 
-      <SectionCard title="Teléfono">
-        <Text className="text-small text-mint-700">Verificado</Text>
-        <Text className="text-caption leading-5 text-gray-500">
-          Si cambia tu número o una verificación expira, podrás revalidarlo desde aquí.
-        </Text>
-      </SectionCard>
-
-      <SectionCard title="Vehículo">
-        <Text className="text-small text-gray-700">Disponible solo para conductores</Text>
-        <Text className="text-caption leading-5 text-gray-500">
-          Esta sección se habilita cuando comienzas el flujo para ofrecer un viaje.
-        </Text>
-      </SectionCard>
-    </StepScreen>
+      <View className="rounded-2xl border border-warm-200 bg-white overflow-hidden">
+        {verifications.map((v, i) => (
+          <View
+            key={i}
+            className={`h-14 flex-row items-center justify-between px-4 ${
+              i < verifications.length - 1 ? 'border-b border-warm-200' : ''
+            }`}
+          >
+            <Text
+              className="text-base font-bold text-primary-600"
+              style={{ fontFamily: 'PlusJakartaSans-Bold' }}
+            >
+              {v.label}
+            </Text>
+            <View className={`size-3 rounded-md ${v.done ? 'bg-mint-500' : 'bg-gray-300'}`} />
+          </View>
+        ))}
+      </View>
+    </ScrollView>
   );
 }

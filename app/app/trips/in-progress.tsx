@@ -1,12 +1,51 @@
-import { StepScreen } from '@car/ui';
+import { useRouter } from 'expo-router';
+import { Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { PrimaryButton, SecondaryButton } from '@car/ui';
 
 export default function TripInProgressScreen(): JSX.Element {
+  const router = useRouter();
+  const insets = useSafeAreaInsets();
+
   return (
-    <StepScreen
-      eyebrow="05c · Viaje en curso"
-      title="Viaje en curso"
-      description="Seguimiento en tiempo real y contacto con pasajeros."
-      backHref="/(root)/(tabs)/trips"
-    />
+    <View
+      className="flex-1 bg-cream-50 px-6"
+      style={{ paddingTop: insets.top + 24, paddingBottom: Math.max(insets.bottom, 16) + 24 }}
+    >
+      <View className="flex-1 items-center justify-center" style={{ gap: 24 }}>
+        <View className="flex size-24 items-center justify-center rounded-full bg-primary-100">
+          <Text
+            className="text-[40px] font-black text-primary-600"
+            style={{ fontFamily: 'PlusJakartaSans-Black' }}
+          >
+            →
+          </Text>
+        </View>
+
+        <View className="items-center" style={{ gap: 8 }}>
+          <Text
+            className="text-center text-3xl font-black text-primary-600"
+            style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
+          >
+            Viaje en curso
+          </Text>
+          <Text
+            className="text-center text-[15px] text-warm-600"
+            style={{ fontFamily: 'PlusJakartaSans-Regular', lineHeight: 22 }}
+          >
+            Buenos Aires → Pinamar · Llegada estimada: 12:30
+          </Text>
+        </View>
+      </View>
+
+      <View style={{ gap: 12 }}>
+        <PrimaryButton label="Ver detalle" onPress={() => router.push('/trips/trip-1')} />
+        <SecondaryButton
+          label="Contactar conductor"
+          onPress={() => router.push('/messages/thread-1')}
+        />
+      </View>
+    </View>
   );
 }

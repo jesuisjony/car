@@ -1,12 +1,49 @@
-import { StepScreen } from '@car/ui';
+import { useRouter } from 'expo-router';
+import { Pressable, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 export default function MessagesEmptyScreen(): JSX.Element {
+  const router = useRouter();
+  const insets = useSafeAreaInsets();
+
   return (
-    <StepScreen
-      eyebrow="08d · Messages · Empty"
-      title="Aún no tienes mensajes"
-      description="Cuando envíes o recibas mensajes de viaje, aparecerán aquí."
-      backHref="/messages"
-    />
+    <View
+      className="flex-1 bg-cream-50 px-6"
+      style={{ paddingTop: insets.top + 24, paddingBottom: Math.max(insets.bottom, 16) + 24 }}
+    >
+      <Text
+        className="text-2xl font-black text-primary-600"
+        style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
+      >
+        Mensajes
+      </Text>
+
+      <View className="flex-1 items-center justify-center" style={{ gap: 16 }}>
+        <Text
+          className="text-center text-lg font-extrabold text-warm-500"
+          style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
+        >
+          No tenés mensajes aún
+        </Text>
+        <Text
+          className="text-center text-[15px] text-warm-600"
+          style={{ fontFamily: 'PlusJakartaSans-Regular', lineHeight: 22 }}
+        >
+          Cuando confirmes un viaje vas a poder chatear con el conductor o pasajero.
+        </Text>
+      </View>
+
+      <Pressable
+        onPress={() => router.push('/(root)/(tabs)')}
+        className="h-[54px] items-center justify-center rounded-2xl bg-primary-600"
+      >
+        <Text
+          className="text-base font-extrabold text-white"
+          style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
+        >
+          Explorar viajes
+        </Text>
+      </Pressable>
+    </View>
   );
 }
