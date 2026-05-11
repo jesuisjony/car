@@ -1,4 +1,19 @@
 export * from './components/PrimaryButton';
+export * from './components/SecondaryButton';
 export * from './components/SectionCard';
+export * from './components/InlineError';
+export * from './components/LabeledInputField';
+export * from './components/OptionList';
+export * from './components/StepScreen';
 export * from './components/ui/Icon';
 export * from './components/ui/icons';
+
+// New composite components extracted from Paper designs
+export * from './components/UserGreeting';
+export * from './components/SegmentedControl';
+export * from './components/RouteIndicator';
+export * from './components/StatusBadge';
+export * from './components/SectionHeader';
+export * from './components/SearchCard';
+export * from './components/RecentRoutesCard';
+export * from './components/UpcomingTripCard';
