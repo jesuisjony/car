@@ -236,10 +236,27 @@ See `.env.example` for full list.
 - Embedded Manager dashboard runs at `http://localhost:8085/manager`.
 - API endpoint for landing lead signup:
   - `POST /api/waitlist/signup`
-  - body: `{ "name": "...", "phone": "...", "city": "..." }`
+  - waitlist body: `{ "source": "waitlist", "email": "...", "city": "..." }`
+  - contact body: `{ "source": "contact", "name": "...", "email": "...", "phone": "...", "city": "..." }`
 
-When a lead is saved, the API tries to send one welcome WhatsApp message through Evolution API.
-If sending fails, the lead is still stored and flagged for manual follow-up in discovery.
+Lead emails are normalized to lowercase and stored once. Duplicate emails return `409` so the
+landing page can tell the visitor they are already on the list. The API also validates payloads,
+checks a hidden honeypot field, and applies a small per-IP/email in-memory rate limit. For production
+campaign traffic, keep Cloudflare WAF/rate limiting enabled in front of the Pages project and API.
+
+When a contact lead includes a phone number and Evolution sending is enabled, the API tries to send
+one welcome WhatsApp message through Evolution API. If sending fails, the lead is still stored and
+flagged for manual follow-up in discovery.
+
+The waitlist video should be deployed as a small web asset or hosted from R2. Cloudflare Pages
+currently limits a single site asset to 25 MiB, so do not deploy the original 100 MB source video as a
+Pages asset. Set `VITE_WAITLIST_VIDEO_URL` to the optimized `/media/waitlist-background.mp4` asset or
+to an R2/public CDN URL.
+
+Keep the marketing/waitlist site and the logged-in web app as separate origins. The marketing domain
+can stay on Cloudflare Pages, while launch CTAs should point to `VITE_APP_URL`, for example
+`https://app.example.com`, where the Expo web app handles login and product routes. This keeps the
+marketing deployment independent and avoids route conflicts when the app goes live.
 
 ### Waitlist local deployment steps
 
@@ -261,6 +278,10 @@ If sending fails, the lead is still stored and flagged for manual follow-up in d
 
 5. If using Evolution, in Manager create/connect the instance name from `EVOLUTION_INSTANCE_NAME` and scan the QR.
 6. Submit lead signups to `POST http://localhost:3007/api/waitlist/signup`.
+7. For the Vite waitlist page, set `VITE_API_BASE_URL=http://localhost:3007` when the API is not on
+   the same origin as the Cloudflare Pages site.
+8. Set `VITE_APP_URL` to the app web origin when adding launch/login buttons from marketing to the
+   actual app.
 
 ### VPS deployment notes (minimal)
 

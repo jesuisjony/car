@@ -667,14 +667,18 @@ export const waitlistContacts = pgTable(
   {
     id: uuid('id').defaultRandom().primaryKey(),
     name: varchar('name', { length: 120 }).notNull(),
-    phone: varchar('phone', { length: 32 }).notNull(),
+    email: varchar('email', { length: 320 }).notNull(),
+    phone: varchar('phone', { length: 32 }),
     city: varchar('city', { length: 80 }),
+    source: varchar('source', { length: 32 }).notNull().default('waitlist'),
     status: varchar('status', { length: 32 }).notNull().default('new'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
     firstMessageSent: boolean('first_message_sent').notNull().default(false),
   },
   (table) => ({
-    phoneUnique: uniqueIndex('waitlist_contacts_phone_unique').on(table.phone),
+    emailUnique: uniqueIndex('waitlist_contacts_email_unique').on(table.email),
+    phoneIdx: index('waitlist_contacts_phone_idx').on(table.phone),
     statusCreatedAtIdx: index('waitlist_contacts_status_created_at_idx').on(
       table.status,
       table.createdAt,

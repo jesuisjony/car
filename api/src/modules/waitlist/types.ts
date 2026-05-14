@@ -1,17 +1,8 @@
-import { z } from 'zod';
+import { waitlistLeadSchema, type WaitlistLeadInput } from '@car/shared';
 
-export const waitlistSignupInputSchema = z.object({
-  name: z.string().trim().min(2).max(120),
-  phone: z.string().trim().min(6).max(24),
-  city: z
-    .string()
-    .trim()
-    .max(80)
-    .optional()
-    .transform((value) => (value && value.length > 0 ? value : undefined)),
-});
+export const waitlistSignupInputSchema = waitlistLeadSchema;
 
-export type WaitlistSignupInput = z.infer<typeof waitlistSignupInputSchema>;
+export type WaitlistSignupInput = WaitlistLeadInput;
 
 export type WaitlistMessageStatus = 'sent' | 'failed' | 'skipped';
 
@@ -19,8 +10,10 @@ export type WaitlistSignupResult = {
   contact: {
     id: string;
     name: string;
-    phone: string;
+    email: string;
+    phone: string | null;
     city: string | null;
+    source: string;
     status: string;
     firstMessageSent: boolean;
     createdAt: string;

@@ -46,3 +46,7 @@ test-results
 
 # Drizzle
 api/drizzle
+
+# Legacy waitlist media artifacts (to be cleaned from working tree)
+web/assets/libertador.png
+web/20260512_184729_1.mp4
