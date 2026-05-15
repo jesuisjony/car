@@ -4,7 +4,7 @@ import { Pressable, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AuthHeader } from '../../src/components/auth';
-import { captureAnalyticsEvent } from '../../src/lib/analytics';
+import { captureAnalyticsEvent, identifyAnalyticsUser } from '../../src/lib/analytics';
 import { signInWithEmail } from '../../src/lib/auth';
 import { setSessionTokens } from '../../src/store/session';
 
@@ -23,6 +23,12 @@ export default function SignInPasswordScreen(): JSX.Element {
     try {
       const response = await signInWithEmail({ email, password });
       setSessionTokens({ accessToken: response.session.id, refreshToken: response.session.id });
+      identifyAnalyticsUser(response.user.id, {
+        authProvider: 'email_password',
+        hasPhoneNumber: Boolean(response.user.phoneNumber),
+        phoneNumberVerified: Boolean(response.user.phoneNumberVerified),
+        verificationStatus: response.user.verificationStatus ?? null,
+      });
       captureAnalyticsEvent('entry account sign in completed', {
         source: 'sign_in_password_screen',
       });

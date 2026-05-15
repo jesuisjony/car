@@ -148,7 +148,7 @@ Railway can deploy this monorepo with Nixpacks directly from `railway.json`. The
 1. Create Railway project and connect this repository.
 2. Deploy API service from repository root using `railway.json`.
 3. Provision PostGIS-capable database and wire `DATABASE_URL` via Railway service variable reference.
-4. Configure auth and provider env vars (`JWT_*`, Didit, Mercado Pago, CORS).
+4. Configure auth and provider env vars (`JWT_*`, Didit, dLocal, CORS).
 5. Run pre-deploy migrations (already configured in `railway.json`).
 6. Verify:
    - `GET /health`
@@ -354,16 +354,6 @@ marketing deployment independent and avoids route conflicts when the app goes li
   - `DLOCAL_DEFAULT_COUNTRY`
   - `DLOCAL_DEFAULT_CURRENCY`
   - `DLOCAL_WEBHOOK_MAX_SKEW_SECONDS`
-- Mercado Pago:
-  - `MERCADO_PAGO_ACCESS_TOKEN`
-  - `MERCADO_PAGO_WEBHOOK_SECRET`
-  - `MERCADO_PAGO_NOTIFICATION_URL`
-  - `MERCADO_PAGO_SUCCESS_URL`
-  - `MERCADO_PAGO_FAILURE_URL`
-  - `MERCADO_PAGO_PENDING_URL`
-- Stripe fallback:
-  - `STRIPE_SECRET_KEY`
-  - `EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY`
 
 ### Argentina-specific flows
 
@@ -409,6 +399,9 @@ marketing deployment independent and avoids route conflicts when the app goes li
 - `CHAT_R2_SIGNED_URL_TTL_SECONDS`
 
 ### Analytics, error tracking, and feature flags (PostHog / BossHawk)
+
+Tracking strategy, first-stage metrics, investor metrics, and free-tier guardrails live in
+[`docs/posthog-tracking-plan.md`](docs/posthog-tracking-plan.md).
 
 - API:
   - `POSTHOG_KEY`
@@ -517,7 +510,7 @@ The original Uber reference is a single Expo codebase. This repository adapts th
 - Shared utilities moved to `packages/shared`
 - Shared components moved to `packages/ui`
 - API concerns moved from app-level endpoints to dedicated `api` Elysia service
-- Payments abstracted via `packages/integrations-ar` with Mercado Pago first, Stripe fallback
+- Payments abstracted via `packages/integrations-ar` with dLocal as the default payin and payout rail
 - Map integration split by platform (`MapPreview.web.tsx` for MapLibre web, native placeholder adapter)
 
 ## Learnings Applied
@@ -539,8 +532,8 @@ The original Uber reference is a single Expo codebase. This repository adapts th
 
 `packages/integrations-ar` currently includes scaffold adapters for:
 
-- Mercado Pago Checkout Pro + webhook signature checks
-- Stripe fallback payment intents
+- dLocal payins, payouts, webhook signatures, and payment status mapping
+- Legacy Mercado Pago webhook signature checks retained for migration cleanup
 - Manual transfer instructions (Alias/CBU)
 - WhatsApp deep links
 - Email OTP generation/send abstraction

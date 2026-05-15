@@ -290,7 +290,7 @@ Technical notes:
 - App routes: `app/app/(auth)/phone-verify.tsx`
 - Shared contracts: `packages/shared/src/...`
 - API module: `api/src/modules/auth/...`
-- External dependency: Mercado Pago checkout redirect
+- External dependency: dLocal payin redirect or direct payment flow
 - Known edge case: OTP retry cooldown after repeated failures
 ```
 

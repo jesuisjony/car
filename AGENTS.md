@@ -28,7 +28,7 @@ Build a peer-to-peer ride-sharing platform with Argentina-first flows and low fi
 
 - Maximize code sharing through Expo Router and shared packages.
 - Keep API modules organized by domain, such as `auth`, `rides`, `payments`, `ws`, and `health`.
-- Payments default to Mercado Pago; Stripe is fallback.
+- Payments default to dLocal for payins and payouts; Mercado Pago and Stripe are legacy/non-default integrations.
 - Argentina-specific features belong in `@car/integrations-ar`, not hardcoded in `api` or `app`.
 - Manual verification workflows for DNI, selfie, vehicle, and plate review must remain explicit and auditable.
 

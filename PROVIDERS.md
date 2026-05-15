@@ -21,35 +21,50 @@ This document lists every external provider currently used or planned in this re
 
 ---
 
-## 1. Mercado Pago (Primary Payments)
+## 1. dLocal (Primary Payments)
 
-Status in codebase: active payment provider via `/payments/checkout` and `/payments/webhooks/mercadopago`.
+Status in codebase: active payment provider via `/payments/create`, `/webhooks/dlocal`, and dLocal payout helpers.
 
 ### Setup steps
 
-1. Create or use your Mercado Pago account for developers.
-2. In Mercado Pago dashboard, create an app and get credentials:
-   - Access token
-   - Public key
-3. In Webhooks section, configure notification endpoint:
-   - `https://<your-api-host>/payments/webhooks/mercadopago`
-4. Copy your webhook secret from Mercado Pago dashboard.
-5. Add env vars:
-   - `MERCADO_PAGO_ACCESS_TOKEN`
-   - `EXPO_PUBLIC_MERCADO_PAGO_PUBLIC_KEY`
-   - `MERCADO_PAGO_WEBHOOK_SECRET`
-   - `MERCADO_PAGO_NOTIFICATION_URL`
-   - `MERCADO_PAGO_SUCCESS_URL`
-   - `MERCADO_PAGO_FAILURE_URL`
-   - `MERCADO_PAGO_PENDING_URL`
-6. Restart the API.
-7. Test checkout creation with `POST /payments/checkout`.
-8. Confirm webhook signature validation is passing in `/payments/webhooks/mercadopago`.
+1. Create or use your dLocal merchant account.
+2. Confirm payins and payouts are enabled for Argentina.
+3. Collect payins credentials:
+   - X-Login
+   - X-Trans-Key
+   - Secret key
+4. Collect payouts credentials:
+   - Client ID
+   - Client secret
+5. Configure webhook notification endpoints:
+   - `https://<your-api-host>/webhooks/dlocal`
+6. Configure app callback URL for redirect payins:
+   - `https://<your-app-host>/payment/dlocal/return`
+7. Add env vars:
+   - `DLOCAL_ENV`
+   - `DLOCAL_PAYINS_BASE_URL`
+   - `DLOCAL_PAYINS_X_LOGIN`
+   - `DLOCAL_PAYINS_X_TRANS_KEY`
+   - `DLOCAL_PAYINS_SECRET_KEY`
+   - `DLOCAL_PAYINS_NOTIFICATION_URL`
+   - `DLOCAL_PAYINS_CALLBACK_URL`
+   - `DLOCAL_PAYOUTS_BASE_URL`
+   - `DLOCAL_PAYOUTS_CLIENT_ID`
+   - `DLOCAL_PAYOUTS_CLIENT_SECRET`
+   - `DLOCAL_PAYOUTS_NOTIFICATION_URL`
+   - `DLOCAL_PLATFORM_FEE_BPS`
+   - `DLOCAL_DEFAULT_COUNTRY`
+   - `DLOCAL_DEFAULT_CURRENCY`
+   - `DLOCAL_WEBHOOK_MAX_SKEW_SECONDS`
+8. Restart the API.
+9. Test payment creation with `POST /payments/create`.
+10. Confirm webhook signature validation is passing in `/webhooks/dlocal`.
 
 ### Notes
 
-- If `MERCADO_PAGO_ACCESS_TOKEN` is missing, checkout logic falls back to a simulated URL.
-- Signature validation enforces `x-signature` and `x-request-id` when webhook secret is configured.
+- dLocal credentials are server-side only. Do not expose them as Expo public variables.
+- The app should call the API payment routes instead of talking to dLocal directly.
+- Webhook handling verifies dLocal authorization signatures and deduplicates provider events.
 
 ---
 
@@ -200,25 +215,21 @@ Status in codebase: active adapter; can send OTP through Resend or fallback to c
 
 ---
 
-## 4. Stripe (Fallback Payments)
+## 4. Legacy Payment Providers (Not Default)
 
-Status in codebase: fallback adapter is present, currently stubbed (no live Stripe API call yet).
+Status in codebase: Mercado Pago webhook helpers and a stubbed Stripe fallback adapter remain for historical cleanup, but they are not part of the planned payment stack.
 
-### Setup steps
+### Current stance
 
-1. Create Stripe account.
-2. Collect test credentials:
-   - Secret key
-   - Publishable key
-3. Add env vars:
-   - `STRIPE_SECRET_KEY`
-   - `EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY`
-4. Keep credentials ready for when Stripe fallback endpoint is fully wired.
+1. Do not configure Stripe or Mercado Pago for new environments.
+2. Use dLocal payins and payouts for new payment work.
+3. Keep legacy code isolated under `packages/integrations-ar` until it is removed in a dedicated cleanup.
+4. The legacy Mercado Pago checkout endpoint returns `410 Gone`; use `POST /payments/create` instead.
 
 ### Notes
 
-- Current fallback helper returns a synthetic payment intent ID.
-- You can still prepare provider credentials now to avoid future env churn.
+- Historical migrations and enum values may still include `mercado_pago` and `stripe` so old records remain readable.
+- Do not add new product flows that depend on Stripe or Mercado Pago.
 
 ---
 
@@ -330,12 +341,14 @@ Status in codebase: selected API hosting provider with Nixpacks Bun deployment, 
    - `DIDIT_WEBHOOK_SECRET`
    - `DIDIT_API_BASE_URL`
    - `DIDIT_CALLBACK_URL`
-   - `MERCADO_PAGO_ACCESS_TOKEN`
-   - `MERCADO_PAGO_WEBHOOK_SECRET`
-   - `MERCADO_PAGO_NOTIFICATION_URL`
-   - `MERCADO_PAGO_SUCCESS_URL`
-   - `MERCADO_PAGO_FAILURE_URL`
-   - `MERCADO_PAGO_PENDING_URL`
+   - `DLOCAL_PAYINS_X_LOGIN`
+   - `DLOCAL_PAYINS_X_TRANS_KEY`
+   - `DLOCAL_PAYINS_SECRET_KEY`
+   - `DLOCAL_PAYINS_NOTIFICATION_URL`
+   - `DLOCAL_PAYINS_CALLBACK_URL`
+   - `DLOCAL_PAYOUTS_CLIENT_ID`
+   - `DLOCAL_PAYOUTS_CLIENT_SECRET`
+   - `DLOCAL_PAYOUTS_NOTIFICATION_URL`
    - `POSTHOG_KEY`
    - `POSTHOG_HOST`
    - `POSTHOG_DEBUG`
@@ -349,7 +362,7 @@ Status in codebase: selected API hosting provider with Nixpacks Bun deployment, 
    - OpenAPI UI `GET /docs`
    - Pre-deploy migration execution succeeds.
 9. Update provider dashboards using Railway API domain:
-   - Mercado Pago webhook: `/payments/webhooks/mercadopago`
+   - dLocal webhook: `/webhooks/dlocal`
    - Didit webhook: `/verification/kyc/webhooks/didit`
 
 ### Cheapest-plan notes
@@ -399,7 +412,7 @@ Status in codebase: active integration across API (`posthog-node`), app (`postho
 8. Create feature flags matching shared keys used in code:
    - `enableRidesNearbyInsights`
    - `enableDiditKycFlow`
-   - `enableMercadoPagoCheckout`
+   - `enableDlocalPayments`
    - `enableRidePublishFlow`
    - `marketingHeroExperiment`
 
@@ -521,20 +534,20 @@ Status in codebase: backend catalog integration is active for make/model selecti
 1. Railway API service + PostGIS + core env
 2. Better Auth + Google + Apple + Telegram + Twilio Verify
 3. Redis mode decision (Upstash REST vs Railway Redis)
-4. Mercado Pago (primary payments)
+4. dLocal (primary payments and payouts)
 5. Didit (KYC compliance flow)
 6. Resend (OTP communications)
 7. Manual transfer + WhatsApp (operational fallback)
 8. PostHog / BossHawk (analytics, errors, feature flags)
 9. API Ninjas car catalog import
-10. Stripe + Expo push (prepare now, fully wire later)
+10. Expo push
 11. Chat security keys + R2 attachment storage
 
 ## Final verification checklist
 
 1. API boots without env parse errors.
-2. `POST /payments/checkout` returns checkout URL.
-3. Mercado Pago webhook reaches API and validates signature.
+2. `POST /payments/create` creates a dLocal payment.
+3. dLocal webhook reaches API and validates signature.
 4. Didit session can be created and webhook accepted.
 5. OTP sends through Resend in test mode.
 6. WhatsApp links open correctly.

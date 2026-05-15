@@ -28,7 +28,7 @@ export type CanDriveResult = {
   requiredAction: string | null;
 };
 
-export type PaymentMethod = 'mercado_pago' | 'stripe' | 'manual_transfer';
+export type PaymentMethod = 'dlocal' | 'manual_transfer';
 
 export type LatLng = {
   latitude: number;

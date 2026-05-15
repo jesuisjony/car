@@ -1,4 +1,5 @@
 import type { LeadPayload } from './schema';
+import { posthog } from '../../lib/posthog';
 
 type WaitlistSignupResponse = {
   ok: boolean;
@@ -19,11 +20,29 @@ function buildWaitlistUrl(): string {
   return new URL('/api/waitlist/signup', API_BASE_URL).toString();
 }
 
+function getPostHogTracingHeaders(): Record<string, string> {
+  const headers: Record<string, string> = {};
+
+  const distinctId = posthog.get_distinct_id();
+  const sessionId = posthog.get_session_id();
+
+  if (distinctId) {
+    headers['X-POSTHOG-DISTINCT-ID'] = distinctId;
+  }
+
+  if (sessionId) {
+    headers['X-POSTHOG-SESSION-ID'] = sessionId;
+  }
+
+  return headers;
+}
+
 export async function submitLead(payload: LeadPayload): Promise<WaitlistSignupResponse> {
   const response = await fetch(buildWaitlistUrl(), {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
+      ...getPostHogTracingHeaders(),
     },
     body: JSON.stringify(payload),
   });

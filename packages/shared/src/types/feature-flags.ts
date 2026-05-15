@@ -3,7 +3,7 @@ export type MarketingHeroExperimentVariant = 'control' | 'value-focused' | 'trus
 export type FeatureFlagDefaults = {
   enableRidesNearbyInsights: boolean;
   enableDiditKycFlow: boolean;
-  enableMercadoPagoCheckout: boolean;
+  enableDlocalPayments: boolean;
   enableRidePublishFlow: boolean;
   marketingHeroExperiment: MarketingHeroExperimentVariant;
 };
@@ -11,7 +11,7 @@ export type FeatureFlagDefaults = {
 export const featureFlagDefaults: FeatureFlagDefaults = {
   enableRidesNearbyInsights: false,
   enableDiditKycFlow: true,
-  enableMercadoPagoCheckout: true,
+  enableDlocalPayments: true,
   enableRidePublishFlow: true,
   marketingHeroExperiment: 'control',
 };

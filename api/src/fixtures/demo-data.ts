@@ -478,5 +478,5 @@ export const demoWallet = {
 export const demoPaymentMethods = [
   { id: 'pm-1', type: 'card' as const, label: 'Visa', last4: '4242', default: true },
   { id: 'pm-2', type: 'card' as const, label: 'Mastercard', last4: '8888', default: false },
-  { id: 'pm-3', type: 'mercado-pago' as const, label: 'Mercado Pago', default: false },
+  { id: 'pm-3', type: 'dlocal' as const, label: 'dLocal', default: false },
 ];

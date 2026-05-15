@@ -1,5 +1,6 @@
 import { Elysia, t } from 'elysia';
 
+import { captureApiEvent, captureApiException, getApiAnalyticsContext } from '../../lib/analytics';
 import { WaitlistServiceError, getWaitlistService } from './service';
 
 const WAITLIST_RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000;
@@ -49,12 +50,22 @@ function toHttpError(
 export const waitlistRoutes = new Elysia({ prefix: '/api/waitlist' }).post(
   '/signup',
   async ({ body, request, status }) => {
+    const analyticsContext = getApiAnalyticsContext(request, 'waitlist-anonymous');
+
     try {
       const email =
         typeof body.email === 'string' ? body.email.toLowerCase().trim() : 'unknown-email';
       const rateLimitKey = `${getClientIp(request)}:${email}`;
 
       if (!pushWaitlistAttempt(rateLimitKey)) {
+        captureApiEvent({
+          ...analyticsContext,
+          event: 'waitlist signup rate limited',
+          properties: {
+            source: body.source ?? 'waitlist',
+          },
+        });
+
         return status(429, {
           message: 'Too many waitlist attempts, please try again later',
           code: 'WAITLIST_RATE_LIMITED',
@@ -64,11 +75,32 @@ export const waitlistRoutes = new Elysia({ prefix: '/api/waitlist' }).post(
       const service = getWaitlistService();
       const result = await service.signup(body);
 
+      captureApiEvent({
+        ...analyticsContext,
+        event: 'waitlist lead submitted',
+        properties: {
+          source: body.source ?? 'waitlist',
+          hasCity: Boolean(body.city),
+          hasPhone: Boolean(body.phone),
+          hasName: Boolean(body.name),
+        },
+      });
+
       return {
         ok: true,
         ...result,
       };
     } catch (error) {
+      captureApiException(
+        error,
+        analyticsContext.distinctId,
+        {
+          route: '/api/waitlist/signup',
+          source: body.source ?? 'waitlist',
+        },
+        analyticsContext.sessionId,
+      );
+
       return toHttpError(status, error);
     }
   },

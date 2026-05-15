@@ -4,7 +4,7 @@ import { apiRequest } from './api';
 
 export type PaymentMethodItem = {
   id: string;
-  type: 'card' | 'mercado-pago' | 'cash';
+  type: 'card' | 'dlocal' | 'cash';
   label: string;
   last4?: string;
   default: boolean;

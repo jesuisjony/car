@@ -6,15 +6,13 @@ import { useAppOverlay } from '../../src/providers/AppOverlayProvider';
 
 import { useRequestFormStore } from '../../src/store/requestForm';
 
-type PaymentMethodId = 'card' | 'mercado-pago' | 'cash';
+type PaymentMethodId = 'card' | 'dlocal' | 'cash';
 
 export default function RequestPaymentMethodScreen(): JSX.Element {
   const router = useRouter();
   const { showPaymentResult } = useAppOverlay();
   const { paymentMethod, setPaymentMethod } = useRequestFormStore();
-  const [selectedMethod, setSelectedMethod] = useState<PaymentMethodId>(
-    paymentMethod ?? 'mercado-pago',
-  );
+  const [selectedMethod, setSelectedMethod] = useState<PaymentMethodId>(paymentMethod ?? 'dlocal');
 
   return (
     <StepScreen
@@ -39,9 +37,9 @@ export default function RequestPaymentMethodScreen(): JSX.Element {
       <OptionList
         options={[
           {
-            id: 'mercado-pago',
-            label: 'Mercado Pago',
-            description: 'Débito, crédito o saldo en cuenta',
+            id: 'dlocal',
+            label: 'dLocal',
+            description: 'Tarjeta, transferencia o método local disponible',
           },
           {
             id: 'card',

@@ -6,6 +6,7 @@ import { ridePublishSchema, type RidePublishInput } from '@car/shared';
 import {
   captureApiEvent,
   captureApiException,
+  getApiAnalyticsContext,
   getApiBooleanFeatureFlag,
 } from '../../lib/analytics';
 import { sql } from '../../lib/db';
@@ -42,7 +43,8 @@ export const ridesRoutes = new Elysia({ prefix: '/rides' })
   )
   .get(
     '/nearby',
-    async ({ query, status }) => {
+    async ({ query, request, status }) => {
+      const analyticsContext = getApiAnalyticsContext(request, 'rides-nearby-anonymous');
       const latitude = Number(query.latitude);
       const longitude = Number(query.longitude);
       const radiusMeters = Number(query.radiusMeters);
@@ -100,12 +102,12 @@ export const ridesRoutes = new Elysia({ prefix: '/rides' })
 
         const shouldCaptureSearchInsights = await getApiBooleanFeatureFlag(
           'enableRidesNearbyInsights',
-          'rides-nearby-anonymous',
+          analyticsContext.distinctId,
         );
 
         if (shouldCaptureSearchInsights) {
           captureApiEvent({
-            distinctId: 'rides-nearby-anonymous',
+            ...analyticsContext,
             event: 'rides searched',
             properties: {
               radiusMeters,
@@ -136,9 +138,14 @@ export const ridesRoutes = new Elysia({ prefix: '/rides' })
           total: rides.length,
         };
       } catch (error) {
-        captureApiException(error, 'rides-nearby-anonymous', {
-          route: '/rides/nearby',
-        });
+        captureApiException(
+          error,
+          analyticsContext.distinctId,
+          {
+            route: '/rides/nearby',
+          },
+          analyticsContext.sessionId,
+        );
 
         return status(500, {
           message: 'Could not execute nearby rides query',

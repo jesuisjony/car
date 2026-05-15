@@ -1,4 +1,8 @@
-import { captureAnalyticsEvent, captureAnalyticsException } from './analytics';
+import {
+  captureAnalyticsEvent,
+  captureAnalyticsException,
+  getAnalyticsTracingHeaders,
+} from './analytics';
 
 const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:3007';
 
@@ -11,6 +15,7 @@ export async function apiRequest<T>(path: string, init?: RequestInit): Promise<T
       credentials: 'include',
       headers: {
         'content-type': 'application/json',
+        ...getAnalyticsTracingHeaders(),
         ...(init?.headers ?? {}),
       },
     });

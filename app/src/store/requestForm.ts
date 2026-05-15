@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 
 export type BaggageOption = 'backpack' | 'carry-on' | 'large-suitcase';
-export type PaymentMethod = 'mercado-pago' | 'card' | 'cash';
+export type PaymentMethod = 'dlocal' | 'card' | 'cash';
 
 type RequestFormState = {
   date: string;
@@ -24,7 +24,7 @@ const initialState = {
   origin: '',
   destination: '',
   baggage: 'carry-on' as BaggageOption,
-  paymentMethod: 'mercado-pago' as PaymentMethod,
+  paymentMethod: 'dlocal' as PaymentMethod,
   selectedTripId: null as string | null,
 };
 

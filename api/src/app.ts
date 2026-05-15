@@ -3,7 +3,7 @@ import { swagger } from '@elysiajs/swagger';
 import { Elysia } from 'elysia';
 
 import { env } from './config/env';
-import { captureApiException } from './lib/analytics';
+import { captureApiException, getApiAnalyticsContext } from './lib/analytics';
 import { sql } from './lib/db';
 import { authRoutes } from './modules/auth/routes';
 import { betterAuthPlugin } from './modules/auth/plugin';
@@ -169,11 +169,18 @@ export async function createApiApp(options?: CreateApiAppOptions): Promise<Elysi
         console.error(`${colorize(request.method, ansi.cyan)} ${path} ${codeLabel} ${message}`);
       }
 
-      captureApiException(error, 'api-system', {
-        code,
-        method: request.method,
-        path,
-      });
+      const analyticsContext = getApiAnalyticsContext(request, 'api-system');
+
+      captureApiException(
+        error,
+        analyticsContext.distinctId,
+        {
+          code,
+          method: request.method,
+          path,
+        },
+        analyticsContext.sessionId,
+      );
     });
 
   registerWebSocket(app);
