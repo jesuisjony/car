@@ -1,14 +1,14 @@
 import {
   diditSessionCreateInputSchema,
   diditSessionCreateResponseSchema,
-  type DiditSessionStatus
+  type DiditSessionStatus,
 } from '@car/shared';
 
 import type {
   CreateDiditSessionInput,
   CreateDiditSessionResult,
   DiditClientConfig,
-  RetrieveDiditSessionDecisionInput
+  RetrieveDiditSessionDecisionInput,
 } from './types';
 
 const defaultDiditApiBaseUrl = 'https://verification.didit.me/v3';
@@ -29,7 +29,10 @@ function getBaseUrl(config: DiditClientConfig): string {
   return baseUrl.endsWith('/') ? baseUrl.slice(0, -1) : baseUrl;
 }
 
-function buildDiditSessionBody(workflowId: string, input: CreateDiditSessionInput): Record<string, unknown> {
+function buildDiditSessionBody(
+  workflowId: string,
+  input: CreateDiditSessionInput,
+): Record<string, unknown> {
   const payload = diditSessionCreateInputSchema.parse(input);
 
   return {
@@ -44,7 +47,7 @@ function buildDiditSessionBody(workflowId: string, input: CreateDiditSessionInpu
           email: payload.contactDetails.email,
           phone: payload.contactDetails.phone,
           email_lang: payload.contactDetails.emailLang,
-          send_notification_emails: payload.contactDetails.sendNotificationEmails
+          send_notification_emails: payload.contactDetails.sendNotificationEmails,
         }
       : undefined,
     expected_details: payload.expectedDetails
@@ -53,13 +56,15 @@ function buildDiditSessionBody(workflowId: string, input: CreateDiditSessionInpu
           last_name: payload.expectedDetails.lastName,
           date_of_birth: payload.expectedDetails.dateOfBirth,
           identification_number: payload.expectedDetails.identificationNumber,
-          expected_document_types: payload.expectedDetails.expectedDocumentTypes
+          expected_document_types: payload.expectedDetails.expectedDocumentTypes,
         }
-      : undefined
+      : undefined,
   };
 }
 
-function mapDiditCreateSessionResponse(apiResponse: DiditCreateSessionApiResponse): CreateDiditSessionResult {
+function mapDiditCreateSessionResponse(
+  apiResponse: DiditCreateSessionApiResponse,
+): CreateDiditSessionResult {
   return diditSessionCreateResponseSchema.parse({
     sessionId: apiResponse.session_id,
     sessionToken: apiResponse.session_token,
@@ -67,13 +72,13 @@ function mapDiditCreateSessionResponse(apiResponse: DiditCreateSessionApiRespons
     status: apiResponse.status,
     workflowId: apiResponse.workflow_id,
     vendorData: apiResponse.vendor_data,
-    verificationUrl: apiResponse.verification_url ?? apiResponse.url
+    verificationUrl: apiResponse.verification_url ?? apiResponse.url,
   });
 }
 
 export async function createDiditSession(
   config: DiditClientConfig,
-  input: CreateDiditSessionInput
+  input: CreateDiditSessionInput,
 ): Promise<CreateDiditSessionResult> {
   const baseUrl = getBaseUrl(config);
   const body = buildDiditSessionBody(config.workflowId, input);
@@ -82,9 +87,9 @@ export async function createDiditSession(
     method: 'POST',
     headers: {
       'content-type': 'application/json',
-      'x-api-key': config.apiKey
+      'x-api-key': config.apiKey,
     },
-    body: JSON.stringify(body)
+    body: JSON.stringify(body),
   });
 
   if (!response.ok) {
@@ -98,14 +103,14 @@ export async function createDiditSession(
 
 export async function retrieveDiditSessionDecision(
   config: DiditClientConfig,
-  input: RetrieveDiditSessionDecisionInput
+  input: RetrieveDiditSessionDecisionInput,
 ): Promise<Record<string, unknown>> {
   const baseUrl = getBaseUrl(config);
   const response = await fetch(`${baseUrl}/session/${input.sessionId}/decision/`, {
     method: 'GET',
     headers: {
-      'x-api-key': config.apiKey
-    }
+      'x-api-key': config.apiKey,
+    },
   });
 
   if (!response.ok) {

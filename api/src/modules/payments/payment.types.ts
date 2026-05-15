@@ -11,7 +11,7 @@ export const createPaymentSchema = z.object({
   cvvToken: z.string().max(160).optional(),
   clientIdempotencyKey: z.string().min(8).max(42).optional(),
   deviceId: z.string().max(40).optional(),
-  payerIp: z.string().max(64).optional()
+  payerIp: z.string().max(64).optional(),
 });
 
 export type CreatePaymentInput = z.infer<typeof createPaymentSchema>;
@@ -24,7 +24,7 @@ export const createPayoutSchema = z.object({
   purpose: z.string().min(2).max(80).default('REMITTANCES'),
   flowType: z.enum(['B2C', 'B2B', 'P2P']).default('B2C'),
   beneficiary: z.record(z.unknown()),
-  remitter: z.record(z.unknown()).optional()
+  remitter: z.record(z.unknown()).optional(),
 });
 
 export type CreatePayoutInput = z.infer<typeof createPayoutSchema>;
@@ -40,7 +40,13 @@ export type PaymentStatus =
   | 'partially_refunded'
   | 'chargeback';
 
-export type PaymentEscrowStatus = 'none' | 'held' | 'release_pending' | 'released' | 'refunded' | 'disputed';
+export type PaymentEscrowStatus =
+  | 'none'
+  | 'held'
+  | 'release_pending'
+  | 'released'
+  | 'refunded'
+  | 'disputed';
 
 export type PayoutStatus =
   | 'created'
@@ -73,7 +79,7 @@ export class PaymentServiceError extends Error {
   constructor(
     readonly statusCode: number,
     readonly code: string,
-    message: string
+    message: string,
   ) {
     super(message);
   }

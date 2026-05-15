@@ -2,7 +2,7 @@ import { Elysia, t } from 'elysia';
 
 import {
   createMercadoPagoCheckoutPreference,
-  verifyMercadoPagoWebhookSignature
+  verifyMercadoPagoWebhookSignature,
 } from '@car/integrations-ar';
 
 import { env } from '../../config/env';
@@ -14,7 +14,7 @@ import {
   createTripReservationPayment,
   getPaymentDetail,
   listPaymentHistory,
-  releaseDriverPayout
+  releaseDriverPayout,
 } from './payment.service';
 import { createPaymentSchema, createPayoutSchema, PaymentServiceError } from './payment.types';
 
@@ -23,18 +23,41 @@ async function resolveSessionUserId(request: Request): Promise<string | null> {
   return session?.user.id ?? null;
 }
 
-function toHttpError(status: (code: number, response: unknown) => unknown, error: unknown): unknown {
+function toHttpError(
+  status: (code: number, response: unknown) => unknown,
+  error: unknown,
+): unknown {
   if (error instanceof PaymentServiceError) {
     return status(error.statusCode, {
       message: error.message,
-      code: error.code
+      code: error.code,
     });
   }
 
   throw error;
 }
 
+import { demoWallet, demoPaymentMethods } from '../../fixtures/demo-data';
+
 export const paymentsRoutes = new Elysia({ prefix: '/payments' })
+  .get('/wallet', async ({ request, status }) => {
+    const actorUserId = await resolveSessionUserId(request);
+
+    if (!actorUserId) {
+      return status(401, { message: 'Unauthorized' });
+    }
+
+    return { wallet: demoWallet };
+  })
+  .get('/methods', async ({ request, status }) => {
+    const actorUserId = await resolveSessionUserId(request);
+
+    if (!actorUserId) {
+      return status(401, { message: 'Unauthorized' });
+    }
+
+    return { items: demoPaymentMethods, total: demoPaymentMethods.length };
+  })
   .post('/create', async ({ body, request, status }) => {
     const actorUserId = await resolveSessionUserId(request);
 
@@ -85,7 +108,7 @@ export const paymentsRoutes = new Elysia({ prefix: '/payments' })
         status: payment.status,
         escrowStatus: payment.escrowStatus,
         providerStatus: payment.providerStatus,
-        providerStatusCode: payment.providerStatusCode
+        providerStatusCode: payment.providerStatusCode,
       };
     } catch (error) {
       return toHttpError(status, error);
@@ -122,12 +145,12 @@ export const paymentsRoutes = new Elysia({ prefix: '/payments' })
     async ({ body, status }) => {
       const checkoutEnabled = await getApiBooleanFeatureFlag(
         'enableMercadoPagoCheckout',
-        'payments-checkout-anonymous'
+        'payments-checkout-anonymous',
       );
 
       if (!checkoutEnabled) {
         return status(503, {
-          message: 'Checkout is temporarily disabled'
+          message: 'Checkout is temporarily disabled',
         });
       }
 
@@ -136,11 +159,11 @@ export const paymentsRoutes = new Elysia({ prefix: '/payments' })
         unitPriceArsCents: body.unitPriceArsCents,
         quantity: body.quantity,
         payerEmail: body.payerEmail,
-        successUrl: env.MERCADO_PAGO_SUCCESS_URL ?? 'http://localhost:8082/payment/success',
-        failureUrl: env.MERCADO_PAGO_FAILURE_URL ?? 'http://localhost:8082/payment/failure',
-        pendingUrl: env.MERCADO_PAGO_PENDING_URL ?? 'http://localhost:8082/payment/pending',
+        successUrl: env.MERCADO_PAGO_SUCCESS_URL ?? 'http://localhost:8083/payment/success',
+        failureUrl: env.MERCADO_PAGO_FAILURE_URL ?? 'http://localhost:8083/payment/failure',
+        pendingUrl: env.MERCADO_PAGO_PENDING_URL ?? 'http://localhost:8083/payment/pending',
         notificationUrl: env.MERCADO_PAGO_NOTIFICATION_URL,
-        accessToken: env.MERCADO_PAGO_ACCESS_TOKEN
+        accessToken: env.MERCADO_PAGO_ACCESS_TOKEN,
       });
 
       captureApiEvent({
@@ -148,9 +171,9 @@ export const paymentsRoutes = new Elysia({ prefix: '/payments' })
         event: 'checkout created',
         properties: {
           quantity: body.quantity,
-          unitPriceArsCents: body.unitPriceArsCents
+          unitPriceArsCents: body.unitPriceArsCents,
         },
-        sendFeatureFlags: true
+        sendFeatureFlags: true,
       });
 
       return preference;
@@ -160,9 +183,9 @@ export const paymentsRoutes = new Elysia({ prefix: '/payments' })
         title: t.String({ minLength: 2 }),
         unitPriceArsCents: t.Number({ minimum: 1 }),
         quantity: t.Number({ minimum: 1 }),
-        payerEmail: t.String({ format: 'email' })
-      })
-    }
+        payerEmail: t.String({ format: 'email' }),
+      }),
+    },
   )
   .post('/webhooks/mercadopago', ({ body, headers, status }) => {
     const signatureHeader = headers['x-signature'];
@@ -172,7 +195,7 @@ export const paymentsRoutes = new Elysia({ prefix: '/payments' })
       webhookSecret: env.MERCADO_PAGO_WEBHOOK_SECRET ?? '',
       signatureHeader: typeof signatureHeader === 'string' ? signatureHeader : '',
       requestId: typeof requestId === 'string' ? requestId : '',
-      payload: body
+      payload: body,
     });
 
     if (!valid && env.MERCADO_PAGO_WEBHOOK_SECRET) {
@@ -181,8 +204,8 @@ export const paymentsRoutes = new Elysia({ prefix: '/payments' })
         event: 'payment webhook rejected',
         properties: {
           provider: 'mercado_pago',
-          signatureVerified: false
-        }
+          signatureVerified: false,
+        },
       });
 
       return status(401, { ok: false, message: 'Invalid webhook signature' });
@@ -193,27 +216,33 @@ export const paymentsRoutes = new Elysia({ prefix: '/payments' })
       event: 'payment webhook received',
       properties: {
         provider: 'mercado_pago',
-        signatureVerified: valid
-      }
+        signatureVerified: valid,
+      },
     });
 
     return {
       ok: true,
-      provider: 'mercado_pago'
+      provider: 'mercado_pago',
     };
   });
 
-export const dlocalWebhooksRoutes = new Elysia().post('/webhooks/dlocal', async ({ request, headers, status }) => {
-  const rawBody = await request.text();
-  const result = await handleDlocalWebhook({
-    rawBody,
-    authorizationHeader: typeof headers.authorization === 'string' ? headers.authorization : '',
-    xDate: typeof headers['x-date'] === 'string' ? headers['x-date'] : ''
-  });
+export const dlocalWebhooksRoutes = new Elysia().post(
+  '/webhooks/dlocal',
+  async ({ request, headers, status }) => {
+    const rawBody = await request.text();
+    const result = await handleDlocalWebhook({
+      rawBody,
+      authorizationHeader: typeof headers.authorization === 'string' ? headers.authorization : '',
+      xDate: typeof headers['x-date'] === 'string' ? headers['x-date'] : '',
+    });
 
-  if (!result.ok) {
-    return status(result.rejected ? 401 : 400, { ok: false, message: result.message ?? 'Webhook rejected' });
-  }
+    if (!result.ok) {
+      return status(result.rejected ? 401 : 400, {
+        ok: false,
+        message: result.message ?? 'Webhook rejected',
+      });
+    }
 
-  return { ok: true, provider: 'dlocal', duplicate: Boolean(result.duplicate) };
-});
+    return { ok: true, provider: 'dlocal', duplicate: Boolean(result.duplicate) };
+  },
+);

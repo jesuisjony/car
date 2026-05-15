@@ -6,7 +6,7 @@ import {
   type DlocalPayout,
   type DlocalPayoutRequest,
   type DlocalRefund,
-  type DlocalRefundRequest
+  type DlocalRefundRequest,
 } from '@car/integrations-ar';
 
 import { env } from '../../config/env';
@@ -26,7 +26,7 @@ export function buildDlocalPayinsClient(): DlocalPayinsClient {
     xLogin: requireEnv(env.DLOCAL_PAYINS_X_LOGIN, 'DLOCAL_PAYINS_X_LOGIN'),
     xTransKey: requireEnv(env.DLOCAL_PAYINS_X_TRANS_KEY, 'DLOCAL_PAYINS_X_TRANS_KEY'),
     secretKey: requireEnv(env.DLOCAL_PAYINS_SECRET_KEY, 'DLOCAL_PAYINS_SECRET_KEY'),
-    userAgent: 'Car API / 0.1.0'
+    userAgent: 'Car API / 0.1.0',
   });
 }
 
@@ -34,13 +34,13 @@ export function buildDlocalPayoutsClient(): DlocalPayoutsClient {
   return new DlocalPayoutsClient({
     baseUrl: env.DLOCAL_PAYOUTS_BASE_URL,
     clientId: requireEnv(env.DLOCAL_PAYOUTS_CLIENT_ID, 'DLOCAL_PAYOUTS_CLIENT_ID'),
-    clientSecret: requireEnv(env.DLOCAL_PAYOUTS_CLIENT_SECRET, 'DLOCAL_PAYOUTS_CLIENT_SECRET')
+    clientSecret: requireEnv(env.DLOCAL_PAYOUTS_CLIENT_SECRET, 'DLOCAL_PAYOUTS_CLIENT_SECRET'),
   });
 }
 
 export async function createDlocalPayin(
   payload: DlocalPayinPaymentRequest,
-  idempotencyKey: string
+  idempotencyKey: string,
 ): Promise<DlocalPayinPayment> {
   return buildDlocalPayinsClient().createPayment(payload, { idempotencyKey });
 }
@@ -49,7 +49,10 @@ export async function getDlocalPayin(providerPaymentId: string): Promise<DlocalP
   return buildDlocalPayinsClient().getPayment(providerPaymentId);
 }
 
-export async function createDlocalRefund(payload: DlocalRefundRequest, idempotencyKey: string): Promise<DlocalRefund> {
+export async function createDlocalRefund(
+  payload: DlocalRefundRequest,
+  idempotencyKey: string,
+): Promise<DlocalRefund> {
   return buildDlocalPayinsClient().createRefund(payload, idempotencyKey);
 }
 

@@ -11,15 +11,15 @@ export async function apiRequest<T>(path: string, init?: RequestInit): Promise<T
       credentials: 'include',
       headers: {
         'content-type': 'application/json',
-        ...(init?.headers ?? {})
-      }
+        ...(init?.headers ?? {}),
+      },
     });
 
     if (!response.ok) {
       captureAnalyticsEvent('api request failed', {
         path,
         method,
-        statusCode: response.status
+        statusCode: response.status,
       });
 
       throw new Error(`Request failed with status ${response.status}`);
@@ -29,7 +29,7 @@ export async function apiRequest<T>(path: string, init?: RequestInit): Promise<T
   } catch (error) {
     captureAnalyticsException(error, {
       path,
-      method
+      method,
     });
 
     throw error;

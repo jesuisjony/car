@@ -8,8 +8,8 @@ describe('verification routes', () => {
 
     const response = await app.handle(
       new Request(
-        'http://localhost/verification/kyc/callback?verificationSessionId=11111111-2222-3333-4444-555555555555&status=Approved'
-      )
+        'http://localhost/verification/kyc/callback?verificationSessionId=11111111-2222-3333-4444-555555555555&status=Approved',
+      ),
     );
 
     const payload = (await response.json()) as {
@@ -33,15 +33,15 @@ describe('verification routes', () => {
       new Request('http://localhost/verification/kyc/webhooks/didit', {
         method: 'POST',
         headers: {
-          'content-type': 'application/json'
+          'content-type': 'application/json',
         },
         body: JSON.stringify({
           session_id: '11111111-2222-3333-4444-555555555555',
           status: 'Approved',
           webhook_type: 'status.updated',
-          timestamp: Math.floor(Date.now() / 1000)
-        })
-      })
+          timestamp: Math.floor(Date.now() / 1000),
+        }),
+      }),
     );
 
     expect(response.status).toBe(401);
@@ -54,15 +54,15 @@ describe('verification routes', () => {
       new Request('http://localhost/verification/start', {
         method: 'POST',
         headers: {
-          'content-type': 'application/json'
+          'content-type': 'application/json',
         },
         body: JSON.stringify({
           userId: '11111111-2222-3333-4444-555555555555',
           consentAccepted: true,
           consentVersion: 'v1',
-          hasArgentineDriversLicense: true
-        })
-      })
+          hasArgentineDriversLicense: true,
+        }),
+      }),
     );
 
     expect(response.status).toBe(401);
@@ -72,7 +72,7 @@ describe('verification routes', () => {
     const app = await createApiApp({ bootstrapDatabase: false });
 
     const response = await app.handle(
-      new Request('http://localhost/verification/can-drive/11111111-2222-3333-4444-555555555555')
+      new Request('http://localhost/verification/can-drive/11111111-2222-3333-4444-555555555555'),
     );
 
     expect(response.status).toBe(401);

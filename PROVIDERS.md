@@ -8,7 +8,7 @@ This document lists every external provider currently used or planned in this re
    - `cp .env.example .env`
 2. Decide your base URLs:
    - API base URL (example: `http://localhost:3007` in local)
-   - App/web callback URL (example: `http://localhost:8082` in local)
+   - App/web callback URL (example: `http://localhost:8083` in local)
 3. For local webhook testing, expose your API publicly (for example with Cloudflare Tunnel or ngrok).
 4. Restart API after every env change:
    - `bun --cwd api run dev`
@@ -68,7 +68,7 @@ Status in codebase: active KYC provider via session creation, status lookup, cal
 4. Configure webhook endpoint in Didit:
    - `https://<your-api-host>/verification/kyc/webhooks/didit`
 5. Configure callback URL (frontend return URL):
-   - Example: `http://localhost:8082/verification/complete`
+   - Example: `http://localhost:8083/verification/complete`
 6. Add env vars:
    - `DIDIT_API_KEY`
    - `DIDIT_WORKFLOW_ID`
@@ -200,7 +200,7 @@ Status in codebase: active token store supports Redis-compatible URL/token confi
 ### Setup steps
 
 1. Choose Redis provider:
-   - Local Docker Redis for development, or
+   - Local Redis for development, or
    - Upstash REST Redis, or
    - Railway Redis (standard Redis URL mode).
 2. Add env vars:
@@ -214,14 +214,14 @@ Status in codebase: active token store supports Redis-compatible URL/token confi
 
 ### Notes
 
-- Local docker setup can run without token depending on provider mode.
+- Local Redis setup can run without token depending on provider mode.
 - Production should use managed credentials and network restrictions.
 
 ---
 
 ## 9. Railway (Selected API Infrastructure)
 
-Status in codebase: selected API hosting provider with Docker-based Bun deployment, healthcheck support, and pre-deploy migrations.
+Status in codebase: selected API hosting provider with Nixpacks Bun deployment, healthcheck support, and pre-deploy migrations.
 
 ### Setup steps
 
@@ -540,8 +540,8 @@ Status in codebase: active for initial waitlist lead communication (`POST /api/w
    - `EVOLUTION_API_KEY=<strong-random-value>`
    - `EVOLUTION_INSTANCE_NAME=car-waitlist`
    - `EVOLUTION_SEND_ENABLED=true`
-3. Start infrastructure:
-   - `docker compose up -d`
+3. Ensure local services are reachable:
+   - `bun run stack:check`
 4. Open manager dashboard:
    - `http://localhost:8085/manager`
 5. Create/connect the same instance configured in `EVOLUTION_INSTANCE_NAME` and scan the QR code.

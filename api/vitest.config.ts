@@ -9,8 +9,8 @@ export default defineConfig({
         test: {
           name: 'unit',
           include: ['tests/unit/**/*.test.ts'],
-          environment: 'node'
-        }
+          environment: 'node',
+        },
       },
       {
         extends: true,
@@ -19,9 +19,9 @@ export default defineConfig({
           include: ['tests/integration/**/*.test.ts'],
           environment: 'node',
           testTimeout: 30_000,
-          hookTimeout: 30_000
-        }
-      }
-    ]
-  }
+          hookTimeout: 30_000,
+        },
+      },
+    ],
+  },
 });

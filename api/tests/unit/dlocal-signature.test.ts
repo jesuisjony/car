@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import {
   createDlocalAuthorizationHeader,
   createDlocalPayinsSignature,
-  verifyDlocalPayinsSignature
+  verifyDlocalPayinsSignature,
 } from '@car/integrations-ar';
 
 describe('dLocal PayIns signature helpers', () => {
@@ -14,11 +14,13 @@ describe('dLocal PayIns signature helpers', () => {
     const xDate = '2026-05-06T12:00:00.000Z';
     const secretKey = 'dlocal-secret';
     const rawBody = '{"id":"PAY123","status":"PAID"}';
-    const expected = createHmac('sha256', secretKey).update(`${xLogin}${xDate}${rawBody}`, 'utf8').digest('hex');
+    const expected = createHmac('sha256', secretKey)
+      .update(`${xLogin}${xDate}${rawBody}`, 'utf8')
+      .digest('hex');
 
     expect(createDlocalPayinsSignature({ xLogin, xDate, secretKey, rawBody })).toBe(expected);
     expect(createDlocalAuthorizationHeader({ xLogin, xDate, secretKey, rawBody })).toBe(
-      `V2-HMAC-SHA256, Signature: ${expected}`
+      `V2-HMAC-SHA256, Signature: ${expected}`,
     );
   });
 
@@ -27,7 +29,12 @@ describe('dLocal PayIns signature helpers', () => {
     const xDate = '2026-05-06T12:00:00.000Z';
     const secretKey = 'dlocal-secret';
     const rawBody = '{"id":"PAY123","status":"PAID"}';
-    const authorizationHeader = createDlocalAuthorizationHeader({ xLogin, xDate, secretKey, rawBody });
+    const authorizationHeader = createDlocalAuthorizationHeader({
+      xLogin,
+      xDate,
+      secretKey,
+      rawBody,
+    });
 
     expect(
       verifyDlocalPayinsSignature({
@@ -37,8 +44,8 @@ describe('dLocal PayIns signature helpers', () => {
         rawBody,
         authorizationHeader,
         maxSkewSeconds: 300,
-        now: new Date('2026-05-06T12:01:00.000Z')
-      })
+        now: new Date('2026-05-06T12:01:00.000Z'),
+      }),
     ).toBe(true);
   });
 
@@ -50,7 +57,7 @@ describe('dLocal PayIns signature helpers', () => {
       xLogin,
       xDate,
       secretKey,
-      rawBody: '{"id":"PAY123","status":"PAID"}'
+      rawBody: '{"id":"PAY123","status":"PAID"}',
     });
 
     expect(
@@ -59,8 +66,8 @@ describe('dLocal PayIns signature helpers', () => {
         xDate,
         secretKey,
         rawBody: '{"status":"PAID","id":"PAY123"}',
-        authorizationHeader
-      })
+        authorizationHeader,
+      }),
     ).toBe(false);
   });
 
@@ -78,8 +85,8 @@ describe('dLocal PayIns signature helpers', () => {
         rawBody,
         authorizationHeader: createDlocalAuthorizationHeader({ xLogin, xDate, secretKey, rawBody }),
         maxSkewSeconds: 300,
-        now: new Date('2026-05-06T12:06:00.000Z')
-      })
+        now: new Date('2026-05-06T12:06:00.000Z'),
+      }),
     ).toBe(false);
   });
 });

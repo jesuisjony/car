@@ -4,7 +4,7 @@ import {
   adminDecryptMessageRequestSchema,
   chatHistoryQuerySchema,
   chatSendMessageSchema,
-  chatUploadTicketRequestSchema
+  chatUploadTicketRequestSchema,
 } from '@car/shared';
 
 import { captureApiEvent, captureApiException } from '../../lib/analytics';
@@ -16,7 +16,7 @@ import {
   decryptMessageForAdmin,
   exportBookingChatForLegal,
   issueBookingAttachmentUploadTicket,
-  listChatMessages
+  listChatMessages,
 } from './service';
 
 async function resolveSessionUserId(request: Request): Promise<string | null> {
@@ -28,17 +28,77 @@ function toHttpError(status: (code: number, value: unknown) => unknown, error: u
   if (error instanceof ChatServiceError) {
     return status(error.statusCode, {
       message: error.message,
-      code: error.code
+      code: error.code,
     });
   }
 
   return status(500, {
     message: error instanceof Error ? error.message : 'Unexpected chat error',
-    code: 'CHAT_UNKNOWN_ERROR'
+    code: 'CHAT_UNKNOWN_ERROR',
   });
 }
 
+import { demoThreads, demoMessages } from '../../fixtures/demo-data';
+
 export const chatRoutes = new Elysia({ prefix: '/chat' })
+  .get('/threads', async ({ request, status }) => {
+    const userId = await resolveSessionUserId(request);
+
+    if (!userId) {
+      return status(401, { message: 'Unauthorized' });
+    }
+
+    return { items: demoThreads, total: demoThreads.length };
+  })
+  .get(
+    '/threads/:threadId/messages',
+    async ({ params, request, status }) => {
+      const userId = await resolveSessionUserId(request);
+
+      if (!userId) {
+        return status(401, { message: 'Unauthorized' });
+      }
+
+      const messages = demoMessages.get(params.threadId) ?? [];
+      return { items: messages, total: messages.length };
+    },
+    {
+      params: t.Object({
+        threadId: t.String({ minLength: 1 }),
+      }),
+    },
+  )
+  .post(
+    '/threads/:threadId/messages',
+    async ({ body, params, request, status }) => {
+      const userId = await resolveSessionUserId(request);
+
+      if (!userId) {
+        return status(401, { message: 'Unauthorized' });
+      }
+
+      const message = {
+        id: `msg-${Date.now()}`,
+        threadId: params.threadId,
+        text: body.text,
+        fromMe: true,
+        time: new Date().toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' }),
+      };
+
+      const existing = demoMessages.get(params.threadId) ?? [];
+      demoMessages.set(params.threadId, [...existing, message]);
+
+      return { item: message };
+    },
+    {
+      params: t.Object({
+        threadId: t.String({ minLength: 1 }),
+      }),
+      body: t.Object({
+        text: t.String({ minLength: 1, maxLength: 4000 }),
+      }),
+    },
+  )
   .post(
     '/bookings/:bookingId/messages',
     async ({ body, params, request, status }) => {
@@ -53,12 +113,12 @@ export const chatRoutes = new Elysia({ prefix: '/chat' })
         const message = await createChatMessage({
           bookingId: params.bookingId,
           actorUserId: userId,
-          payload
+          payload,
         });
 
         broadcastBookingChatEvent(params.bookingId, {
           event: 'chat:message',
-          item: message
+          item: message,
         });
 
         captureApiEvent({
@@ -66,24 +126,24 @@ export const chatRoutes = new Elysia({ prefix: '/chat' })
           event: 'chat message sent',
           properties: {
             bookingId: params.bookingId,
-            messageType: message.messageType
-          }
+            messageType: message.messageType,
+          },
         });
 
         return {
-          item: message
+          item: message,
         };
       } catch (error) {
         captureApiException(error, userId, {
           route: '/chat/bookings/:bookingId/messages',
-          bookingId: params.bookingId
+          bookingId: params.bookingId,
         });
         return toHttpError(status, error);
       }
     },
     {
       params: t.Object({
-        bookingId: t.String({ format: 'uuid' })
+        bookingId: t.String({ format: 'uuid' }),
       }),
       body: t.Object({
         clientMessageId: t.String({ format: 'uuid' }),
@@ -95,14 +155,14 @@ export const chatRoutes = new Elysia({ prefix: '/chat' })
             mimeType: t.Union([
               t.Literal('image/jpeg'),
               t.Literal('image/png'),
-              t.Literal('image/webp')
+              t.Literal('image/webp'),
             ]),
             sizeBytes: t.Number({ minimum: 1, maximum: 5 * 1024 * 1024 }),
-            sha256: t.String({ minLength: 64, maxLength: 64 })
-          })
-        )
-      })
-    }
+            sha256: t.String({ minLength: 64, maxLength: 64 }),
+          }),
+        ),
+      }),
+    },
   )
   .get(
     '/bookings/:bookingId/messages',
@@ -116,34 +176,34 @@ export const chatRoutes = new Elysia({ prefix: '/chat' })
       try {
         const parsedQuery = chatHistoryQuerySchema.parse({
           limit: query.limit ? Number(query.limit) : 30,
-          before: query.before
+          before: query.before,
         });
 
         const response = await listChatMessages({
           bookingId: params.bookingId,
           actorUserId: userId,
           limit: parsedQuery.limit,
-          before: parsedQuery.before
+          before: parsedQuery.before,
         });
 
         return response;
       } catch (error) {
         captureApiException(error, userId, {
           route: '/chat/bookings/:bookingId/messages',
-          bookingId: params.bookingId
+          bookingId: params.bookingId,
         });
         return toHttpError(status, error);
       }
     },
     {
       params: t.Object({
-        bookingId: t.String({ format: 'uuid' })
+        bookingId: t.String({ format: 'uuid' }),
       }),
       query: t.Object({
         limit: t.Optional(t.String()),
-        before: t.Optional(t.String())
-      })
-    }
+        before: t.Optional(t.String()),
+      }),
+    },
   )
   .post(
     '/bookings/:bookingId/attachments/upload-ticket',
@@ -160,33 +220,33 @@ export const chatRoutes = new Elysia({ prefix: '/chat' })
         const ticket = await issueBookingAttachmentUploadTicket({
           bookingId: params.bookingId,
           actorUserId: userId,
-          payload
+          payload,
         });
 
         return ticket;
       } catch (error) {
         captureApiException(error, userId, {
           route: '/chat/bookings/:bookingId/attachments/upload-ticket',
-          bookingId: params.bookingId
+          bookingId: params.bookingId,
         });
         return toHttpError(status, error);
       }
     },
     {
       params: t.Object({
-        bookingId: t.String({ format: 'uuid' })
+        bookingId: t.String({ format: 'uuid' }),
       }),
       body: t.Object({
         mimeType: t.Union([
           t.Literal('image/jpeg'),
           t.Literal('image/png'),
-          t.Literal('image/webp')
+          t.Literal('image/webp'),
         ]),
         sizeBytes: t.Number({ minimum: 1, maximum: 5 * 1024 * 1024 }),
         sha256: t.String({ minLength: 64, maxLength: 64 }),
-        fileName: t.Optional(t.String({ minLength: 1, maxLength: 255 }))
-      })
-    }
+        fileName: t.Optional(t.String({ minLength: 1, maxLength: 255 })),
+      }),
+    },
   )
   .post(
     '/admin/messages/:messageId/decrypt',
@@ -202,36 +262,36 @@ export const chatRoutes = new Elysia({ prefix: '/chat' })
         const item = await decryptMessageForAdmin({
           actorUserId: userId,
           messageId: params.messageId,
-          reason: payload.reason
+          reason: payload.reason,
         });
 
         captureApiEvent({
           distinctId: userId,
           event: 'chat message decrypted by admin',
           properties: {
-            messageId: params.messageId
-          }
+            messageId: params.messageId,
+          },
         });
 
         return {
-          item
+          item,
         };
       } catch (error) {
         captureApiException(error, userId, {
           route: '/chat/admin/messages/:messageId/decrypt',
-          messageId: params.messageId
+          messageId: params.messageId,
         });
         return toHttpError(status, error);
       }
     },
     {
       params: t.Object({
-        messageId: t.String({ format: 'uuid' })
+        messageId: t.String({ format: 'uuid' }),
       }),
       body: t.Object({
-        reason: t.String({ minLength: 5, maxLength: 500 })
-      })
-    }
+        reason: t.String({ minLength: 5, maxLength: 500 }),
+      }),
+    },
   )
   .post(
     '/admin/bookings/:bookingId/export',
@@ -247,7 +307,7 @@ export const chatRoutes = new Elysia({ prefix: '/chat' })
         const exportPayload = await exportBookingChatForLegal({
           actorUserId: userId,
           bookingId: params.bookingId,
-          reason: payload.reason
+          reason: payload.reason,
         });
 
         captureApiEvent({
@@ -255,25 +315,25 @@ export const chatRoutes = new Elysia({ prefix: '/chat' })
           event: 'chat legal export generated',
           properties: {
             bookingId: params.bookingId,
-            messageCount: exportPayload.messages.length
-          }
+            messageCount: exportPayload.messages.length,
+          },
         });
 
         return exportPayload;
       } catch (error) {
         captureApiException(error, userId, {
           route: '/chat/admin/bookings/:bookingId/export',
-          bookingId: params.bookingId
+          bookingId: params.bookingId,
         });
         return toHttpError(status, error);
       }
     },
     {
       params: t.Object({
-        bookingId: t.String({ format: 'uuid' })
+        bookingId: t.String({ format: 'uuid' }),
       }),
       body: t.Object({
-        reason: t.String({ minLength: 5, maxLength: 500 })
-      })
-    }
+        reason: t.String({ minLength: 5, maxLength: 500 }),
+      }),
+    },
   );

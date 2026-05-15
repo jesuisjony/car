@@ -19,10 +19,21 @@ From repository root:
 - `bun run test:api`
 - `bun run test:app`
 - `bun run test:api:integration`
+- `bun run test:api:integration:local`
+- `bun run test:api:integration:stack`
 - `bun run test:prod-like`
+- `bun run test:prod-like:stack`
 - `bun run test:e2e:web`
 - `bun run test:e2e:web:ui`
 - `bun run test:e2e:native`
+
+## Stack readiness checks
+
+From repository root:
+
+- `bun run stack:check` validates local dev infra (Postgres from `DATABASE_URL`, Redis from `REDIS_URL`).
+- `bun run stack:check:test` validates integration infra (Postgres from `TEST_DATABASE_URL` and Redis from `REDIS_URL`).
+- `bun run stack:check:full` validates infra plus app, api, and web ports.
 
 From app workspace:
 
@@ -32,31 +43,62 @@ From app workspace:
 
 ## Production-Like Integration Environment
 
-1. Start test infrastructure:
+1. Ensure local Postgres and Redis are running, then copy env defaults if needed:
 
 ```bash
-docker compose -f docker-compose.test.yml up -d
+cp .env.example .env
 ```
 
 2. Export test env values:
 
 ```bash
-export TEST_DATABASE_URL=postgres://car:car@localhost:5433/car_test
+export TEST_DATABASE_URL=postgres://car:car@localhost:5432/car_test
 export DATABASE_URL=$TEST_DATABASE_URL
-export REDIS_URL=http://127.0.0.1:6380
-export REDIS_TOKEN=test-token
+export REDIS_URL=redis://127.0.0.1:6379/1
+unset REDIS_TOKEN
 ```
 
-3. Run integration tests:
+3. Verify integration readiness and run integration tests:
 
 ```bash
+bun run stack:check:test
 bun run test:api:integration
 ```
 
-4. Stop infra when done:
+Alternative one-command runs:
 
 ```bash
-docker compose -f docker-compose.test.yml down
+bun run test:api:integration:local
+bun run test:api:integration:stack
+```
+
+- `test:api:integration:local` expects local Postgres and Redis already running.
+- `test:api:integration:stack` runs the same local-host flow through the helper script.
+
+## Bootstrap local development environment
+
+1. Copy and adjust environment values:
+
+```bash
+cp .env.example .env
+```
+
+2. Start core infra and run migrations:
+
+```bash
+bun run dev:bootstrap
+```
+
+3. Verify infra readiness:
+
+```bash
+bun run stack:check
+```
+
+4. Start all applications:
+
+```bash
+bun run dev
 ```
 
 ## Web E2E (Playwright)

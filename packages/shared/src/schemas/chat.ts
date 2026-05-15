@@ -5,8 +5,12 @@ export const chatMessageTypeSchema = z.enum(['text', 'image']);
 export const chatAttachmentSchema = z.object({
   objectKey: z.string().min(1),
   mimeType: z.enum(['image/jpeg', 'image/png', 'image/webp']),
-  sizeBytes: z.number().int().positive().max(5 * 1024 * 1024),
-  sha256: z.string().regex(/^[a-f0-9]{64}$/i)
+  sizeBytes: z
+    .number()
+    .int()
+    .positive()
+    .max(5 * 1024 * 1024),
+  sha256: z.string().regex(/^[a-f0-9]{64}$/i),
 });
 
 export const chatSendMessageSchema = z
@@ -14,14 +18,14 @@ export const chatSendMessageSchema = z
     clientMessageId: z.string().uuid(),
     messageType: chatMessageTypeSchema,
     text: z.string().min(1).max(4000).optional(),
-    attachment: chatAttachmentSchema.optional()
+    attachment: chatAttachmentSchema.optional(),
   })
   .superRefine((value, context) => {
     if (value.messageType === 'text' && !value.text) {
       context.addIssue({
         code: z.ZodIssueCode.custom,
         message: 'Text is required for text messages',
-        path: ['text']
+        path: ['text'],
       });
     }
 
@@ -29,7 +33,7 @@ export const chatSendMessageSchema = z
       context.addIssue({
         code: z.ZodIssueCode.custom,
         message: 'Attachment is required for image messages',
-        path: ['attachment']
+        path: ['attachment'],
       });
     }
   });
@@ -41,35 +45,39 @@ export const chatMessageSchema = z.object({
   messageType: chatMessageTypeSchema,
   text: z.string().nullable(),
   attachment: chatAttachmentSchema.nullable(),
-  createdAt: z.string().datetime()
+  createdAt: z.string().datetime(),
 });
 
 export const chatHistoryResponseSchema = z.object({
   items: z.array(chatMessageSchema),
   total: z.number().int().nonnegative(),
-  nextCursor: z.string().datetime().nullable()
+  nextCursor: z.string().datetime().nullable(),
 });
 
 export const chatHistoryQuerySchema = z.object({
   limit: z.number().int().min(1).max(100).default(30),
-  before: z.string().datetime().optional()
+  before: z.string().datetime().optional(),
 });
 
 export const chatUploadTicketRequestSchema = z.object({
   mimeType: z.enum(['image/jpeg', 'image/png', 'image/webp']),
-  sizeBytes: z.number().int().positive().max(5 * 1024 * 1024),
+  sizeBytes: z
+    .number()
+    .int()
+    .positive()
+    .max(5 * 1024 * 1024),
   sha256: z.string().regex(/^[a-f0-9]{64}$/i),
-  fileName: z.string().min(1).max(255).optional()
+  fileName: z.string().min(1).max(255).optional(),
 });
 
 export const chatUploadTicketResponseSchema = z.object({
   objectKey: z.string().min(1),
   uploadUrl: z.string().url(),
-  expiresAt: z.string().datetime()
+  expiresAt: z.string().datetime(),
 });
 
 export const adminDecryptMessageRequestSchema = z.object({
-  reason: z.string().min(5).max(500)
+  reason: z.string().min(5).max(500),
 });
 
 export const legalExportResponseSchema = z.object({
@@ -81,9 +89,9 @@ export const legalExportResponseSchema = z.object({
       objectKey: z.string().min(1),
       mimeType: z.string().min(1),
       sizeBytes: z.number().int().positive(),
-      sha256: z.string().regex(/^[a-f0-9]{64}$/i)
-    })
-  )
+      sha256: z.string().regex(/^[a-f0-9]{64}$/i),
+    }),
+  ),
 });
 
 export type ChatMessageType = z.infer<typeof chatMessageTypeSchema>;

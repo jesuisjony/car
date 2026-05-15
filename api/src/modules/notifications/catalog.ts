@@ -1,7 +1,12 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
-import { notificationChannels, type NotificationCatalog, type NotificationChannel, type NotificationEventDefinition } from './types';
+import {
+  notificationChannels,
+  type NotificationCatalog,
+  type NotificationChannel,
+  type NotificationEventDefinition,
+} from './types';
 
 type MutableEvent = {
   name: string;
@@ -72,7 +77,7 @@ function resolveCatalogPath(explicitPath?: string): string {
 function buildEventDefinition(
   mutable: MutableEvent,
   indexByKey: Map<string, number>,
-  defaultChannels: NotificationChannel[]
+  defaultChannels: NotificationChannel[],
 ): NotificationEventDefinition | null {
   if (!mutable.title || !mutable.body) {
     // Ignore incomplete definitions to keep runtime behavior deterministic.
@@ -97,24 +102,25 @@ function buildEventDefinition(
     audience: audienceSlug,
     audienceLabel: mutable.audienceLabel,
     version: 1,
-    defaultChannels: mutable.channels && mutable.channels.length > 0 ? mutable.channels : defaultChannels,
+    defaultChannels:
+      mutable.channels && mutable.channels.length > 0 ? mutable.channels : defaultChannels,
     templates: {
       in_app: {
         title: mutable.title,
-        body: mutable.body
+        body: mutable.body,
       },
       push: {
         title: mutable.title,
-        body: mutable.body
+        body: mutable.body,
       },
       email: {
         title: mutable.title,
-        body: mutable.body
-      }
+        body: mutable.body,
+      },
     },
     metadata: {
-      source: 'NOTIFICATIONS.md'
-    }
+      source: 'NOTIFICATIONS.md',
+    },
   };
 }
 
@@ -137,7 +143,11 @@ export function loadNotificationCatalog(configPath?: string): NotificationCatalo
     if (line.startsWith('### ')) {
       // Audience sections group events logically (for example passengers, drivers, chat).
       if (currentEvent) {
-        const eventDefinition = buildEventDefinition(currentEvent, countsByBaseKey, defaultChannels);
+        const eventDefinition = buildEventDefinition(
+          currentEvent,
+          countsByBaseKey,
+          defaultChannels,
+        );
         if (eventDefinition) {
           events.push(eventDefinition);
         }
@@ -154,7 +164,11 @@ export function loadNotificationCatalog(configPath?: string): NotificationCatalo
     const eventMatch = line.match(EVENT_LINE_REGEX);
     if (eventMatch) {
       if (currentEvent) {
-        const eventDefinition = buildEventDefinition(currentEvent, countsByBaseKey, defaultChannels);
+        const eventDefinition = buildEventDefinition(
+          currentEvent,
+          countsByBaseKey,
+          defaultChannels,
+        );
         if (eventDefinition) {
           events.push(eventDefinition);
         }
@@ -164,7 +178,7 @@ export function loadNotificationCatalog(configPath?: string): NotificationCatalo
       currentEvent = {
         name: eventName,
         audience: currentAudienceSlug,
-        audienceLabel: currentAudienceLabel
+        audienceLabel: currentAudienceLabel,
       };
       continue;
     }
@@ -199,7 +213,7 @@ export function loadNotificationCatalog(configPath?: string): NotificationCatalo
           }
 
           return entry === channel;
-        })
+        }),
       );
 
       if (normalizedChannels.length > 0) {
@@ -218,10 +232,12 @@ export function loadNotificationCatalog(configPath?: string): NotificationCatalo
   return {
     sourcePath,
     loadedAt: new Date(),
-    events
+    events,
   };
 }
 
-export function createEventMap(catalog: NotificationCatalog): Map<string, NotificationEventDefinition> {
+export function createEventMap(
+  catalog: NotificationCatalog,
+): Map<string, NotificationEventDefinition> {
   return new Map(catalog.events.map((event) => [event.key, event]));
 }

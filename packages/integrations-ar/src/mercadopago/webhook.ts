@@ -24,7 +24,7 @@ function parseSignatureHeader(header: string): { ts?: string; v1?: string } {
 
   return {
     ts: values.ts,
-    v1: values.v1
+    v1: values.v1,
   };
 }
 

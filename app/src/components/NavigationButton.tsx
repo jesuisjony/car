@@ -8,7 +8,7 @@ import {
   getMapProviderOption,
   isNativeMobilePlatform,
   normalizeAppIdentifier,
-  openWithExpoLinking
+  openWithExpoLinking,
 } from '../lib/mapNavigation';
 
 type NavigationButtonProps = MapNavigationInput & {
@@ -24,7 +24,7 @@ type MapLinkModule = {
 const PROVIDER_ALIASES: Record<MapProvider, string[]> = {
   google_maps: ['googlemaps', 'googlemapsurl', 'googlemapsdirections', 'googlemapsxcallback'],
   waze: ['waze'],
-  apple_maps: ['applemaps', 'maps']
+  apple_maps: ['applemaps', 'maps'],
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -83,7 +83,7 @@ export function NavigationButton({
   originLatitude,
   originLongitude,
   className,
-  disabled
+  disabled,
 }: NavigationButtonProps): JSX.Element {
   const [isExpanded, setIsExpanded] = useState(false);
   const [isResolvingOptions, setIsResolvingOptions] = useState(false);
@@ -95,8 +95,9 @@ export function NavigationButton({
 
   const loading = isResolvingOptions || launchingProvider !== null;
   const rootClassName = useMemo(
-    () => ['rounded-2xl border border-mint-200 bg-cream-50 p-3', className].filter(Boolean).join(' '),
-    [className]
+    () =>
+      ['rounded-2xl border border-mint-200 bg-cream-50 p-3', className].filter(Boolean).join(' '),
+    [className],
   );
 
   const subtitle =
@@ -130,7 +131,7 @@ export function NavigationButton({
 
     const rawApps = await module.getApps({
       latitude: destinationLatitude,
-      longitude: destinationLongitude
+      longitude: destinationLongitude,
     });
 
     const detectedIds = extractDetectedAppIds(rawApps).map(normalizeAppIdentifier);
@@ -140,7 +141,7 @@ export function NavigationButton({
 
     const normalizedDetectedIds = new Set(detectedIds);
     const filteredProviders = defaultProviders.filter((provider) =>
-      supportsProvider(provider, normalizedDetectedIds)
+      supportsProvider(provider, normalizedDetectedIds),
     );
 
     return filteredProviders.length ? filteredProviders : defaultProviders;
@@ -167,7 +168,7 @@ export function NavigationButton({
       appsWhiteList: [option.mapLinkId],
       app: option.mapLinkId,
       sourceLatitude: originLatitude,
-      sourceLongitude: originLongitude
+      sourceLongitude: originLongitude,
     });
 
     return true;
@@ -213,7 +214,7 @@ export function NavigationButton({
       address,
       tripTitle,
       originLatitude,
-      originLongitude
+      originLongitude,
     };
 
     try {

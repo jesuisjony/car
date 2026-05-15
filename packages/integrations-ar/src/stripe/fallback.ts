@@ -10,6 +10,6 @@ export async function createStripeFallbackPayment(input: StripeFallbackPaymentIn
 }> {
   return {
     provider: 'stripe',
-    paymentIntentId: `pi_${Date.now()}_${Math.round(input.amountArsCents)}`
+    paymentIntentId: `pi_${Date.now()}_${Math.round(input.amountArsCents)}`,
   };
 }

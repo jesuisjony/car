@@ -13,7 +13,7 @@ export const featureFlagDefaults: FeatureFlagDefaults = {
   enableDiditKycFlow: true,
   enableMercadoPagoCheckout: true,
   enableRidePublishFlow: true,
-  marketingHeroExperiment: 'control'
+  marketingHeroExperiment: 'control',
 };
 
 export type BooleanFeatureFlagKey = Exclude<

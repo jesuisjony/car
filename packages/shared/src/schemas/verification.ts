@@ -10,26 +10,26 @@ export const diditSessionStatusSchema = z.enum([
   'Resubmitted',
   'Expired',
   'Abandoned',
-  'Kyc Expired'
+  'Kyc Expired',
 ]);
 
 export const localKycStatusSchema = z.enum([
   'unverified',
   'dni_pending',
   'dni_verified',
-  'rejected'
+  'rejected',
 ]);
 
 export const verificationLevelSchema = z.enum([
   'unverified',
   'identity_verified',
-  'driver_license_verified'
+  'driver_license_verified',
 ]);
 
 export const verificationPurposeSchema = z.enum([
   'onboarding_identity',
   'onboarding_driver_license',
-  'driver_upgrade'
+  'driver_upgrade',
 ]);
 
 export const verificationOutcomeStatusSchema = z.enum([
@@ -37,7 +37,7 @@ export const verificationOutcomeStatusSchema = z.enum([
   'approved',
   'rejected',
   'requires_review',
-  'expired'
+  'expired',
 ]);
 
 export const driverDocumentStatusSchema = z.enum([
@@ -45,7 +45,7 @@ export const driverDocumentStatusSchema = z.enum([
   'approved',
   'rejected',
   'requires_review',
-  'expired'
+  'expired',
 ]);
 
 export const canDriveReasonCodeSchema = z.enum([
@@ -53,7 +53,7 @@ export const canDriveReasonCodeSchema = z.enum([
   'ARGENTINE_LICENSE_REQUIRED',
   'DRIVER_LICENSE_PENDING',
   'DRIVER_LICENSE_REJECTED',
-  'USER_NOT_FOUND'
+  'USER_NOT_FOUND',
 ]);
 
 export const diditSessionCreateInputSchema = z.object({
@@ -66,7 +66,7 @@ export const diditSessionCreateInputSchema = z.object({
       email: z.string().email().optional(),
       phone: z.string().optional(),
       emailLang: z.string().optional(),
-      sendNotificationEmails: z.boolean().optional()
+      sendNotificationEmails: z.boolean().optional(),
     })
     .optional(),
   expectedDetails: z
@@ -75,9 +75,9 @@ export const diditSessionCreateInputSchema = z.object({
       lastName: z.string().optional(),
       dateOfBirth: z.string().optional(),
       identificationNumber: z.string().optional(),
-      expectedDocumentTypes: z.array(z.enum(['P', 'ID', 'DL', 'RP', 'HIC'])).optional()
+      expectedDocumentTypes: z.array(z.enum(['P', 'ID', 'DL', 'RP', 'HIC'])).optional(),
     })
-    .optional()
+    .optional(),
 });
 
 export const diditSessionCreateResponseSchema = z.object({
@@ -87,7 +87,7 @@ export const diditSessionCreateResponseSchema = z.object({
   status: diditSessionStatusSchema,
   workflowId: z.string().min(1),
   vendorData: z.string().min(1).optional(),
-  verificationUrl: z.string().url()
+  verificationUrl: z.string().url(),
 });
 
 export const kycSessionCreateRequestSchema = z.object({
@@ -95,7 +95,7 @@ export const kycSessionCreateRequestSchema = z.object({
   consentAccepted: z.literal(true),
   consentVersion: z.string().min(1),
   callbackUrl: z.string().url().optional(),
-  language: z.string().optional()
+  language: z.string().optional(),
 });
 
 export const kycSessionCreateResponseSchema = z.object({
@@ -104,7 +104,7 @@ export const kycSessionCreateResponseSchema = z.object({
   sessionToken: z.string().min(1),
   verificationUrl: z.string().url(),
   providerStatus: diditSessionStatusSchema,
-  localStatus: localKycStatusSchema
+  localStatus: localKycStatusSchema,
 });
 
 export const diditWebhookPayloadSchema = z
@@ -116,7 +116,7 @@ export const diditWebhookPayloadSchema = z
     vendor_data: z.string().optional(),
     workflow_id: z.string().optional(),
     metadata: z.record(z.unknown()).optional(),
-    decision: z.record(z.unknown()).optional()
+    decision: z.record(z.unknown()).optional(),
   })
   .passthrough();
 
@@ -127,7 +127,7 @@ export const verificationStartRequestSchema = z.object({
   hasArgentineDriversLicense: z.boolean(),
   identityDocumentPreference: z.enum(['dni_selfie', 'passport']).optional(),
   callbackUrl: z.string().url().optional(),
-  language: z.string().optional()
+  language: z.string().optional(),
 });
 
 export const verificationStartResponseSchema = z.object({
@@ -140,7 +140,7 @@ export const verificationStartResponseSchema = z.object({
   localStatus: localKycStatusSchema,
   level: verificationLevelSchema,
   purpose: verificationPurposeSchema,
-  canDrive: z.boolean()
+  canDrive: z.boolean(),
 });
 
 export const manualDriverLicenseSubmissionSchema = z.object({
@@ -152,7 +152,7 @@ export const manualDriverLicenseSubmissionSchema = z.object({
   frontEvidenceUrl: z.string().url(),
   backEvidenceUrl: z.string().url().optional(),
   selfieEvidenceUrl: z.string().url().optional(),
-  notes: z.string().max(500).optional()
+  notes: z.string().max(500).optional(),
 });
 
 export const manualDriverLicenseSubmissionResponseSchema = z.object({
@@ -161,7 +161,7 @@ export const manualDriverLicenseSubmissionResponseSchema = z.object({
   status: driverDocumentStatusSchema,
   canDrive: z.boolean(),
   requiresReview: z.boolean(),
-  level: verificationLevelSchema
+  level: verificationLevelSchema,
 });
 
 export const canDriveResponseSchema = z.object({
@@ -169,7 +169,7 @@ export const canDriveResponseSchema = z.object({
   canDrive: z.boolean(),
   level: verificationLevelSchema,
   reasonCode: canDriveReasonCodeSchema,
-  requiredAction: z.string().nullable()
+  requiredAction: z.string().nullable(),
 });
 
 export type DiditSessionStatus = z.infer<typeof diditSessionStatusSchema>;

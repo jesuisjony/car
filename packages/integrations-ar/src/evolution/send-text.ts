@@ -2,7 +2,7 @@ export class EvolutionApiError extends Error {
   constructor(
     message: string,
     public readonly statusCode: number,
-    public readonly responseBody?: string
+    public readonly responseBody?: string,
   ) {
     super(message);
     this.name = 'EvolutionApiError';
@@ -32,21 +32,21 @@ function buildSendTextUrl(baseUrl: string, instanceName: string): string {
 
 export async function sendEvolutionTextMessage(
   input: EvolutionSendTextInput,
-  options?: { fetchImpl?: typeof fetch }
+  options?: { fetchImpl?: typeof fetch },
 ): Promise<EvolutionSendTextResult> {
   const fetchImpl = options?.fetchImpl ?? fetch;
   const response = await fetchImpl(buildSendTextUrl(input.baseUrl, input.instanceName), {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      apikey: input.apiKey
+      apikey: input.apiKey,
     },
     body: JSON.stringify({
       number: input.number,
       text: input.text,
       delay: input.delay,
-      linkPreview: input.linkPreview ?? false
-    })
+      linkPreview: input.linkPreview ?? false,
+    }),
   });
 
   if (!response.ok) {
@@ -54,7 +54,7 @@ export async function sendEvolutionTextMessage(
     throw new EvolutionApiError(
       `Evolution API sendText failed with status ${response.status}`,
       response.status,
-      responseBody
+      responseBody,
     );
   }
 
@@ -65,6 +65,6 @@ export async function sendEvolutionTextMessage(
 
   return {
     providerMessageId: payload.key?.id,
-    status: payload.status
+    status: payload.status,
   };
 }

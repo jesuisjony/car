@@ -7,7 +7,7 @@ import {
   isVariantFeatureFlagKey,
   type BooleanFeatureFlagKey,
   type FeatureFlagDefaults,
-  type VariantFeatureFlagKey
+  type VariantFeatureFlagKey,
 } from '@car/shared';
 
 type PrimitiveProperty = string | number | boolean | null;
@@ -43,9 +43,12 @@ const posthogHost =
   (import.meta.env.VITE_PUBLIC_POSTHOG_HOST as string | undefined) ?? 'https://us.i.posthog.com';
 const posthogDisabled = toBoolean(
   import.meta.env.VITE_PUBLIC_POSTHOG_DISABLED as string | undefined,
-  false
+  false,
 );
-const posthogDebug = toBoolean(import.meta.env.VITE_PUBLIC_POSTHOG_DEBUG as string | undefined, false);
+const posthogDebug = toBoolean(
+  import.meta.env.VITE_PUBLIC_POSTHOG_DEBUG as string | undefined,
+  false,
+);
 
 posthog.init(posthogToken ?? 'phc_disabled', {
   api_host: posthogHost,
@@ -61,7 +64,7 @@ posthog.init(posthogToken ?? 'phc_disabled', {
     if (posthogDebug) {
       client.debug();
     }
-  }
+  },
 });
 
 export { posthog };
@@ -82,7 +85,7 @@ export function useCarBooleanFeatureFlag(flagKey: BooleanFeatureFlagKey): boolea
 }
 
 export function useCarVariantFeatureFlag<K extends VariantFeatureFlagKey>(
-  flagKey: K
+  flagKey: K,
 ): FeatureFlagDefaults[K] {
   const remoteValue = useFeatureFlagVariantKey(flagKey);
   const fallback = featureFlagDefaults[flagKey] as FeatureFlagDefaults[K];

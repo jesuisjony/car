@@ -24,20 +24,20 @@ const PROVIDER_OPTIONS: Record<MapProvider, MapProviderOption> = {
     provider: 'google_maps',
     label: 'Google Maps',
     iconName: 'google-maps',
-    mapLinkId: 'google-maps'
+    mapLinkId: 'google-maps',
   },
   waze: {
     provider: 'waze',
     label: 'Waze',
     iconName: 'waze',
-    mapLinkId: 'waze'
+    mapLinkId: 'waze',
   },
   apple_maps: {
     provider: 'apple_maps',
     label: 'Apple Maps',
     iconName: 'apple',
-    mapLinkId: 'apple-maps'
-  }
+    mapLinkId: 'apple-maps',
+  },
 };
 
 const MOBILE_PLATFORM = Platform.OS === 'ios' || Platform.OS === 'android';
@@ -66,7 +66,7 @@ function createGoogleWebUrl(input: MapNavigationInput): string {
   const params = new URLSearchParams({
     api: '1',
     destination: destinationPair(input),
-    travelmode: 'driving'
+    travelmode: 'driving',
   });
 
   const origin = originPair(input);
@@ -86,7 +86,7 @@ function createGoogleAppUrl(input: MapNavigationInput): string {
 
   const params = new URLSearchParams({
     daddr: destination,
-    directionsmode: 'driving'
+    directionsmode: 'driving',
   });
 
   const origin = originPair(input);
@@ -100,7 +100,7 @@ function createGoogleAppUrl(input: MapNavigationInput): string {
 function createWazeWebUrl(input: MapNavigationInput): string {
   const params = new URLSearchParams({
     ll: destinationPair(input),
-    navigate: 'yes'
+    navigate: 'yes',
   });
 
   const origin = originPair(input);
@@ -114,7 +114,7 @@ function createWazeWebUrl(input: MapNavigationInput): string {
 function createWazeAppUrl(input: MapNavigationInput): string {
   const params = new URLSearchParams({
     ll: destinationPair(input),
-    navigate: 'yes'
+    navigate: 'yes',
   });
 
   return `waze://?${params.toString()}`;
@@ -123,7 +123,7 @@ function createWazeAppUrl(input: MapNavigationInput): string {
 function createAppleWebUrl(input: MapNavigationInput): string {
   const params = new URLSearchParams({
     daddr: destinationPair(input),
-    dirflg: 'd'
+    dirflg: 'd',
   });
 
   const origin = originPair(input);
@@ -137,7 +137,7 @@ function createAppleWebUrl(input: MapNavigationInput): string {
 function createAppleAppUrl(input: MapNavigationInput): string {
   const params = new URLSearchParams({
     daddr: destinationPair(input),
-    dirflg: 'd'
+    dirflg: 'd',
   });
 
   const origin = originPair(input);
@@ -166,7 +166,7 @@ export function normalizeAppIdentifier(value: string): string {
 
 export function buildMapUrls(
   input: MapNavigationInput,
-  provider: MapProvider
+  provider: MapProvider,
 ): {
   appUrl?: string;
   webUrl: string;
@@ -174,26 +174,26 @@ export function buildMapUrls(
   if (provider === 'google_maps') {
     return {
       appUrl: createGoogleAppUrl(input),
-      webUrl: createGoogleWebUrl(input)
+      webUrl: createGoogleWebUrl(input),
     };
   }
 
   if (provider === 'waze') {
     return {
       appUrl: createWazeAppUrl(input),
-      webUrl: createWazeWebUrl(input)
+      webUrl: createWazeWebUrl(input),
     };
   }
 
   return {
     appUrl: createAppleAppUrl(input),
-    webUrl: createAppleWebUrl(input)
+    webUrl: createAppleWebUrl(input),
   };
 }
 
 export async function openWithExpoLinking(
   input: MapNavigationInput,
-  provider: MapProvider
+  provider: MapProvider,
 ): Promise<void> {
   const urls = buildMapUrls(input, provider);
 

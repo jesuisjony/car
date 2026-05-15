@@ -1,0 +1,85 @@
+import { useRouter } from 'expo-router';
+import { useState } from 'react';
+import { Pressable, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { OnboardingHeader, OnboardingProgressBar } from '../../src/components/onboarding';
+
+export default function IdCountryScreen(): JSX.Element {
+  const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const [country, setCountry] = useState('AR');
+
+  return (
+    <View
+      className="flex-1 bg-cream-50 px-6"
+      style={{ paddingTop: insets.top + 10, paddingBottom: Math.max(insets.bottom, 16) + 24 }}
+    >
+      <View style={{ gap: 24 }}>
+        <OnboardingHeader stepText="Paso 2 de 6" onBackPress={() => router.back()} />
+        <OnboardingProgressBar step={2} total={6} />
+
+        <View style={{ gap: 8, marginTop: 16 }}>
+          <Text
+            className="text-3xl font-black text-primary-600"
+            style={{
+              fontFamily: 'PlusJakartaSans-Black',
+              fontVariationSettings: "'wght' 900",
+              lineHeight: 36,
+            }}
+          >
+            ¿De qué país es tu documento?
+          </Text>
+          <Text
+            className="text-[15px] text-warm-600"
+            style={{ fontFamily: 'PlusJakartaSans-Regular', lineHeight: 23 }}
+          >
+            Si no tenés licencia argentina, elegí el país que figura en tu documento.
+          </Text>
+        </View>
+
+        <Pressable
+          onPress={() => setCountry(country === 'AR' ? 'OT' : 'AR')}
+          className="h-16 flex-row items-center justify-between rounded-xl border-2 border-primary-600 bg-white px-3"
+        >
+          <View className="flex-row items-center" style={{ gap: 14 }}>
+            <View className="flex h-5.5 w-7 items-center justify-center rounded-md bg-brand-100">
+              <Text
+                className="text-xs font-extrabold text-brand-700"
+                style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
+              >
+                {country}
+              </Text>
+            </View>
+            <Text
+              className="text-base font-bold text-primary-600"
+              style={{ fontFamily: 'PlusJakartaSans-Bold' }}
+            >
+              {country === 'AR' ? 'Argentina' : 'Otro país'}
+            </Text>
+          </View>
+          <Text
+            className="text-[22px] text-gray-500"
+            style={{ fontFamily: 'PlusJakartaSans-Regular' }}
+          >
+            ⌄
+          </Text>
+        </Pressable>
+      </View>
+
+      <View className="flex-1" />
+
+      <Pressable
+        onPress={() => router.push('/onboarding/id-document-type')}
+        className="h-[54px] items-center justify-center rounded-2xl bg-primary-600"
+      >
+        <Text
+          className="text-base font-extrabold text-white"
+          style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
+        >
+          Continuar
+        </Text>
+      </Pressable>
+    </View>
+  );
+}

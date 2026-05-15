@@ -11,6 +11,6 @@ export function getManualTransferInstructions(config: ManualTransferConfig): {
   return {
     alias: config.alias,
     cbu: config.cbu,
-    message: 'Send transfer proof to support for manual reconciliation.'
+    message: 'Send transfer proof to support for manual reconciliation.',
   };
 }

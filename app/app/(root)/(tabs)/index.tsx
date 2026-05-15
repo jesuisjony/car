@@ -1,22 +1,87 @@
-import { Text, View } from 'react-native';
+import { useRouter } from 'expo-router';
+import { ScrollView, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { centsToArs } from '@car/shared';
+import {
+  RecentRoutesCard,
+  SearchCard,
+  SegmentedControl,
+  UpcomingTripCard,
+  UserGreeting,
+} from '@car/ui';
+
+import { useCurrentUser } from '../../../src/lib/user';
+import { useTripsUpcoming } from '../../../src/lib/trips';
+import { useState } from 'react';
 
 export default function HomeTab(): JSX.Element {
-  return (
-    <View testID="home-screen" className="flex-1 bg-white px-5 py-12">
-      <Text testID="home-screen-title" className="text-2xl font-bold text-slate-900">
-        Long-distance carpooling, built for Argentina.
-      </Text>
-      <Text className="mt-3 text-base text-slate-600">
-        Publish seats, request rides, and keep trust signals clear with verifications and community ratings.
-      </Text>
+  const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const [mode, setMode] = useState('search');
+  const { data: userData } = useCurrentUser();
+  const { data: upcomingData } = useTripsUpcoming();
 
-      <View className="mt-8 rounded-2xl bg-brand-50 p-4">
-        <Text className="text-sm font-semibold text-brand-950">Suggested shared cost</Text>
-        <Text className="mt-2 text-2xl font-bold text-brand-700">{centsToArs(18500)}</Text>
-        <Text className="mt-2 text-xs text-slate-500">No platform lock-in for early-stage growth.</Text>
+  const user = userData?.user;
+  const upcomingTrips =
+    upcomingData?.items.map((trip) => ({
+      id: trip.id,
+      title: `Viaje a ${trip.destination}`,
+      subtitle: `${trip.date} · ${trip.departureTime}`,
+      detail: `${trip.driverName ?? 'Conductor'} · ${trip.origin} → ${trip.destination}`,
+      price: `${trip.currency} ${trip.price.toLocaleString('es-AR')}`,
+      status: trip.status === 'upcoming' ? 'CONFIRMADO' : trip.status.toUpperCase(),
+      statusVariant: 'success' as const,
+    })) ?? [];
+
+  const recentRoutes =
+    upcomingData?.items.slice(0, 2).map((trip) => ({
+      id: trip.id,
+      from: trip.origin,
+      to: trip.destination,
+      subtitle: `${trip.date} · ${trip.departureTime}`,
+      price: `${trip.currency} ${trip.price.toLocaleString('es-AR')}`,
+    })) ?? [];
+
+  return (
+    <ScrollView
+      testID="home-screen"
+      className="flex-1 bg-cream-50"
+      contentContainerStyle={{
+        paddingTop: insets.top + 24,
+        paddingBottom: Math.max(insets.bottom, 16) + 32,
+      }}
+    >
+      <View className="gap-section px-screen">
+        <UserGreeting
+          initials={user?.initials ?? '—'}
+          greeting="Buen día,"
+          name={user?.name?.split(' ')[0] ?? 'Viajero'}
+          status="online"
+        />
+
+        <SegmentedControl
+          options={[
+            { label: 'Buscar', value: 'search' },
+            { label: 'Ofrecer', value: 'offer' },
+          ]}
+          value={mode}
+          onChange={(value) => {
+            setMode(value);
+            if (value === 'offer') {
+              router.push('/offer');
+            }
+          }}
+        />
+
+        <SearchCard
+          origin={recentRoutes[0]?.from ?? 'Origen'}
+          destination={recentRoutes[0]?.to ?? 'Destino'}
+        />
+
+        <RecentRoutesCard routes={recentRoutes} />
+
+        {upcomingTrips.length > 0 ? <UpcomingTripCard trips={upcomingTrips} /> : null}
       </View>
-    </View>
+    </ScrollView>
   );
 }

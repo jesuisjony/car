@@ -13,7 +13,7 @@ export function createDlocalPayinsSignature({
   xLogin,
   xDate,
   secretKey,
-  rawBody = ''
+  rawBody = '',
 }: DlocalSignatureInput): string {
   const message = `${xLogin}${xDate}${rawBody}`;
   return createHmac('sha256', secretKey).update(message, 'utf8').digest('hex');
@@ -32,7 +32,11 @@ export function extractDlocalSignature(authorizationHeader: string): string | nu
   return /^[a-f0-9]{64}$/i.test(signature) ? signature.toLowerCase() : null;
 }
 
-export function isFreshDlocalTimestamp(xDate: string, maxSkewSeconds: number, now = new Date()): boolean {
+export function isFreshDlocalTimestamp(
+  xDate: string,
+  maxSkewSeconds: number,
+  now = new Date(),
+): boolean {
   const timestamp = new Date(xDate).getTime();
 
   if (Number.isNaN(timestamp)) {
@@ -49,7 +53,7 @@ export function verifyDlocalPayinsSignature({
   rawBody,
   authorizationHeader,
   maxSkewSeconds,
-  now
+  now,
 }: DlocalSignatureInput & {
   rawBody: string;
   authorizationHeader: string;
@@ -74,5 +78,8 @@ export function verifyDlocalPayinsSignature({
   const receivedBuffer = Buffer.from(receivedSignature, 'hex');
   const expectedBuffer = Buffer.from(expectedSignature, 'hex');
 
-  return receivedBuffer.length === expectedBuffer.length && timingSafeEqual(receivedBuffer, expectedBuffer);
+  return (
+    receivedBuffer.length === expectedBuffer.length &&
+    timingSafeEqual(receivedBuffer, expectedBuffer)
+  );
 }

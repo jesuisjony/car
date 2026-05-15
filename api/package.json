@@ -23,6 +23,7 @@
     "@car/shared": "workspace:*",
     "@elysiajs/cors": "^1.2.0",
     "@elysiajs/swagger": "^1.1.6",
+    "@sinclair/typebox": "^0.34.41",
     "@upstash/redis": "^1.34.3",
     "better-auth": "latest",
     "drizzle-orm": "^0.37.0",

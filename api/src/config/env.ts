@@ -1,23 +1,74 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
 import { z } from 'zod';
+
+function stripWrappingQuotes(value: string): string {
+  if (
+    (value.startsWith('"') && value.endsWith('"')) ||
+    (value.startsWith("'") && value.endsWith("'"))
+  ) {
+    return value.slice(1, -1);
+  }
+
+  return value;
+}
+
+function loadEnvFile(filePath: string): void {
+  if (!existsSync(filePath)) {
+    return;
+  }
+
+  const content = readFileSync(filePath, 'utf8');
+
+  for (const rawLine of content.split(/\r?\n/)) {
+    const line = rawLine.trim();
+
+    if (!line || line.startsWith('#')) {
+      continue;
+    }
+
+    const separatorIndex = line.indexOf('=');
+
+    if (separatorIndex === -1) {
+      continue;
+    }
+
+    const key = line.slice(0, separatorIndex).trim();
+
+    if (!key || process.env[key] !== undefined) {
+      continue;
+    }
+
+    const value = line.slice(separatorIndex + 1).trim();
+    process.env[key] = stripWrappingQuotes(value);
+  }
+}
+
+loadEnvFile(resolve(import.meta.dir, '../../../.env'));
+loadEnvFile(resolve(import.meta.dir, '../../../.env.local'));
+
+// Treat empty-string env vars as absent so optional validators don't fire on blank placeholders.
+const rawEnv = Object.fromEntries(
+  Object.entries(process.env).map(([k, v]) => [k, v === '' ? undefined : v]),
+);
 
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().optional(),
   API_PORT: z.coerce.number().default(3007),
   API_HOST: z.string().default('0.0.0.0'),
-  CORS_ORIGIN: z.string().default('http://localhost:8082,http://localhost:5173'),
+  CORS_ORIGIN: z.string().default('http://localhost:8083,http://localhost:5173'),
   BETTER_AUTH_SECRET: z.string().min(32),
   BETTER_AUTH_URL: z.string().url().default('http://localhost:3007'),
   BETTER_AUTH_BASE_PATH: z.string().default('/api/auth'),
   BETTER_AUTH_TRUSTED_ORIGINS: z
     .string()
-    .default('http://localhost:8082,http://localhost:5173,http://localhost:19006'),
+    .default('http://localhost:8083,http://localhost:5173,http://localhost:19006'),
   DATABASE_URL: z.string().min(1),
   REDIS_URL: z.string().optional(),
   REDIS_TOKEN: z.string().optional(),
-  CHAT_MASTER_KEYS_JSON: z
-    .string()
-    .default('{"1":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="}'),
+  CHAT_MASTER_KEYS_JSON: z.string().default('{"1":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="}'),
   CHAT_ACTIVE_KEY_VERSION: z.coerce.number().int().positive().default(1),
   CHAT_RETENTION_DAYS: z.coerce.number().int().min(1).default(90),
   CHAT_R2_ACCOUNT_ID: z.string().optional(),
@@ -43,7 +94,7 @@ const envSchema = z.object({
   WAITLIST_WELCOME_MESSAGE: z
     .string()
     .default(
-      'Hola {{name}}! Gracias por sumarte a la lista de espera de Car. Te escribimos pronto para conocer tu ruta ideal.'
+      'Hola {{name}}! Gracias por sumarte a la lista de espera de Car. Te escribimos pronto para conocer tu ruta ideal.',
     ),
   JWT_ACCESS_SECRET: z.string().min(16),
   JWT_REFRESH_SECRET: z.string().min(16),
@@ -79,11 +130,17 @@ const envSchema = z.object({
   DLOCAL_PAYINS_X_TRANS_KEY: z.string().optional(),
   DLOCAL_PAYINS_SECRET_KEY: z.string().optional(),
   DLOCAL_PAYINS_NOTIFICATION_URL: z.string().url().default('http://localhost:3007/webhooks/dlocal'),
-  DLOCAL_PAYINS_CALLBACK_URL: z.string().url().default('http://localhost:8082/payment/dlocal/return'),
+  DLOCAL_PAYINS_CALLBACK_URL: z
+    .string()
+    .url()
+    .default('http://localhost:8083/payment/dlocal/return'),
   DLOCAL_PAYOUTS_BASE_URL: z.string().url().default('https://sandbox.dlocal.com'),
   DLOCAL_PAYOUTS_CLIENT_ID: z.string().optional(),
   DLOCAL_PAYOUTS_CLIENT_SECRET: z.string().optional(),
-  DLOCAL_PAYOUTS_NOTIFICATION_URL: z.string().url().default('http://localhost:3007/webhooks/dlocal'),
+  DLOCAL_PAYOUTS_NOTIFICATION_URL: z
+    .string()
+    .url()
+    .default('http://localhost:3007/webhooks/dlocal'),
   DLOCAL_PLATFORM_FEE_BPS: z.coerce.number().int().min(0).max(5000).default(1000),
   DLOCAL_DEFAULT_COUNTRY: z.string().length(2).default('AR'),
   DLOCAL_DEFAULT_CURRENCY: z.string().length(3).default('ARS'),
@@ -96,12 +153,12 @@ const envSchema = z.object({
   DIDIT_WORKFLOW_DRIVER_LICENSE: z.string().min(1).optional(),
   DIDIT_WEBHOOK_SECRET: z.string().min(1),
   DIDIT_API_BASE_URL: z.string().url().default('https://verification.didit.me/v3'),
-  DIDIT_CALLBACK_URL: z.string().url().default('http://localhost:8082/verification/complete')
+  DIDIT_CALLBACK_URL: z.string().url().default('http://localhost:8083/verification/complete'),
 });
 
-const parsedEnv = envSchema.parse(process.env);
+const parsedEnv = envSchema.parse(rawEnv);
 
 export const env = {
   ...parsedEnv,
-  API_PORT: parsedEnv.PORT ?? parsedEnv.API_PORT
+  API_PORT: parsedEnv.PORT ?? parsedEnv.API_PORT,
 };

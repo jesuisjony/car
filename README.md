@@ -41,20 +41,28 @@ This repository intentionally uses root-level folders per the latest project dec
 
 ## Root Tooling
 
+- mise (tool version manager and task runner)
 - Bun workspaces
 - Turborepo
 - TypeScript strict mode
 - ESLint + Prettier
 - Husky + lint-staged
-- Docker Compose for local PostGIS + Redis
-- Docker Compose for local PostGIS + Redis + Evolution API (embedded Manager)
+- Local PostgreSQL 17 + PostGIS on port 5433
+- Local Redis 7
 
 ## Quick Start
 
 ### 1. Prerequisites
 
-- Bun 1.2+
-- Docker + Docker Compose
+- mise
+- Local PostgreSQL 17 with PostGIS extension enabled on port 5433
+- Local Redis 7
+
+Install project tools with mise:
+
+```bash
+mise install
+```
 
 ### 2. Install dependencies
 
@@ -68,17 +76,27 @@ bun install
 cp .env.example .env
 ```
 
-### 4. Start local infrastructure
+### 4. Verify local infrastructure
+
+Ensure your local PostgreSQL and Redis services are running, then validate readiness:
 
 ```bash
-docker compose up -d
+bun run stack:check
 ```
 
-This starts:
+or run the bootstrap shortcut:
 
-- PostgreSQL 16 + PostGIS (`localhost:5432`)
+```bash
+bun run dev:bootstrap
+```
+
+`dev:bootstrap` validates local infrastructure and runs API migrations.
+
+Expected local services:
+
+- PostgreSQL 17 + PostGIS (`localhost:5433`)
 - Redis (`localhost:6379`)
-- Evolution API + Manager (`localhost:8085`, manager at `/manager`)
+- Evolution API is optional in local mode (`EVOLUTION_SEND_ENABLED=false` by default)
 
 ### 5. Start all apps
 
@@ -96,9 +114,21 @@ You can also run each service directly:
 
 ```bash
 bun run dev:app
+bun run dev:ios
+bun run dev:ios:simulator
+bun run dev:ios:clean
+bun run dev:ios:device
+bun run dev:android
+bun run dev:android:device
 bun run dev:api
 bun run dev:web
 ```
+
+For a real installed app on a simulator or physical device, use the native run commands above instead of Expo Go. The first run will generate local `ios/` and `android/` folders via Expo prebuild and install a development build on the selected target.
+
+`bun run dev:ios`, `bun run dev:ios:simulator`, and `bun run dev:ios:clean` match the davar workflow and use plain Expo iOS commands (`expo run:ios` and `expo run:ios --no-build-cache` after prebuild). `bun run dev:ios:device` uses Expo iOS with `--device` for explicit physical iPhone selection and requires Apple code signing in Xcode.
+
+Important note for local simulator builds: Apple Sign-In capability can force code signing even on simulator. In this repository it is opt-in with `IOS_ENABLE_APPLE_SIGN_IN=true` (default `false` in `.env.example`) so local simulator runs can work without Apple certificates.
 
 ## Railway Deployment (Selected API Provider)
 
@@ -107,13 +137,11 @@ The API is intended to run on Railway using a low-cost baseline first.
 - Selected provider: Railway
 - Baseline profile: one API replica, one region, Hobby plan
 - Deployment files:
-  - `Dockerfile.api`
   - `railway.json`
-  - `.dockerignore`
 
-### Why Docker for this repository
+### Why no Docker is required on Railway
 
-This repository uses Bun workspaces in a shared monorepo. Railway Bun guidance currently recommends Dockerfile deployment for reliable Bun detection and runtime setup.
+Railway can deploy this monorepo with Nixpacks directly from `railway.json`. The service now uses a Bun build command and a Bun start command, so local and hosted workflows stay aligned without Docker.
 
 ### API service setup summary
 
@@ -140,8 +168,11 @@ This repository uses Bun workspaces in a shared monorepo. Railway Bun guidance c
 ```bash
 bun --cwd app run dev
 bun --cwd app run dev:web
+bun --cwd app run prebuild
 bun --cwd app run android
+bun --cwd app run android:device
 bun --cwd app run ios
+bun --cwd app run ios:device
 ```
 
 ### `api` (backend)
@@ -175,9 +206,20 @@ bun run test:unit
 bun run test:api
 bun run test:app
 bun run test:api:integration
+bun run test:api:integration:local
+bun run test:api:integration:stack
 bun run test:prod-like
+bun run test:prod-like:stack
 bun run test:e2e:web
 bun run test:e2e:native
+```
+
+### Stack readiness checks
+
+```bash
+bun run stack:check
+bun run stack:check:test
+bun run stack:check:full
 ```
 
 Production-like test environment details live in `testing/README.md`.
@@ -188,14 +230,33 @@ See `.env.example` for full list.
 
 ### Waitlist discovery with Evolution API
 
-- Evolution API service port is `8085`.
+- Evolution API is optional in local development.
+- When `EVOLUTION_SEND_ENABLED=false`, waitlist signups are still persisted and can be tested without running Evolution.
+- If you enable Evolution locally, service port is `8085`.
 - Embedded Manager dashboard runs at `http://localhost:8085/manager`.
 - API endpoint for landing lead signup:
   - `POST /api/waitlist/signup`
-  - body: `{ "name": "...", "phone": "...", "city": "..." }`
+  - waitlist body: `{ "source": "waitlist", "email": "...", "city": "..." }`
+  - contact body: `{ "source": "contact", "name": "...", "email": "...", "phone": "...", "city": "..." }`
 
-When a lead is saved, the API tries to send one welcome WhatsApp message through Evolution API.
-If sending fails, the lead is still stored and flagged for manual follow-up in discovery.
+Lead emails are normalized to lowercase and stored once. Duplicate emails return `409` so the
+landing page can tell the visitor they are already on the list. The API also validates payloads,
+checks a hidden honeypot field, and applies a small per-IP/email in-memory rate limit. For production
+campaign traffic, keep Cloudflare WAF/rate limiting enabled in front of the Pages project and API.
+
+When a contact lead includes a phone number and Evolution sending is enabled, the API tries to send
+one welcome WhatsApp message through Evolution API. If sending fails, the lead is still stored and
+flagged for manual follow-up in discovery.
+
+The waitlist video should be deployed as a small web asset or hosted from R2. Cloudflare Pages
+currently limits a single site asset to 25 MiB, so do not deploy the original 100 MB source video as a
+Pages asset. Set `VITE_WAITLIST_VIDEO_URL` to the optimized `/media/waitlist-background.mp4` asset or
+to an R2/public CDN URL.
+
+Keep the marketing/waitlist site and the logged-in web app as separate origins. The marketing domain
+can stay on Cloudflare Pages, while launch CTAs should point to `VITE_APP_URL`, for example
+`https://app.example.com`, where the Expo web app handles login and product routes. This keeps the
+marketing deployment independent and avoids route conflicts when the app goes live.
 
 ### Waitlist local deployment steps
 
@@ -203,27 +264,30 @@ If sending fails, the lead is still stored and flagged for manual follow-up in d
 
 - `cp .env.example .env`
 
-2. Start infrastructure:
+2. Ensure local Postgres and Redis are running:
 
-- `docker compose up -d`
+- `bun run stack:check`
 
 3. Start API:
 
 - `bun --cwd api run dev`
 
-4. Open Evolution Manager:
+4. Optional: open Evolution Manager (only if `EVOLUTION_SEND_ENABLED=true`):
 
 - `http://localhost:8085/manager`
 
-5. In Manager, create/connect the instance name from `EVOLUTION_INSTANCE_NAME` and scan the QR.
+5. If using Evolution, in Manager create/connect the instance name from `EVOLUTION_INSTANCE_NAME` and scan the QR.
 6. Submit lead signups to `POST http://localhost:3007/api/waitlist/signup`.
+7. For the Vite waitlist page, set `VITE_API_BASE_URL=http://localhost:3007` when the API is not on
+   the same origin as the Cloudflare Pages site.
+8. Set `VITE_APP_URL` to the app web origin when adding launch/login buttons from marketing to the
+   actual app.
 
 ### VPS deployment notes (minimal)
 
-1. Use this same `docker-compose.yml` and `.env` on the VPS.
-2. Expose only required ports publicly (`8085` for Evolution, API port for app access).
-3. Put API and Evolution behind HTTPS reverse proxy (Nginx, Caddy, or Traefik).
-4. Keep Postgres (`5432`) and Redis (`6379`) private to the server network.
+1. Expose only required ports publicly (`8085` for Evolution, API port for app access).
+2. Put API and Evolution behind HTTPS reverse proxy (Nginx, Caddy, or Traefik).
+3. Keep Postgres (`5432`) and Redis (`6379`) private to the server network.
 
 ### Basic security recommendations
 

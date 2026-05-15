@@ -1,3 +1,11 @@
+import type {
+  CanDriveReasonCode,
+  DriverDocumentStatus,
+  VerificationLevel,
+  VerificationOutcomeStatus,
+  VerificationPurpose,
+} from '../schemas/verification';
+
 export type VerificationStatus =
   | 'unverified'
   | 'email_verified'
@@ -6,35 +14,7 @@ export type VerificationStatus =
   | 'dni_verified'
   | 'rejected';
 
-export type VerificationLevel = 'unverified' | 'identity_verified' | 'driver_license_verified';
-
-export type VerificationPurpose =
-  | 'onboarding_identity'
-  | 'onboarding_driver_license'
-  | 'driver_upgrade';
-
-export type VerificationOutcomeStatus =
-  | 'pending'
-  | 'approved'
-  | 'rejected'
-  | 'requires_review'
-  | 'expired';
-
 export type DriverDocumentType = 'argentina_driver_license';
-
-export type DriverDocumentStatus =
-  | 'pending'
-  | 'approved'
-  | 'rejected'
-  | 'requires_review'
-  | 'expired';
-
-export type CanDriveReasonCode =
-  | 'OK'
-  | 'ARGENTINE_LICENSE_REQUIRED'
-  | 'DRIVER_LICENSE_PENDING'
-  | 'DRIVER_LICENSE_REJECTED'
-  | 'USER_NOT_FOUND';
 
 export type CanDriveResult = {
   userId: string;
@@ -68,4 +48,12 @@ export type NearbyRide = RideSummary & {
 export type NearbyRidesResponse = {
   items: NearbyRide[];
   total: number;
+};
+
+export type {
+  CanDriveReasonCode,
+  DriverDocumentStatus,
+  VerificationLevel,
+  VerificationOutcomeStatus,
+  VerificationPurpose,
 };

@@ -12,13 +12,13 @@ const checkoutInputSchema = z.object({
   pendingUrl: z.string().url(),
   accessToken: z.string().min(1).optional(),
   notificationUrl: z.string().url().optional(),
-  externalReference: z.string().min(1).optional()
+  externalReference: z.string().min(1).optional(),
 });
 
 export type MercadoPagoCheckoutInput = z.infer<typeof checkoutInputSchema>;
 
 export async function createMercadoPagoCheckoutPreference(
-  input: MercadoPagoCheckoutInput
+  input: MercadoPagoCheckoutInput,
 ): Promise<{ provider: 'mercado_pago'; checkoutUrl: string; externalReference: string }> {
   const payload = checkoutInputSchema.parse(input);
   const externalReference = payload.externalReference ?? `mp-${Date.now()}`;
@@ -27,7 +27,7 @@ export async function createMercadoPagoCheckoutPreference(
     return {
       provider: 'mercado_pago',
       checkoutUrl: `${payload.successUrl}?external_reference=${externalReference}`,
-      externalReference
+      externalReference,
     };
   }
 
@@ -36,7 +36,7 @@ export async function createMercadoPagoCheckoutPreference(
     headers: {
       Authorization: `Bearer ${payload.accessToken}`,
       'Content-Type': 'application/json',
-      'X-Idempotency-Key': randomUUID()
+      'X-Idempotency-Key': randomUUID(),
     },
     body: JSON.stringify({
       items: [
@@ -44,21 +44,21 @@ export async function createMercadoPagoCheckoutPreference(
           title: payload.title,
           quantity: payload.quantity,
           currency_id: 'ARS',
-          unit_price: Number((payload.unitPriceArsCents / 100).toFixed(2))
-        }
+          unit_price: Number((payload.unitPriceArsCents / 100).toFixed(2)),
+        },
       ],
       payer: {
-        email: payload.payerEmail
+        email: payload.payerEmail,
       },
       back_urls: {
         success: payload.successUrl,
         failure: payload.failureUrl,
-        pending: payload.pendingUrl
+        pending: payload.pendingUrl,
       },
       auto_return: 'approved',
       external_reference: externalReference,
-      ...(payload.notificationUrl ? { notification_url: payload.notificationUrl } : {})
-    })
+      ...(payload.notificationUrl ? { notification_url: payload.notificationUrl } : {}),
+    }),
   });
 
   if (!response.ok) {
@@ -79,6 +79,6 @@ export async function createMercadoPagoCheckoutPreference(
   return {
     provider: 'mercado_pago',
     checkoutUrl,
-    externalReference
+    externalReference,
   };
 }

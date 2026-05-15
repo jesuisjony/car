@@ -12,9 +12,9 @@ describe('api request helper', () => {
       new Response(JSON.stringify({ ok: true }), {
         status: 200,
         headers: {
-          'content-type': 'application/json'
-        }
-      })
+          'content-type': 'application/json',
+        },
+      }),
     );
 
     const payload = await apiRequest<{ ok: boolean }>('/health/');
@@ -28,9 +28,9 @@ describe('api request helper', () => {
       new Response(JSON.stringify({ message: 'error' }), {
         status: 500,
         headers: {
-          'content-type': 'application/json'
-        }
-      })
+          'content-type': 'application/json',
+        },
+      }),
     );
 
     await expect(apiRequest('/boom')).rejects.toThrow('Request failed with status 500');

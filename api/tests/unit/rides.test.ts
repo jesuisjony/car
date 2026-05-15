@@ -10,16 +10,16 @@ describe('rides routes', () => {
       new Request('http://localhost/rides', {
         method: 'POST',
         headers: {
-          'content-type': 'application/json'
+          'content-type': 'application/json',
         },
         body: JSON.stringify({
           originCity: 'Rosario',
           destinationCity: 'Cordoba',
           departureAt: new Date().toISOString(),
           seatPriceArsCents: 15000,
-          availableSeats: 3
-        })
-      })
+          availableSeats: 3,
+        }),
+      }),
     );
 
     expect(response.status).toBe(401);

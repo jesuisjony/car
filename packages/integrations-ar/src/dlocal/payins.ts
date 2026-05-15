@@ -6,7 +6,7 @@ import {
   type DlocalRefund,
   type DlocalRefundRequest,
   dlocalPayinPaymentSchema,
-  dlocalRefundSchema
+  dlocalRefundSchema,
 } from './index-internal';
 
 type RequestOptions = {
@@ -18,7 +18,7 @@ export class DlocalPayinsError extends Error {
   constructor(
     message: string,
     public readonly statusCode: number,
-    public readonly responseBody: unknown
+    public readonly responseBody: unknown,
   ) {
     super(message);
     this.name = 'DlocalPayinsError';
@@ -39,7 +39,7 @@ export class DlocalPayinsClient {
 
   async createPayment(
     payload: DlocalPayinPaymentRequest,
-    options: RequestOptions = {}
+    options: RequestOptions = {},
   ): Promise<DlocalPayinPayment> {
     const path = options.useSecurePaymentsEndpoint ? '/secure_payments' : '/payments';
     const response = await this.request(path, 'POST', payload, options.idempotencyKey);
@@ -60,7 +60,7 @@ export class DlocalPayinsClient {
     path: string,
     method: 'GET' | 'POST',
     payload?: unknown,
-    idempotencyKey?: string
+    idempotencyKey?: string,
   ): Promise<unknown> {
     const rawBody = payload === undefined ? '' : buildJsonBody(payload);
     const xDate = new Date().toISOString();
@@ -74,8 +74,8 @@ export class DlocalPayinsClient {
         xLogin: this.credentials.xLogin,
         xDate,
         secretKey: this.credentials.secretKey,
-        rawBody
-      })
+        rawBody,
+      }),
     };
 
     if (payload !== undefined) {
@@ -89,7 +89,7 @@ export class DlocalPayinsClient {
     const response = await fetch(`${this.credentials.baseUrl}${path}`, {
       method,
       headers,
-      body: payload === undefined ? undefined : rawBody
+      body: payload === undefined ? undefined : rawBody,
     });
     const responseBody = await parseJsonResponse(response);
 

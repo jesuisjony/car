@@ -1,34 +1,35 @@
 import { useState } from 'react';
 
-import { VideoBackground } from './components/VideoBackground';
-import { WaitlistForm } from './components/WaitlistForm';
-import { WaitlistSuccess } from './components/WaitlistSuccess';
+import { ContactSection } from './components/ContactSection';
+import { FaqSection } from './components/FaqSection';
+import { HeroWaitlistSection } from './components/HeroWaitlistSection';
+import { WaitlistNav } from './components/WaitlistNav';
+import { useActiveSection } from './useActiveSection';
 
 export default function WaitlistPage(): JSX.Element {
-  const [isSubmitted, setIsSubmitted] = useState(false);
+  const [waitlistSubmitted, setWaitlistSubmitted] = useState(false);
+  const [contactSubmitted, setContactSubmitted] = useState(false);
+  const { activeSection, setActiveSection } = useActiveSection();
 
   return (
-    <main className="relative min-h-screen w-full overflow-hidden">
-      {/* Final design from Figma will be applied here */}
-      <VideoBackground />
+    <main className="min-h-screen w-full overflow-x-hidden bg-white font-jakarta text-[#050505]">
+      <WaitlistNav activeSection={activeSection} onSectionSelect={setActiveSection} />
 
-      <section className="relative z-10 flex min-h-screen w-full items-center justify-center p-6">
-        {/* Final design from Figma will be applied here */}
-        <div className="w-full max-w-xl">
-          {isSubmitted ? (
-            <WaitlistSuccess
-              onReset={() => {
-                setIsSubmitted(false);
-              }}
-            />
-          ) : (
-            <WaitlistForm
-              onSuccess={() => {
-                setIsSubmitted(true);
-              }}
-            />
-          )}
-        </div>
+      <section id="inicio">
+        <HeroWaitlistSection
+          isSubmitted={waitlistSubmitted}
+          onSuccess={() => setWaitlistSubmitted(true)}
+          onReset={() => setWaitlistSubmitted(false)}
+        />
+        <FaqSection />
+      </section>
+
+      <section id="contacto" className="border-t border-[#edf0ee]">
+        <ContactSection
+          isSubmitted={contactSubmitted}
+          onSuccess={() => setContactSubmitted(true)}
+          onReset={() => setContactSubmitted(false)}
+        />
       </section>
     </main>
   );

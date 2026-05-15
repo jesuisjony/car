@@ -1,7 +1,7 @@
 import {
   dlocalPayinPaymentSchema,
   dlocalPayoutSchema,
-  verifyDlocalPayinsSignature
+  verifyDlocalPayinsSignature,
 } from '@car/integrations-ar';
 
 import { env } from '../../config/env';
@@ -10,7 +10,7 @@ import {
   getPaymentByProviderReference,
   getPayoutByProviderReference,
   insertPaymentEvent,
-  updatePayoutFromProvider
+  updatePayoutFromProvider,
 } from './dlocal.repository';
 import { getDlocalPayout } from './dlocal.service';
 import { applyDlocalPaymentNotification } from './payment.service';
@@ -29,7 +29,11 @@ function parseRawJson(rawBody: string): unknown {
 
 function isPayoutNotification(payload: unknown): boolean {
   const candidate = payload as { id?: unknown; external_id?: unknown };
-  return typeof candidate.id === 'string' && candidate.id.startsWith('PO-') && typeof candidate.external_id === 'string';
+  return (
+    typeof candidate.id === 'string' &&
+    candidate.id.startsWith('PO-') &&
+    typeof candidate.external_id === 'string'
+  );
 }
 
 export async function handleDlocalWebhook(input: {
@@ -43,10 +47,12 @@ export async function handleDlocalWebhook(input: {
     const parsedPayout = dlocalPayoutSchema.parse(payload);
     const payout = await getPayoutByProviderReference({
       providerPayoutId: parsedPayout.id,
-      externalId: parsedPayout.external_id
+      externalId: parsedPayout.external_id,
     });
 
-    const confirmedPayout = env.DLOCAL_PAYOUTS_CLIENT_ID ? await getDlocalPayout(parsedPayout.id) : parsedPayout;
+    const confirmedPayout = env.DLOCAL_PAYOUTS_CLIENT_ID
+      ? await getDlocalPayout(parsedPayout.id)
+      : parsedPayout;
     const event = await insertPaymentEvent({
       payoutId: payout?.id,
       eventType: 'payout_updated',
@@ -55,7 +61,10 @@ export async function handleDlocalWebhook(input: {
       providerEventId: confirmedPayout.id,
       signatureVerified: Boolean(env.DLOCAL_PAYOUTS_CLIENT_ID),
       rawPayload: redactPaymentPayload(payload),
-      normalizedPayload: { status: confirmedPayout.status, statusCode: confirmedPayout.status_code }
+      normalizedPayload: {
+        status: confirmedPayout.status,
+        statusCode: confirmedPayout.status_code,
+      },
     });
 
     if (!event) {
@@ -71,7 +80,7 @@ export async function handleDlocalWebhook(input: {
         providerStatusDetail: confirmedPayout.status_detail,
         status: mapDlocalPayoutStatus(confirmedPayout.status),
         onHold: confirmedPayout.on_hold ?? false,
-        metadata: redactPaymentPayload(confirmedPayout) as Record<string, unknown>
+        metadata: redactPaymentPayload(confirmedPayout) as Record<string, unknown>,
       });
     }
 
@@ -84,14 +93,14 @@ export async function handleDlocalWebhook(input: {
     secretKey: env.DLOCAL_PAYINS_SECRET_KEY ?? '',
     rawBody: input.rawBody,
     authorizationHeader: input.authorizationHeader,
-    maxSkewSeconds: env.DLOCAL_WEBHOOK_MAX_SKEW_SECONDS
+    maxSkewSeconds: env.DLOCAL_WEBHOOK_MAX_SKEW_SECONDS,
   });
 
   if (!signatureVerified) {
     captureApiEvent({
       distinctId: 'payments-webhook-dlocal',
       event: 'payment webhook rejected',
-      properties: { provider: 'dlocal', signatureVerified: false }
+      properties: { provider: 'dlocal', signatureVerified: false },
     });
 
     await insertPaymentEvent({
@@ -100,7 +109,7 @@ export async function handleDlocalWebhook(input: {
       eventDedupeKey: `webhook:rejected:${Date.now()}`,
       signatureVerified: false,
       rawPayload: {},
-      normalizedPayload: { reason: 'invalid_signature' }
+      normalizedPayload: { reason: 'invalid_signature' },
     });
 
     return { ok: false, rejected: true, message: 'Invalid webhook signature' };
@@ -109,7 +118,7 @@ export async function handleDlocalWebhook(input: {
   const parsedPayment = dlocalPayinPaymentSchema.parse(payload);
   const payment = await getPaymentByProviderReference({
     providerPaymentId: parsedPayment.id,
-    providerOrderId: parsedPayment.order_id
+    providerOrderId: parsedPayment.order_id,
   });
 
   await applyDlocalPaymentNotification(payment, parsedPayment, signatureVerified);

@@ -1,7 +1,4 @@
-import type {
-  KycSessionCreateResponse,
-  LocalKycStatus
-} from '@car/shared';
+import type { KycSessionCreateResponse, LocalKycStatus } from '@car/shared';
 
 import { apiRequest } from './api';
 
@@ -18,8 +15,8 @@ export async function createDiditKycSession(input: {
       consentAccepted: true,
       consentVersion: input.consentVersion,
       callbackUrl: input.callbackUrl,
-      language: input.language
-    })
+      language: input.language,
+    }),
   });
 }
 

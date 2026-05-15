@@ -3,7 +3,7 @@ import { asc, eq } from 'drizzle-orm';
 import {
   fetchApiNinjasCarMakes,
   fetchApiNinjasCarModels,
-  type ApiNinjasCarsClientConfig
+  type ApiNinjasCarsClientConfig,
 } from '@car/integrations-ar';
 
 import { carMakes, carModels } from '../../db/schema';
@@ -59,7 +59,7 @@ async function upsertCarMake(name: string, sourceYear?: number): Promise<string 
       source: 'api_ninjas',
       sourceYear,
       importedAt: new Date(),
-      updatedAt: new Date()
+      updatedAt: new Date(),
     })
     .onConflictDoUpdate({
       target: [carMakes.normalizedName],
@@ -67,8 +67,8 @@ async function upsertCarMake(name: string, sourceYear?: number): Promise<string 
         name: trimmedName,
         sourceYear,
         importedAt: new Date(),
-        updatedAt: new Date()
-      }
+        updatedAt: new Date(),
+      },
     })
     .returning({ id: carMakes.id });
 
@@ -78,7 +78,7 @@ async function upsertCarMake(name: string, sourceYear?: number): Promise<string 
 async function upsertCarModel(
   makeId: string,
   modelName: string,
-  sourceYear?: number
+  sourceYear?: number,
 ): Promise<string | null> {
   const trimmedName = modelName.trim();
   if (!trimmedName) {
@@ -96,7 +96,7 @@ async function upsertCarModel(
       source: 'api_ninjas',
       sourceYear,
       importedAt: new Date(),
-      updatedAt: new Date()
+      updatedAt: new Date(),
     })
     .onConflictDoUpdate({
       target: [carModels.makeId, carModels.normalizedName],
@@ -104,8 +104,8 @@ async function upsertCarModel(
         name: trimmedName,
         sourceYear,
         importedAt: new Date(),
-        updatedAt: new Date()
-      }
+        updatedAt: new Date(),
+      },
     })
     .returning({ id: carModels.id });
 
@@ -116,7 +116,7 @@ export async function listCatalogMakes(): Promise<CarMakeRow[]> {
   return await db
     .select({
       id: carMakes.id,
-      name: carMakes.name
+      name: carMakes.name,
     })
     .from(carMakes)
     .orderBy(asc(carMakes.name));
@@ -127,7 +127,7 @@ export async function listCatalogModelsByMakeId(makeId: string): Promise<CarMode
     .select({
       id: carModels.id,
       makeId: carModels.makeId,
-      name: carModels.name
+      name: carModels.name,
     })
     .from(carModels)
     .where(eq(carModels.makeId, makeId))
@@ -141,7 +141,7 @@ export async function listCatalogModelsByMakeName(makeName: string): Promise<Car
     .select({
       id: carModels.id,
       makeId: carModels.makeId,
-      name: carModels.name
+      name: carModels.name,
     })
     .from(carModels)
     .innerJoin(carMakes, eq(carMakes.id, carModels.makeId))
@@ -150,7 +150,7 @@ export async function listCatalogModelsByMakeName(makeName: string): Promise<Car
 }
 
 export async function importCarCatalogFromApiNinjas(
-  options: ImportCarCatalogOptions
+  options: ImportCarCatalogOptions,
 ): Promise<ImportCarCatalogResult> {
   const apiKey = options.apiKey.trim();
   if (!apiKey) {
@@ -159,11 +159,11 @@ export async function importCarCatalogFromApiNinjas(
 
   const providerConfig: ApiNinjasCarsClientConfig = {
     apiKey,
-    baseUrl: options.baseUrl
+    baseUrl: options.baseUrl,
   };
 
   const makes = await fetchApiNinjasCarMakes(providerConfig, {
-    year: options.year
+    year: options.year,
   });
 
   let makesProcessed = 0;
@@ -181,7 +181,7 @@ export async function importCarCatalogFromApiNinjas(
     try {
       const models = await fetchApiNinjasCarModels(providerConfig, {
         make,
-        year: options.year
+        year: options.year,
       });
 
       for (const model of models) {
@@ -202,6 +202,6 @@ export async function importCarCatalogFromApiNinjas(
   return {
     makesProcessed,
     modelsProcessed,
-    failedMakes
+    failedMakes,
   };
 }

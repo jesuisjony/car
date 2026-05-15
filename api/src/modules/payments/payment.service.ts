@@ -17,7 +17,7 @@ import {
   listUserPayments,
   markPaymentEscrowReleased,
   updatePaymentFromProvider,
-  updatePayoutFromProvider
+  updatePayoutFromProvider,
 } from './dlocal.repository';
 import { createDlocalPayin, releaseDlocalPayout, submitDlocalPayout } from './dlocal.service';
 import type { CreatePaymentInput, CreatePayoutInput, PublicPayment } from './payment.types';
@@ -29,7 +29,7 @@ import {
   mapDlocalPaymentStatus,
   mapDlocalPayoutStatus,
   redactPaymentPayload,
-  toPublicPayment
+  toPublicPayment,
 } from './payment.utils';
 
 function normalizePayoutMethod(method: CreatePayoutInput['paymentMethodId']) {
@@ -37,14 +37,22 @@ function normalizePayoutMethod(method: CreatePayoutInput['paymentMethodId']) {
 }
 
 function assertConfiguredPayins(): void {
-  if (!env.DLOCAL_PAYINS_X_LOGIN || !env.DLOCAL_PAYINS_X_TRANS_KEY || !env.DLOCAL_PAYINS_SECRET_KEY) {
-    throw new PaymentServiceError(503, 'DLOCAL_NOT_CONFIGURED', 'dLocal PayIns credentials are not configured');
+  if (
+    !env.DLOCAL_PAYINS_X_LOGIN ||
+    !env.DLOCAL_PAYINS_X_TRANS_KEY ||
+    !env.DLOCAL_PAYINS_SECRET_KEY
+  ) {
+    throw new PaymentServiceError(
+      503,
+      'DLOCAL_NOT_CONFIGURED',
+      'dLocal PayIns credentials are not configured',
+    );
   }
 }
 
 export async function createTripReservationPayment(
   actorUserId: string,
-  input: CreatePaymentInput
+  input: CreatePaymentInput,
 ): Promise<PublicPayment> {
   assertConfiguredPayins();
 
@@ -55,21 +63,29 @@ export async function createTripReservationPayment(
   }
 
   if (bookingContext.passengerUserId !== actorUserId) {
-    throw new PaymentServiceError(403, 'FORBIDDEN', 'Only the booking passenger can pay for this reservation');
+    throw new PaymentServiceError(
+      403,
+      'FORBIDDEN',
+      'Only the booking passenger can pay for this reservation',
+    );
   }
 
   if (bookingContext.bookingStatus !== 'pending') {
     throw new PaymentServiceError(409, 'BOOKING_NOT_PAYABLE', 'Only pending bookings can be paid');
   }
 
-  const idempotencyKey = input.clientIdempotencyKey ?? buildDlocalIdempotencyKey('pay', input.bookingId);
+  const idempotencyKey =
+    input.clientIdempotencyKey ?? buildDlocalIdempotencyKey('pay', input.bookingId);
   const existingPayment = await getPaymentByIdempotencyKey(idempotencyKey);
 
   if (existingPayment) {
     return toPublicPayment(existingPayment);
   }
 
-  const amounts = buildPaymentAmounts(bookingContext.totalPriceArsCents, env.DLOCAL_PLATFORM_FEE_BPS);
+  const amounts = buildPaymentAmounts(
+    bookingContext.totalPriceArsCents,
+    env.DLOCAL_PLATFORM_FEE_BPS,
+  );
   const providerOrderId = `booking_${input.bookingId.replace(/-/g, '')}`.slice(0, 125);
   const localPayment = await createLocalPayment({
     bookingContext,
@@ -77,7 +93,7 @@ export async function createTripReservationPayment(
     ...amounts,
     currency: env.DLOCAL_DEFAULT_CURRENCY,
     idempotencyKey,
-    notificationUrl: env.DLOCAL_PAYINS_NOTIFICATION_URL
+    notificationUrl: env.DLOCAL_PAYINS_NOTIFICATION_URL,
   });
 
   const dlocalPayment = await createDlocalPayin(
@@ -94,7 +110,7 @@ export async function createTripReservationPayment(
         phone: input.payerPhone ?? bookingContext.passengerPhone ?? undefined,
         user_reference: actorUserId,
         ip: input.payerIp,
-        device_id: input.deviceId
+        device_id: input.deviceId,
       },
       card:
         input.cardToken || input.cardId || input.cvvToken
@@ -103,13 +119,14 @@ export async function createTripReservationPayment(
               card_id: input.cardId,
               cvv_token: input.cvvToken,
               capture: true,
-              save: false
+              save: false,
             }
           : undefined,
       order_id: providerOrderId,
       description: `Trip reservation ${bookingContext.originCity} to ${bookingContext.destinationCity}`,
       notification_url: env.DLOCAL_PAYINS_NOTIFICATION_URL,
-      callback_url: input.paymentMethodFlow === 'REDIRECT' ? env.DLOCAL_PAYINS_CALLBACK_URL : undefined,
+      callback_url:
+        input.paymentMethodFlow === 'REDIRECT' ? env.DLOCAL_PAYINS_CALLBACK_URL : undefined,
       additional_risk_data: {
         basket: [
           {
@@ -117,12 +134,12 @@ export async function createTripReservationPayment(
             quantity: 1,
             category: 'carpool_reservation',
             item_reference: bookingContext.bookingId,
-            product_name: 'Trip reservation'
-          }
-        ]
-      }
+            product_name: 'Trip reservation',
+          },
+        ],
+      },
     },
-    idempotencyKey
+    idempotencyKey,
   );
 
   await insertPaymentEvent({
@@ -133,7 +150,7 @@ export async function createTripReservationPayment(
     providerEventId: dlocalPayment.id,
     signatureVerified: true,
     rawPayload: redactPaymentPayload(dlocalPayment),
-    normalizedPayload: { status: dlocalPayment.status, statusCode: dlocalPayment.status_code }
+    normalizedPayload: { status: dlocalPayment.status, statusCode: dlocalPayment.status_code },
   });
 
   const mappedStatus = mapDlocalPaymentStatus(dlocalPayment.status);
@@ -146,7 +163,7 @@ export async function createTripReservationPayment(
     status: mappedStatus.status,
     escrowStatus: mappedStatus.escrowStatus,
     checkoutUrl: dlocalPayment.redirect_url ?? null,
-    metadata: redactPaymentPayload(dlocalPayment) as Record<string, unknown>
+    metadata: redactPaymentPayload(dlocalPayment) as Record<string, unknown>,
   });
 
   captureApiEvent({
@@ -157,14 +174,17 @@ export async function createTripReservationPayment(
       bookingId: bookingContext.bookingId,
       status: mappedStatus.status,
       grossAmountCents: amounts.grossAmountCents,
-      platformFeeCents: amounts.platformFeeCents
-    }
+      platformFeeCents: amounts.platformFeeCents,
+    },
   });
 
   return toPublicPayment(updatedPayment);
 }
 
-export async function getPaymentDetail(actorUserId: string, paymentId: string): Promise<PublicPayment> {
+export async function getPaymentDetail(
+  actorUserId: string,
+  paymentId: string,
+): Promise<PublicPayment> {
   const payment = await getPaymentForAccess(paymentId, actorUserId);
 
   if (payment) {
@@ -182,11 +202,17 @@ export async function getPaymentDetail(actorUserId: string, paymentId: string): 
   throw new PaymentServiceError(404, 'PAYMENT_NOT_FOUND', 'Payment not found');
 }
 
-export async function listPaymentHistory(actorUserId: string, limit: number): Promise<PublicPayment[]> {
+export async function listPaymentHistory(
+  actorUserId: string,
+  limit: number,
+): Promise<PublicPayment[]> {
   return (await listUserPayments(actorUserId, limit)).map(toPublicPayment);
 }
 
-export async function createDriverPayout(actorUserId: string, input: CreatePayoutInput): Promise<{ id: string; status: string }> {
+export async function createDriverPayout(
+  actorUserId: string,
+  input: CreatePayoutInput,
+): Promise<{ id: string; status: string }> {
   if (!(await isAdminUser(actorUserId))) {
     throw new PaymentServiceError(403, 'ADMIN_REQUIRED', 'Admin role is required');
   }
@@ -198,7 +224,11 @@ export async function createDriverPayout(actorUserId: string, input: CreatePayou
   }
 
   if (payment.status !== 'paid' && payment.status !== 'authorized') {
-    throw new PaymentServiceError(409, 'PAYMENT_NOT_RELEASABLE', 'Payment must be paid or authorized before payout');
+    throw new PaymentServiceError(
+      409,
+      'PAYMENT_NOT_RELEASABLE',
+      'Payment must be paid or authorized before payout',
+    );
   }
 
   if (payment.escrowStatus !== 'held') {
@@ -217,7 +247,7 @@ export async function createDriverPayout(actorUserId: string, input: CreatePayou
     method: normalizePayoutMethod(input.paymentMethodId),
     flowType: input.flowType,
     idempotencyKey: buildDlocalIdempotencyKey('po', payment.id),
-    metadata: { beneficiary: redactPaymentPayload(input.beneficiary) }
+    metadata: { beneficiary: redactPaymentPayload(input.beneficiary) },
   });
 
   const dlocalPayout = await submitDlocalPayout({
@@ -234,7 +264,7 @@ export async function createDriverPayout(actorUserId: string, input: CreatePayou
     on_hold: true,
     notification_url: env.DLOCAL_PAYOUTS_NOTIFICATION_URL,
     beneficiary: input.beneficiary,
-    remitter: input.remitter
+    remitter: input.remitter,
   });
 
   await insertPaymentEvent({
@@ -246,7 +276,7 @@ export async function createDriverPayout(actorUserId: string, input: CreatePayou
     providerEventId: dlocalPayout.id,
     signatureVerified: true,
     rawPayload: redactPaymentPayload(dlocalPayout),
-    normalizedPayload: { status: dlocalPayout.status, statusCode: dlocalPayout.status_code }
+    normalizedPayload: { status: dlocalPayout.status, statusCode: dlocalPayout.status_code },
   });
 
   const updatedPayout = await updatePayoutFromProvider({
@@ -257,13 +287,16 @@ export async function createDriverPayout(actorUserId: string, input: CreatePayou
     providerStatusDetail: dlocalPayout.status_detail,
     status: mapDlocalPayoutStatus(dlocalPayout.status),
     onHold: dlocalPayout.on_hold ?? true,
-    metadata: redactPaymentPayload(dlocalPayout) as Record<string, unknown>
+    metadata: redactPaymentPayload(dlocalPayout) as Record<string, unknown>,
   });
 
   return { id: updatedPayout.id, status: updatedPayout.status };
 }
 
-export async function releaseDriverPayout(actorUserId: string, payoutId: string): Promise<{ id: string; status: string }> {
+export async function releaseDriverPayout(
+  actorUserId: string,
+  payoutId: string,
+): Promise<{ id: string; status: string }> {
   if (!(await isAdminUser(actorUserId))) {
     throw new PaymentServiceError(403, 'ADMIN_REQUIRED', 'Admin role is required');
   }
@@ -275,11 +308,19 @@ export async function releaseDriverPayout(actorUserId: string, payoutId: string)
   }
 
   if (!payout.providerPayoutId) {
-    throw new PaymentServiceError(409, 'PAYOUT_NOT_SUBMITTED', 'Payout has not been submitted to dLocal');
+    throw new PaymentServiceError(
+      409,
+      'PAYOUT_NOT_SUBMITTED',
+      'Payout has not been submitted to dLocal',
+    );
   }
 
   if (payout.status !== 'on_hold') {
-    throw new PaymentServiceError(409, 'PAYOUT_NOT_ON_HOLD', 'Only merchant-held payouts can be released');
+    throw new PaymentServiceError(
+      409,
+      'PAYOUT_NOT_ON_HOLD',
+      'Only merchant-held payouts can be released',
+    );
   }
 
   const payment = await getPaymentById(payout.paymentId);
@@ -290,12 +331,24 @@ export async function releaseDriverPayout(actorUserId: string, payoutId: string)
 
   const bookingContext = await getPaymentBookingContext(payment.bookingId);
 
-  if (!bookingContext || bookingContext.bookingStatus !== 'completed' || !bookingContext.bookingCompletedAt) {
-    throw new PaymentServiceError(409, 'BOOKING_NOT_COMPLETED', 'Booking must be completed before payout release');
+  if (
+    !bookingContext ||
+    bookingContext.bookingStatus !== 'completed' ||
+    !bookingContext.bookingCompletedAt
+  ) {
+    throw new PaymentServiceError(
+      409,
+      'BOOKING_NOT_COMPLETED',
+      'Booking must be completed before payout release',
+    );
   }
 
   if (payment.escrowStatus !== 'held' || payment.driverAmountCents !== payout.amountCents) {
-    throw new PaymentServiceError(409, 'ESCROW_RECONCILIATION_FAILED', 'Payment escrow cannot be reconciled for release');
+    throw new PaymentServiceError(
+      409,
+      'ESCROW_RECONCILIATION_FAILED',
+      'Payment escrow cannot be reconciled for release',
+    );
   }
 
   let dlocalPayout: DlocalPayout;
@@ -315,7 +368,7 @@ export async function releaseDriverPayout(actorUserId: string, payoutId: string)
     providerStatusDetail: dlocalPayout.status_detail,
     status: mapDlocalPayoutStatus(dlocalPayout.status),
     onHold: dlocalPayout.on_hold ?? false,
-    metadata: redactPaymentPayload(dlocalPayout) as Record<string, unknown>
+    metadata: redactPaymentPayload(dlocalPayout) as Record<string, unknown>,
   });
 
   await markPaymentEscrowReleased(payment.id);
@@ -328,7 +381,7 @@ export async function releaseDriverPayout(actorUserId: string, payoutId: string)
     providerEventId: payout.providerPayoutId,
     signatureVerified: true,
     rawPayload: redactPaymentPayload(dlocalPayout),
-    normalizedPayload: { status: dlocalPayout.status, statusCode: dlocalPayout.status_code }
+    normalizedPayload: { status: dlocalPayout.status, statusCode: dlocalPayout.status_code },
   });
 
   return { id: updatedPayout.id, status: updatedPayout.status };
@@ -337,7 +390,7 @@ export async function releaseDriverPayout(actorUserId: string, payoutId: string)
 export async function applyDlocalPaymentNotification(
   payment: Awaited<ReturnType<typeof getPaymentById>>,
   payload: DlocalPayinPayment,
-  signatureVerified: boolean
+  signatureVerified: boolean,
 ): Promise<void> {
   if (!payment) {
     return;
@@ -351,7 +404,7 @@ export async function applyDlocalPaymentNotification(
     providerEventId: payload.id,
     signatureVerified,
     rawPayload: redactPaymentPayload(payload),
-    normalizedPayload: { status: payload.status, statusCode: payload.status_code }
+    normalizedPayload: { status: payload.status, statusCode: payload.status_code },
   });
 
   if (!event) {
@@ -368,6 +421,6 @@ export async function applyDlocalPaymentNotification(
     status: mappedStatus.status,
     escrowStatus: mappedStatus.escrowStatus,
     checkoutUrl: payload.redirect_url ?? payment.checkoutUrl,
-    metadata: redactPaymentPayload(payload) as Record<string, unknown>
+    metadata: redactPaymentPayload(payload) as Record<string, unknown>,
   });
 }

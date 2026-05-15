@@ -8,5 +8,5 @@ export type {
   NotificationEventDefinition,
   NotificationPreferenceInput,
   NotificationPreferenceView,
-  TriggerNotificationInput
+  TriggerNotificationInput,
 } from './types';

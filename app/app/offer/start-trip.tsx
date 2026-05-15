@@ -1,0 +1,48 @@
+import { useRouter } from 'expo-router';
+import { Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { PrimaryButton } from '@car/ui';
+
+export default function OfferStartTripScreen(): JSX.Element {
+  const router = useRouter();
+  const insets = useSafeAreaInsets();
+
+  return (
+    <View
+      className="flex-1 bg-cream-50 px-6"
+      style={{ paddingTop: insets.top + 24, paddingBottom: Math.max(insets.bottom, 16) + 24 }}
+    >
+      <View className="flex-1 items-center justify-center" style={{ gap: 24 }}>
+        <View className="flex size-24 items-center justify-center rounded-full bg-mint-100">
+          <Text
+            className="text-[40px] font-black text-mint-600"
+            style={{ fontFamily: 'PlusJakartaSans-Black' }}
+          >
+            →
+          </Text>
+        </View>
+
+        <View className="items-center" style={{ gap: 8 }}>
+          <Text
+            className="text-center text-3xl font-black text-primary-600"
+            style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
+          >
+            ¿Empezamos?
+          </Text>
+          <Text
+            className="text-center text-[15px] text-warm-600"
+            style={{ fontFamily: 'PlusJakartaSans-Regular', lineHeight: 22 }}
+          >
+            Confirmá que estás en el punto de encuentro y que los pasajeros están listos.
+          </Text>
+        </View>
+      </View>
+
+      <PrimaryButton
+        label="Iniciar viaje ahora"
+        onPress={() => router.push('/offer/start-trip-detail')}
+      />
+    </View>
+  );
+}

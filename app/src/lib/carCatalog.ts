@@ -1,16 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
 
-import type {
-  CarCatalogMakeListResponse,
-  CarCatalogModelListResponse
-} from '@car/shared';
+import type { CarCatalogMakeListResponse, CarCatalogModelListResponse } from '@car/shared';
 
 import { apiRequest } from './api';
 
 export function useCarMakes(): ReturnType<typeof useQuery<CarCatalogMakeListResponse>> {
   return useQuery({
     queryKey: ['car-catalog', 'makes'],
-    queryFn: async () => await apiRequest<CarCatalogMakeListResponse>('/car-catalog/makes')
+    queryFn: async () => await apiRequest<CarCatalogMakeListResponse>('/car-catalog/makes'),
   });
 }
 
@@ -18,7 +15,7 @@ export function useCarModels(
   params: {
     makeId?: string;
     make?: string;
-  } = {}
+  } = {},
 ): ReturnType<typeof useQuery<CarCatalogModelListResponse>> {
   const makeId = params.makeId?.trim();
   const make = params.make?.trim();
@@ -35,6 +32,6 @@ export function useCarModels(
   return useQuery({
     queryKey: ['car-catalog', 'models', makeId ?? null, make ?? null],
     queryFn: async () => await apiRequest<CarCatalogModelListResponse>(queryPath),
-    enabled: search.size > 0
+    enabled: search.size > 0,
   });
 }

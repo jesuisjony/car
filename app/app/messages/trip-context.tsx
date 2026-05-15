@@ -1,0 +1,111 @@
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { ScrollView, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { useThreads } from '../../src/lib/chat';
+import { useTrip } from '../../src/lib/trips';
+
+export default function MessagesTripContextScreen(): JSX.Element {
+  const router = useRouter();
+  const { threadId } = useLocalSearchParams<{ threadId?: string }>();
+  const insets = useSafeAreaInsets();
+
+  const { data: threadsData } = useThreads();
+  const thread = threadsData?.items.find((t) => t.id === threadId);
+  const { data: tripData } = useTrip(thread?.tripId ?? '');
+  const trip = tripData?.trip;
+
+  return (
+    <ScrollView
+      className="flex-1 bg-cream-50"
+      contentContainerStyle={{
+        paddingTop: insets.top + 24,
+        paddingBottom: Math.max(insets.bottom, 16) + 32,
+        paddingHorizontal: 24,
+        gap: 16,
+      }}
+    >
+      <Text
+        className="text-[22px] text-primary-600"
+        style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
+        onPress={() => router.back()}
+      >
+        ‹
+      </Text>
+
+      <View style={{ gap: 8 }}>
+        <Text
+          className="text-2xl font-black text-primary-600"
+          style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
+        >
+          Detalle del viaje
+        </Text>
+        <Text
+          className="text-[15px] text-warm-600"
+          style={{ fontFamily: 'PlusJakartaSans-Regular', lineHeight: 22 }}
+        >
+          Información sobre el viaje asociado a esta conversación.
+        </Text>
+      </View>
+
+      <View className="rounded-2xl border border-warm-200 bg-white p-4" style={{ gap: 12 }}>
+        <View className="flex-row items-center justify-between">
+          <Text
+            className="text-sm font-bold text-warm-600"
+            style={{ fontFamily: 'PlusJakartaSans-Bold' }}
+          >
+            Origen
+          </Text>
+          <Text
+            className="text-base font-extrabold text-primary-600"
+            style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
+          >
+            {trip?.origin ?? '—'}
+          </Text>
+        </View>
+        <View className="flex-row items-center justify-between">
+          <Text
+            className="text-sm font-bold text-warm-600"
+            style={{ fontFamily: 'PlusJakartaSans-Bold' }}
+          >
+            Destino
+          </Text>
+          <Text
+            className="text-base font-extrabold text-primary-600"
+            style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
+          >
+            {trip?.destination ?? '—'}
+          </Text>
+        </View>
+        <View className="flex-row items-center justify-between">
+          <Text
+            className="text-sm font-bold text-warm-600"
+            style={{ fontFamily: 'PlusJakartaSans-Bold' }}
+          >
+            Fecha
+          </Text>
+          <Text
+            className="text-base font-extrabold text-primary-600"
+            style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
+          >
+            {trip?.date ?? '—'} · {trip?.departureTime ?? '—'}
+          </Text>
+        </View>
+        <View className="flex-row items-center justify-between">
+          <Text
+            className="text-sm font-bold text-warm-600"
+            style={{ fontFamily: 'PlusJakartaSans-Bold' }}
+          >
+            Precio
+          </Text>
+          <Text
+            className="text-base font-extrabold text-primary-600"
+            style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
+          >
+            {trip?.currency} {trip?.price.toLocaleString('es-AR')}
+          </Text>
+        </View>
+      </View>
+    </ScrollView>
+  );
+}

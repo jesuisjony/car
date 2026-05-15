@@ -29,7 +29,7 @@ import {
   Trash2,
   User,
   X,
-  type LucideIcon
+  type LucideIcon,
 } from 'lucide-react-native';
 
 /**
@@ -73,7 +73,7 @@ export const iconRegistry = {
   star: Star,
   trash2: Trash2,
   user: User,
-  x: X
+  x: X,
 } as const;
 
 export type IconName = keyof typeof iconRegistry;
@@ -109,5 +109,5 @@ export {
   Star,
   Trash2,
   User,
-  X
+  X,
 };

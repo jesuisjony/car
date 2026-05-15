@@ -9,7 +9,7 @@ function shortenFloats(data: unknown): unknown {
 
   if (data && typeof data === 'object') {
     return Object.fromEntries(
-      Object.entries(data).map(([key, value]) => [key, shortenFloats(value)])
+      Object.entries(data).map(([key, value]) => [key, shortenFloats(value)]),
     );
   }
 
@@ -75,7 +75,7 @@ function verifySignatureSimple(payload: unknown, secret: string, signature: stri
     String(body.timestamp ?? ''),
     String(body.session_id ?? ''),
     String(body.status ?? ''),
-    String(body.webhook_type ?? '')
+    String(body.webhook_type ?? ''),
   ].join(':');
 
   const expected = createHmac('sha256', secret).update(canonicalString, 'utf8').digest('hex');
@@ -91,7 +91,10 @@ export function verifyDiditWebhookSignature(input: VerifyDiditWebhookSignatureIn
     return false;
   }
 
-  if (input.signatureV2 && verifySignatureV2(input.payload, input.webhookSecret, input.signatureV2)) {
+  if (
+    input.signatureV2 &&
+    verifySignatureV2(input.payload, input.webhookSecret, input.signatureV2)
+  ) {
     return true;
   }
 

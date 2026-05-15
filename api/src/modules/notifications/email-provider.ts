@@ -1,7 +1,7 @@
 import {
   type NotificationEmailProvider,
   type NotificationEmailSendRequest,
-  type NotificationEmailSendResult
+  type NotificationEmailSendResult,
 } from './types';
 
 type ResendSendEmailResponse = {
@@ -14,7 +14,7 @@ export class ResendEmailProvider implements NotificationEmailProvider {
 
   constructor(
     private readonly apiKey: string,
-    private readonly baseUrl: string = 'https://api.resend.com'
+    private readonly baseUrl: string = 'https://api.resend.com',
   ) {}
 
   async send(input: NotificationEmailSendRequest): Promise<NotificationEmailSendResult> {
@@ -22,7 +22,7 @@ export class ResendEmailProvider implements NotificationEmailProvider {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${this.apiKey}`,
-        'Content-Type': 'application/json'
+        'Content-Type': 'application/json',
       },
       body: JSON.stringify({
         from: input.from,
@@ -31,8 +31,8 @@ export class ResendEmailProvider implements NotificationEmailProvider {
         html: input.html,
         text: input.text,
         reply_to: input.replyTo,
-        tags: input.tags
-      })
+        tags: input.tags,
+      }),
     });
 
     if (!response.ok) {
@@ -43,7 +43,7 @@ export class ResendEmailProvider implements NotificationEmailProvider {
     const payload = (await response.json()) as ResendSendEmailResponse;
 
     return {
-      providerMessageId: payload.id
+      providerMessageId: payload.id,
     };
   }
 }
@@ -51,7 +51,8 @@ export class ResendEmailProvider implements NotificationEmailProvider {
 export class DisabledEmailProvider implements NotificationEmailProvider {
   readonly provider = 'resend' as const;
 
-  async send(_input: NotificationEmailSendRequest): Promise<NotificationEmailSendResult> {
+  async send(input: NotificationEmailSendRequest): Promise<NotificationEmailSendResult> {
+    void input;
     throw new Error('Email provider is disabled. Configure RESEND_API_KEY and RESEND_FROM_EMAIL.');
   }
 }

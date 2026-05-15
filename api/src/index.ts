@@ -3,12 +3,12 @@ import { createApiApp } from './app';
 import { shutdownAnalytics } from './lib/analytics';
 
 const app = await createApiApp({
-  bootstrapDatabase: true
+  bootstrapDatabase: true,
 });
 
 app.listen({
   hostname: env.API_HOST,
-  port: env.API_PORT
+  port: env.API_PORT,
 });
 
 console.log(`car-api listening on http://${env.API_HOST}:${env.API_PORT}`);

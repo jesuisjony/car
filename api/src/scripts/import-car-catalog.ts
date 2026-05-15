@@ -28,7 +28,7 @@ async function run(): Promise<void> {
     apiKey: env.API_NINJAS_API_KEY ?? '',
     baseUrl: env.API_NINJAS_BASE_URL,
     year,
-    delayMs
+    delayMs,
   });
 
   console.log('Car catalog import finished');

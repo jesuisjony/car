@@ -6,7 +6,7 @@ import {
   type PhoneOtpChannel,
   type SignInInput,
   type SignUpInput,
-  type SupportedPhoneCountry
+  type SupportedPhoneCountry,
 } from '@car/shared';
 
 import { apiRequest } from './api';
@@ -41,24 +41,26 @@ function getClientCallbackUrl(): string {
 export async function signInWithEmail(input: SignInInput): Promise<LoginResponse> {
   return await apiRequest<LoginResponse>('/auth/login', {
     method: 'POST',
-    body: JSON.stringify(input)
+    body: JSON.stringify(input),
   });
 }
 
 export async function signUpWithEmail(input: SignUpInput): Promise<LoginResponse> {
   return await apiRequest<LoginResponse>('/auth/register', {
     method: 'POST',
-    body: JSON.stringify(input)
+    body: JSON.stringify(input),
   });
 }
 
-export async function startSocialSignIn(provider: Extract<AuthProvider, 'google' | 'apple' | 'telegram'>): Promise<void> {
+export async function startSocialSignIn(
+  provider: Extract<AuthProvider, 'google' | 'apple' | 'telegram'>,
+): Promise<void> {
   const callbackUrl = encodeURIComponent(getClientCallbackUrl());
   const response = await apiRequest<ProviderStartResponse>(
     `/auth/${provider}?callbackUrl=${callbackUrl}`,
     {
-      method: 'GET'
-    }
+      method: 'GET',
+    },
   );
 
   await WebBrowser.openBrowserAsync(response.authorizationUrl);
@@ -67,15 +69,15 @@ export async function startSocialSignIn(provider: Extract<AuthProvider, 'google'
 export async function sendPhoneOtp(
   phoneNumber: string,
   channel: PhoneOtpChannel,
-  phoneCountry: SupportedPhoneCountry = DEFAULT_PHONE_COUNTRY
+  phoneCountry: SupportedPhoneCountry = DEFAULT_PHONE_COUNTRY,
 ): Promise<void> {
   await apiRequest('/auth/phone/send-otp', {
     method: 'POST',
     body: JSON.stringify({
       phoneNumber,
       phoneCountry,
-      channel
-    })
+      channel,
+    }),
   });
 }
 
@@ -84,7 +86,7 @@ export async function verifyPhoneOtp(phoneNumber: string, code: string): Promise
     method: 'POST',
     body: JSON.stringify({
       phoneNumber,
-      code
-    })
+      code,
+    }),
   });
 }

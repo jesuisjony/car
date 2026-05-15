@@ -2,7 +2,7 @@ import {
   type DlocalPayout,
   type DlocalPayoutRequest,
   type DlocalPayoutsCredentials,
-  dlocalPayoutSchema
+  dlocalPayoutSchema,
 } from './index-internal';
 
 type DlocalOAuthToken = {
@@ -15,7 +15,7 @@ export class DlocalPayoutsError extends Error {
   constructor(
     message: string,
     public readonly statusCode: number,
-    public readonly responseBody: unknown
+    public readonly responseBody: unknown,
   ) {
     super(message);
     this.name = 'DlocalPayoutsError';
@@ -58,18 +58,22 @@ export class DlocalPayoutsClient {
     const response = await fetch(`${this.credentials.baseUrl}/oauth/token`, {
       method: 'POST',
       headers: {
-        'Content-Type': 'application/json'
+        'Content-Type': 'application/json',
       },
       body: JSON.stringify({
         grant_type: 'client_credentials',
         client_id: this.credentials.clientId,
-        client_secret: this.credentials.clientSecret
-      })
+        client_secret: this.credentials.clientSecret,
+      }),
     });
     const responseBody = await parseJsonResponse(response);
 
     if (!response.ok) {
-      throw new DlocalPayoutsError('dLocal Payouts token request failed', response.status, responseBody);
+      throw new DlocalPayoutsError(
+        'dLocal Payouts token request failed',
+        response.status,
+        responseBody,
+      );
     }
 
     const token = responseBody as DlocalOAuthToken;
@@ -83,7 +87,7 @@ export class DlocalPayoutsClient {
     const headers: Record<string, string> = {
       'X-Date': new Date().toISOString(),
       'X-Version': '3.0',
-      Authorization: `Bearer ${token}`
+      Authorization: `Bearer ${token}`,
     };
 
     if (payload !== undefined) {
@@ -93,7 +97,7 @@ export class DlocalPayoutsClient {
     const response = await fetch(`${this.credentials.baseUrl}${path}`, {
       method,
       headers,
-      body: payload === undefined ? undefined : JSON.stringify(payload)
+      body: payload === undefined ? undefined : JSON.stringify(payload),
     });
     const responseBody = await parseJsonResponse(response);
 

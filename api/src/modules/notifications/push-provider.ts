@@ -1,4 +1,8 @@
-import { type NotificationPushMessage, type NotificationPushProvider, type NotificationPushTicket } from './types';
+import {
+  type NotificationPushMessage,
+  type NotificationPushProvider,
+  type NotificationPushTicket,
+} from './types';
 
 type ExpoPushResponse = {
   data?: Array<{
@@ -12,7 +16,10 @@ type ExpoPushResponse = {
 };
 
 function isExpoPushToken(token: string): boolean {
-  return /^ExponentPushToken\[[A-Za-z0-9]+\]$/.test(token) || /^ExpoPushToken\[[A-Za-z0-9]+\]$/.test(token);
+  return (
+    /^ExponentPushToken\[[A-Za-z0-9]+\]$/.test(token) ||
+    /^ExpoPushToken\[[A-Za-z0-9]+\]$/.test(token)
+  );
 }
 
 export class ExpoPushProvider implements NotificationPushProvider {
@@ -29,7 +36,7 @@ export class ExpoPushProvider implements NotificationPushProvider {
     const invalidTickets: NotificationPushTicket[] = invalidMessages.map((message) => ({
       to: message.to,
       status: 'error',
-      error: 'Invalid Expo push token format'
+      error: 'Invalid Expo push token format',
     }));
 
     if (validMessages.length === 0) {
@@ -40,9 +47,9 @@ export class ExpoPushProvider implements NotificationPushProvider {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        Accept: 'application/json'
+        Accept: 'application/json',
       },
-      body: JSON.stringify(validMessages)
+      body: JSON.stringify(validMessages),
     });
 
     if (!response.ok) {
@@ -52,8 +59,8 @@ export class ExpoPushProvider implements NotificationPushProvider {
         ...validMessages.map((message) => ({
           to: message.to,
           status: 'error' as const,
-          error: `Expo push request failed with status ${response.status}: ${payload}`
-        }))
+          error: `Expo push request failed with status ${response.status}: ${payload}`,
+        })),
       ];
     }
 
@@ -65,7 +72,7 @@ export class ExpoPushProvider implements NotificationPushProvider {
         return {
           to: message.to,
           status: 'error',
-          error: 'Missing Expo push ticket response'
+          error: 'Missing Expo push ticket response',
         };
       }
 
@@ -73,7 +80,7 @@ export class ExpoPushProvider implements NotificationPushProvider {
         to: message.to,
         status: ticket.status,
         id: ticket.id,
-        error: ticket.message ?? ticket.details?.error
+        error: ticket.message ?? ticket.details?.error,
       };
     });
 

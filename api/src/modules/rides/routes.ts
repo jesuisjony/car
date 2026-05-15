@@ -3,28 +3,15 @@ import { Elysia, t } from 'elysia';
 import { buildWhatsAppRideLink } from '@car/integrations-ar';
 import { ridePublishSchema, type RidePublishInput } from '@car/shared';
 
-import { captureApiEvent, captureApiException, getApiBooleanFeatureFlag } from '../../lib/analytics';
+import {
+  captureApiEvent,
+  captureApiException,
+  getApiBooleanFeatureFlag,
+} from '../../lib/analytics';
 import { sql } from '../../lib/db';
 import { auth } from '../auth/better-auth';
 import { computeCanDrive } from '../verification/service';
-
-type RideItem = {
-  id: string;
-  originCity: string;
-  destinationCity: string;
-  departureAt: string;
-  seatPriceArsCents: number;
-};
-
-const mockRides: RideItem[] = [
-  {
-    id: 'ride-1',
-    originCity: 'Rosario',
-    destinationCity: 'Cordoba',
-    departureAt: new Date().toISOString(),
-    seatPriceArsCents: 15000
-  }
-];
+import { demoRides, demoRideDetails } from '../../fixtures/demo-data';
 
 async function resolveSessionUserId(request: Request): Promise<string | null> {
   const session = await auth.api.getSession({ headers: request.headers });
@@ -33,9 +20,26 @@ async function resolveSessionUserId(request: Request): Promise<string | null> {
 
 export const ridesRoutes = new Elysia({ prefix: '/rides' })
   .get('/', () => ({
-    items: mockRides,
-    total: mockRides.length
+    items: demoRides,
+    total: demoRides.length,
   }))
+  .get(
+    '/:id',
+    async ({ params, status }) => {
+      const ride = demoRideDetails.get(params.id) ?? demoRides.find((r) => r.id === params.id);
+
+      if (!ride) {
+        return status(404, { message: 'Ride not found' });
+      }
+
+      return { ride };
+    },
+    {
+      params: t.Object({
+        id: t.String({ minLength: 1 }),
+      }),
+    },
+  )
   .get(
     '/nearby',
     async ({ query, status }) => {
@@ -51,7 +55,7 @@ export const ridesRoutes = new Elysia({ prefix: '/rides' })
         radiusMeters <= 0
       ) {
         return status(400, {
-          message: 'Invalid geospatial query params'
+          message: 'Invalid geospatial query params',
         });
       }
 
@@ -96,7 +100,7 @@ export const ridesRoutes = new Elysia({ prefix: '/rides' })
 
         const shouldCaptureSearchInsights = await getApiBooleanFeatureFlag(
           'enableRidesNearbyInsights',
-          'rides-nearby-anonymous'
+          'rides-nearby-anonymous',
         );
 
         if (shouldCaptureSearchInsights) {
@@ -106,9 +110,9 @@ export const ridesRoutes = new Elysia({ prefix: '/rides' })
             properties: {
               radiusMeters,
               resultCount: rides.length,
-              hasLimit: !Number.isNaN(limit) && limit > 0
+              hasLimit: !Number.isNaN(limit) && limit > 0,
             },
-            sendFeatureFlags: true
+            sendFeatureFlags: true,
           });
         }
 
@@ -122,22 +126,22 @@ export const ridesRoutes = new Elysia({ prefix: '/rides' })
             distanceMeters: ride.distanceMeters,
             destinationCoords: {
               latitude: Number(ride.destinationLatitude),
-              longitude: Number(ride.destinationLongitude)
+              longitude: Number(ride.destinationLongitude),
             },
             originCoords: {
               latitude: Number(ride.originLatitude),
-              longitude: Number(ride.originLongitude)
-            }
+              longitude: Number(ride.originLongitude),
+            },
           })),
-          total: rides.length
+          total: rides.length,
         };
       } catch (error) {
         captureApiException(error, 'rides-nearby-anonymous', {
-          route: '/rides/nearby'
+          route: '/rides/nearby',
         });
 
         return status(500, {
-          message: 'Could not execute nearby rides query'
+          message: 'Could not execute nearby rides query',
         });
       }
     },
@@ -146,9 +150,9 @@ export const ridesRoutes = new Elysia({ prefix: '/rides' })
         latitude: t.String(),
         longitude: t.String(),
         radiusMeters: t.String(),
-        limit: t.Optional(t.String())
-      })
-    }
+        limit: t.Optional(t.String()),
+      }),
+    },
   )
   .post(
     '/',
@@ -157,18 +161,15 @@ export const ridesRoutes = new Elysia({ prefix: '/rides' })
 
       if (!actorUserId) {
         return status(401, {
-          message: 'Unauthorized'
+          message: 'Unauthorized',
         });
       }
 
-      const publishEnabled = await getApiBooleanFeatureFlag(
-        'enableRidePublishFlow',
-        actorUserId
-      );
+      const publishEnabled = await getApiBooleanFeatureFlag('enableRidePublishFlow', actorUserId);
 
       if (!publishEnabled) {
         return status(503, {
-          message: 'Ride publish flow is temporarily disabled'
+          message: 'Ride publish flow is temporarily disabled',
         });
       }
 
@@ -179,19 +180,19 @@ export const ridesRoutes = new Elysia({ prefix: '/rides' })
           message:
             canDrive.requiredAction ??
             'You must complete Argentine driver license verification before publishing a trip.',
-          code: canDrive.reasonCode
+          code: canDrive.reasonCode,
         });
       }
 
       const payload = ridePublishSchema.parse(body) as RidePublishInput;
-      const ride: RideItem = {
+      const ride = {
         id: `ride-${Date.now()}`,
         originCity: payload.originCity,
         destinationCity: payload.destinationCity,
         departureAt: payload.departureAt,
-        seatPriceArsCents: payload.seatPriceArsCents
+        seatPriceArsCents: payload.seatPriceArsCents,
       };
-      mockRides.unshift(ride);
+      demoRides.unshift(ride);
 
       captureApiEvent({
         distinctId: actorUserId,
@@ -199,9 +200,9 @@ export const ridesRoutes = new Elysia({ prefix: '/rides' })
         properties: {
           originCity: ride.originCity,
           destinationCity: ride.destinationCity,
-          seatPriceArsCents: ride.seatPriceArsCents
+          seatPriceArsCents: ride.seatPriceArsCents,
         },
-        sendFeatureFlags: true
+        sendFeatureFlags: true,
       });
 
       return {
@@ -209,8 +210,8 @@ export const ridesRoutes = new Elysia({ prefix: '/rides' })
         coordinationLink: buildWhatsAppRideLink('5493410000000', {
           originCity: ride.originCity,
           destinationCity: ride.destinationCity,
-          rideId: ride.id
-        })
+          rideId: ride.id,
+        }),
       };
     },
     {
@@ -219,7 +220,7 @@ export const ridesRoutes = new Elysia({ prefix: '/rides' })
         destinationCity: t.String({ minLength: 2 }),
         departureAt: t.String(),
         seatPriceArsCents: t.Number({ minimum: 1 }),
-        availableSeats: t.Number({ minimum: 1, maximum: 8 })
-      })
-    }
+        availableSeats: t.Number({ minimum: 1, maximum: 8 }),
+      }),
+    },
   );

@@ -1,129 +1,140 @@
-import { zodResolver } from '@hookform/resolvers/zod';
 import { Link, useRouter } from 'expo-router';
+import { Pressable, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useState } from 'react';
-import { Controller, useForm } from 'react-hook-form';
-import { Pressable, Text, TextInput, View } from 'react-native';
 
-import { signUpSchema, type SignUpInput } from '@car/shared';
-
+import { AuthHeader } from '../../src/components/auth';
 import { captureAnalyticsEvent } from '../../src/lib/analytics';
-import { signUpWithEmail } from '../../src/lib/auth';
-import { PhoneInput } from '../../src/components/PhoneInput';
+import { startSocialSignIn } from '../../src/lib/auth';
 
 export default function SignUpScreen(): JSX.Element {
   const router = useRouter();
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const insets = useSafeAreaInsets();
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [providerSubmitting, setProviderSubmitting] = useState<'apple' | 'google' | null>(null);
 
-  const form = useForm<SignUpInput>({
-    resolver: zodResolver(signUpSchema),
-    defaultValues: {
-      fullName: '',
-      email: '',
-      password: '',
-      dni: '',
-      phoneCountry: 'AR',
-      phoneNumber: ''
-    }
-  });
-
-  const selectedPhoneCountry = form.watch('phoneCountry') ?? 'AR';
-
-  const onSubmit = form.handleSubmit(async (values) => {
+  const handleSocialStart = async (provider: 'apple' | 'google'): Promise<void> => {
     setErrorMessage(null);
-    setIsSubmitting(true);
-
+    setProviderSubmitting(provider);
     try {
-      await signUpWithEmail(values);
-
-      captureAnalyticsEvent('user sign up submitted', {
-        source: 'app_sign_up_screen',
-        hasPhoneNumber: Boolean(values.phoneNumber?.trim())
-      });
-
-      router.replace('/(auth)/sign-in');
+      await startSocialSignIn(provider);
+      captureAnalyticsEvent('social signup started', { source: 'entry_account_sign_up', provider });
+      router.push({ pathname: '/(auth)/sign-up-phone', params: { mode: 'social' } });
     } catch (error) {
-      if (__DEV__) {
-        router.replace('/(auth)/sign-in');
-        return;
-      }
-
-      setErrorMessage(error instanceof Error ? error.message : 'Unable to create account right now');
+      setErrorMessage(error instanceof Error ? error.message : 'No pudimos iniciar este proveedor');
     } finally {
-      setIsSubmitting(false);
+      setProviderSubmitting(null);
     }
-  });
-
-  const inputTestIds: Record<keyof SignUpInput, string> = {
-    fullName: 'sign-up-full-name-input',
-    email: 'sign-up-email-input',
-    password: 'sign-up-password-input',
-    dni: 'sign-up-dni-input'
   };
 
   return (
-    <View className="flex-1 justify-center bg-brand-50 px-6">
-      <Text className="mb-2 text-3xl font-bold text-brand-950">Create account</Text>
-      <Text className="mb-6 text-sm text-slate-600">
-        Argentina-first profile with DNI support and trust checks.
-      </Text>
+    <View
+      className="flex-1 bg-cream-50 px-6"
+      style={{ paddingTop: insets.top + 18, paddingBottom: Math.max(insets.bottom, 16) + 24 }}
+    >
+      <View style={{ gap: 24 }}>
+        <AuthHeader onBackPress={() => router.back()} />
 
-      {errorMessage ? <Text className="mb-3 text-sm text-red-600">{errorMessage}</Text> : null}
-
-      {(['fullName', 'email', 'dni', 'password'] as const).map((fieldName) => (
-        <Controller
-          key={fieldName}
-          control={form.control}
-          name={fieldName}
-          render={({ field: { onChange, value } }) => (
-            <TextInput
-              testID={inputTestIds[fieldName]}
-              autoCapitalize={fieldName === 'fullName' ? 'words' : 'none'}
-              secureTextEntry={fieldName === 'password'}
-              onChangeText={onChange}
-              placeholder={fieldName}
-              value={value}
-              className="mb-3 rounded-xl border border-slate-300 bg-white px-4 py-3"
-            />
-          )}
-        />
-      ))}
-
-      <Controller
-        control={form.control}
-        name="phoneNumber"
-        render={({ field: { onChange, onBlur, value } }) => (
-          <PhoneInput
-            testIDPrefix="sign-up-phone-input"
-            value={value ?? ''}
-            onChange={onChange}
-            onBlur={onBlur}
-            country={selectedPhoneCountry}
-            onCountryChange={(country) => {
-              form.setValue('phoneCountry', country, {
-                shouldDirty: true,
-                shouldValidate: true
-              });
+        <View style={{ gap: 8 }}>
+          <Text
+            className="text-[34px] font-black text-primary-600"
+            style={{
+              fontFamily: 'PlusJakartaSans-Black',
+              fontVariationSettings: "'wght' 900",
+              lineHeight: 40,
             }}
-            error={form.formState.errors.phoneNumber?.message}
-          />
-        )}
-      />
+          >
+            Creá tu cuenta
+          </Text>
+          <Text
+            className="text-[15px] font-semibold text-warm-600"
+            style={{ fontFamily: 'PlusJakartaSans-SemiBold', lineHeight: 22 }}
+          >
+            Elegí cómo querés empezar. Después vamos paso a paso con tus datos.
+          </Text>
+        </View>
 
-      <Pressable
-        testID="sign-up-submit-button"
-        onPress={onSubmit}
-        disabled={isSubmitting}
-        className="rounded-xl bg-accent px-4 py-3 disabled:opacity-60"
-      >
-        <Text className="text-center font-semibold text-white">
-          {isSubmitting ? 'Creating account...' : 'Create account'}
+        <View style={{ gap: 12 }}>
+          <Pressable
+            onPress={() => {
+              void handleSocialStart('apple');
+            }}
+            disabled={providerSubmitting !== null}
+            className="h-[54px] flex-row items-center justify-center gap-3 rounded-lg bg-primary-600 disabled:opacity-60"
+          >
+            <Text
+              className="text-lg font-black text-white"
+              style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
+            >
+              A
+            </Text>
+            <Text
+              className="text-base font-extrabold text-white"
+              style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
+            >
+              {providerSubmitting === 'apple' ? 'Abriendo Apple...' : 'Crear con Apple'}
+            </Text>
+          </Pressable>
+
+          <Pressable
+            onPress={() => {
+              void handleSocialStart('google');
+            }}
+            disabled={providerSubmitting !== null}
+            className="h-[54px] flex-row items-center justify-center gap-3 rounded-lg border border-warm-200 bg-white disabled:opacity-60"
+          >
+            <View className="flex size-6 items-center justify-center rounded-full border border-primary-200 bg-primary-50">
+              <Text
+                className="text-sm font-black text-primary-600"
+                style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
+              >
+                G
+              </Text>
+            </View>
+            <Text
+              className="text-base font-extrabold text-primary-600"
+              style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
+            >
+              {providerSubmitting === 'google' ? 'Abriendo Google...' : 'Crear con Google'}
+            </Text>
+          </Pressable>
+        </View>
+
+        <View className="flex-row items-center gap-3">
+          <View className="h-px flex-1 bg-warm-200" />
+          <Text
+            className="text-xs font-extrabold text-warm-600"
+            style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
+          >
+            O
+          </Text>
+          <View className="h-px flex-1 bg-warm-200" />
+        </View>
+
+        <Link href="/(auth)/sign-up-name" asChild>
+          <Pressable className="h-[54px] items-center justify-center rounded-lg border border-warm-200 bg-white">
+            <Text
+              className="text-base font-extrabold text-primary-600"
+              style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
+            >
+              Crear con email
+            </Text>
+          </Pressable>
+        </Link>
+
+        {errorMessage ? <Text className="text-sm text-error">{errorMessage}</Text> : null}
+      </View>
+
+      <View className="flex-1" />
+
+      <View className="rounded-2xl border border-mint-200 bg-mint-50 p-4">
+        <Text
+          className="text-[13px] font-bold text-mint-700"
+          style={{ fontFamily: 'PlusJakartaSans-Bold', lineHeight: 18 }}
+        >
+          Tu perfil, pagos e identidad quedan protegidos mientras viajás.
         </Text>
-      </Pressable>
-
-      <Link testID="go-to-sign-in-link" href="/(auth)/sign-in" className="mt-4 text-center text-sm text-slate-700">
-        Already registered? Sign in
-      </Link>
+      </View>
     </View>
   );
 }

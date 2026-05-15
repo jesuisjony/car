@@ -1,9 +1,11 @@
 # Cursor Project Instructions
 
 ## Goal
-Build a BlaBlaCar-style carpooling platform with Argentina-first flows and low fixed costs.
+
+Build a carpooling platform with Argentina-first flows and low fixed costs.
 
 ## Repository Layout
+
 - `app`: Expo app (mobile + web)
 - `api`: Elysia API with Drizzle/PostGIS
 - `web`: Marketing site for Cloudflare Pages
@@ -12,12 +14,14 @@ Build a BlaBlaCar-style carpooling platform with Argentina-first flows and low f
 - `packages/integrations-ar`: Mercado Pago, Stripe fallback, manual transfers, WhatsApp links, OTP, manual verification, Expo notifications
 
 ## Coding Conventions
+
 - All code, comments, and docs in English.
 - Prefer small pure functions and explicit return types for exported APIs.
 - Keep provider-specific side effects isolated to integration modules.
 - Never leak secrets into source code or committed files.
 
 ## Delivery Checklist for PRs
+
 - `bun run lint`
 - `bun run typecheck`
 - `bun run build`

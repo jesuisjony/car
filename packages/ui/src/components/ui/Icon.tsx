@@ -20,9 +20,9 @@ function ensureNativeWindInterop(icon: LucideIcon): void {
         color: true,
         height: 'size',
         width: 'size',
-        opacity: true
-      }
-    }
+        opacity: true,
+      },
+    },
   });
 
   configuredIcons.add(icon);
@@ -59,15 +59,18 @@ type IconRef = ComponentRef<LucideIcon>;
  */
 export const Icon = forwardRef<IconRef, IconProps>(function Icon(
   { className, color, size = 24, strokeWidth = 2, ...restProps },
-  ref
+  ref,
 ) {
-  const IconComponent = 'icon' in restProps ? restProps.icon : iconRegistry[restProps.name];
+  // Lucide icons do not expose a stable native element ref across platforms.
+  void ref;
+
+  const IconComponent = (restProps.icon ??
+    iconRegistry[(restProps as IconByNameProps).name]) as LucideIcon;
 
   ensureNativeWindInterop(IconComponent);
 
   return (
     <IconComponent
-      ref={ref}
       className={className}
       color={color}
       size={size}
