@@ -1,0 +1,24 @@
+{
+  "$schema": "https://railway.com/railway.schema.json",
+  "build": {
+    "builder": "NIXPACKS",
+    "buildCommand": "bun install --frozen-lockfile && bun --cwd api run build",
+    "watchPatterns": [
+      "api/**",
+      "packages/shared/**",
+      "packages/integrations-ar/**",
+      "package.json",
+      "bunfig.toml",
+      "tsconfig.base.json",
+      "railway.json"
+    ]
+  },
+  "deploy": {
+    "startCommand": "bun --cwd api run start",
+    "preDeployCommand": ["bun --cwd api run db:migrate"],
+    "healthcheckPath": "/health",
+    "healthcheckTimeout": 300,
+    "restartPolicyType": "ON_FAILURE",
+    "restartPolicyMaxRetries": 10
+  }
+}

@@ -1,0 +1,575 @@
+# Provider Setup Guide
+
+This document lists every external provider currently used or planned in this repository, with practical setup steps for local and production environments.
+
+## 0. Pre-setup (do this once)
+
+1. Copy environment template:
+   - `cp .env.example .env`
+2. Decide your base URLs:
+   - API base URL (example: `http://localhost:3007` in local)
+   - App/web callback URL (example: `http://localhost:8083` in local)
+3. For local webhook testing, expose your API publicly (for example with Cloudflare Tunnel or ngrok).
+4. Restart API after every env change:
+   - `bun --cwd api run dev`
+
+### Railway decision
+
+- Selected API hosting provider: Railway.
+- Deployment profile: cheapest practical setup (Hobby plan), single API replica, single region.
+- Cost approach: keep infra minimal at launch, then scale only after real traffic and webhook load justify it.
+
+---
+
+## 1. Mercado Pago (Primary Payments)
+
+Status in codebase: active payment provider via `/payments/checkout` and `/payments/webhooks/mercadopago`.
+
+### Setup steps
+
+1. Create or use your Mercado Pago account for developers.
+2. In Mercado Pago dashboard, create an app and get credentials:
+   - Access token
+   - Public key
+3. In Webhooks section, configure notification endpoint:
+   - `https://<your-api-host>/payments/webhooks/mercadopago`
+4. Copy your webhook secret from Mercado Pago dashboard.
+5. Add env vars:
+   - `MERCADO_PAGO_ACCESS_TOKEN`
+   - `EXPO_PUBLIC_MERCADO_PAGO_PUBLIC_KEY`
+   - `MERCADO_PAGO_WEBHOOK_SECRET`
+   - `MERCADO_PAGO_NOTIFICATION_URL`
+   - `MERCADO_PAGO_SUCCESS_URL`
+   - `MERCADO_PAGO_FAILURE_URL`
+   - `MERCADO_PAGO_PENDING_URL`
+6. Restart the API.
+7. Test checkout creation with `POST /payments/checkout`.
+8. Confirm webhook signature validation is passing in `/payments/webhooks/mercadopago`.
+
+### Notes
+
+- If `MERCADO_PAGO_ACCESS_TOKEN` is missing, checkout logic falls back to a simulated URL.
+- Signature validation enforces `x-signature` and `x-request-id` when webhook secret is configured.
+
+---
+
+## 2. Didit (KYC Verification)
+
+Status in codebase: active KYC provider via session creation, status lookup, callback, and webhook ingestion.
+
+### Setup steps
+
+1. Create a Didit business account.
+2. Create your KYC workflow in Didit console.
+3. Collect credentials:
+   - API key
+   - Workflow ID
+   - Webhook secret
+4. Configure webhook endpoint in Didit:
+   - `https://<your-api-host>/verification/kyc/webhooks/didit`
+5. Configure callback URL (frontend return URL):
+   - Example: `http://localhost:8083/verification/complete`
+6. Add env vars:
+   - `DIDIT_API_KEY`
+   - `DIDIT_WORKFLOW_ID`
+   - `DIDIT_WEBHOOK_SECRET`
+   - `DIDIT_API_BASE_URL` (default already set)
+   - `DIDIT_CALLBACK_URL`
+   - `EXPO_PUBLIC_KYC_USER_ID` (test user UUID for app bootstrap)
+7. Restart the API and app.
+8. Test flow:
+   - Create session: `POST /verification/kyc/sessions`
+   - Read status: `GET /verification/kyc/status/:userId`
+   - Receive webhook: `POST /verification/kyc/webhooks/didit`
+
+### Notes
+
+- Webhook signature supports `x-signature-v2` first, then `x-signature-simple` fallback.
+- Timestamp freshness is enforced (5-minute window).
+- Native SDK tests require development builds (not Expo Go).
+
+---
+
+## 3. Resend (Email OTP Delivery)
+
+Status in codebase: active adapter; can send OTP through Resend or fallback to console provider.
+
+### Setup steps
+
+1. Create a Resend account.
+2. Verify a sender domain or sender email.
+3. Generate API key.
+4. Add env vars:
+   - `EMAIL_OTP_PROVIDER=resend`
+   - `EMAIL_OTP_FROM=<verified-from-address>`
+   - `RESEND_API_KEY`
+5. Restart API service(s) that trigger OTP.
+6. Send a test OTP and verify delivery.
+
+### Notes
+
+- If provider is `resend` but API key is missing, delivery returns false.
+- If provider is not set and key is missing, adapter falls back to `console`.
+
+---
+
+## 4. Stripe (Fallback Payments)
+
+Status in codebase: fallback adapter is present, currently stubbed (no live Stripe API call yet).
+
+### Setup steps
+
+1. Create Stripe account.
+2. Collect test credentials:
+   - Secret key
+   - Publishable key
+3. Add env vars:
+   - `STRIPE_SECRET_KEY`
+   - `EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY`
+4. Keep credentials ready for when Stripe fallback endpoint is fully wired.
+
+### Notes
+
+- Current fallback helper returns a synthetic payment intent ID.
+- You can still prepare provider credentials now to avoid future env churn.
+
+---
+
+## 5. WhatsApp (Deep-link Contact)
+
+Status in codebase: active link builder for `wa.me` deep links.
+
+### Setup steps
+
+1. Decide if you will use standard WhatsApp deep links or WhatsApp Business API later.
+2. For current implementation, set base URL:
+   - `WHATSAPP_BASE_URL=https://wa.me`
+3. Ensure driver/rider phone numbers are stored in international format.
+4. Test generated link opening from app/web.
+
+### Notes
+
+- No API key is required for current deep-link implementation.
+- If you later migrate to Business API, add a new provider adapter and secrets.
+
+---
+
+## 6. Manual Transfer (Banking Rails)
+
+Status in codebase: active instructions adapter for transfer-based flows.
+
+### Setup steps
+
+1. Choose receiving bank account for manual transfers.
+2. Add env vars:
+   - `MANUAL_TRANSFER_ALIAS`
+   - `MANUAL_TRANSFER_CBU`
+3. Define support process for proof-of-payment review.
+4. Test transfer instructions rendering in checkout fallback/manual paths.
+
+### Notes
+
+- This is not an API provider integration.
+- Keep alias/CBU consistent across app and support operations.
+
+---
+
+## 7. Expo Push Notifications
+
+Status in codebase: adapter scaffold exists; currently returns accepted mock response.
+
+### Setup steps
+
+1. Create or reuse Expo project.
+2. Generate Expo access token.
+3. Add env var:
+   - `EXPO_ACCESS_TOKEN`
+4. Keep token available for when real Expo push send call is wired.
+
+### Notes
+
+- Current implementation logs and returns a synthetic ticket ID.
+- Do not rely on push delivery until API call to Expo service is implemented.
+
+---
+
+## 8. Redis Provider (Token Store Backend)
+
+Status in codebase: active token store supports Redis-compatible URL/token configuration.
+
+### Setup steps
+
+1. Choose Redis provider:
+   - Local Redis for development, or
+   - Upstash REST Redis, or
+   - Railway Redis (standard Redis URL mode).
+2. Add env vars:
+   - `REDIS_URL`
+   - `REDIS_TOKEN` (required for Upstash REST mode, leave empty for standard Redis mode)
+3. Restart API.
+4. Validate auth flow:
+   - Login (`/auth/login`)
+   - Refresh (`/auth/refresh`)
+   - Logout (`/auth/logout`)
+
+### Notes
+
+- Local Redis setup can run without token depending on provider mode.
+- Production should use managed credentials and network restrictions.
+
+---
+
+## 9. Railway (Selected API Infrastructure)
+
+Status in codebase: selected API hosting provider with Nixpacks Bun deployment, healthcheck support, and pre-deploy migrations.
+
+### Setup steps
+
+1. Create a Railway project and connect this repository.
+2. Create API service from repository root and use config-as-code (`railway.json`).
+3. Add a PostGIS-capable database service (PostGIS template).
+4. Add Redis:
+   - Cheapest rollout: keep Upstash until Railway Redis is needed, or
+   - Use Railway Redis and set `REDIS_URL` only (no token).
+5. Generate Railway public domain for API.
+6. Configure API service variables:
+   - `NODE_ENV=production`
+   - `DATABASE_URL` from PostGIS service variable reference
+   - `JWT_ACCESS_SECRET`
+   - `JWT_REFRESH_SECRET`
+   - `CORS_ORIGIN`
+   - `DIDIT_API_KEY`
+   - `DIDIT_WORKFLOW_ID`
+   - `DIDIT_WEBHOOK_SECRET`
+   - `DIDIT_API_BASE_URL`
+   - `DIDIT_CALLBACK_URL`
+   - `MERCADO_PAGO_ACCESS_TOKEN`
+   - `MERCADO_PAGO_WEBHOOK_SECRET`
+   - `MERCADO_PAGO_NOTIFICATION_URL`
+   - `MERCADO_PAGO_SUCCESS_URL`
+   - `MERCADO_PAGO_FAILURE_URL`
+   - `MERCADO_PAGO_PENDING_URL`
+   - `POSTHOG_KEY`
+   - `POSTHOG_HOST`
+   - `POSTHOG_DEBUG`
+   - `POSTHOG_DISABLED`
+   - `POSTHOG_ENABLE_EXCEPTION_AUTOCAPTURE`
+   - `REDIS_URL`
+   - `REDIS_TOKEN` (only if using Upstash REST mode)
+7. Confirm API listens on Railway `PORT` (already supported via env fallback in code).
+8. Deploy and confirm:
+   - Healthcheck `GET /health`
+   - OpenAPI UI `GET /docs`
+   - Pre-deploy migration execution succeeds.
+9. Update provider dashboards using Railway API domain:
+   - Mercado Pago webhook: `/payments/webhooks/mercadopago`
+   - Didit webhook: `/verification/kyc/webhooks/didit`
+
+### Cheapest-plan notes
+
+- Start with one API replica and one region only.
+- Avoid extra always-on services (workers, Grafana, Prometheus) at launch.
+- Use private networking variables for Railway-internal DB/Redis traffic.
+- Set a compute usage email alert and hard usage limit in Railway workspace usage settings.
+- Do not enable serverless sleep for production webhook-heavy API unless delayed first-hit behavior is acceptable.
+
+---
+
+## 10. PostHog / BossHawk (Analytics, Error Tracking, Feature Flags)
+
+Status in codebase: active integration across API (`posthog-node`), app (`posthog-react-native`), and marketing web (`posthog-js` + `@posthog/react`).
+
+### Setup steps
+
+1. Create a PostHog Cloud project (free tier) and choose region:
+   - US host: `https://us.i.posthog.com`
+   - EU host: `https://eu.i.posthog.com`
+2. Copy your project token from PostHog project settings.
+3. Add API env vars:
+   - `POSTHOG_KEY`
+   - `POSTHOG_HOST`
+   - `POSTHOG_DEBUG`
+   - `POSTHOG_DISABLED`
+   - `POSTHOG_ENABLE_EXCEPTION_AUTOCAPTURE`
+   - `POSTHOG_PERSONAL_API_KEY` (optional)
+4. Add app (Expo) env vars:
+   - `EXPO_PUBLIC_POSTHOG_KEY`
+   - `EXPO_PUBLIC_POSTHOG_HOST`
+   - `EXPO_PUBLIC_POSTHOG_DISABLED`
+   - `EXPO_PUBLIC_POSTHOG_DEBUG`
+5. Add marketing web env vars:
+   - `VITE_PUBLIC_POSTHOG_TOKEN`
+   - `VITE_PUBLIC_POSTHOG_HOST`
+   - `VITE_PUBLIC_POSTHOG_DISABLED`
+   - `VITE_PUBLIC_POSTHOG_DEBUG`
+6. Restart services after env changes:
+   - `bun --cwd api run dev`
+   - `bun --cwd app run dev`
+   - `bun --cwd web run dev`
+7. In PostHog project settings:
+   - Enable web exception autocapture for web SDK.
+   - Validate error tracking settings for mobile and node pipelines.
+8. Create feature flags matching shared keys used in code:
+   - `enableRidesNearbyInsights`
+   - `enableDiditKycFlow`
+   - `enableMercadoPagoCheckout`
+   - `enableRidePublishFlow`
+   - `marketingHeroExperiment`
+
+### Notes
+
+- Free-tier references (subject to provider updates):
+  - Product analytics: 1M events/month
+  - Error tracking: 100K exceptions/month
+  - Logs: 50GB/month
+  - Session replay: 5K recordings/month
+- Current implementation keeps session replay and logs disabled by default to control cost and privacy scope.
+- Feature flags are rollout/experimentation controls, not authorization checks.
+- Keep all secrets and PII out of event properties (tokens, passwords, KYC raw payloads, bank details).
+
+### Verification checklist
+
+1. API emits events for auth, rides, payments, and verification flows.
+2. App emits sign-in and request-failure events and tracks screens.
+3. Web emits hero-view events and reads marketing variant flag.
+4. Feature flags resolve in API/app/web with safe defaults when unavailable.
+5. Exceptions appear in PostHog error tracking for controlled test errors.
+
+---
+
+## 11. Better Auth + Social + Phone Verification (Core Authentication)
+
+Status in codebase: active backend integration with Better Auth mounted in Elysia, compatibility auth routes under `/auth/*`, Twilio Verify OTP helpers, and Telegram OIDC helper.
+
+### Setup steps
+
+1. Configure Better Auth core vars:
+   - `BETTER_AUTH_SECRET` (32+ chars, high entropy)
+   - `BETTER_AUTH_URL` (API origin, example `http://localhost:3007`)
+   - `BETTER_AUTH_BASE_PATH` (default `/api/auth`)
+   - `BETTER_AUTH_TRUSTED_ORIGINS` (comma-separated app/web origins)
+2. Google OAuth setup:
+   - Create OAuth clients for web, iOS, and Android in one Google Cloud project.
+   - Add env vars:
+     - `GOOGLE_CLIENT_ID`
+     - `GOOGLE_CLIENT_SECRET`
+     - `GOOGLE_WEB_CLIENT_ID`
+     - `GOOGLE_IOS_CLIENT_ID`
+     - `GOOGLE_ANDROID_CLIENT_ID`
+3. Apple Sign In setup:
+   - Configure Sign in with Apple in Apple Developer.
+   - Add env vars:
+     - `APPLE_CLIENT_ID`
+     - `APPLE_CLIENT_SECRET`
+     - `APPLE_TEAM_ID`
+     - `APPLE_KEY_ID`
+     - `APPLE_PRIVATE_KEY`
+4. Telegram OIDC setup (new flow, not legacy widget):
+   - Create/select bot in BotFather.
+   - Register Allowed URLs (app/web callback URLs).
+   - Add env vars:
+     - `TELEGRAM_CLIENT_ID`
+     - `TELEGRAM_CLIENT_SECRET`
+     - `TELEGRAM_REDIRECT_URI`
+     - `TELEGRAM_SCOPE` (default `openid profile phone`)
+5. Twilio Verify setup (SMS + WhatsApp):
+   - Create Verify Service in Twilio.
+   - Add env vars:
+     - `TWILIO_ACCOUNT_SID`
+     - `TWILIO_AUTH_TOKEN`
+     - `TWILIO_VERIFY_SERVICE_SID`
+     - `TWILIO_VERIFY_DEFAULT_CHANNEL` (`sms` or `whatsapp`)
+6. Restart the API after env updates.
+7. Validate auth endpoints:
+   - `GET /auth/google`
+   - `GET /auth/apple`
+   - `GET /auth/telegram`
+   - `GET /auth/telegram/callback`
+   - `POST /auth/phone/send-otp`
+   - `POST /auth/phone/verify`
+
+### Notes
+
+- Telegram OIDC can return `phone_number` only when the user grants the `phone` scope.
+- Even with Telegram phone scope, keep Twilio OTP for fallback and stronger proof-of-possession flows.
+- Google/Apple email does not replace phone verification for trust-critical actions.
+- Apple may only provide email/name on first consent; persist those values when first received.
+- OTP endpoints include basic in-memory rate limiting for MVP. For production, move this to Redis-backed limits.
+
+---
+
+## 12. API Ninjas Cars Catalog (Profile Car Selector Data)
+
+Status in codebase: backend catalog integration is active for make/model selection data with local DB persistence and read endpoints.
+
+### Setup steps
+
+1. Confirm your API Ninjas plan includes modern Cars API endpoints:
+   - `/v1/carmakes`
+   - `/v1/carmodels`
+2. Add env vars:
+   - `API_NINJAS_API_KEY`
+   - `API_NINJAS_BASE_URL` (default: `https://api.api-ninjas.com/v1`)
+3. Restart the API.
+4. Run catalog import manually:
+   - `bun --cwd api run catalog:import`
+5. Optional import filters:
+   - `bun --cwd api run catalog:import --year=2020`
+   - `bun --cwd api run catalog:import --year=2020 --delayMs=150`
+6. Verify endpoints:
+   - `GET /car-catalog/makes`
+   - `GET /car-catalog/models?makeId=<uuid>`
+   - `GET /car-catalog/models?make=<make-name>`
+
+### Notes
+
+- API key is server-side only; do not expose it as an Expo public variable.
+- App and web clients read local DB catalog data after import.
+- Do not use deprecated `/v1/cars`; use `/v1/carmakes` and `/v1/carmodels`.
+
+---
+
+## Recommended setup order
+
+1. Railway API service + PostGIS + core env
+2. Better Auth + Google + Apple + Telegram + Twilio Verify
+3. Redis mode decision (Upstash REST vs Railway Redis)
+4. Mercado Pago (primary payments)
+5. Didit (KYC compliance flow)
+6. Resend (OTP communications)
+7. Manual transfer + WhatsApp (operational fallback)
+8. PostHog / BossHawk (analytics, errors, feature flags)
+9. API Ninjas car catalog import
+10. Stripe + Expo push (prepare now, fully wire later)
+11. Chat security keys + R2 attachment storage
+
+## Final verification checklist
+
+1. API boots without env parse errors.
+2. `POST /payments/checkout` returns checkout URL.
+3. Mercado Pago webhook reaches API and validates signature.
+4. Didit session can be created and webhook accepted.
+5. OTP sends through Resend in test mode.
+6. WhatsApp links open correctly.
+7. Auth login/refresh/logout succeeds with Redis config.
+8. PostHog events, exceptions, and feature flags resolve as expected.
+9. Railway usage limits and alerts are configured.
+10. Google/Apple/Telegram auth start endpoints return valid authorization URLs.
+11. Twilio Verify SMS and WhatsApp OTP send/verify flows pass with test numbers.
+
+---
+
+## 13. Secure Chat (Booking Threads, Encryption, Retention, Legal Access)
+
+Status in codebase: initial secure chat backend implementation is active with encrypted-at-rest message storage, admin decrypt endpoint, legal export endpoint, and booking-scoped retention policy hooks.
+
+### Setup steps
+
+1. Configure chat encryption keys:
+   - `CHAT_MASTER_KEYS_JSON` (JSON map of key version to base64 32-byte key)
+   - `CHAT_ACTIVE_KEY_VERSION` (current key version for new messages)
+2. Configure retention period:
+   - `CHAT_RETENTION_DAYS` (default 90)
+3. Configure R2 attachment values (required to issue upload tickets):
+   - `CHAT_R2_ACCOUNT_ID`
+   - `CHAT_R2_ACCESS_KEY_ID`
+   - `CHAT_R2_SECRET_ACCESS_KEY`
+   - `CHAT_R2_BUCKET`
+   - `CHAT_R2_PUBLIC_BASE_URL`
+   - `CHAT_R2_SIGNED_URL_TTL_SECONDS`
+4. Run database migration:
+   - `bun --cwd api run db:migrate`
+5. Ensure at least one internal admin role exists in `user_roles` table (`role=admin`).
+6. Validate routes:
+   - `POST /chat/bookings/:bookingId/messages`
+   - `GET /chat/bookings/:bookingId/messages`
+   - `POST /chat/bookings/:bookingId/attachments/upload-ticket`
+   - `POST /chat/admin/messages/:messageId/decrypt`
+   - `POST /chat/admin/bookings/:bookingId/export`
+7. Validate websocket subscriptions:
+   - `GET ws(s)://<api-host>/ws/chat/:bookingId`
+
+### Notes
+
+- Message payloads are stored encrypted with AES-256-GCM and key version metadata.
+- This is not end-to-end encryption; admin/legal flows can decrypt when authorized.
+- Admin decrypt and legal export actions require a reason and are audited.
+- Retention cleanup runs lazily on chat read/write operations when booking retention has expired.
+- Use TLS-terminated deployments only; expose websocket endpoint via WSS in production.
+
+---
+
+## 14. Trip Navigation Deep Links (Google Maps, Waze, Apple Maps)
+
+Status in codebase: reusable navigation button components are available in the Expo app for opening trip destinations in map providers.
+
+### Recommended approach (Expo 2026)
+
+- Primary: `react-native-map-link` for installed app detection and native app launch behavior.
+- Comparison: `expo-linking`-only button variant for no-extra-abstraction deep linking.
+
+### Setup steps
+
+1. Install app dependencies:
+   - `bun --cwd app add react-native-map-link expo-linking`
+2. Use the reusable component in trip UI:
+   - `app/src/components/NavigationButton.tsx`
+3. Optional comparison component (expo-linking only):
+   - `app/src/components/NavigationButton.expo-linking.tsx`
+
+### Notes
+
+- iOS: Google Maps, Waze, and Apple Maps options.
+- Android: Google Maps and Waze options.
+- Web: provider web URLs are used for Google Maps, Waze, and Apple Maps.
+- Pass origin coordinates when available to improve route quality.
+
+---
+
+## 15. Evolution API (Waitlist Discovery WhatsApp)
+
+Status in codebase: active for initial waitlist lead communication (`POST /api/waitlist/signup`) with one automatic welcome message and manual conversation continuation in Evolution Manager.
+
+### Setup steps
+
+1. Copy environment template and define secrets:
+   - `cp .env.example .env`
+2. Set Evolution vars in `.env`:
+   - `EVOLUTION_SERVER_PORT=8085`
+   - `EVOLUTION_SERVER_URL=http://localhost:8085`
+   - `EVOLUTION_API_KEY=<strong-random-value>`
+   - `EVOLUTION_INSTANCE_NAME=car-waitlist`
+   - `EVOLUTION_SEND_ENABLED=true`
+3. Ensure local services are reachable:
+   - `bun run stack:check`
+4. Open manager dashboard:
+   - `http://localhost:8085/manager`
+5. Create/connect the same instance configured in `EVOLUTION_INSTANCE_NAME` and scan the QR code.
+6. Start backend:
+   - `bun --cwd api run dev`
+7. Submit a lead signup:
+   - `POST /api/waitlist/signup`
+   - body: `{ "name": "Lucia", "phone": "+54 9 ...", "city": "Rosario" }`
+
+### How backend sends messages to Evolution API
+
+- Endpoint used by API:
+  - `POST /message/sendText/{instance}`
+- Headers:
+  - `apikey: <EVOLUTION_API_KEY>`
+  - `content-type: application/json`
+- Body:
+  - `{ "number": "549...", "text": "..." }`
+
+### Notes
+
+- `waitlist_contacts` stores every lead even if WhatsApp send fails.
+- `first_message_sent=false` means manual follow-up is required.
+- If a phone signs up again and first message already sent, backend updates contact data without sending a duplicate welcome.
+
+### Basic security recommendations
+
+1. Put Evolution and API behind HTTPS reverse proxy in production.
+2. Restrict `/manager` access by IP allowlist, VPN, or proxy auth.
+3. Keep Postgres and Redis private (no public ingress to `5432` or `6379`).
+4. Rotate `EVOLUTION_API_KEY` if leaked and re-provision instances if needed.

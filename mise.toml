@@ -1,0 +1,45 @@
+[tools]
+bun = "1.2.15"
+node = "22"
+
+[env]
+# Ensure postgresql@17 tools (psql, createdb, etc.) are on PATH.
+# pg17 runs on port 5433 to coexist with any other postgres instance.
+PATH = "/opt/homebrew/opt/postgresql@17/bin:{{env.PATH}}"
+PGPORT = "5433"
+
+[tasks.install]
+description = "Install all workspace dependencies"
+run = "bun install"
+
+[tasks.bootstrap]
+description = "Validate local infra and run migrations"
+run = "bun run dev:bootstrap"
+
+[tasks.dev]
+description = "Start app, api, and web"
+run = "bun run dev"
+
+[tasks.dev_api]
+description = "Start api only"
+run = "bun run dev:api"
+
+[tasks.dev_app]
+description = "Start app only"
+run = "bun run dev:app"
+
+[tasks.dev_web]
+description = "Start web only"
+run = "bun run dev:web"
+
+[tasks.stack_check]
+description = "Validate local service readiness"
+run = "bun run stack:check"
+
+[tasks.stack_check_full]
+description = "Validate infra plus app/api/web endpoints"
+run = "bun run stack:check:full"
+
+[tasks.test_api_integration]
+description = "Run api integration tests against local test db"
+run = "bun run test:api:integration:local"

@@ -1,0 +1,13 @@
+appId: ${MAESTRO_APP_ID}
+---
+- launchApp
+- tapOn:
+    id: sign-in-email-input
+- inputText: e2e-native@example.com
+- tapOn:
+    id: sign-in-password-input
+- inputText: password123
+- tapOn:
+    id: sign-in-submit-button
+- assertVisible:
+    id: home-screen-title
