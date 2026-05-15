@@ -1,7 +1,10 @@
 import { existsSync, readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 import { z } from 'zod';
+
+const currentDir = dirname(fileURLToPath(import.meta.url));
 
 function stripWrappingQuotes(value: string): string {
   if (
@@ -45,8 +48,8 @@ function loadEnvFile(filePath: string): void {
   }
 }
 
-loadEnvFile(resolve(import.meta.dir, '../../../.env'));
-loadEnvFile(resolve(import.meta.dir, '../../../.env.local'));
+loadEnvFile(resolve(currentDir, '../../../.env'));
+loadEnvFile(resolve(currentDir, '../../../.env.local'));
 
 // Treat empty-string env vars as absent so optional validators don't fire on blank placeholders.
 const rawEnv = Object.fromEntries(
@@ -152,6 +155,7 @@ const envSchema = z.object({
   DIDIT_WORKFLOW_IDENTITY: z.string().min(1).optional(),
   DIDIT_WORKFLOW_DRIVER_LICENSE: z.string().min(1).optional(),
   DIDIT_WEBHOOK_SECRET: z.string().min(1),
+  DIDIT_WEBHOOK_SECRET_FALLBACK: z.string().min(1).optional(),
   DIDIT_API_BASE_URL: z.string().url().default('https://verification.didit.me/v3'),
   DIDIT_CALLBACK_URL: z.string().url().default('http://localhost:8083/verification/complete'),
 });

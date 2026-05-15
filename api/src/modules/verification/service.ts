@@ -4,6 +4,7 @@ import {
   createDiditSession,
   extractDiditLicenseDecision,
   isArgentineDriverLicenseDecision,
+  retrieveDiditSessionDecision,
   resolveDiditWorkflowId,
   validateManualDriverLicenseSubmission,
   verifyDiditWebhookSignature,
@@ -59,6 +60,19 @@ function mapDiditStatusToLocalStatus(status: DiditSessionStatus): LocalKycStatus
     status === 'Abandoned'
   ) {
     return 'dni_pending';
+  }
+
+  return 'unverified';
+}
+
+function normalizeStoredLocalStatus(status: string): LocalKycStatus {
+  if (
+    status === 'unverified' ||
+    status === 'dni_pending' ||
+    status === 'dni_verified' ||
+    status === 'rejected'
+  ) {
+    return status;
   }
 
   return 'unverified';
@@ -155,6 +169,36 @@ function buildDiditConfig(workflowId: string): {
   };
 }
 
+function hasDecisionContent(decision: unknown): boolean {
+  if (decision === null || decision === undefined) {
+    return false;
+  }
+
+  if (Array.isArray(decision)) {
+    return decision.length > 0;
+  }
+
+  if (typeof decision === 'object') {
+    return Object.keys(decision as Record<string, unknown>).length > 0;
+  }
+
+  return false;
+}
+
+function shouldFetchDecisionByStatus(status: DiditSessionStatus): boolean {
+  return status === 'Approved' || status === 'Declined' || status === 'In Review';
+}
+
+function requireInsertedRow<T>(rows: T[], entityName: string): T {
+  const [row] = rows;
+
+  if (!row) {
+    throw new Error(`Failed to persist ${entityName}`);
+  }
+
+  return row;
+}
+
 async function ensureUserExists(userId: string): Promise<{
   id: string;
   verificationLevel: VerificationLevel;
@@ -236,6 +280,8 @@ async function persistNewVerification(
     })
     .returning({ id: verificationSessions.id });
 
+  const insertedSessionRow = requireInsertedRow(insertedSession, 'verification session');
+
   const insertedVerification = await db
     .insert(userVerifications)
     .values({
@@ -245,7 +291,7 @@ async function persistNewVerification(
       targetLevel: purposeTargetLevel(purpose),
       achievedLevel: optimisticLevel,
       status: outcome,
-      verificationSessionId: insertedSession[0].id,
+      verificationSessionId: insertedSessionRow.id,
       countryCode: payload.hasArgentineDriversLicense ? 'AR' : null,
       metadata: {
         providerStatus: diditSession.status,
@@ -255,6 +301,8 @@ async function persistNewVerification(
       updatedAt: new Date(),
     })
     .returning({ id: userVerifications.id });
+
+  const insertedVerificationRow = requireInsertedRow(insertedVerification, 'user verification');
 
   const mergedLevel = maxVerificationLevel(user.verificationLevel, optimisticLevel);
 
@@ -270,7 +318,7 @@ async function persistNewVerification(
     .where(eq(users.id, user.id));
 
   return {
-    verificationId: insertedVerification[0].id,
+    verificationId: insertedVerificationRow.id,
     localStatus,
     level: mergedLevel,
   };
@@ -388,7 +436,7 @@ export async function getLatestKycStatus(userId: string): Promise<{
 
   return {
     userId,
-    localStatus: latest[0].localStatus,
+    localStatus: normalizeStoredLocalStatus(latest[0].localStatus),
     providerStatus: latest[0].providerStatus,
     verificationUrl: latest[0].verificationUrl,
     updatedAt: latest[0].updatedAt?.toISOString() ?? null,
@@ -517,6 +565,8 @@ export async function submitManualDriverLicense(input: ManualDriverLicenseSubmis
     })
     .returning({ id: manualVerifications.id });
 
+  const insertedManualRow = requireInsertedRow(insertedManual, 'manual verification');
+
   const achievedLevel: VerificationLevel =
     manualStatus === 'approved' ? 'driver_license_verified' : 'unverified';
 
@@ -529,7 +579,7 @@ export async function submitManualDriverLicense(input: ManualDriverLicenseSubmis
       targetLevel: 'driver_license_verified',
       achievedLevel,
       status: verificationOutcome,
-      manualVerificationId: insertedManual[0].id,
+      manualVerificationId: insertedManualRow.id,
       countryCode: validation.normalizedCountry,
       notes: validation.reason,
       metadata: {
@@ -540,11 +590,13 @@ export async function submitManualDriverLicense(input: ManualDriverLicenseSubmis
     })
     .returning({ id: userVerifications.id });
 
+  const insertedVerificationRow = requireInsertedRow(insertedVerification, 'user verification');
+
   const insertedDocument = await db
     .insert(driverDocuments)
     .values({
       userId: payload.userId,
-      userVerificationId: insertedVerification[0].id,
+      userVerificationId: insertedVerificationRow.id,
       documentType: 'argentina_driver_license',
       status: manualStatus,
       issuingCountry: validation.normalizedCountry,
@@ -559,6 +611,8 @@ export async function submitManualDriverLicense(input: ManualDriverLicenseSubmis
       updatedAt: new Date(),
     })
     .returning({ id: driverDocuments.id });
+
+  const insertedDocumentRow = requireInsertedRow(insertedDocument, 'driver document');
 
   const updatedLevel = maxVerificationLevel(user.verificationLevel, achievedLevel);
 
@@ -579,8 +633,8 @@ export async function submitManualDriverLicense(input: ManualDriverLicenseSubmis
     .where(eq(users.id, payload.userId));
 
   return {
-    verificationId: insertedVerification[0].id,
-    documentId: insertedDocument[0].id,
+    verificationId: insertedVerificationRow.id,
+    documentId: insertedDocumentRow.id,
     status: manualStatus,
     canDrive: canDriveFromLevel(updatedLevel),
     requiresReview: manualStatus === 'requires_review',
@@ -678,6 +732,7 @@ export async function processDiditWebhook(
       providerStatus: verificationSessions.providerStatus,
       localStatus: verificationSessions.localStatus,
       metadata: verificationSessions.metadata,
+      decision: verificationSessions.decision,
     })
     .from(verificationSessions)
     .where(eq(verificationSessions.providerSessionId, payload.session_id))
@@ -687,11 +742,33 @@ export async function processDiditWebhook(
     throw new Error('Verification session not found for webhook payload');
   }
 
-  if (
+  let resolvedDecision: unknown = payload.decision ?? {};
+  let decisionSource: 'webhook' | 'api' | 'none' = hasDecisionContent(payload.decision)
+    ? 'webhook'
+    : 'none';
+
+  if (decisionSource === 'none' && shouldFetchDecisionByStatus(payload.status)) {
+    try {
+      resolvedDecision = await retrieveDiditSessionDecision(
+        buildDiditConfig(env.DIDIT_WORKFLOW_ID),
+        {
+          sessionId: payload.session_id,
+        },
+      );
+
+      decisionSource = hasDecisionContent(resolvedDecision) ? 'api' : 'none';
+    } catch {
+      resolvedDecision = payload.decision ?? {};
+    }
+  }
+
+  const shouldSkipStatusUpdate =
     existing[0].providerStatus === payload.status &&
     existing[0].localStatus === localStatus &&
-    payload.webhook_type === 'status.updated'
-  ) {
+    payload.webhook_type === 'status.updated' &&
+    (hasDecisionContent(existing[0].decision) || !shouldFetchDecisionByStatus(payload.status));
+
+  if (shouldSkipStatusUpdate) {
     await db.insert(verificationEvents).values({
       verificationSessionId: existing[0].id,
       providerStatus: payload.status,
@@ -725,14 +802,14 @@ export async function processDiditWebhook(
         : null),
   );
 
-  const extracted = extractDiditLicenseDecision(payload.decision ?? {});
+  const extracted = extractDiditLicenseDecision(resolvedDecision);
 
   const userSnapshot = await ensureUserExists(existing[0].userId);
   const updatedLevel = buildUpdatedLevel({
     currentLevel: userSnapshot.verificationLevel,
     purpose,
     providerStatus: payload.status,
-    decision: payload.decision ?? {},
+    decision: resolvedDecision,
   });
 
   const mergedMetadata = mergeMetadata(existing[0].metadata, payload.metadata);
@@ -742,7 +819,7 @@ export async function processDiditWebhook(
     .set({
       providerStatus: payload.status,
       localStatus,
-      decision: payload.decision ?? {},
+      decision: resolvedDecision,
       metadata: mergedMetadata,
       updatedAt: new Date(),
       completedAt:
@@ -764,6 +841,7 @@ export async function processDiditWebhook(
         metadata: {
           ...mergeMetadata(linkedVerification[0].metadata, payload.metadata),
           decisionExtracted: extracted,
+          diditDecisionSource: decisionSource,
         },
         reviewedAt: outcome === 'pending' ? null : new Date(),
         updatedAt: new Date(),
@@ -771,13 +849,13 @@ export async function processDiditWebhook(
       .where(eq(userVerifications.id, linkedVerification[0].id));
 
     if (purpose !== 'onboarding_identity' && outcome !== 'pending') {
-      const isArgentine = isArgentineDriverLicenseDecision(payload.decision ?? {});
+      const isArgentine = isArgentineDriverLicenseDecision(resolvedDecision);
 
       await upsertDriverDocumentFromDidit({
         userId: existing[0].userId,
         userVerificationId: linkedVerification[0].id,
         status: outcome === 'approved' ? (isArgentine ? 'approved' : 'rejected') : 'rejected',
-        decision: payload.decision,
+        decision: resolvedDecision,
         reason:
           outcome === 'approved' && !isArgentine
             ? 'Only Argentine driver licenses are allowed to publish trips.'
@@ -799,20 +877,23 @@ export async function processDiditWebhook(
         metadata: {
           ...mergedMetadata,
           decisionExtracted: extracted,
+          diditDecisionSource: decisionSource,
         },
         reviewedAt: outcome === 'pending' ? null : new Date(),
         updatedAt: new Date(),
       })
       .returning({ id: userVerifications.id });
 
+    const insertedVerificationRow = requireInsertedRow(insertedVerification, 'user verification');
+
     if (purpose !== 'onboarding_identity' && outcome !== 'pending') {
-      const isArgentine = isArgentineDriverLicenseDecision(payload.decision ?? {});
+      const isArgentine = isArgentineDriverLicenseDecision(resolvedDecision);
 
       await upsertDriverDocumentFromDidit({
         userId: existing[0].userId,
-        userVerificationId: insertedVerification[0].id,
+        userVerificationId: insertedVerificationRow.id,
         status: outcome === 'approved' ? (isArgentine ? 'approved' : 'rejected') : 'rejected',
-        decision: payload.decision,
+        decision: resolvedDecision,
         reason:
           outcome === 'approved' && !isArgentine
             ? 'Only Argentine driver licenses are allowed to publish trips.'
@@ -843,7 +924,7 @@ export async function processDiditWebhook(
   };
 
   if (purpose !== 'onboarding_identity' && payload.status === 'Approved') {
-    if (isArgentineDriverLicenseDecision(payload.decision ?? {})) {
+    if (isArgentineDriverLicenseDecision(resolvedDecision)) {
       updates.countryCode = 'AR';
       updates.driverLicenseIssuerCountry = 'AR';
       updates.driverLicenseNumber = extracted.licenseNumber;

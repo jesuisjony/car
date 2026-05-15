@@ -16,8 +16,11 @@ export type RetrieveDiditSessionDecisionInput = {
 
 export type VerifyDiditWebhookSignatureInput = {
   webhookSecret: string;
+  webhookSecretFallback?: string;
   signatureV2?: string;
   signatureSimple?: string;
+  signature?: string;
   timestampHeader?: string;
-  payload: unknown;
+  rawBody?: string;
+  payload?: unknown;
 };

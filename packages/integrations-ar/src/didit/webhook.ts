@@ -2,43 +2,6 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 
 import type { VerifyDiditWebhookSignatureInput } from './types';
 
-function shortenFloats(data: unknown): unknown {
-  if (Array.isArray(data)) {
-    return data.map(shortenFloats);
-  }
-
-  if (data && typeof data === 'object') {
-    return Object.fromEntries(
-      Object.entries(data).map(([key, value]) => [key, shortenFloats(value)]),
-    );
-  }
-
-  if (typeof data === 'number' && Number.isFinite(data) && Number.isInteger(data)) {
-    return Math.trunc(data);
-  }
-
-  return data;
-}
-
-function sortKeysRecursively(data: unknown): unknown {
-  if (Array.isArray(data)) {
-    return data.map(sortKeysRecursively);
-  }
-
-  if (data && typeof data === 'object') {
-    const sorted = Object.keys(data as Record<string, unknown>)
-      .sort()
-      .reduce<Record<string, unknown>>((acc, key) => {
-        acc[key] = sortKeysRecursively((data as Record<string, unknown>)[key]);
-        return acc;
-      }, {});
-
-    return sorted;
-  }
-
-  return data;
-}
-
 function isFreshTimestamp(timestampHeader?: string): boolean {
   if (!timestampHeader) {
     return false;
@@ -61,25 +24,73 @@ function safeCompare(expectedHex: string, providedHex: string): boolean {
   return timingSafeEqual(Buffer.from(expectedHex, 'utf8'), Buffer.from(providedHex, 'utf8'));
 }
 
-function verifySignatureV2(payload: unknown, secret: string, signature: string): boolean {
-  const processedData = shortenFloats(payload);
-  const canonical = JSON.stringify(sortKeysRecursively(processedData));
-
-  const expected = createHmac('sha256', secret).update(canonical, 'utf8').digest('hex');
+function verifySignatureV2(rawBody: string, secret: string, signature: string): boolean {
+  const expected = createHmac('sha256', secret).update(rawBody, 'utf8').digest('hex');
   return safeCompare(expected, signature);
 }
 
 function verifySignatureSimple(payload: unknown, secret: string, signature: string): boolean {
   const body = (payload ?? {}) as Record<string, unknown>;
-  const canonicalString = [
+
+  // Didit's official blog documents: timestamp:session_id:status:webhook_type
+  const canonicalBlog = [
     String(body.timestamp ?? ''),
     String(body.session_id ?? ''),
     String(body.status ?? ''),
     String(body.webhook_type ?? ''),
   ].join(':');
 
-  const expected = createHmac('sha256', secret).update(canonicalString, 'utf8').digest('hex');
+  const expectedBlog = createHmac('sha256', secret).update(canonicalBlog, 'utf8').digest('hex');
+  if (safeCompare(expectedBlog, signature)) {
+    return true;
+  }
+
+  // Didit's GitHub demo shows: session_id|status|created_at
+  const canonicalDemo = [
+    String(body.session_id ?? ''),
+    String(body.status ?? ''),
+    String(body.created_at ?? ''),
+  ].join('|');
+
+  const expectedDemo = createHmac('sha256', secret).update(canonicalDemo, 'utf8').digest('hex');
+  return safeCompare(expectedDemo, signature);
+}
+
+function verifySignatureOriginal(rawBody: string, secret: string, signature: string): boolean {
+  const expected = createHmac('sha256', secret).update(rawBody, 'utf8').digest('hex');
   return safeCompare(expected, signature);
+}
+
+function verifyWithSecret(
+  input: Omit<VerifyDiditWebhookSignatureInput, 'webhookSecret' | 'webhookSecretFallback'> & {
+    webhookSecret: string;
+  },
+): boolean {
+  if (
+    input.signatureV2 &&
+    input.rawBody &&
+    verifySignatureV2(input.rawBody, input.webhookSecret, input.signatureV2)
+  ) {
+    return true;
+  }
+
+  if (
+    input.signatureSimple &&
+    input.payload &&
+    verifySignatureSimple(input.payload, input.webhookSecret, input.signatureSimple)
+  ) {
+    return true;
+  }
+
+  if (
+    input.signature &&
+    input.rawBody &&
+    verifySignatureOriginal(input.rawBody, input.webhookSecret, input.signature)
+  ) {
+    return true;
+  }
+
+  return false;
 }
 
 export function verifyDiditWebhookSignature(input: VerifyDiditWebhookSignatureInput): boolean {
@@ -91,18 +102,12 @@ export function verifyDiditWebhookSignature(input: VerifyDiditWebhookSignatureIn
     return false;
   }
 
-  if (
-    input.signatureV2 &&
-    verifySignatureV2(input.payload, input.webhookSecret, input.signatureV2)
-  ) {
+  if (verifyWithSecret(input)) {
     return true;
   }
 
-  if (
-    input.signatureSimple &&
-    verifySignatureSimple(input.payload, input.webhookSecret, input.signatureSimple)
-  ) {
-    return true;
+  if (input.webhookSecretFallback) {
+    return verifyWithSecret({ ...input, webhookSecret: input.webhookSecretFallback });
   }
 
   return false;

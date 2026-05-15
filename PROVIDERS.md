@@ -60,32 +60,119 @@ Status in codebase: active KYC provider via session creation, status lookup, cal
 ### Setup steps
 
 1. Create a Didit business account.
-2. Create your KYC workflow in Didit console.
-3. Collect credentials:
+2. In Didit Console, open or create one Application (Didit calls this "Application").
+3. In that Application, create two workflows:
+   - Identity workflow (for users without Argentine driver license)
+   - Driver-license workflow (for users with Argentine driver license)
+4. Collect credentials from that Application:
    - API key
-   - Workflow ID
    - Webhook secret
-4. Configure webhook endpoint in Didit:
+   - Workflow IDs for both flows
+5. Configure webhook endpoint in Didit:
    - `https://<your-api-host>/verification/kyc/webhooks/didit`
-5. Configure callback URL (frontend return URL):
+6. Configure callback URL (frontend return URL):
    - Example: `http://localhost:8083/verification/complete`
-6. Add env vars:
+7. Add env vars:
    - `DIDIT_API_KEY`
-   - `DIDIT_WORKFLOW_ID`
    - `DIDIT_WEBHOOK_SECRET`
+   - `DIDIT_WORKFLOW_ID` (default fallback workflow)
+   - `DIDIT_WORKFLOW_IDENTITY` (identity flow)
+   - `DIDIT_WORKFLOW_DRIVER_LICENSE` (driver-license flow)
    - `DIDIT_API_BASE_URL` (default already set)
    - `DIDIT_CALLBACK_URL`
    - `EXPO_PUBLIC_KYC_USER_ID` (test user UUID for app bootstrap)
-7. Restart the API and app.
-8. Test flow:
-   - Create session: `POST /verification/kyc/sessions`
+8. Restart the API and app.
+9. Test flow:
+   - Start verification with branch selection: `POST /verification/start`
+   - Create identity-only session: `POST /verification/kyc/sessions`
    - Read status: `GET /verification/kyc/status/:userId`
    - Receive webhook: `POST /verification/kyc/webhooks/didit`
+
+### Didit Console -> env variable mapping
+
+1. `DIDIT_API_KEY`:
+   - Didit Console -> current Application -> API and Webhooks -> API Key.
+2. `DIDIT_WEBHOOK_SECRET`:
+   - Didit Console -> current Application -> API and Webhooks -> Webhook Secret Key.
+3. `DIDIT_WORKFLOW_IDENTITY`:
+   - Didit Console -> Workflows -> open your identity flow -> copy workflow UUID.
+4. `DIDIT_WORKFLOW_DRIVER_LICENSE`:
+   - Didit Console -> Workflows -> open your driver-license flow -> copy workflow UUID.
+5. `DIDIT_WORKFLOW_ID`:
+   - Set to one of the two workflow IDs above as a fallback default.
+6. `DIDIT_API_BASE_URL`:
+   - Keep `https://verification.didit.me/v3` unless Didit gives you a different private endpoint.
+7. `DIDIT_CALLBACK_URL`:
+   - Your frontend completion URL (example: `http://localhost:8083/verification/complete`).
+
+### About sandbox and Didit Applications
+
+- You do not pass `sandbox` or `production` in the request body.
+- Didit does not expose a required "sandbox toggle" in our current server flow.
+- Environment is selected by which Application credentials your API loads.
+- You can start with one Application for testing and add a second one for staging or production when you are ready.
+- Recommendation: separate Applications per environment for safety, but it is not a blocker to start integration.
+
+### Server connection checklist (first implementation pass)
+
+1. Ensure `DIDIT_API_KEY` and `DIDIT_WEBHOOK_SECRET` are loaded by the API process.
+2. Ensure both workflow IDs are configured: `DIDIT_WORKFLOW_IDENTITY` and `DIDIT_WORKFLOW_DRIVER_LICENSE`.
+3. Confirm webhook URL is reachable over public HTTPS in local mode when testing real webhooks.
+4. Send a Didit test webhook from the console and verify API responds `200`.
+5. Confirm webhook signatures are validated with `x-signature-v2` and `x-signature-simple` fallback.
+6. Confirm an approved identity flow does not grant `canDrive=true`.
+7. Confirm an approved Argentine driver-license flow grants `canDrive=true`.
+8. Confirm non-Argentine driver-license outcomes stay on the manual driver-license fallback path.
+
+### Local development options
+
+1. Tunnel mode (full webhook path):
+   - Expose the API publicly with Cloudflare Tunnel or ngrok.
+   - Point Didit webhook destination to `/verification/kyc/webhooks/didit`.
+2. Polling mode (faster local iteration):
+   - Create sessions normally.
+   - Use status and decision retrieval paths while iterating.
+   - Trigger console test webhooks only when validating webhook behavior.
+
+### Webhook setup in local (ngrok or Cloudflare Tunnel)
+
+1. Start your API locally on port 3007.
+2. Expose your API with one of these options:
+   - ngrok:
+     - Install ngrok and authenticate once.
+     - Run: `ngrok http 3007`
+     - Copy the HTTPS forwarding URL (example: `https://abc123.ngrok-free.app`).
+   - Cloudflare Tunnel:
+     - Run: `cloudflared tunnel --url http://localhost:3007`
+     - Copy the generated HTTPS URL.
+3. Build the Didit webhook URL:
+   - `<public-https-url>/verification/kyc/webhooks/didit`
+4. Keep the tunnel process running while testing webhooks.
+5. If the tunnel URL changes, update the webhook URL in Didit Console.
+
+### How to configure webhook in Didit Console
+
+1. Open Didit Console.
+2. Select the Application used by your local API credentials.
+3. Go to API and Webhooks.
+4. Set webhook destination URL to:
+   - `https://<your-public-url>/verification/kyc/webhooks/didit`
+5. Save changes.
+6. Copy or confirm the Webhook Secret Key and set the same value in `DIDIT_WEBHOOK_SECRET`.
+7. Send a test webhook from Didit Console to validate connectivity.
+
+### Webhook validation quick check
+
+1. Didit Console test webhook should return HTTP 200.
+2. API should reject bad signatures with HTTP 401.
+3. API should accept valid signatures using `x-signature-v2` (or fallback to `x-signature-simple`).
+4. At least one `Approved` and one `Declined` test webhook should be processed without server errors.
 
 ### Notes
 
 - Webhook signature supports `x-signature-v2` first, then `x-signature-simple` fallback.
 - Timestamp freshness is enforced (5-minute window).
+- For terminal statuses, server logic can retrieve decision data even when webhook payloads are minimal.
 - Native SDK tests require development builds (not Expo Go).
 
 ---
