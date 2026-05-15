@@ -12,7 +12,11 @@ export type VerificationStatus =
   | 'phone_verified'
   | 'dni_pending'
   | 'dni_verified'
-  | 'rejected';
+  | 'rejected'
+  | 'in_review'
+  | 'expired'
+  | 'abandoned'
+  | 'resubmitted';
 
 export type DriverDocumentType = 'argentina_driver_license';
 

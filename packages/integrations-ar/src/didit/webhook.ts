@@ -24,8 +24,49 @@ function safeCompare(expectedHex: string, providedHex: string): boolean {
   return timingSafeEqual(Buffer.from(expectedHex, 'utf8'), Buffer.from(providedHex, 'utf8'));
 }
 
-function verifySignatureV2(rawBody: string, secret: string, signature: string): boolean {
-  const expected = createHmac('sha256', secret).update(rawBody, 'utf8').digest('hex');
+/**
+ * Didit canonical V2 signing pipeline:
+ * 1. Parse JSON body
+ * 2. shortenFloats: convert whole-number floats to integers
+ * 3. sortKeys: recursively sort object keys lexicographically
+ * 4. JSON.stringify with unescaped Unicode (default)
+ * 5. HMAC-SHA256 over the canonical JSON string
+ *
+ * @see https://docs.didit.me/integration/webhooks
+ */
+function shortenFloats(v: unknown): unknown {
+  if (Array.isArray(v)) return v.map(shortenFloats);
+  if (v && typeof v === 'object') {
+    return Object.fromEntries(
+      Object.entries(v as Record<string, unknown>).map(([k, x]) => [k, shortenFloats(x)]),
+    );
+  }
+  if (typeof v === 'number' && Number.isFinite(v) && v % 1 === 0) {
+    return Math.trunc(v);
+  }
+  return v;
+}
+
+function sortKeys(v: unknown): unknown {
+  if (Array.isArray(v)) return v.map(sortKeys);
+  if (v && typeof v === 'object') {
+    return Object.keys(v as object)
+      .sort()
+      .reduce<Record<string, unknown>>((acc, k) => {
+        acc[k] = sortKeys((v as Record<string, unknown>)[k]);
+        return acc;
+      }, {});
+  }
+  return v;
+}
+
+function buildCanonicalJson(payload: unknown): string {
+  return JSON.stringify(sortKeys(shortenFloats(payload)));
+}
+
+function verifySignatureV2(payload: unknown, secret: string, signature: string): boolean {
+  const canonical = buildCanonicalJson(payload);
+  const expected = createHmac('sha256', secret).update(canonical, 'utf8').digest('hex');
   return safeCompare(expected, signature);
 }
 
@@ -68,8 +109,8 @@ function verifyWithSecret(
 ): boolean {
   if (
     input.signatureV2 &&
-    input.rawBody &&
-    verifySignatureV2(input.rawBody, input.webhookSecret, input.signatureV2)
+    input.payload &&
+    verifySignatureV2(input.payload, input.webhookSecret, input.signatureV2)
   ) {
     return true;
   }

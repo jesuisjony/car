@@ -46,19 +46,27 @@ function mapDiditStatusToLocalStatus(status: DiditSessionStatus): LocalKycStatus
     return 'dni_verified';
   }
 
-  if (status === 'Declined' || status === 'Kyc Expired') {
+  if (status === 'Declined') {
     return 'rejected';
   }
 
-  if (
-    status === 'Not Started' ||
-    status === 'In Progress' ||
-    status === 'In Review' ||
-    status === 'Resubmitted' ||
-    status === 'Awaiting User' ||
-    status === 'Expired' ||
-    status === 'Abandoned'
-  ) {
+  if (status === 'In Review') {
+    return 'in_review';
+  }
+
+  if (status === 'Resubmitted') {
+    return 'resubmitted';
+  }
+
+  if (status === 'Abandoned') {
+    return 'abandoned';
+  }
+
+  if (status === 'Expired' || status === 'Kyc Expired') {
+    return 'expired';
+  }
+
+  if (status === 'Not Started' || status === 'In Progress' || status === 'Awaiting User') {
     return 'dni_pending';
   }
 
@@ -70,7 +78,11 @@ function normalizeStoredLocalStatus(status: string): LocalKycStatus {
     status === 'unverified' ||
     status === 'dni_pending' ||
     status === 'dni_verified' ||
-    status === 'rejected'
+    status === 'rejected' ||
+    status === 'in_review' ||
+    status === 'expired' ||
+    status === 'abandoned' ||
+    status === 'resubmitted'
   ) {
     return status;
   }
@@ -87,6 +99,10 @@ function mapDiditStatusToOutcome(status: DiditSessionStatus): VerificationOutcom
     return 'rejected';
   }
 
+  if (status === 'In Review') {
+    return 'requires_review';
+  }
+
   if (status === 'Kyc Expired' || status === 'Expired') {
     return 'expired';
   }
@@ -94,9 +110,7 @@ function mapDiditStatusToOutcome(status: DiditSessionStatus): VerificationOutcom
   return 'pending';
 }
 
-function mapVerificationLevelToLegacyStatus(
-  level: VerificationLevel,
-): 'unverified' | 'dni_pending' | 'dni_verified' | 'rejected' {
+function mapVerificationLevelToLegacyStatus(level: VerificationLevel): LocalKycStatus {
   if (level === 'driver_license_verified' || level === 'identity_verified') {
     return 'dni_verified';
   }
@@ -908,7 +922,7 @@ export async function processDiditWebhook(
       : localStatus;
 
   const updates: {
-    verificationStatus: 'unverified' | 'dni_pending' | 'dni_verified' | 'rejected';
+    verificationStatus: LocalKycStatus;
     verificationLevel: VerificationLevel;
     countryCode?: string;
     driverLicenseIssuerCountry?: string | null;

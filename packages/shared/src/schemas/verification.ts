@@ -18,6 +18,10 @@ export const localKycStatusSchema = z.enum([
   'dni_pending',
   'dni_verified',
   'rejected',
+  'in_review',
+  'expired',
+  'abandoned',
+  'resubmitted',
 ]);
 
 export const verificationLevelSchema = z.enum([

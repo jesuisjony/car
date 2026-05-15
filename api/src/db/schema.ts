@@ -32,6 +32,10 @@ export const verificationStatusEnum = pgEnum('verification_status', [
   'dni_pending',
   'dni_verified',
   'rejected',
+  'in_review',
+  'expired',
+  'abandoned',
+  'resubmitted',
 ]);
 
 export const verificationLevelEnum = pgEnum('verification_level', [
