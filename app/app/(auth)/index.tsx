@@ -1,68 +1,79 @@
 import { Link } from 'expo-router';
-import { Pressable, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { StyleSheet, Text, View } from 'react-native';
+
+import {
+  AuthButton,
+  AuthLogoMark,
+  AuthScreen,
+  AuthTitleBlock,
+  authColors,
+} from '../../src/components/auth/PaperAuthFlow';
 
 export default function AuthWelcomeScreen(): JSX.Element {
-  const insets = useSafeAreaInsets();
-
   return (
-    <View
-      className="flex-1 bg-cream-50 px-6"
-      style={{ paddingTop: insets.top + 32, paddingBottom: Math.max(insets.bottom, 16) + 24 }}
+    <AuthScreen
+      footer={
+        <View style={styles.actions}>
+          <Link href="/(auth)/sign-up" asChild>
+            <AuthButton>Crear cuenta</AuthButton>
+          </Link>
+
+          <Link href="/(auth)/sign-in" asChild>
+            <AuthButton variant="secondary">Ya tengo cuenta</AuthButton>
+          </Link>
+        </View>
+      }
     >
-      <View className="flex-1 justify-center" style={{ gap: 24 }}>
-        <View className="flex size-24 items-center justify-center rounded-[26px] bg-primary-600">
-          <Text
-            className="text-[34px] font-black text-white"
-            style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
-          >
-            A
-          </Text>
-        </View>
-
-        <View style={{ gap: 8 }}>
-          <Text
-            className="text-[42px] font-black text-primary-600"
-            style={{
-              fontFamily: 'PlusJakartaSans-Black',
-              fontVariationSettings: "'wght' 900",
-              lineHeight: 46,
-            }}
-          >
-            Compartí el viaje.
-          </Text>
-          <Text
-            className="text-base font-semibold text-warm-600"
-            style={{ fontFamily: 'PlusJakartaSans-SemiBold', lineHeight: 24 }}
-          >
-            Movete por Buenos Aires y alrededores compartiendo gastos con personas verificadas.
-          </Text>
+      <View style={styles.hero}>
+        <AuthLogoMark />
+        <AuthTitleBlock
+          title="Compartí el viaje."
+          subtitle="Movete por Buenos Aires y alrededores compartiendo gastos con personas verificadas."
+        />
+        <View style={styles.routeCard}>
+          <Text style={styles.routeLabel}>RUTA FRECUENTE</Text>
+          <Text style={styles.routeTitle}>Buenos Aires → Pinamar</Text>
+          <Text style={styles.routeMeta}>Hoy · 18:45 · desde ARS 2.500</Text>
         </View>
       </View>
-
-      <View style={{ gap: 12 }}>
-        <Link href="/(auth)/sign-up" asChild>
-          <Pressable className="h-[54px] items-center justify-center rounded-lg bg-primary-600">
-            <Text
-              className="text-base font-extrabold text-white"
-              style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
-            >
-              Crear cuenta
-            </Text>
-          </Pressable>
-        </Link>
-
-        <Link href="/(auth)/sign-in" asChild>
-          <Pressable className="h-[52px] items-center justify-center rounded-lg border border-warm-200 bg-white">
-            <Text
-              className="text-[15px] font-extrabold text-primary-600"
-              style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
-            >
-              Ya tengo cuenta
-            </Text>
-          </Pressable>
-        </Link>
-      </View>
-    </View>
+    </AuthScreen>
   );
 }
+
+const styles = StyleSheet.create({
+  hero: {
+    flex: 1,
+    justifyContent: 'center',
+    gap: 24,
+  },
+  routeCard: {
+    gap: 4,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: authColors.border,
+    borderRadius: 20,
+    backgroundColor: authColors.surface,
+  },
+  routeLabel: {
+    color: authColors.tertiary,
+    fontSize: 11,
+    lineHeight: 14,
+    fontWeight: '900',
+    letterSpacing: 0.5,
+  },
+  routeTitle: {
+    color: authColors.primary,
+    fontSize: 18,
+    lineHeight: 24,
+    fontWeight: '900',
+  },
+  routeMeta: {
+    color: authColors.secondary,
+    fontSize: 13,
+    lineHeight: 18,
+    fontWeight: '700',
+  },
+  actions: {
+    gap: 12,
+  },
+});

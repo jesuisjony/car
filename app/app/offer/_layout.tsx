@@ -1,6 +1,7 @@
 import { Redirect, Stack, usePathname } from 'expo-router';
 import { View } from 'react-native';
 
+import { offerColors } from '../../src/components/offer/PaperOfferFlow';
 import { useAuthSession } from '../../src/lib/auth';
 import { useFlowProgressStore } from '../../src/store/flowProgress';
 
@@ -10,7 +11,7 @@ export default function OfferLayout(): JSX.Element {
   const pathname = usePathname();
 
   if (isPending) {
-    return <View className="flex-1 bg-cream-50" />;
+    return <View style={{ flex: 1, backgroundColor: offerColors.app }} />;
   }
 
   if (!isAuthenticated) {

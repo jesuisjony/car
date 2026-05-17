@@ -1,0 +1,509 @@
+import type { PropsWithChildren, ReactNode } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import type { TextInputProps } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+export const offerColors = {
+  app: '#F8F6F0',
+  surface: '#FFFFFF',
+  muted: '#F1EFE7',
+  subtle: '#FAF9F5',
+  border: '#E5E3D9',
+  disabledBorder: '#D6D2C8',
+  primary: '#1C1C1C',
+  secondary: '#555555',
+  tertiary: '#8A8A8A',
+  action: '#111111',
+  accent: '#ECF39E',
+  accentBorder: '#DDE884',
+  danger: '#9F2D20',
+};
+
+type OfferScreenProps = PropsWithChildren<{
+  footer?: ReactNode;
+  scroll?: boolean;
+  centered?: boolean;
+}>;
+
+export function OfferScreen({
+  children,
+  footer,
+  scroll = false,
+  centered,
+}: OfferScreenProps): JSX.Element {
+  const insets = useSafeAreaInsets();
+  const contentStyle = {
+    paddingTop: insets.top + 10,
+    paddingBottom: Math.max(insets.bottom, 16) + 24,
+    paddingHorizontal: 24,
+    gap: 24,
+    flexGrow: 1,
+  };
+
+  if (scroll) {
+    return (
+      <ScrollView style={styles.screen} contentContainerStyle={contentStyle}>
+        {children}
+        {footer}
+      </ScrollView>
+    );
+  }
+
+  return (
+    <View
+      style={[
+        styles.screen,
+        contentStyle,
+        centered ? { alignItems: 'center', justifyContent: 'center' } : null,
+      ]}
+    >
+      {children}
+      <View style={styles.spacer} />
+      {footer}
+    </View>
+  );
+}
+
+export function OfferHeader({
+  stepText,
+  onBackPress,
+}: {
+  stepText?: string;
+  onBackPress?: () => void;
+}): JSX.Element {
+  return (
+    <View style={styles.header}>
+      <Pressable onPress={onBackPress} style={styles.backButton} accessibilityRole="button">
+        <Text style={styles.backText}>‹</Text>
+      </Pressable>
+      {stepText ? <Text style={styles.stepText}>{stepText}</Text> : <View />}
+    </View>
+  );
+}
+
+export function OfferProgressBar({ step, total }: { step: number; total: number }): JSX.Element {
+  const progress = Math.max(0, Math.min(1, step / total));
+
+  return (
+    <View style={styles.progressTrack}>
+      <View style={[styles.progressFill, { width: `${progress * 100}%` }]} />
+    </View>
+  );
+}
+
+export function OfferTitleBlock({
+  title,
+  subtitle,
+  compact,
+}: {
+  title: string;
+  subtitle?: string;
+  compact?: boolean;
+}): JSX.Element {
+  return (
+    <View style={[styles.titleBlock, compact ? styles.compactTitleBlock : null]}>
+      <Text style={styles.title}>{title}</Text>
+      {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
+    </View>
+  );
+}
+
+type OfferInputProps = {
+  value: string;
+  onChangeText: (value: string) => void;
+  placeholder: string;
+  autoCapitalize?: TextInputProps['autoCapitalize'];
+  keyboardType?: TextInputProps['keyboardType'];
+  maxLength?: number;
+  textAlign?: TextInputProps['textAlign'];
+  multiline?: boolean;
+};
+
+export function OfferInput({
+  value,
+  onChangeText,
+  placeholder,
+  autoCapitalize,
+  keyboardType,
+  maxLength,
+  textAlign,
+  multiline,
+}: OfferInputProps): JSX.Element {
+  return (
+    <TextInput
+      value={value}
+      onChangeText={onChangeText}
+      autoCapitalize={autoCapitalize}
+      keyboardType={keyboardType}
+      maxLength={maxLength}
+      textAlign={textAlign}
+      multiline={multiline}
+      placeholder={placeholder}
+      placeholderTextColor={offerColors.tertiary}
+      style={[
+        styles.input,
+        textAlign === 'center' ? styles.centeredInput : null,
+        multiline ? styles.multilineInput : null,
+      ]}
+    />
+  );
+}
+
+export function OfferButton({
+  children,
+  onPress,
+  disabled,
+  variant = 'primary',
+}: PropsWithChildren<{
+  onPress?: () => void;
+  disabled?: boolean;
+  variant?: 'primary' | 'secondary';
+}>): JSX.Element {
+  const secondary = variant === 'secondary';
+
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      accessibilityRole="button"
+      style={[
+        styles.button,
+        secondary ? styles.secondaryButton : styles.primaryButton,
+        disabled ? styles.disabledButton : null,
+      ]}
+    >
+      <Text style={[styles.buttonText, secondary ? styles.secondaryButtonText : null]}>
+        {children}
+      </Text>
+    </Pressable>
+  );
+}
+
+export function OfferCard({
+  children,
+  selected,
+  style,
+}: PropsWithChildren<{ selected?: boolean; style?: object }>): JSX.Element {
+  return (
+    <View style={[styles.card, selected ? styles.selectedCard : null, style]}>{children}</View>
+  );
+}
+
+export function OfferChoice({
+  title,
+  description,
+  selected,
+  onPress,
+}: {
+  title: string;
+  description?: string;
+  selected?: boolean;
+  onPress?: () => void;
+}): JSX.Element {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      style={[styles.choice, selected ? styles.selectedCard : null]}
+    >
+      <View style={styles.choiceCopy}>
+        <Text style={styles.choiceTitle}>{title}</Text>
+        {description ? <Text style={styles.choiceDescription}>{description}</Text> : null}
+      </View>
+      <View style={[styles.choiceDot, selected ? styles.selectedDot : null]} />
+    </Pressable>
+  );
+}
+
+export function OfferBottomSheet({
+  title,
+  description,
+  children,
+  footer,
+}: PropsWithChildren<{
+  title: string;
+  description?: string;
+  footer?: ReactNode;
+}>): JSX.Element {
+  return (
+    <View style={styles.sheetScreen}>
+      <View style={styles.scrim} />
+      <View style={styles.bottomSheet}>
+        <View style={styles.sheetHandle} />
+        <View style={styles.sheetHeader}>
+          <Text style={styles.sheetTitle}>{title}</Text>
+          <Text style={styles.sheetClose}>×</Text>
+        </View>
+        {description ? <Text style={styles.sheetDescription}>{description}</Text> : null}
+        <View style={styles.sheetContent}>{children}</View>
+        {footer}
+        <View style={styles.homeIndicator} />
+      </View>
+    </View>
+  );
+}
+
+export function OfferPlaceholderScreen({
+  eyebrow,
+  title,
+  description,
+  nextLabel = 'Continuar',
+  onNext,
+}: {
+  eyebrow?: string;
+  title: string;
+  description?: string;
+  nextLabel?: string;
+  onNext?: () => void;
+}): JSX.Element {
+  return (
+    <OfferScreen
+      footer={onNext ? <OfferButton onPress={onNext}>{nextLabel}</OfferButton> : undefined}
+    >
+      {eyebrow ? <Text style={styles.eyebrow}>{eyebrow}</Text> : null}
+      <OfferTitleBlock title={title} subtitle={description} />
+    </OfferScreen>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+    backgroundColor: offerColors.app,
+  },
+  spacer: {
+    flex: 1,
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  backButton: {
+    width: 40,
+    height: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: offerColors.border,
+    backgroundColor: offerColors.surface,
+  },
+  backText: {
+    color: offerColors.primary,
+    fontFamily: 'PlusJakartaSans-Bold',
+    fontSize: 22,
+    lineHeight: 28,
+  },
+  stepText: {
+    color: offerColors.secondary,
+    fontFamily: 'PlusJakartaSans-Bold',
+    fontSize: 13,
+    lineHeight: 16,
+  },
+  progressTrack: {
+    height: 3,
+    width: '100%',
+    overflow: 'hidden',
+    borderRadius: 999,
+    backgroundColor: offerColors.border,
+  },
+  progressFill: {
+    height: 3,
+    borderRadius: 999,
+    backgroundColor: offerColors.action,
+  },
+  titleBlock: {
+    gap: 8,
+    marginTop: 16,
+  },
+  compactTitleBlock: {
+    marginTop: 0,
+  },
+  title: {
+    color: offerColors.primary,
+    fontFamily: 'PlusJakartaSans-Black',
+    fontSize: 32,
+    fontWeight: '900',
+    lineHeight: 38,
+  },
+  subtitle: {
+    color: offerColors.secondary,
+    fontFamily: 'PlusJakartaSans-Regular',
+    fontSize: 15,
+    lineHeight: 23,
+  },
+  eyebrow: {
+    alignSelf: 'flex-start',
+    color: offerColors.primary,
+    fontFamily: 'PlusJakartaSans-ExtraBold',
+    fontSize: 12,
+    letterSpacing: 1.2,
+    lineHeight: 16,
+    textTransform: 'uppercase',
+    borderRadius: 999,
+    backgroundColor: offerColors.accent,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+  },
+  input: {
+    minHeight: 60,
+    borderWidth: 1.5,
+    borderColor: offerColors.action,
+    borderRadius: 14,
+    backgroundColor: offerColors.surface,
+    paddingHorizontal: 16,
+    color: offerColors.primary,
+    fontFamily: 'PlusJakartaSans-ExtraBold',
+    fontSize: 17,
+    lineHeight: 22,
+  },
+  centeredInput: {
+    textAlign: 'center',
+    fontSize: 24,
+    letterSpacing: 4,
+  },
+  multilineInput: {
+    minHeight: 100,
+    paddingTop: 14,
+    textAlignVertical: 'top',
+  },
+  button: {
+    minHeight: 54,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 16,
+    paddingHorizontal: 18,
+  },
+  primaryButton: {
+    backgroundColor: offerColors.action,
+  },
+  secondaryButton: {
+    backgroundColor: offerColors.surface,
+    borderWidth: 1,
+    borderColor: offerColors.border,
+  },
+  disabledButton: {
+    opacity: 0.4,
+  },
+  buttonText: {
+    color: offerColors.surface,
+    fontFamily: 'PlusJakartaSans-ExtraBold',
+    fontSize: 16,
+    lineHeight: 20,
+  },
+  secondaryButtonText: {
+    color: offerColors.primary,
+  },
+  card: {
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: offerColors.border,
+    backgroundColor: offerColors.surface,
+    padding: 16,
+  },
+  selectedCard: {
+    borderColor: offerColors.action,
+    borderWidth: 1.5,
+  },
+  choice: {
+    minHeight: 70,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: offerColors.border,
+    backgroundColor: offerColors.surface,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+  },
+  choiceCopy: {
+    flex: 1,
+    gap: 4,
+  },
+  choiceTitle: {
+    color: offerColors.primary,
+    fontFamily: 'PlusJakartaSans-Bold',
+    fontSize: 16,
+    lineHeight: 20,
+  },
+  choiceDescription: {
+    color: offerColors.secondary,
+    fontFamily: 'PlusJakartaSans-Regular',
+    fontSize: 13,
+    lineHeight: 17,
+  },
+  choiceDot: {
+    width: 22,
+    height: 22,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: offerColors.disabledBorder,
+    backgroundColor: offerColors.surface,
+  },
+  selectedDot: {
+    borderColor: offerColors.accentBorder,
+    backgroundColor: offerColors.accent,
+  },
+  sheetScreen: {
+    flex: 1,
+    justifyContent: 'flex-end',
+    backgroundColor: offerColors.app,
+  },
+  scrim: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(28, 28, 28, 0.38)',
+  },
+  bottomSheet: {
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    backgroundColor: offerColors.surface,
+    paddingHorizontal: 24,
+    paddingTop: 16,
+    paddingBottom: 24,
+    gap: 16,
+  },
+  sheetHandle: {
+    alignSelf: 'center',
+    width: 42,
+    height: 5,
+    borderRadius: 999,
+    backgroundColor: '#C9C4B8',
+  },
+  sheetHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  sheetTitle: {
+    color: offerColors.primary,
+    fontFamily: 'PlusJakartaSans-ExtraBold',
+    fontSize: 22,
+    lineHeight: 28,
+  },
+  sheetClose: {
+    color: offerColors.secondary,
+    fontFamily: 'PlusJakartaSans-Bold',
+    fontSize: 24,
+    lineHeight: 28,
+  },
+  sheetDescription: {
+    color: offerColors.secondary,
+    fontFamily: 'PlusJakartaSans-Regular',
+    fontSize: 15,
+    lineHeight: 21,
+  },
+  sheetContent: {
+    gap: 12,
+  },
+  homeIndicator: {
+    alignSelf: 'center',
+    width: 134,
+    height: 5,
+    borderRadius: 999,
+    backgroundColor: offerColors.action,
+  },
+});
+
+export const offerStyles = styles;

@@ -1,78 +1,81 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { OnboardingHeader, OnboardingProgressBar } from '../../src/components/onboarding';
+import {
+  OfferButton,
+  OfferCard,
+  OfferHeader,
+  OfferProgressBar,
+  OfferScreen,
+  OfferTitleBlock,
+  offerColors,
+} from '../../src/components/offer/PaperOfferFlow';
 
 export default function OfferSeatsScreen(): JSX.Element {
   const router = useRouter();
-  const insets = useSafeAreaInsets();
   const [seats, setSeats] = useState(2);
 
   return (
-    <View
-      className="flex-1 bg-cream-50 px-6"
-      style={{ paddingTop: insets.top + 10, paddingBottom: Math.max(insets.bottom, 16) + 24 }}
+    <OfferScreen
+      footer={<OfferButton onPress={() => router.push('/offer/price')}>Continuar</OfferButton>}
     >
-      <View style={{ gap: 24 }}>
-        <OnboardingHeader stepText="Paso 5 de 9" onBackPress={() => router.back()} />
-        <OnboardingProgressBar step={5} total={9} />
+      <OfferHeader stepText="Paso 5 de 9" onBackPress={() => router.back()} />
+      <OfferProgressBar step={5} total={9} />
+      <OfferTitleBlock
+        title="¿Cuántos asientos ofrecés?"
+        subtitle="Contá el asiento delantero si lo querés compartir."
+      />
 
-        <View style={{ gap: 8, marginTop: 16 }}>
-          <Text
-            className="text-[32px] font-black text-primary-600"
-            style={{
-              fontFamily: 'PlusJakartaSans-Black',
-              fontVariationSettings: "'wght' 900",
-              lineHeight: 38,
-            }}
-          >
-            ¿Cuántos asientos ofrecés?
-          </Text>
-          <Text
-            className="text-[15px] text-warm-600"
-            style={{ fontFamily: 'PlusJakartaSans-Regular', lineHeight: 23 }}
-          >
-            Contá el asiento delantero si lo querés compartir.
-          </Text>
-        </View>
-
-        <View className="flex-row items-center justify-center gap-6 py-8">
+      <OfferCard>
+        <View
+          style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 28 }}
+        >
           <Pressable
             onPress={() => setSeats(Math.max(1, seats - 1))}
-            className="flex size-14 items-center justify-center rounded-2xl border border-warm-200 bg-white"
+            style={seatStepperStyles.button}
           >
-            <Text className="text-2xl font-bold text-primary-600">−</Text>
+            <Text style={seatStepperStyles.symbol}>−</Text>
           </Pressable>
           <Text
-            className="text-[48px] font-black text-primary-600"
-            style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
+            style={{
+              minWidth: 90,
+              color: offerColors.primary,
+              fontFamily: 'PlusJakartaSans-Black',
+              fontSize: 72,
+              lineHeight: 80,
+              textAlign: 'center',
+            }}
           >
             {seats}
           </Text>
           <Pressable
             onPress={() => setSeats(Math.min(4, seats + 1))}
-            className="flex size-14 items-center justify-center rounded-2xl border border-warm-200 bg-white"
+            style={seatStepperStyles.button}
           >
-            <Text className="text-2xl font-bold text-primary-600">+</Text>
+            <Text style={seatStepperStyles.symbol}>+</Text>
           </Pressable>
         </View>
-      </View>
-
-      <View className="flex-1" />
-
-      <Pressable
-        onPress={() => router.push('/offer/price')}
-        className="h-[54px] items-center justify-center rounded-2xl bg-primary-600"
-      >
-        <Text
-          className="text-base font-extrabold text-white"
-          style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
-        >
-          Continuar
-        </Text>
-      </Pressable>
-    </View>
+      </OfferCard>
+    </OfferScreen>
   );
 }
+
+const seatStepperStyles = {
+  button: {
+    width: 58,
+    height: 58,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: offerColors.disabledBorder,
+    backgroundColor: offerColors.surface,
+  },
+  symbol: {
+    color: offerColors.primary,
+    fontFamily: 'PlusJakartaSans-Bold',
+    fontSize: 28,
+    lineHeight: 34,
+  },
+};

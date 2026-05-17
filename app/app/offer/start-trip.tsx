@@ -1,48 +1,56 @@
 import { useRouter } from 'expo-router';
 import { Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { PrimaryButton } from '@car/ui';
+import {
+  OfferButton,
+  OfferScreen,
+  OfferTitleBlock,
+  offerColors,
+} from '../../src/components/offer/PaperOfferFlow';
 
 export default function OfferStartTripScreen(): JSX.Element {
   const router = useRouter();
-  const insets = useSafeAreaInsets();
 
   return (
-    <View
-      className="flex-1 bg-cream-50 px-6"
-      style={{ paddingTop: insets.top + 24, paddingBottom: Math.max(insets.bottom, 16) + 24 }}
+    <OfferScreen
+      centered
+      footer={
+        <OfferButton onPress={() => router.push('/offer/start-trip-detail')}>
+          Iniciar viaje ahora
+        </OfferButton>
+      }
     >
-      <View className="flex-1 items-center justify-center" style={{ gap: 24 }}>
-        <View className="flex size-24 items-center justify-center rounded-full bg-mint-100">
+      <View style={{ alignItems: 'center', gap: 24 }}>
+        <View
+          style={{
+            width: 96,
+            height: 96,
+            alignItems: 'center',
+            justifyContent: 'center',
+            borderRadius: 999,
+            backgroundColor: offerColors.accent,
+            borderWidth: 1,
+            borderColor: offerColors.accentBorder,
+          }}
+        >
           <Text
-            className="text-[40px] font-black text-mint-600"
-            style={{ fontFamily: 'PlusJakartaSans-Black' }}
+            style={{
+              color: offerColors.primary,
+              fontFamily: 'PlusJakartaSans-Black',
+              fontSize: 40,
+              lineHeight: 44,
+            }}
           >
             →
           </Text>
         </View>
 
-        <View className="items-center" style={{ gap: 8 }}>
-          <Text
-            className="text-center text-3xl font-black text-primary-600"
-            style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
-          >
-            ¿Empezamos?
-          </Text>
-          <Text
-            className="text-center text-[15px] text-warm-600"
-            style={{ fontFamily: 'PlusJakartaSans-Regular', lineHeight: 22 }}
-          >
-            Confirmá que estás en el punto de encuentro y que los pasajeros están listos.
-          </Text>
-        </View>
+        <OfferTitleBlock
+          title="¿Empezamos?"
+          subtitle="Confirmá que estás en el punto de encuentro y que los pasajeros están listos."
+          compact
+        />
       </View>
-
-      <PrimaryButton
-        label="Iniciar viaje ahora"
-        onPress={() => router.push('/offer/start-trip-detail')}
-      />
-    </View>
+    </OfferScreen>
   );
 }

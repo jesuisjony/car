@@ -1,13 +1,28 @@
-import { StepScreen } from '@car/ui';
+import { useRouter } from 'expo-router';
+
+import {
+  OfferBottomSheet,
+  OfferButton,
+  OfferCard,
+  OfferTitleBlock,
+} from '../../src/components/offer/PaperOfferFlow';
 
 export default function OfferAddFundsSheetScreen(): JSX.Element {
+  const router = useRouter();
+
   return (
-    <StepScreen
-      eyebrow="03t · Ofrecer · Agregar saldo sheet"
-      title="Agregar saldo"
-      description="Carga saldo para costos operativos y validaciones previas."
-      nextHref="/offer/payment-method-sheet"
-      backHref="/offer/price"
-    />
+    <OfferBottomSheet
+      title="Agregá saldo"
+      description="Para publicar este viaje necesitás cubrir una tarifa de servicio con tarjeta."
+      footer={
+        <OfferButton onPress={() => router.push('/offer/payment-method-sheet')}>
+          Pagar con saldo
+        </OfferButton>
+      }
+    >
+      <OfferCard>
+        <OfferTitleBlock title="ARS 1.200" subtitle="TARIFA DE SERVICIO" compact />
+      </OfferCard>
+    </OfferBottomSheet>
   );
 }

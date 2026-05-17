@@ -1,8 +1,9 @@
-import { ScrollView, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { useCurrentUser } from '../../src/lib/user';
+import { OfferCard, offerColors } from '../../src/components/offer/PaperOfferFlow';
 import { useDriverStats, useDriverUpcoming } from '../../src/lib/driver';
+import { useCurrentUser } from '../../src/lib/user';
 
 export default function OfferDashboardScreen(): JSX.Element {
   const insets = useSafeAreaInsets();
@@ -16,110 +17,177 @@ export default function OfferDashboardScreen(): JSX.Element {
 
   return (
     <ScrollView
-      className="flex-1 bg-cream-50"
+      style={styles.screen}
       contentContainerStyle={{
         paddingTop: insets.top + 24,
         paddingBottom: Math.max(insets.bottom, 16) + 32,
         paddingHorizontal: 24,
-        gap: 24,
+        gap: 18,
       }}
     >
-      <View className="flex-row items-center justify-between">
-        <Text
-          className="text-2xl font-black text-primary-600"
-          style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
-        >
-          {user?.name?.split(' ')[0] ?? 'Conductor'}
-        </Text>
-        <View className="flex size-10 items-center justify-center rounded-full border-2 border-primary-600 bg-primary-100">
-          <Text
-            className="text-sm font-black text-primary-600"
-            style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
-          >
-            {user?.initials ?? '—'}
-          </Text>
+      <View style={styles.header}>
+        <View>
+          <Text style={styles.greeting}>Buen día,</Text>
+          <Text style={styles.name}>{user?.name?.split(' ')[0] ?? 'Conductor'}</Text>
+        </View>
+        <View style={styles.avatar}>
+          <Text style={styles.avatarText}>{user?.initials ?? 'CG'}</Text>
         </View>
       </View>
 
-      <View className="relative rounded-3xl bg-primary-600 p-5">
-        <Text className="text-xs font-semibold uppercase tracking-wide text-white/80">
-          GANASTE ESTA SEMANA
-        </Text>
-        <Text
-          className="mt-2 text-3xl font-bold text-white"
-          style={{ fontFamily: 'PlusJakartaSans-Black' }}
-        >
+      <View style={styles.earningsCard}>
+        <Text style={styles.earningsLabel}>GANASTE ESTA SEMANA</Text>
+        <Text style={styles.earningsValue}>
           ARS {stats?.weeklyEarnings.toLocaleString('es-AR') ?? '0'}
         </Text>
-        <Text className="mt-1 text-sm text-white/70">
+        <Text style={styles.earningsMeta}>
           +{stats?.weeklyChangePercent ?? 0}% vs. semana pasada
         </Text>
       </View>
 
-      <View className="flex-row" style={{ gap: 12 }}>
-        <View className="flex-1 rounded-2xl border border-warm-200 bg-white p-4">
-          <Text
-            className="text-2xl font-black text-primary-600"
-            style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
-          >
-            {stats?.weeklyTrips ?? 0}
-          </Text>
-          <Text
-            className="mt-1 text-sm text-warm-600"
-            style={{ fontFamily: 'PlusJakartaSans-Regular' }}
-          >
-            Viajes esta semana
-          </Text>
-        </View>
-        <View className="flex-1 rounded-2xl border border-warm-200 bg-white p-4">
-          <Text
-            className="text-2xl font-black text-primary-600"
-            style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
-          >
-            {stats?.co2SavedKg ?? 0} kg
-          </Text>
-          <Text
-            className="mt-1 text-sm text-warm-600"
-            style={{ fontFamily: 'PlusJakartaSans-Regular' }}
-          >
-            CO₂ evitado
-          </Text>
-        </View>
+      <View style={styles.statRow}>
+        <OfferCard style={styles.statCard}>
+          <Text style={styles.statValue}>{stats?.weeklyTrips ?? 0}</Text>
+          <Text style={styles.statLabel}>Viajes esta semana</Text>
+        </OfferCard>
+        <OfferCard style={styles.statCard}>
+          <Text style={styles.statValue}>{stats?.co2SavedKg ?? 0} kg</Text>
+          <Text style={styles.statLabel}>CO2 evitado</Text>
+        </OfferCard>
       </View>
 
-      <View style={{ gap: 8 }}>
-        <Text
-          className="text-xl font-black text-primary-600"
-          style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
-        >
-          Próximo viaje
-        </Text>
+      <View style={styles.section}>
+        <Text style={styles.sectionTitle}>Próximo viaje</Text>
         {upcomingTrips.map((trip) => (
-          <View
-            key={trip.id}
-            className="rounded-2xl border border-warm-200 bg-white p-4"
-            style={{ gap: 8 }}
-          >
-            <Text
-              className="text-base font-extrabold text-primary-600"
-              style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
-            >
+          <OfferCard key={trip.id} style={styles.tripCard}>
+            <Text style={styles.tripTitle}>
               {trip.origin} → {trip.destination}
             </Text>
-            <Text
-              className="text-sm text-warm-600"
-              style={{ fontFamily: 'PlusJakartaSans-Regular' }}
-            >
+            <Text style={styles.tripMeta}>
               {trip.date} · {trip.departureTime} · {trip.availableSeats} asientos disponibles
             </Text>
-          </View>
+          </OfferCard>
         ))}
         {upcomingTrips.length === 0 ? (
-          <Text className="text-sm text-warm-500" style={{ fontFamily: 'PlusJakartaSans-Regular' }}>
-            No tenés viajes programados.
-          </Text>
+          <Text style={styles.emptyText}>No tenés viajes programados.</Text>
         ) : null}
       </View>
     </ScrollView>
   );
 }
+
+const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+    backgroundColor: offerColors.app,
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  greeting: {
+    color: offerColors.secondary,
+    fontFamily: 'PlusJakartaSans-Medium',
+    fontSize: 13,
+    lineHeight: 16,
+  },
+  name: {
+    color: offerColors.primary,
+    fontFamily: 'PlusJakartaSans-Black',
+    fontSize: 24,
+    lineHeight: 30,
+  },
+  avatar: {
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: offerColors.accentBorder,
+    backgroundColor: offerColors.accent,
+  },
+  avatarText: {
+    color: offerColors.primary,
+    fontFamily: 'PlusJakartaSans-Black',
+    fontSize: 14,
+    lineHeight: 18,
+  },
+  earningsCard: {
+    overflow: 'hidden',
+    borderRadius: 24,
+    backgroundColor: offerColors.action,
+    padding: 20,
+    gap: 6,
+  },
+  earningsLabel: {
+    color: 'rgba(255,255,255,0.78)',
+    fontFamily: 'PlusJakartaSans-SemiBold',
+    fontSize: 12,
+    letterSpacing: 1.1,
+    lineHeight: 16,
+  },
+  earningsValue: {
+    color: offerColors.surface,
+    fontFamily: 'PlusJakartaSans-Black',
+    fontSize: 30,
+    lineHeight: 36,
+  },
+  earningsMeta: {
+    color: 'rgba(255,255,255,0.72)',
+    fontFamily: 'PlusJakartaSans-Medium',
+    fontSize: 13,
+    lineHeight: 18,
+  },
+  statRow: {
+    flexDirection: 'row',
+    gap: 12,
+  },
+  statCard: {
+    flex: 1,
+    gap: 4,
+  },
+  statValue: {
+    color: offerColors.primary,
+    fontFamily: 'PlusJakartaSans-Black',
+    fontSize: 24,
+    lineHeight: 30,
+  },
+  statLabel: {
+    color: offerColors.secondary,
+    fontFamily: 'PlusJakartaSans-Regular',
+    fontSize: 14,
+    lineHeight: 19,
+  },
+  section: {
+    gap: 8,
+  },
+  sectionTitle: {
+    color: offerColors.primary,
+    fontFamily: 'PlusJakartaSans-Black',
+    fontSize: 20,
+    lineHeight: 26,
+  },
+  tripCard: {
+    gap: 8,
+  },
+  tripTitle: {
+    color: offerColors.primary,
+    fontFamily: 'PlusJakartaSans-ExtraBold',
+    fontSize: 16,
+    lineHeight: 21,
+  },
+  tripMeta: {
+    color: offerColors.secondary,
+    fontFamily: 'PlusJakartaSans-Regular',
+    fontSize: 14,
+    lineHeight: 20,
+  },
+  emptyText: {
+    color: offerColors.tertiary,
+    fontFamily: 'PlusJakartaSans-Regular',
+    fontSize: 14,
+    lineHeight: 20,
+  },
+});

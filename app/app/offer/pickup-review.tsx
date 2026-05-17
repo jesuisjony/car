@@ -1,97 +1,81 @@
 import { useRouter } from 'expo-router';
-import { Pressable, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Text, View } from 'react-native';
 
-import { OnboardingHeader, OnboardingProgressBar } from '../../src/components/onboarding';
+import {
+  OfferButton,
+  OfferCard,
+  OfferHeader,
+  OfferProgressBar,
+  OfferScreen,
+  OfferTitleBlock,
+  offerColors,
+} from '../../src/components/offer/PaperOfferFlow';
 import { useOfferFormStore } from '../../src/store/offerForm';
 
 export default function OfferPickupReviewScreen(): JSX.Element {
   const router = useRouter();
-  const insets = useSafeAreaInsets();
   const { origin, destination, date, time, seats, baggage, price, meetingPoint } =
     useOfferFormStore();
 
   return (
-    <View
-      className="flex-1 bg-cream-50 px-6"
-      style={{ paddingTop: insets.top + 10, paddingBottom: Math.max(insets.bottom, 16) + 24 }}
+    <OfferScreen
+      footer={
+        <OfferButton onPress={() => router.replace('/(root)/(tabs)')}>Publicar viaje</OfferButton>
+      }
     >
-      <View style={{ gap: 24 }}>
-        <OnboardingHeader stepText="Paso 9 de 9" onBackPress={() => router.back()} />
-        <OnboardingProgressBar step={9} total={9} />
+      <OfferHeader stepText="Paso 9 de 9" onBackPress={() => router.back()} />
+      <OfferProgressBar step={9} total={9} />
+      <OfferTitleBlock title="Revisá tu viaje" subtitle="Así lo van a ver los pasajeros." />
 
-        <View style={{ gap: 8, marginTop: 16 }}>
+      <OfferCard style={{ gap: 12 }}>
+        <View
+          style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}
+        >
           <Text
-            className="text-[32px] font-black text-primary-600"
             style={{
+              color: offerColors.primary,
+              flex: 1,
               fontFamily: 'PlusJakartaSans-Black',
-              fontVariationSettings: "'wght' 900",
-              lineHeight: 38,
+              fontSize: 16,
+              lineHeight: 20,
             }}
           >
-            Revisá tu viaje
+            {origin || 'Origen'} → {destination || 'Destino'}
           </Text>
           <Text
-            className="text-[15px] text-warm-600"
-            style={{ fontFamily: 'PlusJakartaSans-Regular', lineHeight: 23 }}
+            style={{
+              color: offerColors.primary,
+              fontFamily: 'PlusJakartaSans-Black',
+              fontSize: 16,
+              lineHeight: 20,
+            }}
           >
-            Así lo van a ver los pasajeros.
+            ARS {price || '0'}
           </Text>
         </View>
-
-        <View className="rounded-2xl border border-warm-200 bg-white p-4" style={{ gap: 12 }}>
-          <View className="flex-row items-center justify-between">
+        <View style={{ height: 1, backgroundColor: offerColors.border }} />
+        <View style={{ gap: 4 }}>
+          {[
+            `${date || 'Fecha'} · ${time || 'Hora'}`,
+            `${seats} asiento${seats !== 1 ? 's' : ''} · ${
+              baggage === 'none' ? 'Sin equipaje' : baggage
+            }`,
+            `Punto: ${meetingPoint || 'A definir'}`,
+          ].map((line) => (
             <Text
-              className="text-base font-black text-primary-600"
-              style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
+              key={line}
+              style={{
+                color: offerColors.secondary,
+                fontFamily: 'PlusJakartaSans-Regular',
+                fontSize: 14,
+                lineHeight: 20,
+              }}
             >
-              {origin || 'Origen'} → {destination || 'Destino'}
+              {line}
             </Text>
-            <Text
-              className="text-base font-black text-peach-500"
-              style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
-            >
-              ARS {price || '0'}
-            </Text>
-          </View>
-          <View className="h-px bg-warm-200" />
-          <View style={{ gap: 4 }}>
-            <Text
-              className="text-sm text-warm-600"
-              style={{ fontFamily: 'PlusJakartaSans-Regular' }}
-            >
-              {date || 'Fecha'} · {time || 'Hora'}
-            </Text>
-            <Text
-              className="text-sm text-warm-600"
-              style={{ fontFamily: 'PlusJakartaSans-Regular' }}
-            >
-              {seats} asiento{seats !== 1 ? 's' : ''} ·{' '}
-              {baggage === 'none' ? 'Sin equipaje' : baggage}
-            </Text>
-            <Text
-              className="text-sm text-warm-600"
-              style={{ fontFamily: 'PlusJakartaSans-Regular' }}
-            >
-              Punto: {meetingPoint || 'A definir'}
-            </Text>
-          </View>
+          ))}
         </View>
-      </View>
-
-      <View className="flex-1" />
-
-      <Pressable
-        onPress={() => router.replace('/(root)/(tabs)')}
-        className="h-[54px] items-center justify-center rounded-2xl bg-primary-600"
-      >
-        <Text
-          className="text-base font-extrabold text-white"
-          style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
-        >
-          Publicar viaje
-        </Text>
-      </Pressable>
-    </View>
+      </OfferCard>
+    </OfferScreen>
   );
 }

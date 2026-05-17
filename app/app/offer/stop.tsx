@@ -1,15 +1,23 @@
+import { useRouter } from 'expo-router';
+
+import {
+  OfferBottomSheet,
+  OfferButton,
+  OfferInput,
+} from '../../src/components/offer/PaperOfferFlow';
 import { useOfferStep } from '../../src/hooks/useFlowStep';
-import { StepScreen } from '@car/ui';
 
 export default function OfferStopScreen(): JSX.Element {
+  const router = useRouter();
   useOfferStep('stop');
 
   return (
-    <StepScreen
-      eyebrow="03m · Ofrecer · Parada"
+    <OfferBottomSheet
       title="Configura una parada"
-      nextHref="/offer/schedule"
-      backHref="/offer/stops"
-    />
+      description="Agregá una parada intermedia para ampliar el alcance del viaje."
+      footer={<OfferButton onPress={() => router.push('/offer/schedule')}>Continuar</OfferButton>}
+    >
+      <OfferInput value="" onChangeText={() => undefined} placeholder="Ej: Recoleta" />
+    </OfferBottomSheet>
   );
 }
