@@ -30,7 +30,7 @@ export function LabeledInputField({
     <View style={styles.container} className={joinClasses('gap-stack-sm', containerClassName)}>
       <Text
         style={styles.label}
-        className={joinClasses('text-small font-semibold text-primary-600', labelClassName)}
+        className={joinClasses('text-small font-semibold text-gray-800', labelClassName)}
       >
         {label}
       </Text>
@@ -45,7 +45,7 @@ export function LabeledInputField({
           'rounded-md border border-gray-200 bg-surface px-field py-3 text-body text-gray-800',
           'placeholder:text-gray-400',
           !editable ? 'bg-muted text-gray-500' : undefined,
-          errorMessage ? 'border-error' : 'focus:border-primary-600',
+          errorMessage ? 'border-error' : 'focus:border-primary-700',
           inputClassName,
         )}
         editable={editable}
@@ -67,7 +67,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   label: {
-    color: '#14213D',
+    color: '#1C1C1C',
     fontSize: 14,
     lineHeight: 20,
     fontWeight: '600',
@@ -75,23 +75,23 @@ const styles = StyleSheet.create({
   input: {
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#E5E2DA',
+    borderColor: '#E5E3D9',
     backgroundColor: '#FFFFFF',
     paddingHorizontal: 12,
     paddingVertical: 12,
-    color: '#292621',
+    color: '#1C1C1C',
     fontSize: 16,
     lineHeight: 24,
   },
   inputDisabled: {
-    backgroundColor: '#F4F2EE',
-    color: '#847D6E',
+    backgroundColor: '#F1EFE7',
+    color: '#8A8A8A',
   },
   inputError: {
-    borderColor: '#C75370',
+    borderColor: '#A13D3D',
   },
   helperText: {
-    color: '#847D6E',
+    color: '#8A8A8A',
     fontSize: 12,
     lineHeight: 16,
     fontWeight: '500',

@@ -42,14 +42,14 @@ export default function RequestResultsScreen(): JSX.Element {
       {/* Header */}
       <View className="flex-row items-center justify-between">
         <Text
-          className="text-[22px] text-primary-600"
+          className="text-[22px] text-gray-800"
           style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
           onPress={() => router.push('/request/destination')}
         >
           ‹
         </Text>
         <Text
-          className="text-[13px] font-black text-gray-500"
+          className="text-[13px] font-semibold text-gray-500"
           style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
         >
           {origin || 'Origen'} → {destination || 'Destino'}
@@ -59,13 +59,13 @@ export default function RequestResultsScreen(): JSX.Element {
       {/* Title */}
       <View style={{ gap: 6 }}>
         <Text
-          className="text-3xl font-black text-primary-600"
+          className="text-3xl font-bold text-gray-800"
           style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
         >
           {rides.length} viajes encontrados
         </Text>
         <Text
-          className="text-[15px] font-bold text-warm-600"
+          className="text-[15px] font-medium text-gray-600"
           style={{ fontFamily: 'PlusJakartaSans-Bold' }}
         >
           Hoy, 1 asiento, ordenados por mejor opción.
@@ -106,7 +106,7 @@ export default function RequestResultsScreen(): JSX.Element {
         ))}
         {rides.length === 0 ? (
           <Text
-            className="text-center text-base font-bold text-warm-500"
+            className="text-center text-base font-medium text-gray-500"
             style={{ fontFamily: 'PlusJakartaSans-Bold' }}
           >
             No se encontraron viajes para esta ruta.

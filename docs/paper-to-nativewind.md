@@ -45,27 +45,22 @@ Paper exports web React. Map each HTML element to the correct React Native primi
 
 Replace Paper's hardcoded hex values with design system tokens:
 
-| Paper Hex | Design Token           | NativeWind Class                      |
-| --------- | ---------------------- | ------------------------------------- |
-| `#FBF8F2` | `cream-50`             | `bg-cream-50` / `text-cream-50`       |
-| `#14213D` | `primary-600`          | `bg-primary-600` / `text-primary-600` |
-| `#635D52` | `gray-600`             | `text-gray-600`                       |
-| `#847D6E` | `gray-500`             | `text-gray-500`                       |
-| `#3DA970` | `success` / `mint-500` | `bg-success` / `text-success`         |
-| `#E5E2DA` | `gray-200`             | `border-gray-200` / `bg-gray-200`     |
-| `#FFFFFF` | `surface`              | `bg-surface`                          |
-| `#F4F2EE` | `muted`                | `bg-muted`                            |
-| `#DCC9F6` | `brand-200`            | `bg-brand-200`                        |
-| `#F0E9FB` | `brand-100`            | `bg-brand-100`                        |
-| `#574694` | `brand-700`            | `text-brand-700`                      |
-| `#C7832B` | `peach-500`            | `bg-peach-500`                        |
-| `#F0FBF6` | `mint-50`              | `bg-mint-50`                          |
-| `#F4F7FB` | `primary-50`           | `bg-primary-50`                       |
-| `#111111` | —                      | Status bar chrome, ignore             |
+| Paper Hex | Design Token      | NativeWind Class                      |
+| --------- | ----------------- | ------------------------------------- |
+| `#F8F6F0` | `cream-50` / `bg` | `bg-cream-50` / `bg-bg`               |
+| `#FFFFFF` | `surface`         | `bg-surface`                          |
+| `#1C1C1C` | `gray-800`        | `text-gray-800`                       |
+| `#111111` | `primary-700`     | `bg-primary-700` / `text-primary-700` |
+| `#555555` | `gray-600`        | `text-gray-600`                       |
+| `#8A8A8A` | `gray-500`        | `text-gray-500`                       |
+| `#E5E3D9` | `gray-200`        | `border-gray-200` / `bg-gray-200`     |
+| `#F1EFE7` | `muted`           | `bg-muted` / `bg-gray-100`            |
+| `#ECF39E` | `accent`          | `bg-accent` / `bg-accent-200`         |
+| `#FCFDEB` | `accent-50`       | `bg-accent-50`                        |
 
 **When a hex isn't in the design system:**
 
-1. Check if it's close to an existing token (e.g. `#EEF3F0` ≈ `mint-50`)
+1. Check if it's close to an existing token (e.g. `#EEF3F0` ≈ `gray-100`)
 2. If not, use the hex directly (`bg-[#EEF3F0]`) and add a `TODO: add to DESIGN.md` comment
 3. Never add arbitrary colors to `tailwind.config.ts` without updating `DESIGN.md`
 
@@ -129,7 +124,7 @@ Extract a component when a visual group appears in **3+ screens** or when the de
 | List of routes with prices  | `RecentRoutesCard` | `@car/ui`            |
 | Upcoming trip with status   | `UpcomingTripCard` | `@car/ui`            |
 | Buscar / Ofrecer toggle     | `SegmentedControl` | `@car/ui`            |
-| Primary navy CTA            | `PrimaryButton`    | `@car/ui`            |
+| Primary black CTA           | `PrimaryButton`    | `@car/ui`            |
 | Secondary outline CTA       | `SecondaryButton`  | `@car/ui`            |
 | White card with shadow      | `SectionCard`      | `@car/ui`            |
 | One-field step screen       | `StepScreen`       | `@car/ui`            |
@@ -182,7 +177,7 @@ Paper exports empty icon placeholders (`<div className="" />`). Replace with `@c
 ```tsx
 import { Icon } from '@car/ui';
 
-<Icon name="calendar" size={16} className="text-primary-600" strokeWidth={2.5} />;
+<Icon name="calendar" size={16} className="text-gray-800" strokeWidth={2.5} />;
 ```
 
 ### Status Bar
@@ -195,7 +190,7 @@ Paper includes a fake home indicator bar at the bottom. **Remove it.** The app h
 
 ### Shadows
 
-Paper uses box-shadow syntax like `[box-shadow:#14213D14_0px_2px_8px]`. Use NativeWind shadow tokens:
+Paper uses box-shadow syntax like `[box-shadow:#11111114_0px_2px_8px]`. Use NativeWind shadow tokens:
 
 - Cards: `shadow-card`
 - Elevated modals: `shadow-elevated`
@@ -203,7 +198,7 @@ Paper uses box-shadow syntax like `[box-shadow:#14213D14_0px_2px_8px]`. Use Nati
 
 ### Borders
 
-Paper uses `border border-solid border-[#E5E2DA]`. In NativeWind:
+Paper uses `border border-solid border-[#E5E3D9]`. In NativeWind:
 
 ```tsx
 // Correct
@@ -240,11 +235,11 @@ sed -i '' \
   -e 's/<\/div>/<\/View>/g' \
   -e 's/<span/<Text/g' \
   -e 's/<\/span>/<\/Text>/g' \
-  -e 's/bg-\[#FBF8F2\]/bg-cream-50/g' \
-  -e 's/text-\[#14213D\]/text-primary-600/g' \
-  -e 's/bg-\[#14213D\]/bg-primary-600/g' \
-  -e 's/text-\[#635D52\]/text-gray-600/g' \
-  -e 's/border-\[#E5E2DA\]/border-gray-200/g' \
+  -e 's/bg-\[#F8F6F0\]/bg-cream-50/g' \
+  -e 's/text-\[#1C1C1C\]/text-gray-800/g' \
+  -e 's/bg-\[#111111\]/bg-primary-700/g' \
+  -e 's/text-\[#555555\]/text-gray-600/g' \
+  -e 's/border-\[#E5E3D9\]/border-gray-200/g' \
   -e 's/rounded-\[999px\]/rounded-pill/g' \
   -e 's/rounded-\[20px\]/rounded-xl/g' \
   .tmp-paper-export.tsx

@@ -55,7 +55,7 @@ export function PrimaryButton({
     <Pressable
       style={[styles.buttonBase, buttonSizeStyles[size], isDisabled ? styles.buttonDisabled : null]}
       className={joinClasses(
-        'items-center justify-center bg-primary-600 shadow-button active:bg-primary-700',
+        'items-center justify-center bg-primary-700 shadow-button active:bg-primary-800',
         'disabled:bg-gray-200',
         SIZE_CLASS_NAMES[size],
         className,
@@ -83,15 +83,15 @@ const styles = StyleSheet.create({
   buttonBase: {
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#14213D',
-    shadowColor: '#14213D',
+    backgroundColor: '#111111',
+    shadowColor: '#111111',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.25,
     shadowRadius: 12,
     elevation: 3,
   },
   buttonDisabled: {
-    backgroundColor: '#E5E2DA',
+    backgroundColor: '#E5E3D9',
     shadowOpacity: 0,
     elevation: 0,
   },
@@ -101,6 +101,6 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   textDisabled: {
-    color: '#A8A294',
+    color: '#8A8A8A',
   },
 });

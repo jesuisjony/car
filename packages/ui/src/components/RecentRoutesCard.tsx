@@ -34,12 +34,12 @@ export function RecentRoutesCard({
           <Pressable key={route.id} onPress={() => onRoutePress?.(route)} className="gap-stack-sm">
             <View className="flex-row items-center justify-between">
               <View className="flex-1 gap-0.5">
-                <Text className="text-base font-bold text-primary-600">
+                <Text className="text-base font-bold text-gray-800">
                   {route.from} → {route.to}
                 </Text>
                 <Text className="text-[13px] font-medium text-gray-600">{route.subtitle}</Text>
               </View>
-              <Text className="text-base font-bold text-peach-600">{route.price}</Text>
+              <Text className="text-base font-bold text-gray-900">{route.price}</Text>
             </View>
             {index < routes.length - 1 ? <View className="h-px bg-gray-200" /> : null}
           </Pressable>

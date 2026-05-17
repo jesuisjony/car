@@ -37,14 +37,14 @@ export function UpcomingTripCard({
           <Pressable key={trip.id} onPress={() => onTripPress?.(trip)} className="gap-2">
             <View className="flex-row items-center justify-between">
               <View className="flex-1 gap-0.5">
-                <Text className="text-base font-bold text-primary-600">{trip.title}</Text>
+                <Text className="text-base font-bold text-gray-800">{trip.title}</Text>
                 <Text className="text-[13px] font-medium text-gray-600">{trip.subtitle}</Text>
               </View>
               <StatusBadge label={trip.status} variant={trip.statusVariant} />
             </View>
             <View className="flex-row items-center justify-between">
               <Text className="text-[13px] font-semibold text-gray-600">{trip.detail}</Text>
-              <Text className="text-[15px] font-bold text-primary-600">{trip.price}</Text>
+              <Text className="text-[15px] font-bold text-gray-900">{trip.price}</Text>
             </View>
           </Pressable>
         ))}

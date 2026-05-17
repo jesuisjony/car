@@ -1,69 +1,237 @@
 import { useRouter } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { OptionList, StepScreen } from '@car/ui';
-
+import {
+  PrimaryButton,
+  RequestBottomSheetState,
+  SelectionChip,
+  requestColors,
+} from '../../src/components/request/PaperRequestFlow';
 import { useRequestFormStore } from '../../src/store/requestForm';
 
-function getNextSaturday(): string {
-  const d = new Date();
-  d.setDate(d.getDate() + ((6 - d.getDay() + 7) % 7 || 7));
-  return d.toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' });
-}
-
-function getNextSunday(): string {
-  const d = new Date();
-  d.setDate(d.getDate() + ((0 - d.getDay() + 7) % 7 || 7));
-  return d.toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' });
-}
-
-type DateOptionId = 'next-sat' | 'next-sun' | 'flexible';
+const days = [
+  '',
+  '',
+  '',
+  '1',
+  '2',
+  '3',
+  '4',
+  '5',
+  '5',
+  '6',
+  '7',
+  '8',
+  '9',
+  '10',
+  '11',
+  '12',
+  '13',
+  '14',
+  '15',
+  '16',
+  '17',
+  '18',
+  '19',
+  '20',
+  '21',
+  '22',
+  '23',
+  '24',
+];
 
 export default function RequestCalendarScreen(): JSX.Element {
   const router = useRouter();
-  const { date, setDate } = useRequestFormStore();
-  const [selectedDate, setSelectedDate] = useState<DateOptionId>(
-    (date as DateOptionId) ?? 'next-sat',
-  );
+  const { origin, destination, setDate } = useRequestFormStore();
+  const [selectedDate, setSelectedDate] = useState('Hoy, 5 de mayo');
+  const [quickPick, setQuickPick] = useState<'today' | 'tomorrow' | 'weekend'>('today');
 
-  const satLabel = getNextSaturday();
-  const sunLabel = getNextSunday();
-
-  const dateOptions = useMemo(
-    () => [
-      {
-        id: 'next-sat' as const,
-        label: `${satLabel} · 08:30`,
-        description: 'Más resultados disponibles',
-      },
-      {
-        id: 'next-sun' as const,
-        label: `${sunLabel} · 09:00`,
-        description: 'Opciones con menor tarifa',
-      },
-      {
-        id: 'flexible' as const,
-        label: 'Soy flexible con la fecha',
-        description: 'Mostrame resultados cercanos',
-      },
-    ],
-    [satLabel, sunLabel],
-  );
+  const applyDate = (): void => {
+    setDate(selectedDate);
+    router.push('/request/origin');
+  };
 
   return (
-    <StepScreen
-      eyebrow="04b · Solicitar · Calendario"
-      title="¿Cuándo querés viajar?"
-      description="Seleccioná una fecha para filtrar resultados disponibles."
-      onPrimaryPress={() => {
-        setDate(selectedDate);
-        router.push('/request/origin');
-      }}
-      onSecondaryPress={() => {
-        router.push('/request');
-      }}
+    <RequestBottomSheetState
+      origin={origin || 'Buenos Aires'}
+      destination={destination || 'Pinamar'}
+      title="Elegí fecha"
+      onClosePress={() => router.push('/request')}
+      onOriginPress={() => router.push('/request/origin')}
+      onDestinationPress={() => router.push('/request/destination')}
+      onDatePress={() => undefined}
+      onSearchPress={() => router.push('/request/results')}
     >
-      <OptionList options={dateOptions} selectedId={selectedDate} onSelect={setSelectedDate} />
-    </StepScreen>
+      <View style={styles.quickRow}>
+        <SelectionChip
+          selected={quickPick === 'today'}
+          onPress={() => {
+            setQuickPick('today');
+            setSelectedDate('Hoy, 5 de mayo');
+          }}
+        >
+          Hoy
+        </SelectionChip>
+        <SelectionChip
+          selected={quickPick === 'tomorrow'}
+          onPress={() => {
+            setQuickPick('tomorrow');
+            setSelectedDate('Mañana, 6 de mayo');
+          }}
+        >
+          Mañana
+        </SelectionChip>
+        <SelectionChip
+          selected={quickPick === 'weekend'}
+          onPress={() => {
+            setQuickPick('weekend');
+            setSelectedDate('Sábado, 9 de mayo');
+          }}
+        >
+          Este finde
+        </SelectionChip>
+      </View>
+
+      <View style={styles.monthHeader}>
+        <Text style={styles.monthTitle}>Mayo 2026</Text>
+        <View style={styles.monthControls}>
+          <Text style={styles.monthArrow}>‹</Text>
+          <Text style={styles.monthArrow}>›</Text>
+        </View>
+      </View>
+
+      <View style={styles.weekRow}>
+        {['L', 'M', 'M', 'J', 'V', 'S', 'D'].map((day, index) => (
+          <Text key={`${day}-${index}`} style={styles.weekLabel}>
+            {day}
+          </Text>
+        ))}
+      </View>
+
+      <View style={styles.calendarGrid}>
+        {days.map((day, index) => {
+          const selected = index === 8;
+
+          return (
+            <Pressable
+              key={`${day}-${index}`}
+              style={[styles.dayCell, selected ? styles.dayCellSelected : null]}
+              disabled={!day}
+              onPress={() => {
+                if (day) {
+                  setSelectedDate(`${day} de mayo`);
+                }
+              }}
+            >
+              <Text style={[styles.dayText, selected ? styles.dayTextSelected : null]}>{day}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+
+      <View style={styles.selectedFooter}>
+        <View>
+          <Text style={styles.selectedLabel}>SELECCIONADO</Text>
+          <Text style={styles.selectedValue}>{selectedDate}</Text>
+        </View>
+        <PrimaryButton size="md" onPress={applyDate} className="w-32 rounded-xl">
+          Aplicar
+        </PrimaryButton>
+      </View>
+    </RequestBottomSheetState>
   );
 }
+
+const styles = StyleSheet.create({
+  quickRow: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  monthHeader: {
+    height: 32,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  monthTitle: {
+    color: requestColors.primary,
+    fontSize: 16,
+    lineHeight: 20,
+    fontWeight: '900',
+  },
+  monthControls: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  monthArrow: {
+    width: 30,
+    height: 30,
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: requestColors.border,
+    borderRadius: 10,
+    backgroundColor: requestColors.surface,
+    color: requestColors.secondary,
+    fontSize: 18,
+    lineHeight: 28,
+    textAlign: 'center',
+  },
+  weekRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+  },
+  weekLabel: {
+    width: 38,
+    color: requestColors.secondary,
+    textAlign: 'center',
+    fontSize: 11,
+    lineHeight: 14,
+    fontWeight: '900',
+  },
+  calendarGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  dayCell: {
+    width: 38,
+    height: 38,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 12,
+  },
+  dayCellSelected: {
+    borderWidth: 1,
+    borderColor: requestColors.accentBorder,
+    backgroundColor: requestColors.accent,
+  },
+  dayText: {
+    color: requestColors.primary,
+    fontSize: 14,
+    lineHeight: 18,
+    fontWeight: '800',
+  },
+  dayTextSelected: {
+    fontWeight: '900',
+  },
+  selectedFooter: {
+    marginTop: 'auto',
+    minHeight: 54,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  selectedLabel: {
+    color: requestColors.secondary,
+    fontSize: 11,
+    lineHeight: 14,
+    fontWeight: '900',
+  },
+  selectedValue: {
+    color: requestColors.primary,
+    fontSize: 15,
+    lineHeight: 18,
+    fontWeight: '900',
+  },
+});
