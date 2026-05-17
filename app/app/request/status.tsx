@@ -1,105 +1,145 @@
 import { useRouter } from 'expo-router';
-import { ScrollView, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { useTrip } from '../../src/lib/trips';
 import { useRequestFormStore } from '../../src/store/requestForm';
+import {
+  InfoRow,
+  PrimaryButton,
+  RequestHeader,
+  RequestScreen,
+  SecondaryButton,
+  requestColors,
+} from '../../src/components/request/PaperRequestFlow';
 
 export default function RequestStatusScreen(): JSX.Element {
   const router = useRouter();
-  const insets = useSafeAreaInsets();
   const { selectedTripId } = useRequestFormStore();
   const { data } = useTrip(selectedTripId ?? 'trip-401');
   const trip = data?.trip;
 
   return (
-    <ScrollView
-      className="flex-1 bg-cream-50"
-      contentContainerStyle={{
-        paddingTop: insets.top + 24,
-        paddingBottom: Math.max(insets.bottom, 16) + 32,
-        paddingHorizontal: 24,
-        gap: 24,
-      }}
-    >
-      <Text
-        className="text-[22px] text-gray-800"
-        style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
-        onPress={() => router.back()}
-      >
-        ‹
-      </Text>
+    <RequestScreen>
+      <RequestHeader onBackPress={() => router.back()} />
 
-      <View className="items-center" style={{ gap: 16 }}>
-        <View className="flex size-24 items-center justify-center rounded-full bg-accent-100">
-          <Text
-            className="text-[40px] font-bold text-gray-800"
-            style={{ fontFamily: 'PlusJakartaSans-Black' }}
-          >
-            ✓
-          </Text>
+      <View style={styles.hero}>
+        <View style={styles.successMark}>
+          <Text style={styles.successIcon}>✓</Text>
         </View>
-        <View className="items-center" style={{ gap: 8 }}>
-          <Text
-            className="text-center text-3xl font-bold text-gray-800"
-            style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
-          >
-            Solicitud enviada
-          </Text>
-          <Text
-            className="text-center text-[15px] text-gray-600"
-            style={{ fontFamily: 'PlusJakartaSans-Regular', lineHeight: 22 }}
-          >
-            {trip?.driverName ?? 'El conductor'} recibió tu solicitud. Te notificaremos cuando la
-            acepte.
+        <View style={styles.titleGroup}>
+          <Text style={styles.title}>Solicitud enviada</Text>
+          <Text style={styles.subtitle}>
+            {trip?.driverName ?? 'El conductor'} recibió tu solicitud. Te avisamos apenas la acepte.
           </Text>
         </View>
       </View>
 
-      <View className="rounded-2xl border border-gray-200 bg-white p-4" style={{ gap: 12 }}>
-        <View className="flex-row items-center justify-between">
-          <Text
-            className="text-sm font-medium text-gray-600"
-            style={{ fontFamily: 'PlusJakartaSans-Bold' }}
-          >
-            Ruta
-          </Text>
-          <Text
-            className="text-base font-semibold text-gray-800"
-            style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
-          >
-            {trip?.origin ?? '—'} → {trip?.destination ?? '—'}
-          </Text>
-        </View>
-        <View className="flex-row items-center justify-between">
-          <Text
-            className="text-sm font-medium text-gray-600"
-            style={{ fontFamily: 'PlusJakartaSans-Bold' }}
-          >
-            Salida
-          </Text>
-          <Text
-            className="text-base font-semibold text-gray-800"
-            style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
-          >
-            {trip?.departureTime ?? '—'}
-          </Text>
-        </View>
-        <View className="flex-row items-center justify-between">
-          <Text
-            className="text-sm font-medium text-gray-600"
-            style={{ fontFamily: 'PlusJakartaSans-Bold' }}
-          >
-            Precio
-          </Text>
-          <Text
-            className="text-base font-semibold text-gray-800"
-            style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
-          >
-            {trip?.currency} {trip?.price.toLocaleString('es-AR')}
-          </Text>
-        </View>
+      <View style={styles.summaryCard}>
+        <InfoRow
+          label="Ruta"
+          value={`${trip?.origin ?? 'Buenos Aires'} → ${trip?.destination ?? 'Pinamar'}`}
+        />
+        <View style={styles.divider} />
+        <InfoRow label="Salida" value={trip?.departureTime ?? '18:45'} />
+        <View style={styles.divider} />
+        <InfoRow
+          label="Precio"
+          value={`${trip?.currency ?? 'ARS'} ${(trip?.price ?? 2500).toLocaleString('es-AR')}`}
+        />
       </View>
-    </ScrollView>
+
+      <View style={styles.noticeCard}>
+        <Text style={styles.noticeTitle}>Qué sigue</Text>
+        <Text style={styles.noticeText}>
+          El asiento queda reservado cuando el conductor acepta. Si no responde, podés elegir otro
+          viaje sin costo.
+        </Text>
+      </View>
+
+      <View style={styles.actions}>
+        <PrimaryButton onPress={() => router.push('/trips')}>Ver mis viajes</PrimaryButton>
+        <SecondaryButton onPress={() => router.push('/request/rating')}>
+          Cerrar demo
+        </SecondaryButton>
+      </View>
+    </RequestScreen>
   );
 }
+
+const styles = StyleSheet.create({
+  hero: {
+    alignItems: 'center',
+    gap: 18,
+    paddingTop: 12,
+  },
+  successMark: {
+    width: 96,
+    height: 96,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: requestColors.accentBorder,
+    borderRadius: 999,
+    backgroundColor: requestColors.accent,
+  },
+  successIcon: {
+    color: requestColors.primary,
+    fontSize: 42,
+    lineHeight: 48,
+    fontWeight: '900',
+  },
+  titleGroup: {
+    alignItems: 'center',
+    gap: 8,
+  },
+  title: {
+    color: requestColors.primary,
+    textAlign: 'center',
+    fontSize: 30,
+    lineHeight: 36,
+    fontWeight: '900',
+  },
+  subtitle: {
+    color: requestColors.secondary,
+    textAlign: 'center',
+    fontSize: 15,
+    lineHeight: 22,
+    fontWeight: '600',
+  },
+  summaryCard: {
+    gap: 12,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: requestColors.border,
+    borderRadius: 20,
+    backgroundColor: requestColors.surface,
+  },
+  divider: {
+    height: 1,
+    backgroundColor: requestColors.border,
+  },
+  noticeCard: {
+    gap: 6,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: requestColors.border,
+    borderRadius: 20,
+    backgroundColor: requestColors.subtle,
+  },
+  noticeTitle: {
+    color: requestColors.primary,
+    fontSize: 16,
+    lineHeight: 20,
+    fontWeight: '900',
+  },
+  noticeText: {
+    color: requestColors.secondary,
+    fontSize: 14,
+    lineHeight: 20,
+    fontWeight: '600',
+  },
+  actions: {
+    marginTop: 'auto',
+    gap: 12,
+  },
+});

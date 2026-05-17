@@ -1,86 +1,180 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { ScrollView, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { useUser, useUserVerifications } from '../../src/lib/user';
+import {
+  RequestHeader,
+  RequestScreen,
+  SectionLabel,
+  requestColors,
+} from '../../src/components/request/PaperRequestFlow';
 
 export default function RequestDriverProfileScreen(): JSX.Element {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id?: string }>();
-  const insets = useSafeAreaInsets();
   const { data: userData } = useUser(id ?? '');
   const { data: verificationsData } = useUserVerifications(id ?? '');
   const user = userData?.user;
   const verifications = verificationsData?.verifications ?? [];
 
   return (
-    <ScrollView
-      className="flex-1 bg-cream-50"
-      contentContainerStyle={{
-        paddingTop: insets.top + 24,
-        paddingBottom: Math.max(insets.bottom, 16) + 32,
-        paddingHorizontal: 24,
-        gap: 24,
-      }}
-    >
-      <Text
-        className="text-[22px] text-gray-800"
-        style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
-        onPress={() => router.back()}
-      >
-        ‹
-      </Text>
+    <RequestScreen>
+      <RequestHeader onBackPress={() => router.back()} />
 
-      <View className="items-center" style={{ gap: 12 }}>
-        <View className="flex size-20 items-center justify-center rounded-full border-2 border-primary-700 bg-accent-50">
-          <Text
-            className="text-2xl font-bold text-gray-800"
-            style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
-          >
-            {user?.initials ?? '—'}
-          </Text>
+      <View style={styles.profileHero}>
+        <View style={styles.avatar}>
+          <Text style={styles.avatarText}>{user?.initials ?? 'CG'}</Text>
         </View>
-        <View className="items-center" style={{ gap: 4 }}>
-          <Text
-            className="text-2xl font-bold text-gray-800"
-            style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
-          >
-            {user?.name ?? 'Conductor'}
-          </Text>
-          <Text className="text-sm text-gray-600" style={{ fontFamily: 'PlusJakartaSans-Regular' }}>
-            {user?.location ?? '—'} · {user?.rating ?? '—'} · {user?.tripCount ?? 0} viajes
+        <View style={styles.nameGroup}>
+          <Text style={styles.name}>{user?.name ?? 'Conductor'}</Text>
+          <Text style={styles.meta}>
+            {user?.location ?? 'Buenos Aires'} · {user?.rating ?? '4.8'} · {user?.tripCount ?? 34}{' '}
+            viajes
           </Text>
         </View>
       </View>
 
-      <View className="rounded-2xl border border-gray-200 bg-white p-4">
-        <Text
-          className="text-base text-gray-700"
-          style={{ fontFamily: 'PlusJakartaSans-Regular', lineHeight: 24 }}
-        >
-          {user?.bio ?? 'Sin descripción.'}
+      <View style={styles.bioCard}>
+        <Text style={styles.bioText}>
+          {user?.bio ??
+            'Viajo seguido por trabajo y coordino puntos de encuentro simples para que el trayecto sea claro desde el inicio.'}
         </Text>
       </View>
 
-      <View className="rounded-2xl border border-gray-200 bg-white p-4" style={{ gap: 12 }}>
-        <Text
-          className="text-sm font-black tracking-widest text-gray-500"
-          style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
-        >
-          VERIFICACIONES
+      <View style={styles.sectionHeader}>
+        <SectionLabel>VERIFICACIONES</SectionLabel>
+        <Text style={styles.sectionMeta}>
+          {verifications.filter((item) => item.done).length} listas
         </Text>
-        {verifications.map((v, i) => (
-          <View key={i} className="flex-row items-center justify-between">
-            <Text
-              className="text-base font-semibold text-gray-800"
-              style={{ fontFamily: 'PlusJakartaSans-Bold' }}
-            >
-              {v.label}
-            </Text>
-            <View className={`size-3 rounded-md ${v.done ? 'bg-primary-700' : 'bg-gray-300'}`} />
+      </View>
+
+      <View style={styles.verificationCard}>
+        {verifications.map((verification, index) => (
+          <View
+            key={`${verification.label}-${index}`}
+            style={[
+              styles.verificationRow,
+              index === verifications.length - 1 ? styles.lastVerificationRow : null,
+            ]}
+          >
+            <Text style={styles.verificationLabel}>{verification.label}</Text>
+            <View style={verification.done ? styles.doneDot : styles.pendingDot} />
           </View>
         ))}
+        {verifications.length === 0 ? (
+          <Text style={styles.emptyText}>Todavía no hay verificaciones visibles.</Text>
+        ) : null}
       </View>
-    </ScrollView>
+    </RequestScreen>
   );
 }
+
+const styles = StyleSheet.create({
+  profileHero: {
+    alignItems: 'center',
+    gap: 14,
+  },
+  avatar: {
+    width: 88,
+    height: 88,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 2,
+    borderColor: requestColors.action,
+    borderRadius: 999,
+    backgroundColor: requestColors.subtle,
+  },
+  avatarText: {
+    color: requestColors.primary,
+    fontSize: 28,
+    lineHeight: 34,
+    fontWeight: '900',
+  },
+  nameGroup: {
+    alignItems: 'center',
+    gap: 5,
+  },
+  name: {
+    color: requestColors.primary,
+    fontSize: 25,
+    lineHeight: 31,
+    fontWeight: '900',
+  },
+  meta: {
+    color: requestColors.secondary,
+    textAlign: 'center',
+    fontSize: 14,
+    lineHeight: 20,
+    fontWeight: '700',
+  },
+  bioCard: {
+    padding: 16,
+    borderWidth: 1,
+    borderColor: requestColors.border,
+    borderRadius: 20,
+    backgroundColor: requestColors.surface,
+  },
+  bioText: {
+    color: requestColors.primary,
+    fontSize: 15,
+    lineHeight: 24,
+    fontWeight: '600',
+  },
+  sectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  sectionMeta: {
+    color: requestColors.tertiary,
+    fontSize: 12,
+    lineHeight: 16,
+    fontWeight: '800',
+  },
+  verificationCard: {
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: requestColors.border,
+    borderRadius: 20,
+    backgroundColor: requestColors.surface,
+  },
+  verificationRow: {
+    minHeight: 54,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: requestColors.border,
+  },
+  lastVerificationRow: {
+    borderBottomWidth: 0,
+  },
+  verificationLabel: {
+    color: requestColors.primary,
+    fontSize: 15,
+    lineHeight: 20,
+    fontWeight: '900',
+  },
+  doneDot: {
+    width: 14,
+    height: 14,
+    borderRadius: 5,
+    backgroundColor: requestColors.action,
+  },
+  pendingDot: {
+    width: 14,
+    height: 14,
+    borderWidth: 1,
+    borderColor: requestColors.disabledBorder,
+    borderRadius: 5,
+    backgroundColor: requestColors.muted,
+  },
+  emptyText: {
+    padding: 16,
+    color: requestColors.secondary,
+    fontSize: 14,
+    lineHeight: 20,
+    fontWeight: '700',
+  },
+});
