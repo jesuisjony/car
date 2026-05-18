@@ -4,7 +4,7 @@ import postgres from 'postgres';
 import { env } from '../config/env';
 
 const sql = postgres(env.DATABASE_URL, {
-  max: 10,
+  max: env.DATABASE_POOL_MAX,
   idle_timeout: 20,
   connect_timeout: 10,
 });

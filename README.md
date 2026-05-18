@@ -147,7 +147,7 @@ Railway can deploy this monorepo with Nixpacks directly from `railway.json`. The
 
 1. Create Railway project and connect this repository.
 2. Deploy API service from repository root using `railway.json`.
-3. Provision PostGIS-capable database and wire `DATABASE_URL` via Railway service variable reference.
+3. Provision a PostGIS-capable database and wire private `DATABASE_URL` via Railway service variable reference. Do not use `DATABASE_PUBLIC_URL` from the API service.
 4. Configure auth and provider env vars (`JWT_*`, Didit, dLocal, CORS).
 5. Run pre-deploy migrations (already configured in `railway.json`).
 6. Verify:
@@ -159,7 +159,9 @@ Railway can deploy this monorepo with Nixpacks directly from `railway.json`. The
 1. Keep single replica and single region initially.
 2. Set Railway compute usage email alerts and hard usage limits.
 3. Use private networking variables for database and Redis traffic.
-4. Add extra always-on observability services only when real traffic justifies cost.
+4. Keep `DATABASE_POOL_MAX=5` at launch; raise it only after connection pressure shows up in metrics.
+5. Keep one API replica until CPU, latency, or availability data justifies horizontal scaling.
+6. Add extra always-on observability services only when real traffic justifies cost.
 
 ## App-Specific Commands
 
@@ -370,6 +372,7 @@ marketing deployment independent and avoids route conflicts when the app goes li
 - `API_PORT`, `API_HOST`, `CORS_ORIGIN`
 - `PORT` (injected by Railway; API falls back to this value when present)
 - `DATABASE_URL`
+- `DATABASE_POOL_MAX` (default `5`; total database connections scale with API replicas)
 - `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `BETTER_AUTH_BASE_PATH`, `BETTER_AUTH_TRUSTED_ORIGINS`
 - `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`
 - `JWT_ACCESS_EXPIRES_IN`, `JWT_REFRESH_EXPIRES_IN`
@@ -461,12 +464,9 @@ marketing deployment independent and avoids route conflicts when the app goes li
 - `CHAT_MASTER_KEYS_JSON`
 - `CHAT_ACTIVE_KEY_VERSION`
 - `CHAT_RETENTION_DAYS`
-- `CHAT_R2_ACCOUNT_ID`
-- `CHAT_R2_ACCESS_KEY_ID`
-- `CHAT_R2_SECRET_ACCESS_KEY`
-- `CHAT_R2_BUCKET`
-- `CHAT_R2_PUBLIC_BASE_URL`
-- `CHAT_R2_SIGNED_URL_TTL_SECONDS`
+- `CHAT_STORAGE_BUCKET`
+- `CHAT_STORAGE_PUBLIC_BASE_URL`
+- `CHAT_STORAGE_SIGNED_URL_TTL_SECONDS`
 
 ### Analytics, error tracking, and feature flags (PostHog / BossHawk)
 

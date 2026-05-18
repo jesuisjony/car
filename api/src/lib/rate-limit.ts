@@ -1,4 +1,5 @@
 import { Redis } from '@upstash/redis';
+import IORedis from 'ioredis';
 
 import { env } from '../config/env';
 
@@ -22,14 +23,32 @@ type MemoryBucket = {
 
 const RATE_LIMIT_KEY_PREFIX = 'rate-limit';
 const memoryBuckets = new Map<string, MemoryBucket>();
-const shouldUseRedis = env.NODE_ENV !== 'test' && Boolean(env.REDIS_URL && env.REDIS_TOKEN);
 
-const redisClient = shouldUseRedis
-  ? new Redis({
+type RateLimitRedisClient = {
+  incr: (key: string) => Promise<number>;
+  pexpire: (key: string, ttlMs: number) => Promise<unknown>;
+  pttl: (key: string) => Promise<number>;
+};
+
+function createRateLimitRedisClient(): RateLimitRedisClient | null {
+  if (env.NODE_ENV === 'test' || !env.REDIS_URL) {
+    return null;
+  }
+
+  if (env.REDIS_TOKEN) {
+    return new Redis({
       url: env.REDIS_URL!,
       token: env.REDIS_TOKEN!,
-    })
-  : null;
+    });
+  }
+
+  return new IORedis(env.REDIS_URL, {
+    maxRetriesPerRequest: 2,
+    enableReadyCheck: false,
+  });
+}
+
+const redisClient = createRateLimitRedisClient();
 
 function buildRedisKey(input: Pick<RateLimitInput, 'scope' | 'identifier'>): string {
   return `${RATE_LIMIT_KEY_PREFIX}:${input.scope}:${encodeURIComponent(input.identifier)}`;

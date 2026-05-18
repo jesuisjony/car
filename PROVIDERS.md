@@ -358,6 +358,8 @@ Status in codebase: selected API hosting provider with Nixpacks Bun deployment, 
 1. Create a Railway project and connect this repository.
 2. Create API service from repository root and use config-as-code (`railway.json`).
 3. Add a PostGIS-capable database service (PostGIS template).
+   - Reference private `DATABASE_URL` from the API service.
+   - Avoid `DATABASE_PUBLIC_URL` for app-to-database traffic because public TCP proxy traffic creates network egress charges.
 4. Add Redis:
    - Cheapest rollout: keep Upstash until Railway Redis is needed, or
    - Use Railway Redis and set `REDIS_URL` only (no token).
@@ -365,6 +367,7 @@ Status in codebase: selected API hosting provider with Nixpacks Bun deployment, 
 6. Configure API service variables:
    - `NODE_ENV=production`
    - `DATABASE_URL` from PostGIS service variable reference
+   - `DATABASE_POOL_MAX=5`
    - `JWT_ACCESS_SECRET`
    - `JWT_REFRESH_SECRET`
    - `CORS_ORIGIN`
@@ -400,10 +403,12 @@ Status in codebase: selected API hosting provider with Nixpacks Bun deployment, 
 ### Cheapest-plan notes
 
 - Start with one API replica and one region only.
+- Keep the API database pool small at launch (`DATABASE_POOL_MAX=5`). Total possible database connections are roughly `pool max * API replicas`, plus pre-deploy migrations.
 - Avoid extra always-on services (workers, Grafana, Prometheus) at launch.
 - Use private networking variables for Railway-internal DB/Redis traffic.
 - Set a compute usage email alert and hard usage limit in Railway workspace usage settings.
 - Do not enable serverless sleep for production webhook-heavy API unless delayed first-hit behavior is acceptable.
+- If Railway Redis is used, set `REDIS_URL` only and leave `REDIS_TOKEN` empty. The API supports standard Redis for refresh tokens and rate limits.
 
 ---
 
@@ -611,13 +616,10 @@ Status in codebase: initial secure chat backend implementation is active with en
    - `CHAT_ACTIVE_KEY_VERSION` (current key version for new messages)
 2. Configure retention period:
    - `CHAT_RETENTION_DAYS` (default 90)
-3. Configure R2 attachment values (required to issue upload tickets):
-   - `CHAT_R2_ACCOUNT_ID`
-   - `CHAT_R2_ACCESS_KEY_ID`
-   - `CHAT_R2_SECRET_ACCESS_KEY`
-   - `CHAT_R2_BUCKET`
-   - `CHAT_R2_PUBLIC_BASE_URL`
-   - `CHAT_R2_SIGNED_URL_TTL_SECONDS`
+3. Configure Railway Storage Bucket values for chat attachments:
+   - `CHAT_STORAGE_BUCKET`
+   - `CHAT_STORAGE_PUBLIC_BASE_URL`
+   - `CHAT_STORAGE_SIGNED_URL_TTL_SECONDS`
 4. Run database migration:
    - `bun --cwd api run db:migrate`
 5. Ensure at least one internal admin role exists in `user_roles` table (`role=admin`).
