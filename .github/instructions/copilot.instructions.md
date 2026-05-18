@@ -12,7 +12,7 @@
 - Validate input with Zod at API boundaries.
 - Keep all business logic in English and comments in English.
 - Prefer reusable contracts from `@car/shared` over duplicate local types.
-- For Argentina-specific features, add adapters in `@car/integrations` instead of hardcoding providers inside `api` or `app`.
+- For country-specific features, add adapters in `@car/integrations` using modular country/provider folders instead of hardcoding providers inside `api` or `app`.
 
 ## Architecture Preferences
 

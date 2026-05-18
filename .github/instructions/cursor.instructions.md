@@ -18,6 +18,7 @@ Build a carpooling platform with Argentina-first flows and low fixed costs.
 - All code, comments, and docs in English.
 - Prefer small pure functions and explicit return types for exported APIs.
 - Keep provider-specific side effects isolated to integration modules.
+- Keep integrations country-modular under `packages/integrations` so adding new countries does not require new top-level packages.
 - Never leak secrets into source code or committed files.
 
 ## Delivery Checklist for PRs

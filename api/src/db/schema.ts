@@ -1,6 +1,7 @@
 import {
   boolean,
   customType,
+  doublePrecision,
   index,
   integer,
   jsonb,
@@ -12,16 +13,29 @@ import {
   uuid,
   varchar,
 } from 'drizzle-orm/pg-core';
+import { sql } from 'drizzle-orm';
 
 const geographyPoint = customType<{
   data: { longitude: number; latitude: number };
   driverData: string;
 }>({
   dataType() {
-    return 'geography';
+    return 'geography(Point,4326)';
   },
   toDriver(value) {
     return `SRID=4326;POINT(${value.longitude} ${value.latitude})`;
+  },
+});
+
+const geometryLineString = customType<{
+  data: string;
+  driverData: string;
+}>({
+  dataType() {
+    return 'geometry(LineString,4326)';
+  },
+  toDriver(value) {
+    return value.startsWith('SRID=4326;') ? value : `SRID=4326;${value}`;
   },
 });
 
@@ -147,6 +161,14 @@ export const bookingStatusEnum = pgEnum('booking_status', [
   'cancelled',
 ]);
 
+export const tripStatusEnum = pgEnum('trip_status', [
+  'draft',
+  'published',
+  'full',
+  'cancelled',
+  'completed',
+]);
+
 export const verificationProviderEnum = pgEnum('verification_provider', ['didit', 'manual']);
 
 export const carCatalogSourceEnum = pgEnum('car_catalog_source', ['api_ninjas']);
@@ -262,6 +284,82 @@ export const verifications = pgTable(
       table.identifier,
       table.value,
     ),
+  }),
+);
+
+export const cities = pgTable(
+  'cities',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    countryCode: varchar('country_code', { length: 2 }).notNull(),
+    admin1Code: varchar('admin1_code', { length: 32 }),
+    admin1Name: varchar('admin1_name', { length: 120 }),
+    name: varchar('name', { length: 120 }).notNull(),
+    slug: varchar('slug', { length: 160 }).notNull(),
+    searchName: varchar('search_name', { length: 160 }).notNull(),
+    latitude: doublePrecision('latitude').notNull(),
+    longitude: doublePrecision('longitude').notNull(),
+    center: geographyPoint('center').notNull(),
+    population: integer('population'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => ({
+    countryAdminSlugUnique: uniqueIndex('cities_country_admin_slug_unique').on(
+      table.countryCode,
+      table.admin1Code,
+      table.slug,
+    ),
+    searchNameTrgmIdx: index('cities_search_name_trgm_idx').using(
+      'gin',
+      sql`${table.searchName} gin_trgm_ops`,
+    ),
+    centerIdx: index('cities_center_idx').using('gist', table.center),
+    countryPopulationIdx: index('cities_country_population_idx').on(
+      table.countryCode,
+      table.population,
+    ),
+  }),
+);
+
+export const trips = pgTable(
+  'trips',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    driverUserId: uuid('driver_user_id')
+      .notNull()
+      .references(() => users.id),
+    status: tripStatusEnum('status').notNull().default('published'),
+    pickupCityId: uuid('pickup_city_id').references(() => cities.id),
+    destinationCityId: uuid('destination_city_id').references(() => cities.id),
+    pickupPointName: varchar('pickup_point_name', { length: 160 }).notNull(),
+    pickupPointLatitude: doublePrecision('pickup_point_latitude').notNull(),
+    pickupPointLongitude: doublePrecision('pickup_point_longitude').notNull(),
+    pickupPointGeom: geographyPoint('pickup_point_geom').notNull(),
+    dropoffPointName: varchar('dropoff_point_name', { length: 160 }).notNull(),
+    dropoffPointLatitude: doublePrecision('dropoff_point_latitude').notNull(),
+    dropoffPointLongitude: doublePrecision('dropoff_point_longitude').notNull(),
+    dropoffPointGeom: geographyPoint('dropoff_point_geom').notNull(),
+    routeGeom: geometryLineString('route_geom').notNull(),
+    routePolyline: text('route_polyline').notNull(),
+    routeDistanceMeters: integer('route_distance_meters').notNull(),
+    routeDurationSeconds: integer('route_duration_seconds').notNull(),
+    departureAt: timestamp('departure_at', { withTimezone: true }).notNull(),
+    availableSeats: integer('available_seats').notNull().default(1),
+    seatPriceArsCents: integer('seat_price_ars_cents').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => ({
+    statusDepartureIdx: index('trips_status_departure_idx').on(table.status, table.departureAt),
+    exactCityDepartureIdx: index('trips_exact_city_departure_idx').on(
+      table.pickupCityId,
+      table.destinationCityId,
+      table.departureAt,
+    ),
+    pickupPointIdx: index('trips_pickup_point_idx').using('gist', table.pickupPointGeom),
+    dropoffPointIdx: index('trips_dropoff_point_idx').using('gist', table.dropoffPointGeom),
+    routeIdx: index('trips_route_idx').using('gist', table.routeGeom),
   }),
 );
 
