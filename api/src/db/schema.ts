@@ -894,3 +894,24 @@ export const carModels = pgTable(
     ),
   }),
 );
+
+export const carModelYears = pgTable(
+  'car_model_years',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    modelId: uuid('model_id')
+      .notNull()
+      .references(() => carModels.id, { onDelete: 'cascade' }),
+    year: integer('year').notNull(),
+    source: carCatalogSourceEnum('source').notNull().default('api_ninjas'),
+    importedAt: timestamp('imported_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => ({
+    yearIdx: index('car_model_years_year_idx').on(table.year),
+    modelYearUnique: uniqueIndex('car_model_years_model_id_year_unique').on(
+      table.modelId,
+      table.year,
+    ),
+  }),
+);

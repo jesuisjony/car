@@ -544,19 +544,21 @@ Status in codebase: backend catalog integration is active for make/model selecti
    - `API_NINJAS_BASE_URL` (default: `https://api.api-ninjas.com/v1`)
 3. Restart the API.
 4. Run catalog import manually:
-   - `bun --cwd api run catalog:import`
-5. Optional import filters:
-   - `bun --cwd api run catalog:import --year=2020`
+   - Canonical make/model import: `bun --cwd api run catalog:import`
+5. Optional year enrichment tuning:
+   - `bun --cwd api run catalog:import --year=2024`
    - `bun --cwd api run catalog:import --year=2020 --delayMs=150`
 6. Verify endpoints:
    - `GET /car-catalog/makes`
    - `GET /car-catalog/models?makeId=<uuid>`
    - `GET /car-catalog/models?make=<make-name>`
+   - `GET /car-catalog/models/<modelId>/years`
 
 ### Notes
 
 - API key is server-side only; do not expose it as an Expo public variable.
 - App and web clients read local DB catalog data after import.
+- Model-year availability is optional enrichment; import specific years when you need model year lists in selectors.
 - Do not use deprecated `/v1/cars`; use `/v1/carmakes` and `/v1/carmodels`.
 
 ---
