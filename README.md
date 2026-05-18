@@ -203,6 +203,7 @@ bun run build
 
 ```bash
 bun run test:unit
+bun run test:providers
 bun run test:api
 bun run test:app
 bun run test:api:integration
@@ -280,6 +281,7 @@ See `.env.example` for full list.
 - Native testing: use a development build, not Expo Go, so deep links and OAuth return flows behave like production.
 - Email testing: start with `EMAIL_OTP_PROVIDER=console` for fast local iteration, then switch to Resend or Better Auth Infrastructure email only when sender configuration is ready.
 - OAuth testing: keep providers hidden until credentials are configured; once enabled, validate Google locally first and treat Apple as HTTPS-only.
+- Provider webhook replay testing: run `bun run test:providers` to validate the current dLocal and Didit webhook lanes without needing a live sandbox account or database-backed end-to-end setup.
 
 ### Email verification OTP with Resend
 

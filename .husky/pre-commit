@@ -1,2 +1,13 @@
 #!/bin/sh
-bunx lint-staged
+
+if ! bun run lint:staged; then
+	echo ""
+	echo "Pre-commit checks failed. Re-run the relevant commands with Bun:"
+	echo "  bun run lint:fix"
+	echo "  bun run format"
+	echo ""
+	echo "If it still fails after auto-fix, run:"
+	echo "  bunx eslint <file-path>"
+	echo "  bun run lint"
+	exit 1
+fi

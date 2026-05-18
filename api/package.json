@@ -10,6 +10,7 @@
     "lint": "eslint src --ext .ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run --config vitest.config.ts --project unit",
+    "test:providers": "vitest run --config vitest.config.ts --project unit tests/unit/dlocal-signature.test.ts tests/unit/dlocal-webhook-route.test.ts tests/unit/verification-webhook-signature.test.ts tests/unit/didit-webhook-route.test.ts",
     "test:watch": "vitest --config vitest.config.ts --project unit",
     "test:integration": "RUN_DB_TESTS=1 vitest run --config vitest.config.ts --project integration",
     "clean": "rm -rf dist",

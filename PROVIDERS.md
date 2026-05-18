@@ -577,6 +577,10 @@ Status in codebase: backend catalog integration is active for make/model selecti
 
 ## Final verification checklist
 
+Fast local replay check before hitting real sandboxes:
+
+- Run `bun run test:providers` to validate the current dLocal and Didit webhook routes plus their signature helpers without relying on live provider traffic.
+
 1. API boots without env parse errors.
 2. `POST /payments/create` creates a dLocal payment.
 3. dLocal webhook reaches API and validates signature.
