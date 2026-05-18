@@ -217,3 +217,32 @@ export function buildBetterAuthPath(pathname: string): string {
   const normalizedPath = pathname.startsWith('/') ? pathname : `/${pathname}`;
   return `${normalizedBase}${normalizedPath}`;
 }
+
+export function isBetterAuthPhoneOtpConfigured(): boolean {
+  return isTwilioVerifyConfigured();
+}
+
+export async function sendPhoneOtpViaBetterAuth(phoneNumber: string): Promise<void> {
+  if (!isTwilioVerifyConfigured()) {
+    throw new Error('Better Auth phone OTP bridge is not configured');
+  }
+
+  await sendTwilioOtp({
+    phoneNumber,
+    channel: env.TWILIO_VERIFY_DEFAULT_CHANNEL,
+  });
+}
+
+export async function verifyPhoneOtpViaBetterAuth(
+  phoneNumber: string,
+  code: string,
+): Promise<boolean> {
+  if (!isTwilioVerifyConfigured()) {
+    throw new Error('Better Auth phone OTP bridge is not configured');
+  }
+
+  return await verifyTwilioOtp({
+    phoneNumber,
+    code,
+  });
+}

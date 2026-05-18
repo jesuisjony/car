@@ -394,6 +394,7 @@ marketing deployment independent and avoids route conflicts when the app goes li
   - `TELEGRAM_REDIRECT_URI`
   - `TELEGRAM_SCOPE`
 - Twilio Verify:
+  - `PHONE_OTP_BACKEND` (`twilio_verify` or `better_auth`)
   - `TWILIO_ACCOUNT_SID`
   - `TWILIO_AUTH_TOKEN`
   - `TWILIO_VERIFY_SERVICE_SID`

@@ -24,13 +24,13 @@ import {
   completeTelegramOidcFlow,
   isTelegramConfigured,
 } from './telegram-oidc';
+import { type OtpChannel, validatePhoneNumberE164 } from './twilio-verify';
 import {
-  isTwilioVerifyConfigured,
-  sendTwilioOtp,
-  type OtpChannel,
-  validatePhoneNumberE164,
-  verifyTwilioOtp,
-} from './twilio-verify';
+  getPhoneOtpBackend,
+  isPhoneOtpConfigured,
+  sendPhoneOtp,
+  verifyPhoneOtp,
+} from './phone-otp-provider';
 
 const OTP_SEND_WINDOW_MS = 30_000;
 const OTP_MAX_SENDS_PER_WINDOW = 3;
@@ -548,8 +548,10 @@ export const authRoutes = new Elysia({ prefix: '/auth' })
   .post(
     '/phone/send-otp',
     async ({ body, request, status }) => {
-      if (!isTwilioVerifyConfigured()) {
-        return status(400, { message: 'Twilio Verify is not configured' });
+      if (!isPhoneOtpConfigured()) {
+        return status(400, {
+          message: `Phone OTP backend is not configured (${getPhoneOtpBackend()})`,
+        });
       }
 
       const parsed = phoneOtpSendSchema.parse(body);
@@ -575,13 +577,22 @@ export const authRoutes = new Elysia({ prefix: '/auth' })
         return status(429, { message: 'Too many OTP attempts, please try again later' });
       }
 
-      await sendTwilioOtp({
-        phoneNumber: normalizedPhone.e164,
-        channel: parsed.channel,
+      const delivery = await sendPhoneOtp(normalizedPhone.e164, parsed.channel);
+
+      captureApiEvent({
+        distinctId: normalizedPhone.e164,
+        event: 'phone otp sent',
+        properties: {
+          backend: delivery.backend,
+          requestedChannel: parsed.channel,
+          channelUsed: delivery.channelUsed,
+        },
       });
 
       return {
         success: true,
+        backend: delivery.backend,
+        channel: delivery.channelUsed,
       };
     },
     {
@@ -595,8 +606,10 @@ export const authRoutes = new Elysia({ prefix: '/auth' })
   .post(
     '/phone/verify',
     async ({ body, status }) => {
-      if (!isTwilioVerifyConfigured()) {
-        return status(400, { message: 'Twilio Verify is not configured' });
+      if (!isPhoneOtpConfigured()) {
+        return status(400, {
+          message: `Phone OTP backend is not configured (${getPhoneOtpBackend()})`,
+        });
       }
 
       const parsed = phoneOtpVerifySchema.parse(body);
@@ -605,18 +618,24 @@ export const authRoutes = new Elysia({ prefix: '/auth' })
         return status(400, { message: 'Phone number must be in E.164 format' });
       }
 
-      const approved = await verifyTwilioOtp({
-        phoneNumber: parsed.phoneNumber,
-        code: parsed.code,
-      });
+      const verification = await verifyPhoneOtp(parsed.phoneNumber, parsed.code);
 
-      if (!approved) {
+      if (!verification.approved) {
         return status(400, { message: 'Invalid or expired verification code' });
       }
+
+      captureApiEvent({
+        distinctId: parsed.phoneNumber,
+        event: 'phone otp verified',
+        properties: {
+          backend: verification.backend,
+        },
+      });
 
       return {
         success: true,
         phoneNumberVerified: true,
+        backend: verification.backend,
       };
     },
     {

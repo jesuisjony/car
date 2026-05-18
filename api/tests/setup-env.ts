@@ -61,6 +61,7 @@ process.env.EMAIL_OTP_MAX_ATTEMPTS ??= '5';
 process.env.RESEND_API_KEY ??= '';
 process.env.RESEND_FROM_EMAIL ??= 'no-reply@test.local';
 process.env.RESEND_WEBHOOK_SECRET ??= 'resend-webhook-secret-test';
+process.env.PHONE_OTP_BACKEND ??= 'twilio_verify';
 process.env.EVOLUTION_API_BASE_URL ??= 'http://localhost:8085';
 process.env.EVOLUTION_API_KEY ??= '';
 process.env.EVOLUTION_INSTANCE_NAME ??= 'car-waitlist-test';

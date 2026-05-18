@@ -507,6 +507,7 @@ Status in codebase: active backend integration with Better Auth mounted in Elysi
 5. Twilio Verify setup (SMS + WhatsApp):
    - Create Verify Service in Twilio.
    - Add env vars:
+   - `PHONE_OTP_BACKEND` (`twilio_verify` or `better_auth`, default `twilio_verify`)
      - `TWILIO_ACCOUNT_SID`
      - `TWILIO_AUTH_TOKEN`
      - `TWILIO_VERIFY_SERVICE_SID`
@@ -527,6 +528,8 @@ Status in codebase: active backend integration with Better Auth mounted in Elysi
 - Google/Apple email does not replace phone verification for trust-critical actions.
 - Apple may only provide email/name on first consent; persist those values when first received.
 - OTP send endpoint (`/auth/phone/send-otp`) is rate-limited with Redis-backed state to keep limits consistent across API replicas.
+- `PHONE_OTP_BACKEND=twilio_verify` uses requested channel (`sms` or `whatsapp`) per request.
+- `PHONE_OTP_BACKEND=better_auth` bridges through Better Auth phone plugin and uses `TWILIO_VERIFY_DEFAULT_CHANNEL`.
 
 ---
 

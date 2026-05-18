@@ -134,6 +134,7 @@ const envSchema = z.object({
   TELEGRAM_CLIENT_SECRET: z.string().optional(),
   TELEGRAM_REDIRECT_URI: z.string().url().optional(),
   TELEGRAM_SCOPE: z.string().default('openid profile phone'),
+  PHONE_OTP_BACKEND: z.enum(['twilio_verify', 'better_auth']).default('twilio_verify'),
   TWILIO_ACCOUNT_SID: z.string().optional(),
   TWILIO_AUTH_TOKEN: z.string().optional(),
   TWILIO_VERIFY_SERVICE_SID: z.string().optional(),
