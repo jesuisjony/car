@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import type { LuggageCapacity } from '@car/shared';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 
@@ -19,6 +20,7 @@ type RideDetail = {
   destinationCity: string;
   departureAt: string;
   seatPriceArsCents: number;
+  luggageCapacity: LuggageCapacity;
   driverId?: string;
   driverName?: string;
   driverInitials?: string;
@@ -27,6 +29,16 @@ type RideDetail = {
   driverLocation?: string;
   duration?: string;
 };
+
+function formatLuggageCapacity(luggageCapacity: LuggageCapacity): string {
+  const labels = [
+    luggageCapacity.small > 0 ? `${luggageCapacity.small} chico` : null,
+    luggageCapacity.medium > 0 ? `${luggageCapacity.medium} mediano` : null,
+    luggageCapacity.large > 0 ? `${luggageCapacity.large} grande` : null,
+  ].filter(Boolean);
+
+  return labels.length > 0 ? labels.join(' · ') : 'Sin equipaje';
+}
 
 export default function RequestTripDetailScreen(): JSX.Element {
   const router = useRouter();
@@ -126,6 +138,8 @@ export default function RequestTripDetailScreen(): JSX.Element {
           label="Total por pasajero"
           value={`ARS ${(ride.seatPriceArsCents / 100).toLocaleString('es-AR')}`}
         />
+        <View style={styles.priceDivider} />
+        <InfoRow label="Equipaje disponible" value={formatLuggageCapacity(ride.luggageCapacity)} />
       </View>
 
       <View style={styles.actions}>
@@ -315,6 +329,11 @@ const styles = StyleSheet.create({
     borderColor: requestColors.border,
     borderRadius: 18,
     backgroundColor: requestColors.surface,
+  },
+  priceDivider: {
+    height: 1,
+    marginVertical: 12,
+    backgroundColor: requestColors.border,
   },
   actions: {
     gap: 12,

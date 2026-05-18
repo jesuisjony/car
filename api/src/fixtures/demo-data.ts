@@ -83,7 +83,61 @@ export const demoVerifications = new Map([
   ],
 ]);
 
+export const demoDriverPreferences = new Map([
+  [
+    'user-cecilia',
+    {
+      defaultLuggageCapacity: {
+        small: 2,
+        medium: 1,
+        large: 1,
+      },
+      updatedAt: '2026-05-18T12:00:00.000Z',
+    },
+  ],
+  [
+    'user-manuel',
+    {
+      defaultLuggageCapacity: {
+        small: 2,
+        medium: 2,
+        large: 2,
+      },
+      updatedAt: '2026-05-18T12:00:00.000Z',
+    },
+  ],
+  [
+    'user-lucia',
+    {
+      defaultLuggageCapacity: {
+        small: 1,
+        medium: 1,
+        large: 0,
+      },
+      updatedAt: '2026-05-18T12:00:00.000Z',
+    },
+  ],
+]);
+
 // ─── Rides (search results / published trips) ───────────────
+
+const compactLuggageCapacity = {
+  small: 1,
+  medium: 1,
+  large: 0,
+} as const;
+
+const standardLuggageCapacity = {
+  small: 2,
+  medium: 1,
+  large: 1,
+} as const;
+
+const trunkFriendlyLuggageCapacity = {
+  small: 2,
+  medium: 2,
+  large: 2,
+} as const;
 
 export const demoRides = [
   {
@@ -92,6 +146,8 @@ export const demoRides = [
     destinationCity: 'Retiro',
     departureAt: new Date().toISOString(),
     seatPriceArsCents: 2500,
+    availableSeats: 1,
+    luggageCapacity: standardLuggageCapacity,
   },
   {
     id: 'ride-2',
@@ -99,6 +155,8 @@ export const demoRides = [
     destinationCity: 'Retiro',
     departureAt: new Date(Date.now() + 3600000).toISOString(),
     seatPriceArsCents: 2200,
+    availableSeats: 2,
+    luggageCapacity: trunkFriendlyLuggageCapacity,
   },
   {
     id: 'ride-3',
@@ -106,6 +164,8 @@ export const demoRides = [
     destinationCity: 'Retiro',
     departureAt: new Date(Date.now() + 7200000).toISOString(),
     seatPriceArsCents: 2000,
+    availableSeats: 1,
+    luggageCapacity: compactLuggageCapacity,
   },
 ];
 
@@ -126,6 +186,7 @@ export const demoRideDetails = new Map([
       driverLocation: 'Palermo, Buenos Aires',
       seats: 2,
       availableSeats: 1,
+      luggageCapacity: standardLuggageCapacity,
       duration: '20m',
       conditions: ['Aire acondicionado', 'Mascotas pequeñas'],
       meetingPoint: 'Esquina de Av. Santa Fe y Callao',
@@ -147,6 +208,7 @@ export const demoRideDetails = new Map([
       driverLocation: 'Retiro, Buenos Aires',
       seats: 3,
       availableSeats: 2,
+      luggageCapacity: trunkFriendlyLuggageCapacity,
       duration: '25m',
       conditions: ['No fumar'],
       meetingPoint: 'Estación Retiro',
@@ -168,6 +230,7 @@ export const demoRideDetails = new Map([
       driverLocation: 'La Plata, Buenos Aires',
       seats: 2,
       availableSeats: 1,
+      luggageCapacity: compactLuggageCapacity,
       duration: '22m',
       conditions: ['Música suave'],
       meetingPoint: 'Subte Linea D - Bulnes',

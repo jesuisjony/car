@@ -14,6 +14,12 @@ import { auth } from '../auth/better-auth';
 import { computeCanDrive } from '../verification/service';
 import { demoRides, demoRideDetails } from '../../fixtures/demo-data';
 
+const luggageCapacityType = t.Object({
+  small: t.Number({ minimum: 0, maximum: 20 }),
+  medium: t.Number({ minimum: 0, maximum: 20 }),
+  large: t.Number({ minimum: 0, maximum: 20 }),
+});
+
 async function resolveSessionUserId(request: Request): Promise<string | null> {
   const session = await auth.api.getSession({ headers: request.headers });
   return session?.user.id ?? null;
@@ -69,6 +75,9 @@ export const ridesRoutes = new Elysia({ prefix: '/rides' })
             destinationCity: string;
             departureAt: string;
             seatPriceArsCents: number;
+            luggageSmallCount: number;
+            luggageMediumCount: number;
+            luggageLargeCount: number;
             distanceMeters: number;
             destinationLatitude: number;
             destinationLongitude: number;
@@ -82,6 +91,9 @@ export const ridesRoutes = new Elysia({ prefix: '/rides' })
             destination_city AS "destinationCity",
             departure_at::text AS "departureAt",
             seat_price_ars_cents AS "seatPriceArsCents",
+            luggage_small_count AS "luggageSmallCount",
+            luggage_medium_count AS "luggageMediumCount",
+            luggage_large_count AS "luggageLargeCount",
             ST_Distance(
               origin_geom,
               ST_SetSRID(ST_MakePoint(${longitude}, ${latitude}), 4326)::geography
@@ -125,6 +137,11 @@ export const ridesRoutes = new Elysia({ prefix: '/rides' })
             destinationCity: ride.destinationCity,
             departureAt: ride.departureAt,
             seatPriceArsCents: ride.seatPriceArsCents,
+            luggageCapacity: {
+              small: ride.luggageSmallCount,
+              medium: ride.luggageMediumCount,
+              large: ride.luggageLargeCount,
+            },
             distanceMeters: ride.distanceMeters,
             destinationCoords: {
               latitude: Number(ride.destinationLatitude),
@@ -197,6 +214,8 @@ export const ridesRoutes = new Elysia({ prefix: '/rides' })
         originCity: payload.originCity,
         destinationCity: payload.destinationCity,
         departureAt: payload.departureAt,
+        availableSeats: payload.availableSeats,
+        luggageCapacity: payload.luggageCapacity,
         seatPriceArsCents: payload.seatPriceArsCents,
       };
       demoRides.unshift(ride);
@@ -207,6 +226,10 @@ export const ridesRoutes = new Elysia({ prefix: '/rides' })
         properties: {
           originCity: ride.originCity,
           destinationCity: ride.destinationCity,
+          availableSeats: ride.availableSeats,
+          luggageSmallCount: ride.luggageCapacity.small,
+          luggageMediumCount: ride.luggageCapacity.medium,
+          luggageLargeCount: ride.luggageCapacity.large,
           seatPriceArsCents: ride.seatPriceArsCents,
         },
         sendFeatureFlags: true,
@@ -228,6 +251,7 @@ export const ridesRoutes = new Elysia({ prefix: '/rides' })
         departureAt: t.String(),
         seatPriceArsCents: t.Number({ minimum: 1 }),
         availableSeats: t.Number({ minimum: 1, maximum: 8 }),
+        luggageCapacity: luggageCapacityType,
       }),
     },
   );

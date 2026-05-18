@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import type { LuggageCapacity } from '@car/shared';
 import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -18,11 +19,22 @@ type RideResult = {
   destinationCity: string;
   departureAt: string;
   seatPriceArsCents: number;
+  luggageCapacity: LuggageCapacity;
   driverName?: string;
   driverRating?: number;
   availableSeats?: number;
   duration?: string;
 };
+
+function formatLuggageCapacity(luggageCapacity: LuggageCapacity): string {
+  const labels = [
+    luggageCapacity.small > 0 ? `${luggageCapacity.small} chico` : null,
+    luggageCapacity.medium > 0 ? `${luggageCapacity.medium} mediano` : null,
+    luggageCapacity.large > 0 ? `${luggageCapacity.large} grande` : null,
+  ].filter(Boolean);
+
+  return labels.length > 0 ? labels.join(' · ') : 'Sin equipaje';
+}
 
 export default function RequestResultsScreen(): JSX.Element {
   const router = useRouter();
@@ -154,6 +166,7 @@ function TripResultRow({
           </View>
         </View>
       </View>
+      <Text style={styles.luggageText}>{formatLuggageCapacity(ride.luggageCapacity)}</Text>
     </Pressable>
   );
 }
@@ -305,6 +318,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 12,
+  },
+  luggageText: {
+    color: requestColors.secondary,
+    fontSize: 13,
+    lineHeight: 18,
+    fontWeight: '700',
   },
   driverName: {
     flex: 1,

@@ -6,6 +6,7 @@ import type {
   VerificationPurpose,
 } from '../schemas/verification';
 import type {
+  LuggageCapacity,
   SubmitTripReviewInput,
   TripParticipantRole,
   TripReview,
@@ -48,6 +49,7 @@ export type RideSummary = {
   destinationCity: string;
   departureAt: string;
   seatPriceArsCents: number;
+  luggageCapacity: LuggageCapacity;
 };
 
 export type NearbyRide = RideSummary & {

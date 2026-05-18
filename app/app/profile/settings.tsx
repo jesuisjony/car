@@ -12,6 +12,7 @@ export default function ProfileSettingsScreen(): JSX.Element {
     { label: 'Editar perfil', onPress: () => router.push('/profile/edit') },
     { label: 'Verificaciones', onPress: () => router.push('/profile/verifications') },
     { label: 'Vehículo', onPress: () => router.push('/profile/vehicle-brand') },
+    { label: 'Equipaje del conductor', onPress: () => router.push('/profile/luggage-preferences') },
     { label: 'Métodos de pago', onPress: () => router.push('/payments/methods') },
     { label: 'Billetera', onPress: () => router.push('/payments/wallet') },
     { label: 'Cerrar sesión', onPress: () => void signOut() },

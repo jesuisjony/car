@@ -481,6 +481,24 @@ export const userRatingStats = pgTable(
   }),
 );
 
+export const driverPreferences = pgTable(
+  'driver_preferences',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    defaultLuggageSmallCount: integer('default_luggage_small_count').notNull().default(0),
+    defaultLuggageMediumCount: integer('default_luggage_medium_count').notNull().default(0),
+    defaultLuggageLargeCount: integer('default_luggage_large_count').notNull().default(0),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => ({
+    userUnique: uniqueIndex('driver_preferences_user_unique').on(table.userId),
+  }),
+);
+
 export const rides = pgTable('rides', {
   id: uuid('id').defaultRandom().primaryKey(),
   driverUserId: uuid('driver_user_id')
@@ -492,6 +510,9 @@ export const rides = pgTable('rides', {
   destinationGeom: geographyPoint('destination_geom').notNull(),
   departureAt: timestamp('departure_at', { withTimezone: true }).notNull(),
   availableSeats: integer('available_seats').notNull().default(1),
+  luggageSmallCount: integer('luggage_small_count').notNull().default(0),
+  luggageMediumCount: integer('luggage_medium_count').notNull().default(0),
+  luggageLargeCount: integer('luggage_large_count').notNull().default(0),
   seatPriceArsCents: integer('seat_price_ars_cents').notNull(),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 });

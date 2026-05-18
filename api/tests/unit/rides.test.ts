@@ -18,6 +18,11 @@ describe('rides routes', () => {
           departureAt: new Date().toISOString(),
           seatPriceArsCents: 15000,
           availableSeats: 3,
+          luggageCapacity: {
+            small: 1,
+            medium: 1,
+            large: 0,
+          },
         }),
       }),
     );
