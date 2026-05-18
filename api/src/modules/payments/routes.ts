@@ -1,6 +1,6 @@
 import { Elysia, t } from 'elysia';
 
-import { verifyMercadoPagoWebhookSignature } from '@car/integrations-ar';
+import { verifyMercadoPagoWebhookSignature } from '@car/integrations';
 
 import { env } from '../../config/env';
 import { demoPaymentMethods, demoWallet } from '../../fixtures/demo-data';

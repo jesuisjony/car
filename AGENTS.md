@@ -12,7 +12,7 @@ Build a peer-to-peer ride-sharing platform with Argentina-first flows and low fi
 - `web`: Vite marketing site.
 - `packages/shared`: shared contracts, schemas, and types.
 - `packages/ui`: cross-platform UI primitives.
-- `packages/integrations-ar`: Argentina-specific provider adapters.
+- `packages/integrations`: Argentina-specific provider adapters.
 
 ## Coding Rules
 
@@ -21,7 +21,7 @@ Build a peer-to-peer ride-sharing platform with Argentina-first flows and low fi
 - Validate API boundary input with Zod.
 - Keep code, comments, and docs in English.
 - Prefer contracts from `@car/shared` over duplicate local types.
-- Keep provider-specific side effects isolated in `@car/integrations-ar`.
+- Keep provider-specific side effects isolated in `@car/integrations`.
 - Never commit secrets or real credentials.
 
 ## Architecture Preferences
@@ -29,7 +29,7 @@ Build a peer-to-peer ride-sharing platform with Argentina-first flows and low fi
 - Maximize code sharing through Expo Router and shared packages.
 - Keep API modules organized by domain, such as `auth`, `rides`, `payments`, `ws`, and `health`.
 - Payments default to dLocal for payins and payouts; Mercado Pago and Stripe are legacy/non-default integrations.
-- Argentina-specific features belong in `@car/integrations-ar`, not hardcoded in `api` or `app`.
+- Argentina-specific features belong in `@car/integrations`, not hardcoded in `api` or `app`.
 - Manual verification workflows for DNI, selfie, vehicle, and plate review must remain explicit and auditable.
 
 ## Delivery Checklist

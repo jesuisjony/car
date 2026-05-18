@@ -10,7 +10,7 @@ import {
   verifyDiditWebhookSignature,
   type CreateDiditSessionResult,
   type VerifyDiditWebhookSignatureInput,
-} from '@car/integrations-ar';
+} from '@car/integrations';
 import {
   canDriveResponseSchema,
   diditWebhookPayloadSchema,

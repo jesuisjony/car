@@ -19,6 +19,7 @@ import { waitlistRoutes } from './modules/waitlist/routes';
 import { usersRoutes } from './modules/users/routes';
 import { driverRoutes } from './modules/driver/routes';
 import { tripsRoutes } from './modules/trips/routes';
+import { chatwootWebhooksRoutes, supportRoutes } from './modules/support/routes';
 
 type CreateApiAppOptions = {
   bootstrapDatabase?: boolean;
@@ -158,6 +159,8 @@ export async function createApiApp(options?: CreateApiAppOptions): Promise<Elysi
     .use(usersRoutes)
     .use(driverRoutes)
     .use(tripsRoutes)
+    .use(supportRoutes)
+    .use(chatwootWebhooksRoutes)
     .onError(({ code, error, request }) => {
       const path = new URL(request.url).pathname;
 

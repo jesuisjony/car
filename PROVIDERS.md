@@ -255,7 +255,7 @@ Status in codebase: Mercado Pago webhook helpers and a stubbed Stripe fallback a
 
 1. Do not configure Stripe or Mercado Pago for new environments.
 2. Use dLocal payins and payouts for new payment work.
-3. Keep legacy code isolated under `packages/integrations-ar` until it is removed in a dedicated cleanup.
+3. Keep legacy code isolated under `packages/integrations` until it is removed in a dedicated cleanup.
 4. The legacy Mercado Pago checkout endpoint returns `410 Gone`; use `POST /payments/create` instead.
 
 ### Notes
@@ -658,7 +658,43 @@ Status in codebase: reusable navigation button components are available in the E
 
 ---
 
-## 15. Evolution API (Waitlist Discovery WhatsApp)
+## 15. Chatwoot Support Integration (Dashboard + End-User Support Threads)
+
+Status in codebase: initial backend integration is active with Chatwoot adapter utilities, API support routes, and webhook intake.
+
+### Scope in this phase
+
+- Keep booking rider-driver chat separate from support chat.
+- Use Chatwoot Application API for backend contact/conversation orchestration.
+- Use Chatwoot Client API bootstrap data for authenticated end-user support chat.
+- Keep n8n and Discord as optional downstream automations for later phases.
+
+### Setup steps
+
+1. Configure Chatwoot API server settings:
+   - `CHATWOOT_BASE_URL`
+   - `CHATWOOT_ACCOUNT_ID`
+   - `CHATWOOT_API_ACCESS_TOKEN`
+   - `CHATWOOT_API_INBOX_ID`
+2. Configure client bootstrap settings:
+   - `CHATWOOT_CLIENT_INBOX_IDENTIFIER`
+   - `CHATWOOT_CLIENT_HMAC_TOKEN` (optional, for `identifier_hash` support)
+3. Configure webhook validation when available:
+   - `CHATWOOT_WEBHOOK_SECRET` (optional)
+4. Verify API routes:
+   - `POST /support/chatwoot/bootstrap`
+   - `POST /support/chatwoot/conversations`
+   - `POST /webhooks/chatwoot`
+5. Register Chatwoot account webhook subscriptions for support events (for example conversation and message lifecycle events).
+
+### Notes
+
+- If Chatwoot webhook signature behavior differs across deployment modes, keep signature validation optional and enforce strict payload validation plus endpoint isolation.
+- Chatwoot CLI is intended for operational scripts and troubleshooting, not runtime API delivery.
+
+---
+
+## 16. Evolution API (Waitlist Discovery WhatsApp)
 
 Status in codebase: active for initial waitlist lead communication (`POST /api/waitlist/signup`) with one automatic welcome message and manual conversation continuation in Evolution Manager.
 

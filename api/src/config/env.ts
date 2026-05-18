@@ -109,6 +109,13 @@ const envSchema = z.object({
     .default(
       'Hola {{name}}! Gracias por sumarte a la lista de espera de Car. Te escribimos pronto para conocer tu ruta ideal.',
     ),
+  CHATWOOT_BASE_URL: z.string().url().optional(),
+  CHATWOOT_ACCOUNT_ID: z.coerce.number().int().positive().optional(),
+  CHATWOOT_API_ACCESS_TOKEN: z.string().min(1).optional(),
+  CHATWOOT_API_INBOX_ID: z.coerce.number().int().positive().optional(),
+  CHATWOOT_CLIENT_INBOX_IDENTIFIER: z.string().min(1).optional(),
+  CHATWOOT_CLIENT_HMAC_TOKEN: z.string().min(1).optional(),
+  CHATWOOT_WEBHOOK_SECRET: z.string().min(1).optional(),
   JWT_ACCESS_SECRET: z.string().min(16),
   JWT_REFRESH_SECRET: z.string().min(16),
   JWT_ACCESS_EXPIRES_IN: z.string().default('15m'),

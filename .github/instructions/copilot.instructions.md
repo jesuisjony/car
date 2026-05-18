@@ -4,7 +4,7 @@
 
 - Monorepo manager: Turborepo + Bun workspaces.
 - App folders: `app` (Expo mobile + web), `api` (Elysia backend), `web` (Vite marketing site).
-- Shared packages: `packages/shared`, `packages/ui`, `packages/integrations-ar`.
+- Shared packages: `packages/shared`, `packages/ui`, `packages/integrations`.
 
 ## Rules
 
@@ -12,7 +12,7 @@
 - Validate input with Zod at API boundaries.
 - Keep all business logic in English and comments in English.
 - Prefer reusable contracts from `@car/shared` over duplicate local types.
-- For Argentina-specific features, add adapters in `@car/integrations-ar` instead of hardcoding providers inside `api` or `app`.
+- For Argentina-specific features, add adapters in `@car/integrations` instead of hardcoding providers inside `api` or `app`.
 
 ## Architecture Preferences
 

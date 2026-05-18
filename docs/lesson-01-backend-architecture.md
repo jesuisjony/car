@@ -16,7 +16,7 @@ car/
 ├── packages/
 │   ├── shared/             # Zod schemas, types, utilities (shared contracts)
 │   ├── ui/                 # Cross-platform UI primitives
-│   └── integrations-ar/    # Argentina-specific provider adapters
+│   └── integrations/       # Argentina-specific provider adapters
 ├── turbo.json              # Task orchestration (build, lint, test, dev)
 └── package.json            # Root workspace definition
 ```
@@ -24,7 +24,7 @@ car/
 **Why this matters:**
 
 - Code in `packages/shared` is imported by both `api` and `app` — this guarantees the API and frontend speak the same language.
-- Code in `packages/integrations-ar` isolates Argentina-specific side effects (dLocal, Didit identity verification, etc.) from the core API.
+- Code in `packages/integrations` isolates Argentina-specific side effects (dLocal, Didit identity verification, etc.) from the core API.
 
 ---
 
@@ -281,12 +281,12 @@ The API imports this schema and uses it for body validation. The app imports it 
 
 ---
 
-## 7. Argentina Integrations: `@car/integrations-ar`
+## 7. Argentina Integrations: `@car/integrations`
 
 This package isolates all Argentina-specific third-party interactions:
 
 ```
-packages/integrations-ar/src/
+packages/integrations/src/
 ├── dlocal/               # Payments (payins + payouts + webhooks)
 ├── mercadopago/          # Legacy Mercado Pago webhook helpers
 ├── stripe/               # Legacy Stripe fallback stub
@@ -300,7 +300,7 @@ packages/integrations-ar/src/
 └── verification/         # Manual verification workflows
 ```
 
-**Rule from AGENTS.md:** _"Keep provider-specific side effects isolated in `@car/integrations-ar`, not hardcoded in `api` or `app`."_
+**Rule from AGENTS.md:** _"Keep provider-specific side effects isolated in `@car/integrations`, not hardcoded in `api` or `app`."_
 
 This means:
 
@@ -452,4 +452,4 @@ We will add a new domain module following the existing patterns: schema → shar
 | `api/src/lib/db.ts`                | Database connection (Drizzle + postgres.js)     |
 | `api/src/db/schema.ts`             | All table definitions                           |
 | `packages/shared/src/schemas/*.ts` | Input/output contracts                          |
-| `packages/integrations-ar/src/`    | Argentina third-party integrations              |
+| `packages/integrations/src/`       | Argentina third-party integrations              |

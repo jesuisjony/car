@@ -28,7 +28,7 @@ Run `bun run docs:images` after exporting screens from Paper to keep image sizes
 - `web`: Vite + React + Tailwind marketing site, deployable to Cloudflare Pages.
 - `packages/shared`: Zod schemas, shared TS types, API contracts, business utils.
 - `packages/ui`: Shared React Native + web components with NativeWind classes.
-- `packages/integrations-ar`: Argentina-specific integrations and provider adapters.
+- `packages/integrations`: Argentina-specific integrations and provider adapters.
 
 ### Directory mapping note
 
@@ -241,6 +241,17 @@ See `.env.example` for full list.
 - Google and Apple providers are enabled only when their env vars are present.
 - Apple sign-in should remain disabled in production until you have valid Apple credentials and an HTTPS callback domain configured.
 - Selected auth email provider: Resend for hosted environments, with console fallback kept for local development.
+
+### Chatwoot support integration
+
+- Phase 1 uses Chatwoot Application API for backend orchestration and Chatwoot Client API for end-user support chat.
+- Configure `CHATWOOT_BASE_URL`, `CHATWOOT_ACCOUNT_ID`, `CHATWOOT_API_ACCESS_TOKEN`, and `CHATWOOT_API_INBOX_ID` to enable backend conversation creation.
+- Configure `CHATWOOT_CLIENT_INBOX_IDENTIFIER` (and optionally `CHATWOOT_CLIENT_HMAC_TOKEN`) to bootstrap authenticated client chat sessions.
+- Configure `CHATWOOT_WEBHOOK_SECRET` only if webhook signature validation is enabled in your Chatwoot deployment.
+- New API routes in this phase:
+  - `POST /support/chatwoot/bootstrap`
+  - `POST /support/chatwoot/conversations`
+  - `POST /webhooks/chatwoot`
 
 ### Better Auth environment matrix
 
@@ -566,7 +577,7 @@ The original Uber reference is a single Expo codebase. This repository adapts th
 - Shared utilities moved to `packages/shared`
 - Shared components moved to `packages/ui`
 - API concerns moved from app-level endpoints to dedicated `api` Elysia service
-- Payments abstracted via `packages/integrations-ar` with dLocal as the default payin and payout rail
+- Payments abstracted via `packages/integrations` with dLocal as the default payin and payout rail
 - Map integration split by platform (`MapPreview.web.tsx` for MapLibre web, native placeholder adapter)
 
 ## Learnings Applied
@@ -584,9 +595,9 @@ The original Uber reference is a single Expo codebase. This repository adapts th
 - Clear modular boundaries for growth
 - Operational pragmatism and maintainability
 
-## Integrations AR Package Scope
+## Integrations Package Scope
 
-`packages/integrations-ar` currently includes scaffold adapters for:
+`packages/integrations` currently includes scaffold adapters for:
 
 - dLocal payins, payouts, webhook signatures, and payment status mapping
 - Legacy Mercado Pago webhook signature checks retained for migration cleanup

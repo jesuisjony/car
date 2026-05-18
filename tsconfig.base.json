@@ -5,6 +5,14 @@
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "module": "ESNext",
     "moduleResolution": "Bundler",
+    "baseUrl": ".",
+    "ignoreDeprecations": "6.0",
+    "paths": {
+      "@car/integrations": ["packages/integrations/src/index.ts"],
+      "@car/integrations/*": ["packages/integrations/src/*"],
+      "@car/integrations-ar": ["packages/integrations-ar/src/index.ts"],
+      "@car/integrations-ar/*": ["packages/integrations-ar/src/*"]
+    },
     "strict": true,
     "noUncheckedIndexedAccess": true,
     "noImplicitOverride": true,

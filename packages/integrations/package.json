@@ -1,0 +1,19 @@
+{
+  "name": "@car/integrations",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "scripts": {
+    "dev": "tsc --watch --noEmit",
+    "build": "tsc --emitDeclarationOnly",
+    "lint": "eslint src --ext .ts",
+    "typecheck": "tsc --noEmit",
+    "test": "echo \"No tests yet\"",
+    "clean": "rm -rf dist"
+  },
+  "dependencies": {
+    "@car/integrations-ar": "workspace:*"
+  }
+}

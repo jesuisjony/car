@@ -4,7 +4,7 @@ import {
   fetchApiNinjasCarMakes,
   fetchApiNinjasCarModels,
   type ApiNinjasCarsClientConfig,
-} from '@car/integrations-ar';
+} from '@car/integrations';
 
 import { carMakes, carModels } from '../../db/schema';
 import { db } from '../../lib/db';
