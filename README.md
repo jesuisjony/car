@@ -228,6 +228,18 @@ Production-like test environment details live in `testing/README.md`.
 
 See `.env.example` for full list.
 
+### Email verification OTP with Resend
+
+- OTP endpoints (authenticated):
+  - `POST /auth/email/send-otp`
+  - `POST /auth/email/verify-otp`
+- Local development:
+  - Use `EMAIL_OTP_PROVIDER=console` to dry-run without live email delivery.
+  - Switch to `EMAIL_OTP_PROVIDER=resend` once `RESEND_API_KEY` and `EMAIL_OTP_FROM` are configured.
+- Production:
+  - Use a verified sending domain/subdomain (recommended under Cloudflare DNS).
+  - Do not depend on a personal sender address for production traffic.
+
 ### Waitlist discovery with Evolution API
 
 - Evolution API is optional in local development.

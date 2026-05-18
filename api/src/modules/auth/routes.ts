@@ -17,6 +17,7 @@ import { captureApiEvent } from '../../lib/analytics';
 import { db } from '../../lib/db';
 import { normalizePhoneForStorage } from '../../lib/phone';
 import { auth } from './better-auth';
+import { EmailOtpError, sendEmailVerificationOtp, verifyEmailVerificationOtp } from './email-otp';
 import {
   beginTelegramOidcFlow,
   completeTelegramOidcFlow,
@@ -56,6 +57,42 @@ function buildOtpRateLimitKey(ip: string | null, phoneNumber: string): string {
 
 function isOtpChannel(value: string): value is OtpChannel {
   return value === 'sms' || value === 'whatsapp';
+}
+
+function toEmailOtpHttpError(status: (code: number, value: unknown) => unknown, error: unknown) {
+  if (error instanceof EmailOtpError) {
+    if (error.code === 'EMAIL_OTP_COOLDOWN_ACTIVE') {
+      return status(429, {
+        message: error.message,
+        code: error.code,
+        retryAfterSeconds: error.retryAfterSeconds,
+      });
+    }
+
+    if (error.code === 'EMAIL_OTP_USER_NOT_FOUND') {
+      return status(404, {
+        message: error.message,
+        code: error.code,
+      });
+    }
+
+    if (error.code === 'EMAIL_OTP_DELIVERY_FAILED') {
+      return status(502, {
+        message: error.message,
+        code: error.code,
+      });
+    }
+
+    return status(400, {
+      message: error.message,
+      code: error.code,
+    });
+  }
+
+  return status(500, {
+    message: error instanceof Error ? error.message : 'Unexpected email OTP error',
+    code: 'EMAIL_OTP_UNKNOWN_ERROR',
+  });
 }
 
 const profileUpdateSchema = z
@@ -427,6 +464,92 @@ export const authRoutes = new Elysia({ prefix: '/auth' })
       query: t.Object({
         code: t.Optional(t.String()),
         state: t.Optional(t.String()),
+      }),
+    },
+  )
+  .post('/email/send-otp', async ({ headers, status }) => {
+    const session = await auth.api.getSession({ headers });
+
+    if (!session) {
+      return status(401, { message: 'Unauthorized' });
+    }
+
+    const email = session.user.email?.trim().toLowerCase();
+
+    if (!email) {
+      return status(400, { message: 'User account does not have an email address' });
+    }
+
+    if (session.user.emailVerified) {
+      return {
+        success: true,
+        alreadyVerified: true,
+      };
+    }
+
+    try {
+      const result = await sendEmailVerificationOtp({
+        userId: session.user.id,
+        email,
+      });
+
+      captureApiEvent({
+        distinctId: session.user.id,
+        event: 'email verification otp sent',
+        properties: {
+          provider: result.provider,
+        },
+      });
+
+      return {
+        success: true,
+        ...result,
+      };
+    } catch (error) {
+      return toEmailOtpHttpError(status, error);
+    }
+  })
+  .post(
+    '/email/verify-otp',
+    async ({ body, headers, status }) => {
+      const session = await auth.api.getSession({ headers });
+
+      if (!session) {
+        return status(401, { message: 'Unauthorized' });
+      }
+
+      const email = session.user.email?.trim().toLowerCase();
+
+      if (!email) {
+        return status(400, { message: 'User account does not have an email address' });
+      }
+
+      try {
+        await verifyEmailVerificationOtp({
+          userId: session.user.id,
+          email,
+          code: body.code,
+        });
+
+        captureApiEvent({
+          distinctId: session.user.id,
+          event: 'email verification otp verified',
+          properties: {
+            method: 'email_otp',
+          },
+        });
+
+        return {
+          success: true,
+          emailVerified: true,
+        };
+      } catch (error) {
+        return toEmailOtpHttpError(status, error);
+      }
+    },
+    {
+      body: t.Object({
+        code: t.String({ minLength: 4, maxLength: 10 }),
       }),
     },
   )

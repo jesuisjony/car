@@ -182,6 +182,8 @@ export const emailDeliveryStatusEnum = pgEnum('email_delivery_status', [
   'skipped',
 ]);
 
+export const emailOtpPurposeEnum = pgEnum('email_otp_purpose', ['signup_verification']);
+
 export const users = pgTable('users', {
   id: uuid('id').defaultRandom().primaryKey(),
   fullName: varchar('full_name', { length: 120 }).notNull(),
@@ -663,6 +665,45 @@ export const emailLogs = pgTable(
     ),
     userCreatedAtIdx: index('email_logs_user_id_created_at_idx').on(table.userId, table.createdAt),
     providerMessageIdIdx: index('email_logs_provider_message_id_idx').on(table.providerMessageId),
+  }),
+);
+
+export const emailOtpVerifications = pgTable(
+  'email_otp_verifications',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    email: varchar('email', { length: 320 }).notNull(),
+    purpose: emailOtpPurposeEnum('purpose').notNull().default('signup_verification'),
+    otpHash: varchar('otp_hash', { length: 128 }).notNull(),
+    attemptCount: integer('attempt_count').notNull().default(0),
+    maxAttempts: integer('max_attempts').notNull().default(5),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    sentAt: timestamp('sent_at', { withTimezone: true }).notNull().defaultNow(),
+    verifiedAt: timestamp('verified_at', { withTimezone: true }),
+    provider: emailProviderEnum('provider').notNull().default('resend'),
+    deliveryStatus: emailDeliveryStatusEnum('delivery_status').notNull().default('pending'),
+    providerMessageId: varchar('provider_message_id', { length: 255 }),
+    providerError: text('provider_error'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => ({
+    userPurposeCreatedAtIdx: index('email_otp_verifications_user_purpose_created_at_idx').on(
+      table.userId,
+      table.purpose,
+      table.createdAt,
+    ),
+    emailPurposeCreatedAtIdx: index('email_otp_verifications_email_purpose_created_at_idx').on(
+      table.email,
+      table.purpose,
+      table.createdAt,
+    ),
+    providerMessageIdIdx: index('email_otp_verifications_provider_message_id_idx').on(
+      table.providerMessageId,
+    ),
   }),
 );
 

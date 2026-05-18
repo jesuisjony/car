@@ -192,26 +192,37 @@ Status in codebase: active KYC provider via session creation, status lookup, cal
 
 ---
 
-## 3. Resend (Email OTP Delivery)
+## 3. Resend (Email OTP + Campaigns Foundation)
 
-Status in codebase: active adapter; can send OTP through Resend or fallback to console provider.
+Status in codebase: active API integration for email verification OTP delivery with persistent OTP audit records and sender fallback for local development.
 
 ### Setup steps
 
 1. Create a Resend account.
-2. Verify a sender domain or sender email.
-3. Generate API key.
-4. Add env vars:
-   - `EMAIL_OTP_PROVIDER=resend`
+2. For local development, verify a sender email in Resend (your personal email can be used if Resend accepts it).
+3. For production, plan a verified sending subdomain under your Cloudflare-managed domain (for example `mail.yourdomain.com`).
+4. Generate API key.
+5. Add env vars:
+   - `EMAIL_OTP_PROVIDER=console` for local dry runs, or `resend` for real sends.
    - `EMAIL_OTP_FROM=<verified-from-address>`
-   - `RESEND_API_KEY`
-5. Restart API service(s) that trigger OTP.
-6. Send a test OTP and verify delivery.
+   - `EMAIL_OTP_LENGTH=6`
+   - `EMAIL_OTP_TTL_SECONDS=600`
+   - `EMAIL_OTP_RESEND_COOLDOWN_SECONDS=60`
+   - `EMAIL_OTP_MAX_ATTEMPTS=5`
+   - `RESEND_API_KEY=<re_...>`
+   - `RESEND_WEBHOOK_SECRET=<signing-secret>` (for webhook verification once enabled)
+6. Restart API.
+7. Use authenticated endpoints:
+   - `POST /auth/email/send-otp`
+   - `POST /auth/email/verify-otp`
+8. Validate with Resend test recipients when needed (`delivered@resend.dev`, `bounced@resend.dev`, `complained@resend.dev`, `suppressed@resend.dev`).
 
 ### Notes
 
-- If provider is `resend` but API key is missing, delivery returns false.
-- If provider is not set and key is missing, adapter falls back to `console`.
+- OTP records are persisted in `email_otp_verifications` with expiry, attempts, delivery status, and provider message IDs for auditability.
+- If `EMAIL_OTP_PROVIDER=resend` but required sender credentials are missing, the flow falls back to console logging for local development.
+- Production should not rely on a personal sender; move to a verified domain/subdomain before enabling live OTP traffic.
+- For campaigns, prefer Resend Segments + Broadcasts (dashboard-first, API-triggerable later). Avoid the deprecated Audiences API for new work.
 
 ---
 
