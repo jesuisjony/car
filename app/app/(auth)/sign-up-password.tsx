@@ -8,7 +8,6 @@ import { type SupportedPhoneCountry } from '@car/shared';
 import { AuthHeader, AuthProgressBar } from '../../src/components/auth';
 import { captureAnalyticsEvent, identifyAnalyticsUser } from '../../src/lib/analytics';
 import { signUpWithEmail } from '../../src/lib/auth';
-import { setSessionTokens } from '../../src/store/session';
 
 export default function SignUpPasswordScreen(): JSX.Element {
   const router = useRouter();
@@ -38,7 +37,6 @@ export default function SignUpPasswordScreen(): JSX.Element {
       captureAnalyticsEvent('entry account sign up completed', {
         source: 'sign_up_password_screen',
       });
-      setSessionTokens({ accessToken: response.session.id, refreshToken: response.session.id });
       identifyAnalyticsUser(response.user.id, {
         authProvider: 'email_password',
         hasPhoneNumber: Boolean(response.user.phoneNumber),
@@ -47,14 +45,6 @@ export default function SignUpPasswordScreen(): JSX.Element {
       });
       router.replace('/(root)/(tabs)');
     } catch (error) {
-      if (__DEV__) {
-        setSessionTokens({
-          accessToken: `demo-signup-${Date.now()}`,
-          refreshToken: `demo-signup-refresh-${Date.now()}`,
-        });
-        router.replace('/(root)/(tabs)');
-        return;
-      }
       setErrorMessage(error instanceof Error ? error.message : 'No pudimos crear la cuenta');
     } finally {
       setIsSubmitting(false);

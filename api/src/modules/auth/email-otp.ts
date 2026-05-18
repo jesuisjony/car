@@ -5,7 +5,7 @@ import { and, desc, eq, isNull } from 'drizzle-orm';
 import { env } from '../../config/env';
 import { emailOtpVerifications, users } from '../../db/schema';
 import { db } from '../../lib/db';
-import { ResendEmailProvider } from '../notifications/email-provider';
+import { resolveAuthFromEmail, sendAuthEmail } from './email';
 
 export type EmailOtpPurpose = 'signup_verification';
 
@@ -70,7 +70,7 @@ function generateOtp(length: number): string {
 }
 
 function resolveOtpProvider(): OtpProvider {
-  if (env.EMAIL_OTP_PROVIDER === 'resend' && env.RESEND_API_KEY && env.EMAIL_OTP_FROM) {
+  if (env.EMAIL_OTP_PROVIDER === 'resend' && env.RESEND_API_KEY && resolveAuthFromEmail()) {
     return 'resend';
   }
 
@@ -180,12 +180,10 @@ export async function sendEmailVerificationOtp(params: {
   let providerError: string | null = null;
   let deliveryStatus: 'pending' | 'sent' | 'failed' | 'skipped' = 'pending';
 
-  if (provider === 'resend' && env.RESEND_API_KEY && env.EMAIL_OTP_FROM) {
+  if (provider === 'resend' && env.RESEND_API_KEY && resolveAuthFromEmail()) {
     try {
-      const resendProvider = new ResendEmailProvider(env.RESEND_API_KEY);
-      const result = await resendProvider.send({
+      const selectedProvider = await sendAuthEmail({
         to: email,
-        from: env.EMAIL_OTP_FROM,
         subject: OTP_SUBJECT,
         html: buildOtpEmailHtml(code, Math.ceil(env.EMAIL_OTP_TTL_SECONDS / 60)),
         text: `Your Car verification code is ${code}. It expires in ${Math.ceil(env.EMAIL_OTP_TTL_SECONDS / 60)} minutes.`,
@@ -198,8 +196,11 @@ export async function sendEmailVerificationOtp(params: {
       });
 
       delivered = true;
-      providerMessageId = result.providerMessageId ?? null;
+      providerMessageId = null;
       deliveryStatus = 'sent';
+      if (selectedProvider !== 'resend') {
+        deliveryStatus = 'skipped';
+      }
     } catch (error) {
       providerError = error instanceof Error ? error.message : 'Unknown email delivery failure';
       deliveryStatus = 'failed';

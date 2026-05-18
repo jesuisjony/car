@@ -7,7 +7,6 @@ import { normalizePhoneNumberForCountry, type SupportedPhoneCountry } from '@car
 
 import { AuthHeader, AuthProgressBar } from '../../src/components/auth';
 import { verifyPhoneOtp } from '../../src/lib/auth';
-import { setSessionTokens } from '../../src/store/session';
 
 const RESEND_SECONDS = 30;
 
@@ -62,10 +61,6 @@ export default function SignUpCodeScreen(): JSX.Element {
     }
 
     if (mode === 'social') {
-      setSessionTokens({
-        accessToken: `demo-social-${Date.now()}`,
-        refreshToken: `demo-social-refresh-${Date.now()}`,
-      });
       router.replace('/(root)/(tabs)');
       return;
     }

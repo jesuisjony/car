@@ -8,7 +8,7 @@ import {
   RequestScreen,
   requestColors,
 } from '../../src/components/request/PaperRequestFlow';
-import { useSessionStore } from '../../src/store/session';
+import { useAuthSession } from '../../src/lib/auth';
 import type { BaggageOption } from '../../src/store/requestForm';
 import { useRequestFormStore } from '../../src/store/requestForm';
 
@@ -42,13 +42,13 @@ const baggageItems: BaggageItem[] = [
 
 export default function RequestBaggageScreen(): JSX.Element {
   const router = useRouter();
-  const accessToken = useSessionStore((state) => state.accessToken);
+  const { isAuthenticated } = useAuthSession();
   const { baggage, setBaggage } = useRequestFormStore();
   const [selectedBaggage, setSelectedBaggage] = useState<BaggageOption>(baggage);
 
   const continueFlow = (): void => {
     setBaggage(selectedBaggage);
-    router.push(accessToken ? '/request/payment-method' : '/(auth)');
+    router.push(isAuthenticated ? '/request/payment-method' : '/(auth)');
   };
 
   return (
@@ -99,7 +99,7 @@ export default function RequestBaggageScreen(): JSX.Element {
       <View style={styles.spacer} />
 
       <PrimaryButton size="lg" onPress={continueFlow}>
-        {accessToken ? 'Continuar al pago' : 'Crear cuenta para continuar'}
+        {isAuthenticated ? 'Continuar al pago' : 'Crear cuenta para continuar'}
       </PrimaryButton>
       <Text style={styles.footerNote}>Todavía no se te cobra.</Text>
     </RequestScreen>

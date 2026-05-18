@@ -3,7 +3,7 @@ import { Pressable, Text, View } from 'react-native';
 
 import { SectionCard } from '@car/ui';
 
-import { clearSessionTokens } from '../../../src/store/session';
+import { signOut } from '../../../src/lib/auth';
 
 export default function ProfileTab(): JSX.Element {
   return (
@@ -53,7 +53,9 @@ export default function ProfileTab(): JSX.Element {
       <Pressable
         testID="profile-sign-out-button"
         className="mt-6 rounded-xl bg-gray-800 px-4 py-3"
-        onPress={clearSessionTokens}
+        onPress={() => {
+          void signOut();
+        }}
       >
         <Text className="text-center font-semibold text-white">Cerrar sesión</Text>
       </Pressable>

@@ -19,7 +19,7 @@ export default function SignUpScreen(): JSX.Element {
     try {
       await startSocialSignIn(provider);
       captureAnalyticsEvent('social signup started', { source: 'entry_account_sign_up', provider });
-      router.push({ pathname: '/(auth)/sign-up-phone', params: { mode: 'social' } });
+      router.replace('/(root)/(tabs)');
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : 'No pudimos iniciar este proveedor');
     } finally {

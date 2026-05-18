@@ -19,6 +19,7 @@
   },
   "dependencies": {
     "@better-auth/drizzle-adapter": "latest",
+    "@better-auth/expo": "latest",
     "@car/integrations-ar": "workspace:*",
     "@car/shared": "workspace:*",
     "@elysiajs/cors": "^1.2.0",

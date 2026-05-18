@@ -228,17 +228,61 @@ Production-like test environment details live in `testing/README.md`.
 
 See `.env.example` for full list.
 
+### Better Auth setup
+
+- The API is the Better Auth server and mounts the canonical auth handler at `/api/auth`.
+- The Expo app now uses the Better Auth client with the Expo integration and SecureStore-backed session cookies.
+- Set `BETTER_AUTH_SECRET` to a strong 32+ character secret.
+- Keep `BETTER_AUTH_URL` pointed at the API origin and `BETTER_AUTH_BASE_PATH=/api/auth` unless you intentionally change the mount path.
+- For Expo, `EXPO_PUBLIC_BETTER_AUTH_URL` should point at the full auth base URL, for example `http://localhost:3007/api/auth` in local development.
+- `BETTER_AUTH_TRUSTED_ORIGINS` should include your web origins; the server also adds the Expo app scheme and development `exp://` origins.
+- `BETTER_AUTH_SECURE_COOKIES` is the explicit override for cookie security. Recommended values: `false` in local dev and automated tests, `true` in production.
+- `BETTER_AUTH_COOKIE_DOMAIN` is optional and should only be set in production when you intentionally share auth cookies across subdomains such as `app.example.com` and `api.example.com`.
+- Google and Apple providers are enabled only when their env vars are present.
+- Apple sign-in should remain disabled in production until you have valid Apple credentials and an HTTPS callback domain configured.
+- Selected auth email provider: Resend for hosted environments, with console fallback kept for local development.
+
+### Better Auth environment matrix
+
+- Local development:
+  - `NODE_ENV=development`
+  - `BETTER_AUTH_URL=http://localhost:3007`
+  - `EXPO_PUBLIC_BETTER_AUTH_URL=http://localhost:3007/api/auth`
+  - `BETTER_AUTH_SECURE_COOKIES=false`
+  - `EMAIL_OTP_PROVIDER=console`
+  - Expo native development redirects are allowed automatically through the app scheme plus development `exp://` origins.
+- Automated tests:
+  - `NODE_ENV=test`
+  - Use local URLs and `BETTER_AUTH_SECURE_COOKIES=false`
+  - Keep OAuth credentials optional so unit tests do not depend on external providers.
+  - Prefer console email OTP or mocked provider behavior.
+- Production:
+  - `NODE_ENV=production`
+  - `BETTER_AUTH_URL` and `EXPO_PUBLIC_BETTER_AUTH_URL` must use HTTPS origins.
+  - `BETTER_AUTH_SECURE_COOKIES=true`
+  - Set `BETTER_AUTH_COOKIE_DOMAIN` only when you need cross-subdomain cookies.
+  - Use real Google/Apple credentials and a verified sender/domain for auth emails.
+
+### Development testing guidance
+
+- Web app testing: use Expo web against the local API and verify sign-up, sign-in, sign-out, guarded routes, and persisted reload behavior.
+- Native testing: use a development build, not Expo Go, so deep links and OAuth return flows behave like production.
+- Email testing: start with `EMAIL_OTP_PROVIDER=console` for fast local iteration, then switch to Resend or Better Auth Infrastructure email only when sender configuration is ready.
+- OAuth testing: keep providers hidden until credentials are configured; once enabled, validate Google locally first and treat Apple as HTTPS-only.
+
 ### Email verification OTP with Resend
 
+- Resend is the selected email delivery provider for auth emails in hosted environments.
 - OTP endpoints (authenticated):
   - `POST /auth/email/send-otp`
   - `POST /auth/email/verify-otp`
 - Local development:
   - Use `EMAIL_OTP_PROVIDER=console` to dry-run without live email delivery.
-  - Switch to `EMAIL_OTP_PROVIDER=resend` once `RESEND_API_KEY` and `EMAIL_OTP_FROM` are configured.
+  - Switch to `EMAIL_OTP_PROVIDER=resend` once `RESEND_API_KEY` and either `RESEND_FROM_EMAIL` or `EMAIL_OTP_FROM` are configured.
 - Production:
   - Use a verified sending domain/subdomain (recommended under Cloudflare DNS).
   - Do not depend on a personal sender address for production traffic.
+  - Better Auth verification and reset-password emails now use the same Resend-backed sender configuration.
 
 ### Waitlist discovery with Evolution API
 

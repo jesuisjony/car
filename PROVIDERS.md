@@ -13,6 +13,24 @@ This document lists every external provider currently used or planned in this re
 4. Restart API after every env change:
    - `bun --cwd api run dev`
 
+### Authentication environments
+
+- Local development:
+  - `NODE_ENV=development`
+  - `BETTER_AUTH_URL=http://localhost:3007`
+  - `EXPO_PUBLIC_BETTER_AUTH_URL=http://localhost:3007/api/auth`
+  - `BETTER_AUTH_SECURE_COOKIES=false`
+  - `EMAIL_OTP_PROVIDER=console`
+- Automated tests:
+  - `NODE_ENV=test`
+  - `BETTER_AUTH_SECURE_COOKIES=false`
+  - Keep OAuth credentials unset unless a test explicitly needs them.
+- Production:
+  - `NODE_ENV=production`
+  - Use HTTPS for `BETTER_AUTH_URL` and `EXPO_PUBLIC_BETTER_AUTH_URL`
+  - `BETTER_AUTH_SECURE_COOKIES=true`
+  - Set `BETTER_AUTH_COOKIE_DOMAIN` only if you intentionally share cookies across subdomains.
+
 ### Railway decision
 
 - Selected API hosting provider: Railway.
@@ -196,6 +214,8 @@ Status in codebase: active KYC provider via session creation, status lookup, cal
 
 Status in codebase: active API integration for email verification OTP delivery with persistent OTP audit records and sender fallback for local development.
 
+Selected provider decision: Resend is the chosen hosted email provider for auth emails. Better Auth Infrastructure email remains optional and is not required for this repository.
+
 ### Setup steps
 
 1. Create a Resend account.
@@ -204,7 +224,7 @@ Status in codebase: active API integration for email verification OTP delivery w
 4. Generate API key.
 5. Add env vars:
    - `EMAIL_OTP_PROVIDER=console` for local dry runs, or `resend` for real sends.
-   - `EMAIL_OTP_FROM=<verified-from-address>`
+   - `EMAIL_OTP_FROM=<verified-from-address>` or `RESEND_FROM_EMAIL=<verified-from-address>`
    - `EMAIL_OTP_LENGTH=6`
    - `EMAIL_OTP_TTL_SECONDS=600`
    - `EMAIL_OTP_RESEND_COOLDOWN_SECONDS=60`
@@ -221,6 +241,7 @@ Status in codebase: active API integration for email verification OTP delivery w
 
 - OTP records are persisted in `email_otp_verifications` with expiry, attempts, delivery status, and provider message IDs for auditability.
 - If `EMAIL_OTP_PROVIDER=resend` but required sender credentials are missing, the flow falls back to console logging for local development.
+- Better Auth verification and reset-password emails use the same Resend-backed sender settings.
 - Production should not rely on a personal sender; move to a verified domain/subdomain before enabling live OTP traffic.
 - For campaigns, prefer Resend Segments + Broadcasts (dashboard-first, API-triggerable later). Avoid the deprecated Audiences API for new work.
 

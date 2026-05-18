@@ -6,7 +6,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AuthHeader } from '../../src/components/auth';
 import { captureAnalyticsEvent, identifyAnalyticsUser } from '../../src/lib/analytics';
 import { signInWithEmail } from '../../src/lib/auth';
-import { setSessionTokens } from '../../src/store/session';
 
 export default function SignInPasswordScreen(): JSX.Element {
   const router = useRouter();
@@ -22,7 +21,6 @@ export default function SignInPasswordScreen(): JSX.Element {
     setErrorMessage(null);
     try {
       const response = await signInWithEmail({ email, password });
-      setSessionTokens({ accessToken: response.session.id, refreshToken: response.session.id });
       identifyAnalyticsUser(response.user.id, {
         authProvider: 'email_password',
         hasPhoneNumber: Boolean(response.user.phoneNumber),
@@ -34,14 +32,6 @@ export default function SignInPasswordScreen(): JSX.Element {
       });
       router.replace('/(root)/(tabs)');
     } catch (error) {
-      if (__DEV__) {
-        setSessionTokens({
-          accessToken: `demo-access-${email || 'user'}`,
-          refreshToken: 'demo-refresh-token',
-        });
-        router.replace('/(root)/(tabs)');
-        return;
-      }
       setErrorMessage(error instanceof Error ? error.message : 'No pudimos iniciar sesion');
     } finally {
       setIsSubmitting(false);

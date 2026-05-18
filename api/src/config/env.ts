@@ -68,6 +68,9 @@ const envSchema = z.object({
   BETTER_AUTH_TRUSTED_ORIGINS: z
     .string()
     .default('http://localhost:8083,http://localhost:5173,http://localhost:19006'),
+  BETTER_AUTH_SECURE_COOKIES: z.coerce.boolean().optional(),
+  BETTER_AUTH_COOKIE_DOMAIN: z.string().optional(),
+  EXPO_PUBLIC_APP_SCHEME: z.string().default('car'),
   DATABASE_URL: z.string().min(1),
   REDIS_URL: z.string().optional(),
   REDIS_TOKEN: z.string().optional(),
