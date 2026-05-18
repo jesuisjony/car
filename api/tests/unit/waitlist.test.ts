@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { Elysia } from 'elysia';
 
+import { clearRateLimitStateForTests } from '../../src/lib/rate-limit';
 import { WaitlistService, WaitlistServiceError } from '../../src/modules/waitlist/service';
 import * as waitlistServiceModule from '../../src/modules/waitlist/service';
 import { waitlistRoutes } from '../../src/modules/waitlist/routes';
@@ -17,6 +18,7 @@ function createRepositoryMock() {
 describe('waitlist service', () => {
   afterEach(() => {
     vi.restoreAllMocks();
+    clearRateLimitStateForTests();
   });
 
   it('exposes POST /api/waitlist/signup endpoint', async () => {
@@ -87,6 +89,74 @@ describe('waitlist service', () => {
     ).rejects.toBeInstanceOf(WaitlistServiceError);
 
     expect(repository.createContact).not.toHaveBeenCalled();
+  });
+
+  it('rate limits repeated waitlist signups for the same identity', async () => {
+    const signup = vi.fn().mockResolvedValue({
+      contact: {
+        id: 'contact-10',
+        name: 'Rate User',
+        email: 'ratelimit@example.com',
+        phone: '+5493415550010',
+        city: 'Rosario',
+        source: 'contact',
+        status: 'welcome_sent',
+        firstMessageSent: true,
+        createdAt: '2026-05-07T12:00:00.000Z',
+      },
+      message: {
+        status: 'sent',
+        sent: true,
+      },
+    });
+
+    vi.spyOn(waitlistServiceModule, 'getWaitlistService').mockReturnValue({
+      signup,
+    } as unknown as WaitlistService);
+
+    const app = new Elysia().use(waitlistRoutes);
+
+    for (let index = 0; index < 5; index += 1) {
+      const response = await app.handle(
+        new Request('http://localhost/api/waitlist/signup', {
+          method: 'POST',
+          headers: {
+            'content-type': 'application/json',
+          },
+          body: JSON.stringify({
+            source: 'contact',
+            name: 'Rate User',
+            email: 'ratelimit@example.com',
+            phone: '+54 9 341 555 0010',
+            city: 'Rosario',
+          }),
+        }),
+      );
+
+      expect(response.status).toBe(200);
+    }
+
+    const blockedResponse = await app.handle(
+      new Request('http://localhost/api/waitlist/signup', {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+        },
+        body: JSON.stringify({
+          source: 'contact',
+          name: 'Rate User',
+          email: 'ratelimit@example.com',
+          phone: '+54 9 341 555 0010',
+          city: 'Rosario',
+        }),
+      }),
+    );
+
+    const payload = (await blockedResponse.json()) as { code?: string; message?: string };
+
+    expect(blockedResponse.status).toBe(429);
+    expect(payload.code).toBe('WAITLIST_RATE_LIMITED');
+    expect(signup).toHaveBeenCalledTimes(5);
   });
 
   it('saves contact and sends first welcome message', async () => {

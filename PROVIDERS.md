@@ -323,29 +323,29 @@ Status in codebase: adapter scaffold exists; currently returns accepted mock res
 
 ---
 
-## 8. Redis Provider (Token Store Backend)
+## 8. Upstash Redis (Shared API Ephemeral State)
 
-Status in codebase: active token store supports Redis-compatible URL/token configuration.
+Status in codebase: active Upstash Redis integration powers auth token storage and API rate limiting state.
 
 ### Setup steps
 
-1. Choose Redis provider:
-   - Local Redis for development, or
-   - Upstash REST Redis, or
-   - Railway Redis (standard Redis URL mode).
+1. Create an Upstash Redis database.
 2. Add env vars:
    - `REDIS_URL`
-   - `REDIS_TOKEN` (required for Upstash REST mode, leave empty for standard Redis mode)
+   - `REDIS_TOKEN`
 3. Restart API.
 4. Validate auth flow:
    - Login (`/auth/login`)
    - Refresh (`/auth/refresh`)
    - Logout (`/auth/logout`)
+5. Validate API throttling behavior:
+   - `POST /auth/phone/send-otp` returns `429` after repeated attempts in the same window.
+   - `POST /api/waitlist/signup` returns `429` after repeated attempts in the same window.
 
 ### Notes
 
-- Local Redis setup can run without token depending on provider mode.
-- Production should use managed credentials and network restrictions.
+- Keep Redis usage focused on short-lived, cross-request state (rate limits, fan-out, dedupe), not durable business records.
+- Production should store `REDIS_TOKEN` as a secret and keep network exposure minimized.
 
 ---
 
@@ -526,7 +526,7 @@ Status in codebase: active backend integration with Better Auth mounted in Elysi
 - Even with Telegram phone scope, keep Twilio OTP for fallback and stronger proof-of-possession flows.
 - Google/Apple email does not replace phone verification for trust-critical actions.
 - Apple may only provide email/name on first consent; persist those values when first received.
-- OTP endpoints include basic in-memory rate limiting for MVP. For production, move this to Redis-backed limits.
+- OTP send endpoint (`/auth/phone/send-otp`) is rate-limited with Redis-backed state to keep limits consistent across API replicas.
 
 ---
 

@@ -16,6 +16,7 @@ import { users } from '../../db/schema';
 import { captureApiEvent } from '../../lib/analytics';
 import { db } from '../../lib/db';
 import { normalizePhoneForStorage } from '../../lib/phone';
+import { consumeRateLimit } from '../../lib/rate-limit';
 import { auth } from './better-auth';
 import { EmailOtpError, sendEmailVerificationOtp, verifyEmailVerificationOtp } from './email-otp';
 import {
@@ -33,26 +34,17 @@ import {
 
 const OTP_SEND_WINDOW_MS = 30_000;
 const OTP_MAX_SENDS_PER_WINDOW = 3;
-const otpRateLimitStore = new Map<string, number[]>();
 
-function pushOtpSendAttempt(identifier: string): boolean {
-  const now = Date.now();
-  const current = otpRateLimitStore.get(identifier) ?? [];
-  const validWindow = current.filter((value) => now - value < OTP_SEND_WINDOW_MS);
+function getClientIp(request: Request): string {
+  const forwardedFor =
+    request.headers.get('cf-connecting-ip') ?? request.headers.get('x-forwarded-for');
+  const firstForwardedIp = forwardedFor?.split(',')[0]?.trim();
 
-  if (validWindow.length >= OTP_MAX_SENDS_PER_WINDOW) {
-    otpRateLimitStore.set(identifier, validWindow);
-    return false;
-  }
-
-  validWindow.push(now);
-  otpRateLimitStore.set(identifier, validWindow);
-  return true;
+  return firstForwardedIp || request.headers.get('x-real-ip') || 'unknown-ip';
 }
 
-function buildOtpRateLimitKey(ip: string | null, phoneNumber: string): string {
-  const normalizedIp = ip ?? 'unknown-ip';
-  return `${normalizedIp}:${phoneNumber}`;
+function buildOtpRateLimitKey(ip: string, phoneNumber: string): string {
+  return `${ip}:${phoneNumber}`;
 }
 
 function isOtpChannel(value: string): value is OtpChannel {
@@ -571,10 +563,15 @@ export const authRoutes = new Elysia({ prefix: '/auth' })
         return status(400, { message: 'Unsupported OTP channel' });
       }
 
-      const ip = request.headers.get('x-forwarded-for') ?? request.headers.get('x-real-ip');
-      const limiterKey = buildOtpRateLimitKey(ip, normalizedPhone.e164);
+      const limiterKey = buildOtpRateLimitKey(getClientIp(request), normalizedPhone.e164);
+      const rateLimit = await consumeRateLimit({
+        scope: 'auth:phone-send-otp',
+        identifier: limiterKey,
+        limit: OTP_MAX_SENDS_PER_WINDOW,
+        windowMs: OTP_SEND_WINDOW_MS,
+      });
 
-      if (!pushOtpSendAttempt(limiterKey)) {
+      if (!rateLimit.allowed) {
         return status(429, { message: 'Too many OTP attempts, please try again later' });
       }
 

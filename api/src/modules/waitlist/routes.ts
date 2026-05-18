@@ -1,11 +1,11 @@
 import { Elysia, t } from 'elysia';
 
 import { captureApiEvent, captureApiException, getApiAnalyticsContext } from '../../lib/analytics';
+import { consumeRateLimit } from '../../lib/rate-limit';
 import { WaitlistServiceError, getWaitlistService } from './service';
 
 const WAITLIST_RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000;
 const WAITLIST_MAX_ATTEMPTS_PER_WINDOW = 5;
-const waitlistRateLimitStore = new Map<string, number[]>();
 
 function getClientIp(request: Request): string {
   const forwardedFor =
@@ -13,21 +13,6 @@ function getClientIp(request: Request): string {
   const firstForwardedIp = forwardedFor?.split(',')[0]?.trim();
 
   return firstForwardedIp || request.headers.get('x-real-ip') || 'unknown-ip';
-}
-
-function pushWaitlistAttempt(identifier: string): boolean {
-  const now = Date.now();
-  const current = waitlistRateLimitStore.get(identifier) ?? [];
-  const validWindow = current.filter((value) => now - value < WAITLIST_RATE_LIMIT_WINDOW_MS);
-
-  if (validWindow.length >= WAITLIST_MAX_ATTEMPTS_PER_WINDOW) {
-    waitlistRateLimitStore.set(identifier, validWindow);
-    return false;
-  }
-
-  validWindow.push(now);
-  waitlistRateLimitStore.set(identifier, validWindow);
-  return true;
 }
 
 function toHttpError(
@@ -56,8 +41,14 @@ export const waitlistRoutes = new Elysia({ prefix: '/api/waitlist' }).post(
       const email =
         typeof body.email === 'string' ? body.email.toLowerCase().trim() : 'unknown-email';
       const rateLimitKey = `${getClientIp(request)}:${email}`;
+      const rateLimit = await consumeRateLimit({
+        scope: 'waitlist:signup',
+        identifier: rateLimitKey,
+        limit: WAITLIST_MAX_ATTEMPTS_PER_WINDOW,
+        windowMs: WAITLIST_RATE_LIMIT_WINDOW_MS,
+      });
 
-      if (!pushWaitlistAttempt(rateLimitKey)) {
+      if (!rateLimit.allowed) {
         captureApiEvent({
           ...analyticsContext,
           event: 'waitlist signup rate limited',
