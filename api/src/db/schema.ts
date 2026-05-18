@@ -169,6 +169,28 @@ export const tripStatusEnum = pgEnum('trip_status', [
   'completed',
 ]);
 
+export const tripParticipantRoleEnum = pgEnum('trip_participant_role', ['driver', 'passenger']);
+
+export const tripParticipantStatusEnum = pgEnum('trip_participant_status', [
+  'requested',
+  'confirmed',
+  'completed',
+  'cancelled',
+  'no_show',
+]);
+
+export const tripReviewVisibilityStatusEnum = pgEnum('trip_review_visibility_status', [
+  'public',
+  'hidden',
+]);
+
+export const tripReviewModerationStatusEnum = pgEnum('trip_review_moderation_status', [
+  'clean',
+  'reported',
+  'under_review',
+  'removed',
+]);
+
 export const verificationProviderEnum = pgEnum('verification_provider', ['didit', 'manual']);
 
 export const carCatalogSourceEnum = pgEnum('car_catalog_source', ['api_ninjas']);
@@ -360,6 +382,102 @@ export const trips = pgTable(
     pickupPointIdx: index('trips_pickup_point_idx').using('gist', table.pickupPointGeom),
     dropoffPointIdx: index('trips_dropoff_point_idx').using('gist', table.dropoffPointGeom),
     routeIdx: index('trips_route_idx').using('gist', table.routeGeom),
+  }),
+);
+
+export const tripParticipants = pgTable(
+  'trip_participants',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    tripId: uuid('trip_id')
+      .notNull()
+      .references(() => trips.id, { onDelete: 'cascade' }),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    role: tripParticipantRoleEnum('role').notNull(),
+    status: tripParticipantStatusEnum('status').notNull().default('requested'),
+    seatsReserved: integer('seats_reserved').notNull().default(1),
+    requestedAt: timestamp('requested_at', { withTimezone: true }).notNull().defaultNow(),
+    confirmedAt: timestamp('confirmed_at', { withTimezone: true }),
+    completedAt: timestamp('completed_at', { withTimezone: true }),
+    cancelledAt: timestamp('cancelled_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => ({
+    tripUserUnique: uniqueIndex('trip_participants_trip_user_unique').on(
+      table.tripId,
+      table.userId,
+    ),
+    tripRoleIdx: index('trip_participants_trip_role_idx').on(table.tripId, table.role),
+    userStatusIdx: index('trip_participants_user_status_idx').on(table.userId, table.status),
+  }),
+);
+
+export const tripReviews = pgTable(
+  'trip_reviews',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    tripId: uuid('trip_id')
+      .notNull()
+      .references(() => trips.id, { onDelete: 'cascade' }),
+    authorUserId: uuid('author_user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    subjectUserId: uuid('subject_user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    authorRole: tripParticipantRoleEnum('author_role').notNull(),
+    subjectRole: tripParticipantRoleEnum('subject_role').notNull(),
+    score: integer('score').notNull(),
+    comment: text('comment'),
+    isEdited: boolean('is_edited').notNull().default(false),
+    editableUntil: timestamp('editable_until', { withTimezone: true }).notNull(),
+    visibilityStatus: tripReviewVisibilityStatusEnum('visibility_status')
+      .notNull()
+      .default('public'),
+    moderationStatus: tripReviewModerationStatusEnum('moderation_status')
+      .notNull()
+      .default('clean'),
+    excludedFromAggregates: boolean('excluded_from_aggregates').notNull().default(false),
+    reportedAt: timestamp('reported_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => ({
+    uniqueReviewPerPair: uniqueIndex('trip_reviews_trip_author_subject_unique').on(
+      table.tripId,
+      table.authorUserId,
+      table.subjectUserId,
+    ),
+    subjectCreatedAtIdx: index('trip_reviews_subject_created_at_idx').on(
+      table.subjectUserId,
+      table.createdAt,
+    ),
+    tripCreatedAtIdx: index('trip_reviews_trip_created_at_idx').on(table.tripId, table.createdAt),
+  }),
+);
+
+export const userRatingStats = pgTable(
+  'user_rating_stats',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    receivedRole: tripParticipantRoleEnum('received_role').notNull(),
+    averageScore: doublePrecision('average_score').notNull().default(0),
+    ratingsCount: integer('ratings_count').notNull().default(0),
+    commentsCount: integer('comments_count').notNull().default(0),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => ({
+    userRoleUnique: uniqueIndex('user_rating_stats_user_role_unique').on(
+      table.userId,
+      table.receivedRole,
+    ),
+    userIdx: index('user_rating_stats_user_idx').on(table.userId),
   }),
 );
 

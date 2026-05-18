@@ -2,6 +2,7 @@ import { Elysia, t } from 'elysia';
 
 import { demoUsers, demoVerifications } from '../../fixtures/demo-data';
 import { auth } from '../auth/better-auth';
+import { getUserRatingSummary } from '../trips/reviews.service';
 
 async function resolveSessionUserId(request: Request): Promise<string | null> {
   const session = await auth.api.getSession({ headers: request.headers });
@@ -9,6 +10,10 @@ async function resolveSessionUserId(request: Request): Promise<string | null> {
 }
 
 const usersById = new Map(demoUsers.map((u) => [u.id, u]));
+
+function isUuid(value: string): boolean {
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
+}
 
 export const usersRoutes = new Elysia({ prefix: '/users' })
   .get('/me', async ({ request, status }) => {
@@ -56,6 +61,28 @@ export const usersRoutes = new Elysia({ prefix: '/users' })
       ];
 
       return { verifications };
+    },
+    {
+      params: t.Object({
+        id: t.String({ minLength: 1 }),
+      }),
+    },
+  )
+  .get(
+    '/:id/rating-summary',
+    async ({ params, status }) => {
+      if (!isUuid(params.id)) {
+        return status(404, { message: 'User not found' });
+      }
+
+      try {
+        const summary = await getUserRatingSummary(params.id);
+        return summary;
+      } catch (error) {
+        return status(500, {
+          message: error instanceof Error ? error.message : 'Could not fetch rating summary',
+        });
+      }
     },
     {
       params: t.Object({

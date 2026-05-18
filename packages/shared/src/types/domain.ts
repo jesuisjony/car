@@ -5,6 +5,13 @@ import type {
   VerificationOutcomeStatus,
   VerificationPurpose,
 } from '../schemas/verification';
+import type {
+  SubmitTripReviewInput,
+  TripParticipantRole,
+  TripReview,
+  TripReviewEligibility,
+  UserRatingSummary,
+} from '../schemas/trip-reviews';
 
 export type VerificationStatus =
   | 'unverified'
@@ -52,6 +59,14 @@ export type NearbyRide = RideSummary & {
 export type NearbyRidesResponse = {
   items: NearbyRide[];
   total: number;
+};
+
+export type {
+  SubmitTripReviewInput,
+  TripParticipantRole,
+  TripReview,
+  TripReviewEligibility,
+  UserRatingSummary,
 };
 
 export type {

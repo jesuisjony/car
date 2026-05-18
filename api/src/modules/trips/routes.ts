@@ -1,6 +1,8 @@
 import { Elysia, t } from 'elysia';
 import { z } from 'zod';
 
+import { submitTripReviewSchema } from '@car/shared';
+
 import { db, sql } from '../../lib/db';
 import { trips } from '../../db/schema';
 import { auth } from '../auth/better-auth';
@@ -11,6 +13,11 @@ import {
 } from './dropoff-address.service';
 import { routeGeometryFromPolyline } from './route-geometry';
 import { calculateDetour, getValhallaRoute } from './valhalla.service';
+import {
+  getTripReviewEligibility,
+  submitTripReview,
+  TripReviewsServiceError,
+} from './reviews.service';
 
 const createTripSchema = z.object({
   pickupCityId: z.string().uuid().optional(),
@@ -525,6 +532,82 @@ export const tripsRoutes = new Elysia({ prefix: '/trips' })
 
     return { trip: demoActiveTrip };
   })
+  .get(
+    '/:id/reviews/eligibility',
+    async ({ params, request, status }) => {
+      const actorUserId = await resolveSessionUserId(request);
+
+      if (!actorUserId) {
+        return status(401, { message: 'Unauthorized' });
+      }
+
+      try {
+        const eligibility = await getTripReviewEligibility(params.id, actorUserId);
+        return eligibility;
+      } catch (error) {
+        if (error instanceof TripReviewsServiceError) {
+          return status(error.statusCode, {
+            code: error.code,
+            message: error.message,
+          });
+        }
+
+        return status(500, {
+          message: error instanceof Error ? error.message : 'Could not resolve review eligibility',
+        });
+      }
+    },
+    {
+      params: t.Object({
+        id: t.String({ format: 'uuid' }),
+      }),
+    },
+  )
+  .post(
+    '/:id/reviews',
+    async ({ params, body, request, status }) => {
+      const actorUserId = await resolveSessionUserId(request);
+
+      if (!actorUserId) {
+        return status(401, { message: 'Unauthorized' });
+      }
+
+      const parsedBody = submitTripReviewSchema.safeParse(body);
+
+      if (!parsedBody.success) {
+        return status(400, {
+          message: 'Invalid trip review payload',
+          issues: parsedBody.error.flatten(),
+        });
+      }
+
+      try {
+        const review = await submitTripReview(params.id, actorUserId, parsedBody.data);
+        return { review };
+      } catch (error) {
+        if (error instanceof TripReviewsServiceError) {
+          return status(error.statusCode, {
+            code: error.code,
+            message: error.message,
+          });
+        }
+
+        return status(500, {
+          message: error instanceof Error ? error.message : 'Could not submit trip review',
+        });
+      }
+    },
+    {
+      params: t.Object({
+        id: t.String({ format: 'uuid' }),
+      }),
+      body: t.Object({
+        subjectUserId: t.String({ format: 'uuid' }),
+        score: t.Number({ minimum: 1, maximum: 5 }),
+        comment: t.Optional(t.String({ minLength: 3, maxLength: 1000 })),
+      }),
+    },
+  )
   .get(
     '/:id',
     async ({ params, status }) => {
