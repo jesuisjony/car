@@ -7,10 +7,8 @@ type WaitlistNavProps = {
 
 function getLinkClass(isActive: boolean): string {
   return [
-    'text-[15px] leading-5 transition-colors',
-    isActive
-      ? 'font-extrabold text-[#050505]'
-      : 'font-semibold text-[#050505]/74 hover:text-[#050505]',
+    'text-sm font-bold leading-5 transition-colors',
+    isActive ? 'text-[#1C1C1C]' : 'text-[#555555] hover:text-[#1C1C1C]',
   ].join(' ');
 }
 
@@ -18,24 +16,22 @@ export function WaitlistNav({ activeSection, onSectionSelect }: WaitlistNavProps
   return (
     <nav
       aria-label="Secciones de la landing"
-      className="fixed left-0 top-0 z-40 flex w-full justify-center bg-white/82 px-5 py-4 backdrop-blur-xl"
+      className="fixed left-0 top-0 z-40 flex w-full justify-center bg-[#F8F6F0]/90 px-5 py-5 backdrop-blur-xl"
     >
       <div className="flex w-full max-w-[1180px] items-center justify-between">
         <a
           href="#inicio"
-          className="flex items-center gap-3"
+          className="flex items-center gap-3.5"
           onClick={() => onSectionSelect('inicio')}
           aria-label="Car inicio"
         >
-          <span className="flex size-[38px] items-center justify-center rounded-[10px] bg-[#050505] text-[18px] font-extrabold leading-none text-white">
+          <span className="flex size-[42px] items-center justify-center rounded-[21px] bg-[#111111] text-lg font-extrabold leading-none text-white">
             C
           </span>
-          <span className="text-[18px] font-extrabold leading-6 tracking-[0.04em] text-[#050505]">
-            CAR
-          </span>
+          <span className="text-lg font-extrabold leading-6 text-[#1C1C1C]">Car</span>
         </a>
 
-        <div className="flex items-center gap-7 sm:gap-[34px]">
+        <div className="hidden items-center gap-7 sm:flex">
           {WAITLIST_SECTION_IDS.map((sectionId) => (
             <a
               key={sectionId}

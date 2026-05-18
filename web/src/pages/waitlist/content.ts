@@ -1,51 +1,40 @@
 export const waitlistContent = {
   hero: {
-    eyebrow: 'Acceso anticipado',
-    title: 'Obten acceso anticipado a la app',
+    eyebrow: 'ACCESO ANTICIPADO · ARGENTINA',
+    title: 'Compartí viajes urbanos con gente verificada',
     description:
-      'Te avisamos cuando la app este lista para que puedas ofrecer o buscar viajes en toda Argentina.',
-    cityChip: 'Buenos Aires, Pinamar, Santa Fe, entre otros.',
+      'Anotate en la lista de espera para recibir novedades cuando abramos los primeros viajes en Buenos Aires.',
+    cityChip: 'Vista previa de la app',
   },
   faq: {
     eyebrow: 'FAQ',
     title: 'Preguntas frecuentes',
     description:
-      'Lo esencial para sumarte al acceso anticipado y recibir novedades cuando abramos nuevas ciudades.',
+      'Lo esencial para sumarte al acceso anticipado y recibir novedades sin compromiso.',
     items: [
       {
-        title: 'Que es Car?',
+        title: '¿Cuándo estará disponible?',
         description:
-          'Car es una app para compartir viajes entre ciudades de Argentina. Podes buscar un asiento disponible o publicar los lugares libres de tu viaje.',
+          'Estamos abriendo cupos por ciudad. Buenos Aires será la primera zona de pruebas.',
         expanded: true,
       },
       {
-        title: 'Por que Car?',
+        title: '¿Para quién es Car?',
         description:
-          'Porque los viajes pueden salir mas baratos para pasajeros y mas convenientes para conductores: cobras por los asientos disponibles en un viaje que ya ibas a hacer.',
+          'Para personas que ya hacen trayectos urbanos y quieren compartir asientos libres de forma ordenada.',
         expanded: true,
       },
       {
-        title: 'Es seguro Car?',
+        title: '¿Cómo cuidan la seguridad?',
         description:
-          'Vamos a usar verificacion manual de DNI, selfie, vehiculo y patente, perfiles revisados, datos de viaje visibles y canales de soporte para reportar cualquier problema.',
+          'Con verificaciones manuales de identidad, teléfono, licencia y vehículo antes de habilitar viajes.',
         expanded: true,
       },
       {
-        title: 'Por que pedimos tu ciudad?',
+        title: '¿Tiene costo anotarse?',
         description:
-          'Usamos tu ciudad para priorizar las primeras rutas y avisarte cuando abramos demanda cerca tuyo.',
-        expanded: false,
-      },
-      {
-        title: 'Sirve para conductores y pasajeros?',
-        description:
-          'Si. Car esta pensado para personas que buscan un asiento y para conductores que quieren aprovechar lugares libres.',
-        expanded: false,
-      },
-      {
-        title: 'Anotarme tiene costo?',
-        description: 'No. La lista de acceso anticipado es gratuita.',
-        expanded: false,
+          'No. La lista de espera solo nos ayuda a priorizar ciudades, rutas y perfiles de uso.',
+        expanded: true,
       },
     ],
   },

@@ -297,24 +297,24 @@ export function CityAutocompleteField({
           }}
           className={[
             inputClassName ?? formInputWithTrailingIconClass,
-            selectedOption && !isOpen ? 'text-transparent caret-[#050505]' : '',
+            selectedOption && !isOpen ? 'text-transparent caret-[#1C1C1C]' : '',
           ]
             .filter(Boolean)
             .join(' ')}
         />
 
         {selectedOption && !isOpen ? (
-          <div className="pointer-events-none absolute inset-y-0 left-[18px] right-11 flex items-center gap-2 overflow-hidden rounded-[27px] bg-white">
-            <span className="min-w-0 truncate text-[15px] font-medium leading-6 text-[#050505]">
+          <div className="pointer-events-none absolute inset-y-0 left-[18px] right-11 flex items-center gap-2 overflow-hidden rounded-2xl bg-[#FAF9F5]">
+            <span className="min-w-0 truncate text-[15px] font-medium leading-6 text-[#1C1C1C]">
               {selectedOption.value}
             </span>
-            <span className="min-w-0 truncate text-[15px] font-medium leading-6 text-[#94a3b8]">
+            <span className="min-w-0 truncate text-[15px] font-medium leading-6 text-[#8A8A8A]">
               {selectedOption.province}
             </span>
           </div>
         ) : null}
 
-        <div className="pointer-events-none absolute right-3 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center text-[#14213d]">
+        <div className="pointer-events-none absolute right-3 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center text-[#1C1C1C]">
           {isLoading ? (
             <span className="text-xs font-extrabold tracking-[0.08em]">...</span>
           ) : (
@@ -326,7 +326,7 @@ export function CityAutocompleteField({
           <ul
             id={listId}
             role="listbox"
-            className="absolute z-20 mt-1.5 max-h-72 w-full overflow-auto rounded-[18px] border border-[#e5e2da] bg-white p-1.5 shadow-[0_16px_34px_rgba(7,12,24,0.12)]"
+            className="absolute z-20 mt-1.5 max-h-72 w-full overflow-auto rounded-[18px] border border-[#E5E3D9] bg-white p-1.5 shadow-[0_16px_34px_rgba(7,12,24,0.12)]"
           >
             {suggestions.map((suggestion, index) => (
               <li
@@ -338,16 +338,16 @@ export function CityAutocompleteField({
                 <button
                   type="button"
                   className={`flex w-full items-center gap-3 rounded-[14px] px-4 py-3 text-left transition-colors ${
-                    highlightedIndex === index ? 'bg-[#f6f2ea]' : 'hover:bg-[#f6f2ea]'
+                    highlightedIndex === index ? 'bg-[#FAF9F5]' : 'hover:bg-[#FAF9F5]'
                   }`}
                   onMouseDown={(event) => event.preventDefault()}
                   onMouseEnter={() => setHighlightedIndex(index)}
                   onClick={() => selectSuggestion(suggestion)}
                 >
-                  <span className="min-w-0 flex-1 truncate text-[15px] font-semibold leading-5 text-[#14213d]">
+                  <span className="min-w-0 flex-1 truncate text-[15px] font-semibold leading-5 text-[#1C1C1C]">
                     {suggestion.value}
                   </span>
-                  <span className="min-w-[132px] flex-shrink-0 truncate text-right text-[14px] font-semibold leading-5 text-[#627894]">
+                  <span className="min-w-[132px] flex-shrink-0 truncate text-right text-[14px] font-semibold leading-5 text-[#8A8A8A]">
                     {suggestion.province}
                   </span>
                 </button>

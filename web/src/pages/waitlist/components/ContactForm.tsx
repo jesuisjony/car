@@ -113,7 +113,7 @@ export function ContactForm({ onSuccess }: ContactFormProps): JSX.Element {
           <textarea
             id="contact-message"
             placeholder="Contanos como queres participar"
-            className="min-h-[160px] w-full resize-none rounded-[24px] border border-transparent bg-white px-5 py-5 text-[15px] font-medium leading-6 text-[#050505] placeholder:text-[#6b7280] transition-colors focus:border-[#050505]/18 focus:outline-none focus:ring-2 focus:ring-[#050505]/8"
+            className="min-h-[160px] w-full resize-none rounded-[24px] border border-transparent bg-[#FAF9F5] px-5 py-5 text-[15px] font-medium leading-6 text-[#1C1C1C] placeholder:text-[#8A8A8A] transition-colors focus:border-[#111111]/18 focus:outline-none focus:ring-2 focus:ring-[#111111]/8"
             {...form.register('message')}
           />
           {form.formState.errors.message ? (
@@ -143,7 +143,7 @@ export function ContactForm({ onSuccess }: ContactFormProps): JSX.Element {
         <button
           type="submit"
           disabled={form.formState.isSubmitting}
-          className="h-14 w-full rounded-[28px] bg-[#050505] text-[15px] font-extrabold leading-5 text-white transition-colors hover:bg-[#232323] disabled:opacity-60 sm:ml-auto sm:w-[180px]"
+          className="h-14 w-full rounded-[28px] bg-[#111111] text-[15px] font-extrabold leading-5 text-white transition-colors hover:bg-[#333333] disabled:opacity-60 sm:ml-auto sm:w-[180px]"
         >
           {form.formState.isSubmitting ? 'Enviando...' : 'Enviar'}
         </button>
