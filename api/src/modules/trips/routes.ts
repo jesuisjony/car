@@ -18,6 +18,7 @@ import {
   submitTripReview,
   TripReviewsServiceError,
 } from './reviews.service';
+import { computeCanDrive } from '../verification/service';
 
 const createTripSchema = z.object({
   pickupCityId: z.string().uuid().optional(),
@@ -170,6 +171,15 @@ export const tripsRoutes = new Elysia({ prefix: '/trips' })
         return status(400, {
           message: 'Invalid trip payload',
           issues: parsedBody.error.flatten(),
+        });
+      }
+
+      const canDrive = await computeCanDrive(userId);
+
+      if (!canDrive.canDrive) {
+        return status(403, {
+          message: 'Driver license verification is required to publish a trip',
+          code: 'DRIVER_LICENSE_REQUIRED',
         });
       }
 

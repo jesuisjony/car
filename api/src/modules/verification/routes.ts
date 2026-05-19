@@ -99,7 +99,21 @@ export const verificationRoutes = new Elysia({ prefix: '/verification' })
   )
   .post(
     '/kyc/sessions',
-    async ({ body, status }) => {
+    async ({ body, request, status }) => {
+      const actorUserId = await resolveSessionUserId(request);
+
+      if (!actorUserId) {
+        return status(401, {
+          message: 'Unauthorized',
+        });
+      }
+
+      if (actorUserId !== body.userId) {
+        return status(403, {
+          message: 'You can only create a KYC session for your own user account',
+        });
+      }
+
       const kycEnabled = await getApiBooleanFeatureFlag('enableDiditKycFlow', body.userId);
 
       if (!kycEnabled) {
@@ -150,7 +164,21 @@ export const verificationRoutes = new Elysia({ prefix: '/verification' })
   )
   .get(
     '/kyc/status/:userId',
-    async ({ params, status }) => {
+    async ({ params, request, status }) => {
+      const actorUserId = await resolveSessionUserId(request);
+
+      if (!actorUserId) {
+        return status(401, {
+          message: 'Unauthorized',
+        });
+      }
+
+      if (actorUserId !== params.userId) {
+        return status(403, {
+          message: 'You can only check KYC status for your own user account',
+        });
+      }
+
       try {
         const latestStatus = await getLatestKycStatus(params.userId);
 
