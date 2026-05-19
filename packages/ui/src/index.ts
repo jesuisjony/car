@@ -1,3 +1,5 @@
+import type {} from './nativewind-types';
+
 export * from './components/PrimaryButton';
 export * from './components/SecondaryButton';
 export * from './components/SectionCard';
