@@ -34,7 +34,7 @@ export default function ProfileVerifyPhoneScreen(): JSX.Element {
             Verificar teléfono
           </Text>
           <Text
-            className="text-[15px] text-warm-600"
+            className="text-body text-gray-600"
             style={{ fontFamily: 'PlusJakartaSans-Regular', lineHeight: 22 }}
           >
             Te enviamos un código SMS a +54 11 1234 5678
@@ -47,9 +47,9 @@ export default function ProfileVerifyPhoneScreen(): JSX.Element {
           keyboardType="number-pad"
           maxLength={6}
           placeholder="Código de 6 dígitos"
-          className="h-[60px] rounded-xl border border-primary-600 bg-white px-4 text-center text-2xl font-extrabold text-primary-600"
+          className="h-15 rounded-xl border border-primary-600 bg-white px-4 text-center text-2xl font-extrabold text-primary-600"
           style={{ fontFamily: 'PlusJakartaSans-ExtraBold', letterSpacing: 8 }}
-          placeholderTextColor="#9FAFC5"
+          placeholderTextColor="#8A8A8A"
         />
       </View>
 
@@ -58,7 +58,7 @@ export default function ProfileVerifyPhoneScreen(): JSX.Element {
       <Pressable
         disabled={code.trim().length !== 6}
         onPress={() => router.back()}
-        className="h-[54px] items-center justify-center rounded-2xl bg-primary-600 disabled:opacity-40"
+        className="h-[54px] items-center justify-center rounded-2xl bg-primary-700 disabled:opacity-40"
       >
         <Text
           className="text-base font-extrabold text-white"

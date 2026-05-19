@@ -1,12 +1,18 @@
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PrimaryButton } from '@car/ui';
 
+import { useActiveTrip } from '../../src/lib/trips';
+
 export default function TripCompletedScreen(): JSX.Element {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { tripId } = useLocalSearchParams<{ tripId?: string }>();
+  const { data: activeData } = useActiveTrip();
+
+  const resolvedTripId = tripId ?? activeData?.trip.id ?? '';
 
   return (
     <View
@@ -14,9 +20,9 @@ export default function TripCompletedScreen(): JSX.Element {
       style={{ paddingTop: insets.top + 24, paddingBottom: Math.max(insets.bottom, 16) + 24 }}
     >
       <View className="flex-1 items-center justify-center" style={{ gap: 24 }}>
-        <View className="flex size-24 items-center justify-center rounded-full bg-mint-100">
+        <View className="flex size-24 items-center justify-center rounded-full bg-accent-100">
           <Text
-            className="text-[40px] font-black text-mint-600"
+            className="text-[40px] font-black text-success"
             style={{ fontFamily: 'PlusJakartaSans-Black' }}
           >
             ✓
@@ -31,7 +37,7 @@ export default function TripCompletedScreen(): JSX.Element {
             Viaje completado
           </Text>
           <Text
-            className="text-center text-[15px] text-warm-600"
+            className="text-center text-body text-gray-600"
             style={{ fontFamily: 'PlusJakartaSans-Regular', lineHeight: 22 }}
           >
             ¡Gracias por viajar con Car! Esperamos verte pronto.
@@ -39,7 +45,11 @@ export default function TripCompletedScreen(): JSX.Element {
         </View>
       </View>
 
-      <PrimaryButton label="Calificar" onPress={() => router.push('/request/rating')} />
+      <PrimaryButton
+        label="Calificar"
+        disabled={!resolvedTripId}
+        onPress={() => resolvedTripId && router.push(`/request/rating?tripId=${resolvedTripId}`)}
+      />
     </View>
   );
 }

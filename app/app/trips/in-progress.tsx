@@ -35,7 +35,7 @@ export default function TripInProgressScreen(): JSX.Element {
             Viaje en curso
           </Text>
           <Text
-            className="text-center text-[15px] text-warm-600"
+            className="text-center text-body text-gray-600"
             style={{ fontFamily: 'PlusJakartaSans-Regular', lineHeight: 22 }}
           >
             {isLoading
@@ -48,11 +48,13 @@ export default function TripInProgressScreen(): JSX.Element {
       <View style={{ gap: 12 }}>
         <PrimaryButton
           label="Ver detalle"
-          onPress={() => router.push(`/trips/${trip?.id ?? 'trip-401'}`)}
+          disabled={!trip?.id}
+          onPress={() => trip?.id && router.push(`/trips/${trip.id}`)}
         />
         <SecondaryButton
           label="Contactar conductor"
-          onPress={() => router.push('/messages/thread-1')}
+          disabled={!trip?.driverId}
+          onPress={() => trip?.driverId && router.push(`/messages/${trip.driverId}`)}
         />
       </View>
     </View>

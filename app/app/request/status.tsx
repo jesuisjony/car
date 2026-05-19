@@ -60,7 +60,9 @@ export default function RequestStatusScreen(): JSX.Element {
 
       <View style={styles.actions}>
         <PrimaryButton onPress={() => router.push('/trips')}>Ver mis viajes</PrimaryButton>
-        <SecondaryButton onPress={() => router.push('/request/rating')}>
+        <SecondaryButton
+          onPress={() => router.push(`/request/rating?tripId=${selectedTripId ?? ''}`)}
+        >
           Cerrar demo
         </SecondaryButton>
       </View>
