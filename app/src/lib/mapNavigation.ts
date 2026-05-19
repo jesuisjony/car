@@ -1,3 +1,4 @@
+import type { BrandIconName } from '@car/ui';
 import * as ExpoLinking from 'expo-linking';
 import { Platform } from 'react-native';
 
@@ -15,7 +16,7 @@ export type MapNavigationInput = {
 export type MapProviderOption = {
   provider: MapProvider;
   label: string;
-  iconName: 'google-maps' | 'waze' | 'apple';
+  brandIconName: BrandIconName;
   mapLinkId: 'google-maps' | 'waze' | 'apple-maps';
 };
 
@@ -23,19 +24,19 @@ const PROVIDER_OPTIONS: Record<MapProvider, MapProviderOption> = {
   google_maps: {
     provider: 'google_maps',
     label: 'Google Maps',
-    iconName: 'google-maps',
+    brandIconName: 'google-maps',
     mapLinkId: 'google-maps',
   },
   waze: {
     provider: 'waze',
     label: 'Waze',
-    iconName: 'waze',
+    brandIconName: 'waze',
     mapLinkId: 'waze',
   },
   apple_maps: {
     provider: 'apple_maps',
     label: 'Apple Maps',
-    iconName: 'apple',
+    brandIconName: 'apple-maps',
     mapLinkId: 'apple-maps',
   },
 };

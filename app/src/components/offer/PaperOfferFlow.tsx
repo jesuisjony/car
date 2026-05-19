@@ -3,6 +3,8 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-
 import type { TextInputProps } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Icon } from '@car/ui';
+
 export const offerColors = {
   app: '#F8F6F0',
   surface: '#FFFFFF',
@@ -74,7 +76,7 @@ export function OfferHeader({
   return (
     <View style={styles.header}>
       <Pressable onPress={onBackPress} style={styles.backButton} accessibilityRole="button">
-        <Text style={styles.backText}>‹</Text>
+        <Icon name="chevronLeft" size={22} color={offerColors.primary} strokeWidth={2.5} />
       </Pressable>
       {stepText ? <Text style={styles.stepText}>{stepText}</Text> : <View />}
     </View>
@@ -232,7 +234,7 @@ export function OfferBottomSheet({
         <View style={styles.sheetHandle} />
         <View style={styles.sheetHeader}>
           <Text style={styles.sheetTitle}>{title}</Text>
-          <Text style={styles.sheetClose}>×</Text>
+          <Icon name="x" size={22} color={offerColors.secondary} strokeWidth={2.5} />
         </View>
         {description ? <Text style={styles.sheetDescription}>{description}</Text> : null}
         <View style={styles.sheetContent}>{children}</View>
@@ -288,12 +290,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: offerColors.border,
     backgroundColor: offerColors.surface,
-  },
-  backText: {
-    color: offerColors.primary,
-    fontFamily: 'PlusJakartaSans-Bold',
-    fontSize: 22,
-    lineHeight: 28,
   },
   stepText: {
     color: offerColors.secondary,
@@ -480,12 +476,6 @@ const styles = StyleSheet.create({
     color: offerColors.primary,
     fontFamily: 'PlusJakartaSans-ExtraBold',
     fontSize: 22,
-    lineHeight: 28,
-  },
-  sheetClose: {
-    color: offerColors.secondary,
-    fontFamily: 'PlusJakartaSans-Bold',
-    fontSize: 24,
     lineHeight: 28,
   },
   sheetDescription: {

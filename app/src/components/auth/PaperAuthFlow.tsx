@@ -4,6 +4,8 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-
 import type { KeyboardTypeOptions, TextInputProps } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Icon } from '@car/ui';
+
 export const authColors = {
   app: '#F8F6F0',
   surface: '#FFFFFF',
@@ -62,7 +64,7 @@ export function PaperAuthHeader({ stepText, onBackPress }: AuthHeaderProps): JSX
   return (
     <View style={styles.header}>
       <Pressable onPress={onBackPress} style={styles.backButton} accessibilityRole="button">
-        <Text style={styles.backText}>‹</Text>
+        <Icon name="chevronLeft" size={22} color={authColors.primary} strokeWidth={2.5} />
       </Pressable>
       {stepText ? (
         <Text style={styles.stepText}>{stepText}</Text>
@@ -269,12 +271,6 @@ const styles = StyleSheet.create({
     borderColor: authColors.border,
     borderRadius: 10,
     backgroundColor: authColors.surface,
-  },
-  backText: {
-    color: authColors.primary,
-    fontSize: 24,
-    lineHeight: 28,
-    fontWeight: '800',
   },
   stepText: {
     color: authColors.tertiary,

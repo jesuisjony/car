@@ -2,6 +2,8 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { Icon } from '@car/ui';
+
 import {
   PrimaryButton,
   RequestBottomSheetState,
@@ -96,8 +98,12 @@ export default function RequestCalendarScreen(): JSX.Element {
       <View style={styles.monthHeader}>
         <Text style={styles.monthTitle}>Mayo 2026</Text>
         <View style={styles.monthControls}>
-          <Text style={styles.monthArrow}>‹</Text>
-          <Text style={styles.monthArrow}>›</Text>
+          <View style={styles.monthArrowButton}>
+            <Icon name="chevronLeft" size={17} color={requestColors.secondary} strokeWidth={2.5} />
+          </View>
+          <View style={styles.monthArrowButton}>
+            <Icon name="chevronRight" size={17} color={requestColors.secondary} strokeWidth={2.5} />
+          </View>
         </View>
       </View>
 
@@ -164,18 +170,16 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: 8,
   },
-  monthArrow: {
+  monthArrowButton: {
     width: 30,
     height: 30,
+    alignItems: 'center',
+    justifyContent: 'center',
     overflow: 'hidden',
     borderWidth: 1,
     borderColor: requestColors.border,
     borderRadius: 10,
     backgroundColor: requestColors.surface,
-    color: requestColors.secondary,
-    fontSize: 18,
-    lineHeight: 28,
-    textAlign: 'center',
   },
   weekRow: {
     flexDirection: 'row',

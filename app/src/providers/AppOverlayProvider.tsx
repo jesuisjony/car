@@ -2,6 +2,8 @@ import type { PropsWithChildren } from 'react';
 import { createContext, useCallback, useContext, useMemo, useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { Icon } from '@car/ui';
+
 import {
   InfoRow,
   PrimaryButton,
@@ -64,13 +66,18 @@ export function AppOverlayProvider({ children }: PropsWithChildren): JSX.Element
                   (isSuccess ? 'Pago procesado' : 'No pudimos procesar el pago')}
               </Text>
               <Pressable onPress={hidePaymentResult} accessibilityRole="button">
-                <Text style={styles.close}>×</Text>
+                <Icon name="x" size={22} color={requestColors.secondary} strokeWidth={2.5} />
               </Pressable>
             </View>
 
             <View style={[styles.visual, isSuccess ? styles.successVisual : null]}>
               <View style={[styles.visualIcon, isSuccess ? styles.successIcon : null]}>
-                <Text style={styles.visualIconText}>{isSuccess ? '✓' : '×'}</Text>
+                <Icon
+                  name={isSuccess ? 'circleCheck' : 'circleAlert'}
+                  size={32}
+                  color={requestColors.primary}
+                  strokeWidth={2.25}
+                />
               </View>
               <Text style={styles.visualTitle}>
                 {isSuccess ? 'Pago de reserva confirmado' : 'Transacción rechazada'}
@@ -158,12 +165,6 @@ const styles = StyleSheet.create({
     lineHeight: 28,
     fontWeight: '800',
   },
-  close: {
-    color: requestColors.secondary,
-    fontSize: 24,
-    lineHeight: 28,
-    fontWeight: '800',
-  },
   visual: {
     height: 142,
     alignItems: 'center',
@@ -187,12 +188,6 @@ const styles = StyleSheet.create({
   },
   successIcon: {
     backgroundColor: requestColors.accent,
-  },
-  visualIconText: {
-    color: requestColors.primary,
-    fontSize: 30,
-    lineHeight: 34,
-    fontWeight: '800',
   },
   visualTitle: {
     color: requestColors.primary,

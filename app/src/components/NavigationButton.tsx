@@ -1,4 +1,4 @@
-import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { BrandIcon, Icon } from '@car/ui';
 import { useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Platform, Pressable, Text, View } from 'react-native';
 
@@ -259,7 +259,7 @@ export function NavigationButton({
             </Text>
           </View>
           <View className="h-11 w-11 items-center justify-center rounded-full bg-mint-100">
-            <MaterialCommunityIcons name="map-marker-path" size={22} color="#2E885A" />
+            <Icon name="route" size={22} color="#2E885A" strokeWidth={2.25} />
           </View>
         </View>
       </Pressable>
@@ -297,11 +297,7 @@ export function NavigationButton({
               >
                 <View className="flex-row items-center gap-2">
                   <View className="h-8 w-8 items-center justify-center rounded-full bg-cream-100">
-                    <MaterialCommunityIcons
-                      name={option.iconName}
-                      size={18}
-                      color={provider === 'apple_maps' ? '#423E37' : '#6F58B5'}
-                    />
+                    <BrandIcon name={option.brandIconName} size={22} />
                   </View>
                   <Text className="text-sm font-medium text-gray-700">{option.label}</Text>
                 </View>
