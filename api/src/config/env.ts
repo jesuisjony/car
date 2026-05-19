@@ -5,6 +5,21 @@ import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
 
 const currentDir = dirname(fileURLToPath(import.meta.url));
+const INSECURE_CHAT_KEY_PLACEHOLDER = 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=';
+
+export function hasInsecureChatKeyPlaceholder(rawValue: string): boolean {
+  try {
+    const parsed = JSON.parse(rawValue) as Record<string, unknown>;
+
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      return false;
+    }
+
+    return Object.values(parsed).some((value) => value === INSECURE_CHAT_KEY_PLACEHOLDER);
+  } catch {
+    return false;
+  }
+}
 
 function stripWrappingQuotes(value: string): string {
   if (
@@ -183,6 +198,15 @@ const envSchema = z.object({
 });
 
 const parsedEnv = envSchema.parse(rawEnv);
+
+if (
+  parsedEnv.NODE_ENV === 'production' &&
+  hasInsecureChatKeyPlaceholder(parsedEnv.CHAT_MASTER_KEYS_JSON)
+) {
+  throw new Error(
+    'CHAT_MASTER_KEYS_JSON contains the insecure default placeholder key. Set unique 32-byte base64 keys before starting production.',
+  );
+}
 
 export const env = {
   ...parsedEnv,

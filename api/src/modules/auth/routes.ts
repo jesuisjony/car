@@ -167,34 +167,19 @@ export const authRoutes = new Elysia({ prefix: '/auth' })
       }
 
       const authHeaders = toHeaders(headers);
-      let signInResult = (await auth.api.signInEmail({
-        body: {
-          email: parsed.email,
-          password: parsed.password,
-        },
-        headers: authHeaders,
-        asResponse: false,
-      })) as unknown as AuthEmailResult | null;
+      let signInResult: AuthEmailResult | null = null;
 
-      if (!signInResult?.user) {
-        const inferredName = parsed.email.split('@')[0] ?? 'User';
-
-        const signUpResult = (await auth.api.signUpEmail({
+      try {
+        signInResult = (await auth.api.signInEmail({
           body: {
             email: parsed.email,
             password: parsed.password,
-            name: inferredName,
           },
           headers: authHeaders,
           asResponse: false,
         })) as unknown as AuthEmailResult | null;
-
-        signInResult = signUpResult
-          ? {
-              user: signUpResult.user,
-              session: signUpResult.session,
-            }
-          : null;
+      } catch {
+        return status(401, { message: 'Invalid email or password' });
       }
 
       if (!signInResult?.user) {

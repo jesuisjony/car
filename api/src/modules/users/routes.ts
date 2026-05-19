@@ -43,7 +43,12 @@ export const usersRoutes = new Elysia({ prefix: '/users' })
       return status(401, { message: 'Unauthorized' });
     }
 
-    const user = buildUserPayload(userId) ?? buildUserPayload('user-cecilia');
+    const user = buildUserPayload(userId);
+
+    if (!user) {
+      return status(404, { message: 'User not found' });
+    }
+
     return { user };
   })
   .patch(
@@ -100,13 +105,11 @@ export const usersRoutes = new Elysia({ prefix: '/users' })
         return status(404, { message: 'User not found' });
       }
 
-      const verifications = demoVerifications.get(params.id) ?? [
-        { label: 'Identidad validada', done: false },
-        { label: 'Teléfono verificado', done: false },
-        { label: 'Licencia de conducir', done: false },
-        { label: 'Vehículo verificado', done: false },
-        { label: 'Antecedentes penales', done: false },
-      ];
+      const verifications = demoVerifications.get(params.id);
+
+      if (!verifications) {
+        return status(404, { message: 'User verifications not found' });
+      }
 
       return { verifications };
     },

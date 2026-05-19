@@ -3,6 +3,7 @@ import { z } from 'zod';
 
 import { submitTripReviewSchema } from '@car/shared';
 
+import { env } from '../../config/env';
 import { db, sql } from '../../lib/db';
 import { trips } from '../../db/schema';
 import { auth } from '../auth/better-auth';
@@ -112,6 +113,16 @@ async function resolveSessionUserId(request: Request): Promise<string | null> {
   return session?.user.id ?? null;
 }
 
+function resolveDemoTripListGuard(
+  status: (code: number, value: unknown) => unknown,
+): unknown | null {
+  if (env.NODE_ENV === 'production') {
+    return status(501, { message: 'Trip list endpoints are not implemented in production yet' });
+  }
+
+  return null;
+}
+
 const allTrips = [...demoUpcomingTrips, ...demoHistoryTrips, demoActiveTrip];
 
 export const tripsRoutes = new Elysia({ prefix: '/trips' })
@@ -156,120 +167,102 @@ export const tripsRoutes = new Elysia({ prefix: '/trips' })
       }),
     },
   )
-  .post(
-    '/',
-    async ({ body, request, status }) => {
-      const userId = await resolveSessionUserId(request);
+  .post('/', async ({ body, request, status }) => {
+    const userId = await resolveSessionUserId(request);
 
-      if (!userId) {
-        return status(401, { message: 'Unauthorized' });
-      }
+    if (!userId) {
+      return status(401, { message: 'Unauthorized' });
+    }
 
-      const parsedBody = createTripSchema.safeParse(body);
+    const parsedBody = createTripSchema.safeParse(body);
 
-      if (!parsedBody.success) {
-        return status(400, {
-          message: 'Invalid trip payload',
-          issues: parsedBody.error.flatten(),
-        });
-      }
+    if (!parsedBody.success) {
+      return status(400, {
+        message: 'Invalid trip payload',
+        issues: parsedBody.error.flatten(),
+      });
+    }
 
-      const canDrive = await computeCanDrive(userId);
+    const canDrive = await computeCanDrive(userId);
 
-      if (!canDrive.canDrive) {
-        return status(403, {
-          message: 'Driver license verification is required to publish a trip',
-          code: 'DRIVER_LICENSE_REQUIRED',
-        });
-      }
+    if (!canDrive.canDrive) {
+      return status(403, {
+        message: 'Driver license verification is required to publish a trip',
+        code: 'DRIVER_LICENSE_REQUIRED',
+      });
+    }
 
-      const payload = parsedBody.data;
+    const payload = parsedBody.data;
 
-      try {
-        const routedTrip = await getValhallaRoute([
-          {
+    try {
+      const routedTrip = await getValhallaRoute([
+        {
+          latitude: payload.pickupPointLatitude,
+          longitude: payload.pickupPointLongitude,
+        },
+        {
+          latitude: payload.dropoffPointLatitude,
+          longitude: payload.dropoffPointLongitude,
+        },
+      ]);
+
+      const routeGeom = routeGeometryFromPolyline(routedTrip.polyline);
+      const [trip] = await db
+        .insert(trips)
+        .values({
+          driverUserId: userId,
+          pickupCityId: payload.pickupCityId,
+          destinationCityId: payload.destinationCityId,
+          pickupPointName: payload.pickupPointName,
+          pickupPointLatitude: payload.pickupPointLatitude,
+          pickupPointLongitude: payload.pickupPointLongitude,
+          pickupPointGeom: {
             latitude: payload.pickupPointLatitude,
             longitude: payload.pickupPointLongitude,
           },
-          {
+          dropoffPointName: payload.dropoffPointName,
+          dropoffPointLatitude: payload.dropoffPointLatitude,
+          dropoffPointLongitude: payload.dropoffPointLongitude,
+          dropoffPointGeom: {
             latitude: payload.dropoffPointLatitude,
             longitude: payload.dropoffPointLongitude,
           },
-        ]);
-
-        const routeGeom = routeGeometryFromPolyline(routedTrip.polyline);
-        const [trip] = await db
-          .insert(trips)
-          .values({
-            driverUserId: userId,
-            pickupCityId: payload.pickupCityId,
-            destinationCityId: payload.destinationCityId,
-            pickupPointName: payload.pickupPointName,
-            pickupPointLatitude: payload.pickupPointLatitude,
-            pickupPointLongitude: payload.pickupPointLongitude,
-            pickupPointGeom: {
-              latitude: payload.pickupPointLatitude,
-              longitude: payload.pickupPointLongitude,
-            },
-            dropoffPointName: payload.dropoffPointName,
-            dropoffPointLatitude: payload.dropoffPointLatitude,
-            dropoffPointLongitude: payload.dropoffPointLongitude,
-            dropoffPointGeom: {
-              latitude: payload.dropoffPointLatitude,
-              longitude: payload.dropoffPointLongitude,
-            },
-            routeGeom,
-            routePolyline: routedTrip.polyline,
-            routeDistanceMeters: routedTrip.distanceMeters,
-            routeDurationSeconds: routedTrip.durationSeconds,
-            departureAt: payload.departureAt,
-            availableSeats: payload.availableSeats,
-            seatPriceArsCents: payload.seatPriceArsCents,
-          })
-          .returning({
-            id: trips.id,
-            status: trips.status,
-            driverUserId: trips.driverUserId,
-            pickupCityId: trips.pickupCityId,
-            destinationCityId: trips.destinationCityId,
-            pickupPointName: trips.pickupPointName,
-            pickupPointLatitude: trips.pickupPointLatitude,
-            pickupPointLongitude: trips.pickupPointLongitude,
-            dropoffPointName: trips.dropoffPointName,
-            dropoffPointLatitude: trips.dropoffPointLatitude,
-            dropoffPointLongitude: trips.dropoffPointLongitude,
-            routePolyline: trips.routePolyline,
-            routeDistanceMeters: trips.routeDistanceMeters,
-            routeDurationSeconds: trips.routeDurationSeconds,
-            departureAt: trips.departureAt,
-            availableSeats: trips.availableSeats,
-            seatPriceArsCents: trips.seatPriceArsCents,
-            createdAt: trips.createdAt,
-          });
-
-        return { trip };
-      } catch (error) {
-        return status(502, {
-          message: error instanceof Error ? error.message : 'Could not create trip route',
+          routeGeom,
+          routePolyline: routedTrip.polyline,
+          routeDistanceMeters: routedTrip.distanceMeters,
+          routeDurationSeconds: routedTrip.durationSeconds,
+          departureAt: payload.departureAt,
+          availableSeats: payload.availableSeats,
+          seatPriceArsCents: payload.seatPriceArsCents,
+        })
+        .returning({
+          id: trips.id,
+          status: trips.status,
+          driverUserId: trips.driverUserId,
+          pickupCityId: trips.pickupCityId,
+          destinationCityId: trips.destinationCityId,
+          pickupPointName: trips.pickupPointName,
+          pickupPointLatitude: trips.pickupPointLatitude,
+          pickupPointLongitude: trips.pickupPointLongitude,
+          dropoffPointName: trips.dropoffPointName,
+          dropoffPointLatitude: trips.dropoffPointLatitude,
+          dropoffPointLongitude: trips.dropoffPointLongitude,
+          routePolyline: trips.routePolyline,
+          routeDistanceMeters: trips.routeDistanceMeters,
+          routeDurationSeconds: trips.routeDurationSeconds,
+          departureAt: trips.departureAt,
+          availableSeats: trips.availableSeats,
+          seatPriceArsCents: trips.seatPriceArsCents,
+          createdAt: trips.createdAt,
         });
-      }
-    },
-    {
-      body: t.Object({
-        pickupCityId: t.Optional(t.String({ format: 'uuid' })),
-        destinationCityId: t.Optional(t.String({ format: 'uuid' })),
-        pickupPointName: t.String({ minLength: 2, maxLength: 160 }),
-        pickupPointLatitude: t.Number(),
-        pickupPointLongitude: t.Number(),
-        dropoffPointName: t.String({ minLength: 2, maxLength: 160 }),
-        dropoffPointLatitude: t.Number(),
-        dropoffPointLongitude: t.Number(),
-        departureAt: t.String(),
-        availableSeats: t.Number({ minimum: 1, maximum: 8 }),
-        seatPriceArsCents: t.Number({ minimum: 1 }),
-      }),
-    },
-  )
+
+      return { trip };
+    } catch (error) {
+      return status(502, {
+        message: error instanceof Error ? error.message : 'Could not create trip route',
+      });
+    }
+  })
   .post(
     '/search',
     async ({ body, status }) => {
@@ -522,6 +515,12 @@ export const tripsRoutes = new Elysia({ prefix: '/trips' })
       return status(401, { message: 'Unauthorized' });
     }
 
+    const demoGuard = resolveDemoTripListGuard(status);
+
+    if (demoGuard !== null) {
+      return demoGuard;
+    }
+
     return { items: demoUpcomingTrips, total: demoUpcomingTrips.length };
   })
   .get('/history', async ({ request, status }) => {
@@ -531,6 +530,12 @@ export const tripsRoutes = new Elysia({ prefix: '/trips' })
       return status(401, { message: 'Unauthorized' });
     }
 
+    const demoGuard = resolveDemoTripListGuard(status);
+
+    if (demoGuard !== null) {
+      return demoGuard;
+    }
+
     return { items: demoHistoryTrips, total: demoHistoryTrips.length };
   })
   .get('/active', async ({ request, status }) => {
@@ -538,6 +543,12 @@ export const tripsRoutes = new Elysia({ prefix: '/trips' })
 
     if (!userId) {
       return status(401, { message: 'Unauthorized' });
+    }
+
+    const demoGuard = resolveDemoTripListGuard(status);
+
+    if (demoGuard !== null) {
+      return demoGuard;
     }
 
     return { trip: demoActiveTrip };

@@ -29,4 +29,16 @@ describe('users routes', () => {
       large: 2,
     });
   });
+
+  it('returns not found when a demo user has no verification fixture', async () => {
+    const app = await createApiApp({ bootstrapDatabase: false });
+
+    const response = await app.handle(
+      new Request('http://localhost/users/user-lucia/verifications'),
+    );
+    const payload = (await response.json()) as { message: string };
+
+    expect(response.status).toBe(404);
+    expect(payload.message).toBe('User verifications not found');
+  });
 });
