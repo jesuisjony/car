@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text, type ViewStyle, type TextStyle } from 'rea
 type PrimaryButtonSize = 'sm' | 'md' | 'lg';
 
 type PrimaryButtonProps = PropsWithChildren<{
+  label?: string;
   onPress?: () => void;
   disabled?: boolean;
   loading?: boolean;
@@ -42,6 +43,7 @@ function joinClasses(...classNames: Array<string | undefined>): string {
 
 export function PrimaryButton({
   children,
+  label,
   onPress,
   disabled = false,
   loading = false,
@@ -73,7 +75,7 @@ export function PrimaryButton({
           textClassName,
         )}
       >
-        {loading ? 'Cargando...' : children}
+        {loading ? 'Cargando...' : (children ?? label)}
       </Text>
     </Pressable>
   );

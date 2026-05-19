@@ -239,7 +239,6 @@ export function OfferBottomSheet({
         {description ? <Text style={styles.sheetDescription}>{description}</Text> : null}
         <View style={styles.sheetContent}>{children}</View>
         {footer}
-        <View style={styles.homeIndicator} />
       </View>
     </View>
   );
@@ -486,13 +485,6 @@ const styles = StyleSheet.create({
   },
   sheetContent: {
     gap: 12,
-  },
-  homeIndicator: {
-    alignSelf: 'center',
-    width: 134,
-    height: 5,
-    borderRadius: 999,
-    backgroundColor: offerColors.action,
   },
 });
 

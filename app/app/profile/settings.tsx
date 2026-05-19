@@ -37,7 +37,7 @@ export default function ProfileSettingsScreen(): JSX.Element {
           ‹
         </Text>
         <Text
-          className="text-[15px] font-black text-primary-600"
+          className="text-body font-black text-primary-600"
           style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
         >
           Configuración
@@ -45,13 +45,13 @@ export default function ProfileSettingsScreen(): JSX.Element {
         <View className="w-10" />
       </View>
 
-      <View className="rounded-2xl border border-warm-200 bg-white overflow-hidden">
+      <View className="rounded-2xl border border-gray-200 bg-white overflow-hidden">
         {items.map((item, i) => (
           <Pressable
             key={i}
             onPress={item.onPress}
             className={`h-14 flex-row items-center justify-between px-4 ${
-              i < items.length - 1 ? 'border-b border-warm-200' : ''
+              i < items.length - 1 ? 'border-b border-gray-200' : ''
             }`}
           >
             <Text
@@ -60,7 +60,7 @@ export default function ProfileSettingsScreen(): JSX.Element {
             >
               {item.label}
             </Text>
-            <Text className="text-xl text-warm-400">›</Text>
+            <Text className="text-xl text-gray-400">›</Text>
           </Pressable>
         ))}
       </View>

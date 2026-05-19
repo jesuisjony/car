@@ -1,5 +1,4 @@
 import type { PropsWithChildren, ReactNode } from 'react';
-import { useRouter } from 'expo-router';
 import { Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -34,40 +33,23 @@ export function StepScreen({
   primaryLabel = 'Continuar',
   nextLabel,
   onPrimaryPress,
-  nextHref,
   primaryDisabled = false,
   primarySlot,
   secondaryLabel = 'Volver',
   backLabel,
   onSecondaryPress,
-  backHref,
   secondarySlot,
   errorMessage,
   footerNote,
   headerSlot,
   children,
 }: StepScreenProps): JSX.Element {
-  const router = useRouter();
   const insets = useSafeAreaInsets();
 
   const resolvedPrimaryLabel = nextLabel ?? primaryLabel;
   const resolvedSecondaryLabel = backLabel ?? secondaryLabel;
-
-  const resolvedPrimaryPress =
-    onPrimaryPress ??
-    (nextHref
-      ? () => {
-          router.push(nextHref);
-        }
-      : undefined);
-
-  const resolvedSecondaryPress =
-    onSecondaryPress ??
-    (backHref
-      ? () => {
-          router.push(backHref);
-        }
-      : undefined);
+  const resolvedPrimaryPress = onPrimaryPress;
+  const resolvedSecondaryPress = onSecondaryPress;
 
   return (
     <View

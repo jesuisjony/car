@@ -40,9 +40,9 @@ export default function ProfileVehicleBrandScreen(): JSX.Element {
           onChangeText={setBrand}
           autoCapitalize="words"
           placeholder="Ej: Toyota"
-          className="h-[60px] rounded-xl border border-primary-600 bg-white px-4 text-lg font-extrabold text-primary-600"
+          className="h-15 rounded-xl border border-primary-600 bg-white px-4 text-lg font-extrabold text-primary-600"
           style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
-          placeholderTextColor="#9FAFC5"
+          placeholderTextColor="#8A8A8A"
         />
       </View>
 

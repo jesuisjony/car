@@ -17,9 +17,9 @@ export default function LicenseDocumentScreen(): JSX.Element {
         <OnboardingHeader stepText="Paso 2 de 3" onBackPress={() => router.back()} />
         <OnboardingProgressBar step={2} total={3} />
 
-        <View className="self-start rounded-full bg-brand-100 px-3 py-1.5">
+        <View className="self-start rounded-full bg-accent-100 px-3 py-1.5">
           <Text
-            className="text-xs font-semibold tracking-widest text-brand-700"
+            className="text-xs font-semibold tracking-widest text-accent-700"
             style={{ fontFamily: 'PlusJakartaSans-SemiBold' }}
           >
             LICENCIA DE CONDUCIR
@@ -34,7 +34,7 @@ export default function LicenseDocumentScreen(): JSX.Element {
             Subí tu licencia argentina
           </Text>
           <Text
-            className="text-[15px] text-warm-600"
+            className="text-body text-gray-600"
             style={{ fontFamily: 'PlusJakartaSans-Regular', lineHeight: 23 }}
           >
             Foto clara del frente. Asegurate de que se vean todos los datos.
@@ -54,7 +54,7 @@ export default function LicenseDocumentScreen(): JSX.Element {
             >
               Frente de la licencia
             </Text>
-            <View className="flex size-9.5 items-center justify-center rounded-full border border-brand-200 bg-brand-100">
+            <View className="flex size-[38px] items-center justify-center rounded-full border border-accent-200 bg-accent-100">
               <Text
                 className="text-lg font-extrabold text-primary-600"
                 style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
@@ -64,9 +64,9 @@ export default function LicenseDocumentScreen(): JSX.Element {
             </View>
           </View>
 
-          <View className="items-center justify-center rounded-[18px] border-2 border-dashed border-warm-500 py-10">
+          <View className="items-center justify-center rounded-xl border-2 border-dashed border-gray-500 py-10">
             <Text
-              className="text-[15px] font-extrabold text-primary-600"
+              className="text-body font-extrabold text-primary-600"
               style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
             >
               Alineá la licencia acá
@@ -74,7 +74,7 @@ export default function LicenseDocumentScreen(): JSX.Element {
           </View>
         </View>
 
-        <View className="rounded-[18px] border border-warm-200 bg-white p-4">
+        <View className="rounded-xl border border-gray-200 bg-white p-4">
           <View className="h-13 items-center justify-center rounded-[14px] bg-primary-50">
             <Text
               className="text-sm font-extrabold text-primary-600"

@@ -38,7 +38,7 @@ export default function PaymentsPayTripSheetScreen(): JSX.Element {
           Pagar viaje
         </Text>
         <Text
-          className="text-[15px] text-warm-600"
+          className="text-body text-gray-600"
           style={{ fontFamily: 'PlusJakartaSans-Regular', lineHeight: 22 }}
         >
           {origin || 'Origen'} → {destination || 'Destino'}
@@ -51,7 +51,7 @@ export default function PaymentsPayTripSheetScreen(): JSX.Element {
             key={m.id}
             onPress={() => {}}
             className={`flex-row items-center justify-between rounded-2xl border p-4 ${
-              m.default ? 'border-primary-600 bg-white' : 'border-warm-200 bg-white'
+              m.default ? 'border-primary-600 bg-white' : 'border-gray-200 bg-white'
             }`}
           >
             <Text
@@ -63,7 +63,7 @@ export default function PaymentsPayTripSheetScreen(): JSX.Element {
             {m.default ? (
               <View className="size-4 rounded-full border-4 border-primary-600 bg-white" />
             ) : (
-              <View className="size-4 rounded-full border-2 border-warm-300 bg-white" />
+              <View className="size-4 rounded-full border-2 border-gray-300 bg-white" />
             )}
           </Pressable>
         ))}

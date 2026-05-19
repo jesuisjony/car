@@ -23,7 +23,7 @@ export function InlineError({ message, className }: InlineErrorProps): JSX.Eleme
 
 const styles = StyleSheet.create({
   error: {
-    color: '#C75370',
+    color: '#A13D3D',
     fontSize: 14,
     lineHeight: 20,
     fontWeight: '500',

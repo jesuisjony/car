@@ -31,7 +31,7 @@ export default function IdCountryScreen(): JSX.Element {
             ¿De qué país es tu documento?
           </Text>
           <Text
-            className="text-[15px] text-warm-600"
+            className="text-body text-gray-600"
             style={{ fontFamily: 'PlusJakartaSans-Regular', lineHeight: 23 }}
           >
             Si no tenés licencia argentina, elegí el país que figura en tu documento.
@@ -43,9 +43,9 @@ export default function IdCountryScreen(): JSX.Element {
           className="h-16 flex-row items-center justify-between rounded-xl border-2 border-primary-600 bg-white px-3"
         >
           <View className="flex-row items-center" style={{ gap: 14 }}>
-            <View className="flex h-5.5 w-7 items-center justify-center rounded-md bg-brand-100">
+            <View className="flex h-[22px] w-7 items-center justify-center rounded-md bg-accent-100">
               <Text
-                className="text-xs font-extrabold text-brand-700"
+                className="text-xs font-extrabold text-accent-700"
                 style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
               >
                 {country}

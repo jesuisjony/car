@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useAppOverlay } from '../../src/providers/AppOverlayProvider';
 import { useThreadMessages, useSendMessage } from '../../src/lib/chat';
 
 export default function MessageThreadScreen(): JSX.Element {
@@ -10,6 +11,7 @@ export default function MessageThreadScreen(): JSX.Element {
   const { threadId } = useLocalSearchParams<{ threadId: string }>();
   const insets = useSafeAreaInsets();
   const [input, setInput] = useState('');
+  const { showMessageActions } = useAppOverlay();
 
   const { data, isLoading } = useThreadMessages(threadId);
   const sendMessage = useSendMessage(threadId);
@@ -25,7 +27,7 @@ export default function MessageThreadScreen(): JSX.Element {
   return (
     <View className="flex-1 bg-cream-50">
       <View
-        className="flex-row items-center justify-between border-b border-warm-200 bg-white px-4"
+        className="flex-row items-center justify-between border-b border-gray-200 bg-white px-4"
         style={{ paddingTop: insets.top + 12, paddingBottom: 12 }}
       >
         <Text
@@ -37,26 +39,43 @@ export default function MessageThreadScreen(): JSX.Element {
         </Text>
         <View className="items-center" style={{ gap: 2 }}>
           <Text
-            className="text-[15px] font-black text-primary-600"
+            className="text-body font-black text-primary-600"
             style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
           >
             {isLoading ? 'Cargando...' : 'Conversación'}
           </Text>
           <Text
-            className="text-xs font-semibold text-mint-500"
+            className="text-xs font-semibold text-gray-500"
             style={{ fontFamily: 'PlusJakartaSans-SemiBold' }}
           >
             En línea
           </Text>
         </View>
-        <Pressable onPress={() => router.push('/messages/trip-context')}>
-          <Text
-            className="text-sm font-extrabold text-primary-600"
-            style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
+        <View className="flex-row items-center gap-3">
+          <Pressable onPress={() => router.push('/messages/trip-context')}>
+            <Text
+              className="text-sm font-extrabold text-primary-600"
+              style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
+            >
+              Viaje
+            </Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() =>
+              showMessageActions({
+                onViewTrip: () => router.push('/messages/trip-context'),
+              })
+            }
           >
-            Viaje
-          </Text>
-        </Pressable>
+            <Text
+              className="text-sm font-extrabold text-gray-600"
+              style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
+            >
+              Más
+            </Text>
+          </Pressable>
+        </View>
       </View>
 
       <ScrollView className="flex-1 px-4" contentContainerStyle={{ paddingVertical: 16, gap: 12 }}>
@@ -66,11 +85,11 @@ export default function MessageThreadScreen(): JSX.Element {
               className={`rounded-2xl px-4 py-3 ${
                 m.fromMe
                   ? 'rounded-tr-md bg-primary-600'
-                  : 'rounded-tl-md border border-warm-200 bg-white'
+                  : 'rounded-tl-md border border-gray-200 bg-white'
               }`}
             >
               <Text
-                className={`text-[15px] leading-[22px] ${
+                className={`text-body leading-[22px] ${
                   m.fromMe ? 'text-white' : 'text-primary-600'
                 }`}
                 style={{ fontFamily: 'PlusJakartaSans-Regular' }}
@@ -79,7 +98,7 @@ export default function MessageThreadScreen(): JSX.Element {
               </Text>
             </View>
             <Text
-              className={`mt-1 text-xs text-warm-500 ${m.fromMe ? 'text-right' : 'text-left'}`}
+              className={`mt-1 text-xs text-gray-500 ${m.fromMe ? 'text-right' : 'text-left'}`}
               style={{ fontFamily: 'PlusJakartaSans-Regular' }}
             >
               {m.time}
@@ -89,16 +108,16 @@ export default function MessageThreadScreen(): JSX.Element {
       </ScrollView>
 
       <View
-        className="flex-row items-center border-t border-warm-200 bg-white px-4 py-3"
+        className="flex-row items-center border-t border-gray-200 bg-white px-4 py-3"
         style={{ paddingBottom: Math.max(insets.bottom, 8) + 8 }}
       >
         <TextInput
           value={input}
           onChangeText={setInput}
           placeholder="Escribir mensaje..."
-          className="mr-3 h-[44px] flex-1 rounded-xl border border-warm-200 bg-cream-50 px-4 text-base text-primary-600"
+          className="mr-3 h-11 flex-1 rounded-xl border border-gray-200 bg-cream-50 px-4 text-base text-primary-600"
           style={{ fontFamily: 'PlusJakartaSans-Regular' }}
-          placeholderTextColor="#9FAFC5"
+          placeholderTextColor="#8A8A8A"
           onSubmitEditing={handleSend}
         />
         <Pressable

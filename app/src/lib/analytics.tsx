@@ -83,10 +83,10 @@ function withDefinedProperties(
 
 function AnalyticsFallback(): JSX.Element {
   return (
-    <View className="flex-1 items-center justify-center bg-white px-6">
-      <Text className="text-base font-semibold text-slate-900">Something went wrong.</Text>
-      <Text className="mt-2 text-center text-sm text-slate-600">
-        Please restart the app and try again.
+    <View className="flex-1 items-center justify-center bg-cream-50 px-6">
+      <Text className="text-base font-semibold text-gray-900">Algo salió mal.</Text>
+      <Text className="mt-2 text-center text-sm text-gray-600">
+        Cerrá la app y volvé a intentarlo.
       </Text>
     </View>
   );

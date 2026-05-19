@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text, type ViewStyle, type TextStyle } from 'rea
 type SecondaryButtonSize = 'sm' | 'md' | 'lg';
 
 type SecondaryButtonProps = PropsWithChildren<{
+  label?: string;
   onPress?: () => void;
   disabled?: boolean;
   size?: SecondaryButtonSize;
@@ -41,6 +42,7 @@ function joinClasses(...classNames: Array<string | undefined>): string {
 
 export function SecondaryButton({
   children,
+  label,
   onPress,
   disabled = false,
   size = 'md',
@@ -69,7 +71,7 @@ export function SecondaryButton({
           textClassName,
         )}
       >
-        {children}
+        {children ?? label}
       </Text>
     </Pressable>
   );

@@ -20,13 +20,13 @@ export default function MessagesEmptyScreen(): JSX.Element {
 
       <View className="flex-1 items-center justify-center" style={{ gap: 16 }}>
         <Text
-          className="text-center text-lg font-extrabold text-warm-500"
+          className="text-center text-lg font-extrabold text-gray-500"
           style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
         >
           No tenés mensajes aún
         </Text>
         <Text
-          className="text-center text-[15px] text-warm-600"
+          className="text-center text-body text-gray-600"
           style={{ fontFamily: 'PlusJakartaSans-Regular', lineHeight: 22 }}
         >
           Cuando confirmes un viaje vas a poder chatear con el conductor o pasajero.

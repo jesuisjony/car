@@ -45,7 +45,7 @@ export default function IdDocumentTypeScreen(): JSX.Element {
             ¿Qué documento vas a usar?
           </Text>
           <Text
-            className="text-[15px] text-warm-600"
+            className="text-body text-gray-600"
             style={{ fontFamily: 'PlusJakartaSans-Regular', lineHeight: 23 }}
           >
             Podés usar otro documento argentino o un pasaporte de otro país.
@@ -59,8 +59,8 @@ export default function IdDocumentTypeScreen(): JSX.Element {
               onPress={() => setSelected(opt.id)}
               className={`h-[70px] flex-row items-center justify-between rounded-xl px-3 ${
                 selected === opt.id
-                  ? 'border-2 border-mint-500 bg-white'
-                  : 'border border-warm-200 bg-white'
+                  ? 'border-2 border-primary bg-white'
+                  : 'border border-gray-200 bg-white'
               }`}
             >
               <View style={{ gap: 4 }}>
@@ -75,14 +75,14 @@ export default function IdDocumentTypeScreen(): JSX.Element {
                   {opt.label}
                 </Text>
                 <Text
-                  className="text-[13px] text-warm-600"
+                  className="text-small text-gray-600"
                   style={{ fontFamily: 'PlusJakartaSans-Regular' }}
                 >
                   {opt.description}
                 </Text>
               </View>
               <View
-                className={`rounded-full ${selected === opt.id ? 'bg-mint-500' : 'border border-warm-300 bg-white'}`}
+                className={`rounded-full ${selected === opt.id ? 'bg-primary' : 'border border-gray-300 bg-white'}`}
                 style={{ width: 22, height: 22 }}
               />
             </Pressable>

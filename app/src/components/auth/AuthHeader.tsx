@@ -10,7 +10,7 @@ export function AuthHeader({ stepText, onBackPress }: AuthHeaderProps): JSX.Elem
     <View className="flex-row items-center justify-between">
       <Pressable
         onPress={onBackPress}
-        className="flex size-10 items-center justify-center rounded-lg border border-warm-200 bg-white"
+        className="flex size-10 items-center justify-center rounded-lg border border-gray-200 bg-white"
       >
         <Text
           className="text-[28px] font-bold text-primary-600"
@@ -21,7 +21,7 @@ export function AuthHeader({ stepText, onBackPress }: AuthHeaderProps): JSX.Elem
       </Pressable>
       {stepText ? (
         <Text
-          className="text-[13px] font-extrabold text-warm-600"
+          className="text-small font-extrabold text-gray-600"
           style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
         >
           {stepText}

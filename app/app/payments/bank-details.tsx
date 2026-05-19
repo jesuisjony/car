@@ -36,7 +36,7 @@ export default function PaymentsBankDetailsScreen(): JSX.Element {
             Datos bancarios
           </Text>
           <Text
-            className="text-[15px] text-warm-600"
+            className="text-body text-gray-600"
             style={{ fontFamily: 'PlusJakartaSans-Regular', lineHeight: 22 }}
           >
             Para recibir tus retiros de manera segura.
@@ -46,7 +46,7 @@ export default function PaymentsBankDetailsScreen(): JSX.Element {
         <View style={{ gap: 12 }}>
           <View style={{ gap: 4 }}>
             <Text
-              className="text-sm font-bold text-warm-600"
+              className="text-sm font-bold text-gray-600"
               style={{ fontFamily: 'PlusJakartaSans-Bold' }}
             >
               Banco
@@ -55,14 +55,14 @@ export default function PaymentsBankDetailsScreen(): JSX.Element {
               value={bank}
               onChangeText={setBank}
               placeholder="Ej: Santander"
-              className="h-[52px] rounded-xl border border-warm-200 bg-white px-4 text-base font-bold text-primary-600"
+              className="h-[52px] rounded-xl border border-gray-200 bg-white px-4 text-base font-bold text-primary-600"
               style={{ fontFamily: 'PlusJakartaSans-Bold' }}
-              placeholderTextColor="#9FAFC5"
+              placeholderTextColor="#8A8A8A"
             />
           </View>
           <View style={{ gap: 4 }}>
             <Text
-              className="text-sm font-bold text-warm-600"
+              className="text-sm font-bold text-gray-600"
               style={{ fontFamily: 'PlusJakartaSans-Bold' }}
             >
               CBU / Alias
@@ -71,9 +71,9 @@ export default function PaymentsBankDetailsScreen(): JSX.Element {
               value={account}
               onChangeText={setAccount}
               placeholder="Ej: 0000000000000000000000"
-              className="h-[52px] rounded-xl border border-warm-200 bg-white px-4 text-base font-bold text-primary-600"
+              className="h-[52px] rounded-xl border border-gray-200 bg-white px-4 text-base font-bold text-primary-600"
               style={{ fontFamily: 'PlusJakartaSans-Bold' }}
-              placeholderTextColor="#9FAFC5"
+              placeholderTextColor="#8A8A8A"
             />
           </View>
         </View>

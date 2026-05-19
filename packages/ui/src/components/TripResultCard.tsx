@@ -71,9 +71,9 @@ export function TripResultCard({
 
           {/* Route indicator */}
           <View className="items-center pt-1" style={{ width: 16 }}>
-            <View className="h-2.75 w-2.75 rounded-full border-[3px] border-primary-700 bg-white" />
+            <View className="h-[11px] w-[11px] rounded-full border-[3px] border-primary-700 bg-white" />
             <View className="h-11 w-0.5 bg-primary-700" />
-            <View className="h-2.75 w-2.75 rounded-full border-[3px] border-primary-700 bg-white" />
+            <View className="h-[11px] w-[11px] rounded-full border-[3px] border-primary-700 bg-white" />
           </View>
 
           {/* Origin/destination */}

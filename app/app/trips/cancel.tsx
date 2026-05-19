@@ -12,9 +12,9 @@ export default function TripsCancelScreen(): JSX.Element {
       style={{ paddingTop: insets.top + 24, paddingBottom: Math.max(insets.bottom, 16) + 24 }}
     >
       <View className="flex-1 items-center justify-center" style={{ gap: 24 }}>
-        <View className="flex size-24 items-center justify-center rounded-full bg-peach-100">
+        <View className="flex size-24 items-center justify-center rounded-full bg-gray-100">
           <Text
-            className="text-[40px] font-black text-peach-500"
+            className="text-[40px] font-black text-gray-500"
             style={{ fontFamily: 'PlusJakartaSans-Black' }}
           >
             ✕
@@ -29,7 +29,7 @@ export default function TripsCancelScreen(): JSX.Element {
             Cancelar viaje
           </Text>
           <Text
-            className="text-center text-[15px] text-warm-600"
+            className="text-center text-body text-gray-600"
             style={{ fontFamily: 'PlusJakartaSans-Regular', lineHeight: 22 }}
           >
             ¿Estás seguro? El conductor será notificado.
@@ -40,7 +40,7 @@ export default function TripsCancelScreen(): JSX.Element {
       <View style={{ gap: 12 }}>
         <Pressable
           onPress={() => router.replace('/(root)/(tabs)')}
-          className="h-[54px] items-center justify-center rounded-2xl bg-peach-500"
+          className="h-[54px] items-center justify-center rounded-2xl bg-gray-500"
         >
           <Text
             className="text-base font-extrabold text-white"

@@ -27,9 +27,9 @@ export default function PaymentsWalletScreen(): JSX.Element {
         Billetera
       </Text>
 
-      <View className="rounded-2xl border border-warm-200 bg-white p-4" style={{ gap: 8 }}>
+      <View className="rounded-2xl border border-gray-200 bg-white p-4" style={{ gap: 8 }}>
         <Text
-          className="text-sm font-bold text-warm-600"
+          className="text-sm font-bold text-gray-600"
           style={{ fontFamily: 'PlusJakartaSans-Bold' }}
         >
           Saldo disponible
@@ -54,7 +54,7 @@ export default function PaymentsWalletScreen(): JSX.Element {
         {wallet?.transactions.map((tx) => (
           <View
             key={tx.id}
-            className="flex-row items-center justify-between rounded-2xl border border-warm-200 bg-white p-4"
+            className="flex-row items-center justify-between rounded-2xl border border-gray-200 bg-white p-4"
           >
             <View style={{ gap: 2 }}>
               <Text
@@ -64,7 +64,7 @@ export default function PaymentsWalletScreen(): JSX.Element {
                 {tx.description}
               </Text>
               <Text
-                className="text-sm text-warm-500"
+                className="text-sm text-gray-500"
                 style={{ fontFamily: 'PlusJakartaSans-Regular' }}
               >
                 {tx.date}
@@ -72,7 +72,7 @@ export default function PaymentsWalletScreen(): JSX.Element {
             </View>
             <Text
               className={`text-base font-extrabold ${
-                tx.type === 'credit' ? 'text-mint-600' : 'text-primary-600'
+                tx.type === 'credit' ? 'text-success' : 'text-primary-600'
               }`}
               style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
             >

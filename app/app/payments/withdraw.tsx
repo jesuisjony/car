@@ -38,7 +38,7 @@ export default function PaymentsWithdrawScreen(): JSX.Element {
             Retirar dinero
           </Text>
           <Text
-            className="text-[15px] text-warm-600"
+            className="text-body text-gray-600"
             style={{ fontFamily: 'PlusJakartaSans-Regular', lineHeight: 22 }}
           >
             Saldo disponible: {wallet?.currency} {wallet?.balance.toLocaleString('es-AR')}
@@ -50,9 +50,9 @@ export default function PaymentsWithdrawScreen(): JSX.Element {
           onChangeText={setAmount}
           keyboardType="number-pad"
           placeholder="Monto a retirar"
-          className="h-[60px] rounded-xl border border-primary-600 bg-white px-4 text-lg font-extrabold text-primary-600"
+          className="h-15 rounded-xl border border-primary-600 bg-white px-4 text-lg font-extrabold text-primary-600"
           style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
-          placeholderTextColor="#9FAFC5"
+          placeholderTextColor="#8A8A8A"
         />
       </View>
 

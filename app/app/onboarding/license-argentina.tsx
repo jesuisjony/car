@@ -33,7 +33,7 @@ export default function LicenseArgentinaScreen(): JSX.Element {
             ¿Tenés licencia de conducir argentina a mano?
           </Text>
           <Text
-            className="text-[15px] text-warm-600"
+            className="text-body text-gray-600"
             style={{ fontFamily: 'PlusJakartaSans-Regular', lineHeight: 23 }}
           >
             Si la tenés, usala para verificarte más rápido como conductor.
@@ -45,8 +45,8 @@ export default function LicenseArgentinaScreen(): JSX.Element {
             onPress={() => setSelected('license')}
             className={`h-[72px] flex-row items-center justify-between rounded-xl px-3 ${
               selected === 'license'
-                ? 'border-2 border-mint-500 bg-white'
-                : 'border border-warm-200 bg-white'
+                ? 'border-2 border-primary bg-white'
+                : 'border border-gray-200 bg-white'
             }`}
           >
             <View style={{ gap: 4 }}>
@@ -57,14 +57,14 @@ export default function LicenseArgentinaScreen(): JSX.Element {
                 Sí, tengo licencia argentina
               </Text>
               <Text
-                className="text-[13px] text-warm-600"
+                className="text-small text-gray-600"
                 style={{ fontFamily: 'PlusJakartaSans-Regular' }}
               >
                 Usar licencia de conducir
               </Text>
             </View>
             <View
-              className={`size-5.5 rounded-full ${selected === 'license' ? 'bg-mint-500' : 'border border-warm-300 bg-white'}`}
+              className={`size-[22px] rounded-full ${selected === 'license' ? 'bg-primary' : 'border border-gray-300 bg-white'}`}
               style={{ width: 22, height: 22 }}
             />
           </Pressable>
@@ -73,8 +73,8 @@ export default function LicenseArgentinaScreen(): JSX.Element {
             onPress={() => setSelected('other')}
             className={`h-[72px] flex-row items-center justify-between rounded-xl px-3 ${
               selected === 'other'
-                ? 'border-2 border-mint-500 bg-white'
-                : 'border border-warm-200 bg-white'
+                ? 'border-2 border-primary bg-white'
+                : 'border border-gray-200 bg-white'
             }`}
           >
             <View style={{ gap: 4 }}>
@@ -85,14 +85,14 @@ export default function LicenseArgentinaScreen(): JSX.Element {
                 No, usar otro documento
               </Text>
               <Text
-                className="text-[13px] text-warm-600"
+                className="text-small text-gray-600"
                 style={{ fontFamily: 'PlusJakartaSans-Regular' }}
               >
                 DNI argentino o pasaporte
               </Text>
             </View>
             <View
-              className={`size-5.5 rounded-full ${selected === 'other' ? 'bg-mint-500' : 'border border-warm-300 bg-white'}`}
+              className={`size-[22px] rounded-full ${selected === 'other' ? 'bg-primary' : 'border border-gray-300 bg-white'}`}
               style={{ width: 22, height: 22 }}
             />
           </Pressable>

@@ -81,7 +81,7 @@ export function NavigationButtonExpoLinking({
       >
         <View className="flex-row items-center justify-between gap-3">
           <View className="flex-1">
-            <Text className="text-[11px] font-semibold uppercase tracking-wide text-primary-700">
+            <Text className="text-caption font-semibold uppercase tracking-wide text-primary-700">
               Open destination (expo-linking)
             </Text>
             <Text className="mt-1 text-sm font-semibold text-gray-800">{tripTitle}</Text>
@@ -90,7 +90,7 @@ export function NavigationButtonExpoLinking({
             </Text>
           </View>
           <View className="h-11 w-11 items-center justify-center rounded-full bg-primary-100">
-            <Icon name="map" size={22} color="#6F58B5" strokeWidth={2.25} />
+            <Icon name="map" size={22} color="#55610E" strokeWidth={2.25} />
           </View>
         </View>
       </Pressable>
@@ -123,7 +123,7 @@ export function NavigationButtonExpoLinking({
                   </View>
                   <Text className="text-sm font-medium text-gray-700">{option.label}</Text>
                 </View>
-                {selected ? <ActivityIndicator size="small" color="#6F58B5" /> : null}
+                {selected ? <ActivityIndicator size="small" color="#555555" /> : null}
               </Pressable>
             );
           })}

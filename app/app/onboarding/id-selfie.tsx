@@ -29,7 +29,7 @@ export default function IdSelfieScreen(): JSX.Element {
             Sacate una selfie rápida
           </Text>
           <Text
-            className="text-[15px] text-warm-600"
+            className="text-body text-gray-600"
             style={{ fontFamily: 'PlusJakartaSans-Regular', lineHeight: 23 }}
           >
             Mirá a cámara con buena luz. Esto confirma que sos la misma persona del documento.
@@ -39,9 +39,9 @@ export default function IdSelfieScreen(): JSX.Element {
 
       <View className="flex-1 items-center justify-center" style={{ marginTop: 16 }}>
         <View className="h-65 w-full items-center justify-center rounded-3xl border-2 border-primary-600 bg-white">
-          <View className="flex size-43.5 items-center justify-center rounded-full border-2 border-dashed border-gray-400">
+          <View className="flex size-[174px] items-center justify-center rounded-full border-2 border-dashed border-gray-400">
             <Text
-              className="text-[15px] font-extrabold text-primary-600"
+              className="text-body font-extrabold text-primary-600"
               style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
             >
               Guía de rostro
@@ -50,9 +50,9 @@ export default function IdSelfieScreen(): JSX.Element {
         </View>
       </View>
 
-      <View className="rounded-2xl bg-mint-50 p-4" style={{ marginTop: 16 }}>
+      <View className="rounded-2xl bg-accent-50 p-4" style={{ marginTop: 16 }}>
         <Text
-          className="text-sm font-semibold text-warm-600"
+          className="text-sm font-semibold text-gray-600"
           style={{ fontFamily: 'PlusJakartaSans-SemiBold', lineHeight: 21 }}
         >
           Sin anteojos de sol, gorra ni fotos grupales.

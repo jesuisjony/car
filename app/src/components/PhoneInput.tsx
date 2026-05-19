@@ -44,7 +44,7 @@ export function PhoneInput({
   onBlur,
   onCountryChange,
   allowedCountries,
-  label = 'Phone number',
+  label = 'Teléfono',
   placeholder,
   error,
   disabled,
@@ -64,11 +64,11 @@ export function PhoneInput({
   const selectedCountry = COUNTRY_OPTIONS[country] ?? COUNTRY_OPTIONS[DEFAULT_PHONE_COUNTRY];
   const example = getPhoneExample(selectedCountry.code);
 
-  const inputPlaceholder = placeholder ?? `Example: ${example}`;
+  const inputPlaceholder = placeholder ?? `Ej: ${example}`;
 
   return (
     <View>
-      <Text className="mb-1 text-sm font-medium text-slate-700">{label}</Text>
+      <Text className="mb-1 text-sm font-medium text-gray-700">{label}</Text>
 
       <View className="mb-2 flex-row gap-2">
         <View className="w-[38%]">
@@ -76,16 +76,16 @@ export function PhoneInput({
             testID={`${testIDPrefix}-country-selector`}
             disabled={disabled}
             onPress={() => setIsSelectorOpen((current) => !current)}
-            className="rounded-xl border border-slate-300 bg-white px-3 py-3"
+            className="rounded-xl border border-gray-200 bg-white px-3 py-3"
           >
-            <Text className="text-xs text-slate-500">Country</Text>
-            <Text className="mt-1 text-sm font-semibold text-slate-900">
+            <Text className="text-xs text-gray-500">País</Text>
+            <Text className="mt-1 text-sm font-semibold text-gray-900">
               {selectedCountry.code} {selectedCountry.dialCode}
             </Text>
           </Pressable>
 
           {isSelectorOpen ? (
-            <View className="mt-2 rounded-xl border border-slate-200 bg-white">
+            <View className="mt-2 rounded-xl border border-gray-200 bg-white">
               {countryOptions.map((option) => (
                 <Pressable
                   key={option.code}
@@ -95,9 +95,9 @@ export function PhoneInput({
                     onChange(formatPhoneNumberAsYouType(value, option.code));
                     setIsSelectorOpen(false);
                   }}
-                  className={`px-3 py-2 ${option.code === country ? 'bg-brand-50' : ''}`}
+                  className={`px-3 py-2 ${option.code === country ? 'bg-accent-50' : ''}`}
                 >
-                  <Text className="text-sm font-medium text-slate-800">
+                  <Text className="text-sm font-medium text-gray-800">
                     {option.label} ({option.code})
                   </Text>
                 </Pressable>
@@ -118,13 +118,14 @@ export function PhoneInput({
             onChangeText={(nextValue) => {
               onChange(formatPhoneNumberAsYouType(nextValue, country));
             }}
-            className="rounded-xl border border-slate-300 bg-white px-4 py-3"
+            placeholderTextColor="#8A8A8A"
+            className="rounded-xl border border-gray-200 bg-white px-4 py-3 text-gray-800"
           />
-          <Text className="mt-1 text-xs text-slate-500">Format example: {example}</Text>
+          <Text className="mt-1 text-xs text-gray-500">Formato: {example}</Text>
         </View>
       </View>
 
-      {error ? <Text className="mb-2 text-xs text-red-600">{error}</Text> : null}
+      {error ? <Text className="mb-2 text-xs text-error">{error}</Text> : null}
     </View>
   );
 }

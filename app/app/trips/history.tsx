@@ -29,7 +29,7 @@ export default function TripsHistoryScreen(): JSX.Element {
 
       {isLoading ? (
         <Text
-          className="text-center text-base font-bold text-warm-500"
+          className="text-center text-base font-bold text-gray-500"
           style={{ fontFamily: 'PlusJakartaSans-Bold' }}
         >
           Cargando...
@@ -41,7 +41,7 @@ export default function TripsHistoryScreen(): JSX.Element {
           <Pressable
             key={t.id}
             onPress={() => router.push(`/trips/receipts?tripId=${t.id}`)}
-            className="rounded-2xl border border-warm-200 bg-white p-4"
+            className="rounded-2xl border border-gray-200 bg-white p-4"
           >
             <View className="flex-row items-start justify-between">
               <View style={{ gap: 4, flex: 1 }}>
@@ -52,7 +52,7 @@ export default function TripsHistoryScreen(): JSX.Element {
                   {t.origin} → {t.destination}
                 </Text>
                 <Text
-                  className="text-sm text-warm-500"
+                  className="text-sm text-gray-500"
                   style={{ fontFamily: 'PlusJakartaSans-Regular' }}
                 >
                   {t.date}
@@ -61,7 +61,7 @@ export default function TripsHistoryScreen(): JSX.Element {
               <View className="items-end" style={{ gap: 4 }}>
                 <Text
                   className={`text-xs font-semibold ${
-                    t.status === 'completed' ? 'text-mint-500' : 'text-gray-400'
+                    t.status === 'completed' ? 'text-success' : 'text-gray-400'
                   }`}
                   style={{ fontFamily: 'PlusJakartaSans-SemiBold' }}
                 >

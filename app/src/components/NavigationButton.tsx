@@ -96,7 +96,7 @@ export function NavigationButton({
   const loading = isResolvingOptions || launchingProvider !== null;
   const rootClassName = useMemo(
     () =>
-      ['rounded-2xl border border-mint-200 bg-cream-50 p-3', className].filter(Boolean).join(' '),
+      ['rounded-2xl border border-accent-200 bg-cream-50 p-3', className].filter(Boolean).join(' '),
     [className],
   );
 
@@ -246,11 +246,11 @@ export function NavigationButton({
         onPress={() => {
           void handleExpandPress();
         }}
-        className="rounded-2xl border border-mint-100 bg-white px-4 py-3"
+        className="rounded-2xl border border-accent-100 bg-white px-4 py-3"
       >
         <View className="flex-row items-center justify-between gap-3">
           <View className="flex-1">
-            <Text className="text-[11px] font-semibold uppercase tracking-wide text-mint-700">
+            <Text className="text-caption font-semibold uppercase tracking-wide text-accent-700">
               Open destination
             </Text>
             <Text className="mt-1 text-sm font-semibold text-gray-800">{tripTitle}</Text>
@@ -258,16 +258,16 @@ export function NavigationButton({
               {subtitle}
             </Text>
           </View>
-          <View className="h-11 w-11 items-center justify-center rounded-full bg-mint-100">
-            <Icon name="route" size={22} color="#2E885A" strokeWidth={2.25} />
+          <View className="h-11 w-11 items-center justify-center rounded-full bg-accent-100">
+            <Icon name="route" size={22} color="#55610E" strokeWidth={2.25} />
           </View>
         </View>
       </Pressable>
 
       {loading ? (
-        <View className="mt-3 flex-row items-center gap-2 rounded-xl bg-mint-50 px-3 py-2">
-          <ActivityIndicator size="small" color="#2E885A" />
-          <Text className="text-xs font-medium text-mint-700">
+        <View className="mt-3 flex-row items-center gap-2 rounded-xl bg-accent-50 px-3 py-2">
+          <ActivityIndicator size="small" color="#55610E" />
+          <Text className="text-xs font-medium text-accent-700">
             {isResolvingOptions ? 'Checking available map apps...' : 'Opening navigation app...'}
           </Text>
         </View>
@@ -301,7 +301,7 @@ export function NavigationButton({
                   </View>
                   <Text className="text-sm font-medium text-gray-700">{option.label}</Text>
                 </View>
-                {selected ? <ActivityIndicator size="small" color="#6F58B5" /> : null}
+                {selected ? <ActivityIndicator size="small" color="#555555" /> : null}
               </Pressable>
             );
           })}
