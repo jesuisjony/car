@@ -83,7 +83,7 @@ function toStatusCode(status: number | string | undefined): number {
   return 200;
 }
 
-export async function createApiApp(options?: CreateApiAppOptions): Promise<Elysia> {
+export async function createApiApp(options?: CreateApiAppOptions) {
   const bootstrapDatabase = options?.bootstrapDatabase ?? true;
 
   const app = new Elysia()

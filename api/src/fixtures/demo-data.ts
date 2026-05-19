@@ -4,6 +4,8 @@
 // When real DB queries replace these, only the route handlers change.
 // ─────────────────────────────────────────────────────────────
 
+import type { LuggageCapacity } from '@car/shared';
+
 // ─── Users ──────────────────────────────────────────────────
 
 export const demoUsers = [
@@ -58,7 +60,7 @@ export const demoUsers = [
     bio: 'Viajo seguido a la costa. Siempre puntual y con buena onda.',
     role: 'passenger',
   },
-] as const;
+];
 
 export const demoVerifications = new Map([
   [
@@ -121,25 +123,35 @@ export const demoDriverPreferences = new Map([
 
 // ─── Rides (search results / published trips) ───────────────
 
-const compactLuggageCapacity = {
+type DemoRide = {
+  id: string;
+  originCity: string;
+  destinationCity: string;
+  departureAt: string;
+  seatPriceArsCents: number;
+  availableSeats: number;
+  luggageCapacity: LuggageCapacity;
+};
+
+const compactLuggageCapacity: LuggageCapacity = {
   small: 1,
   medium: 1,
   large: 0,
-} as const;
+};
 
-const standardLuggageCapacity = {
+const standardLuggageCapacity: LuggageCapacity = {
   small: 2,
   medium: 1,
   large: 1,
-} as const;
+};
 
-const trunkFriendlyLuggageCapacity = {
+const trunkFriendlyLuggageCapacity: LuggageCapacity = {
   small: 2,
   medium: 2,
   large: 2,
-} as const;
+};
 
-export const demoRides = [
+export const demoRides: DemoRide[] = [
   {
     id: 'ride-1',
     originCity: 'Palermo',

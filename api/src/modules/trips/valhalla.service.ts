@@ -65,6 +65,9 @@ export async function getValhallaRoute(
   });
 
   const firstLeg = response.trip.legs[0];
+  if (!firstLeg) {
+    throw new TripRoutingServiceError(502, 'VALHALLA_ROUTE_EMPTY', 'Valhalla route has no legs');
+  }
 
   return {
     distanceMeters: Math.round(response.trip.summary.length * 1000),

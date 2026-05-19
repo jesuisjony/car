@@ -56,11 +56,8 @@ function pushIfRecord(target: UnknownRecord[], value: unknown): void {
   }
 }
 
-function collectDecisionSources(payload: UnknownRecord): UnknownRecord[] {
-  const sources: UnknownRecord[] = [];
-
+function collectSourcesFromRecord(sources: UnknownRecord[], payload: UnknownRecord): void {
   pushIfRecord(sources, payload);
-  pushIfRecord(sources, payload.decision);
   pushIfRecord(sources, payload.license);
   pushIfRecord(sources, payload.driver_license);
   pushIfRecord(sources, payload.document);
@@ -80,6 +77,17 @@ function collectDecisionSources(payload: UnknownRecord): UnknownRecord[] {
   for (const entry of asRecordArray(payload.database_validations)) {
     pushIfRecord(sources, entry);
     pushIfRecord(sources, entry.screened_data);
+  }
+}
+
+function collectDecisionSources(payload: UnknownRecord): UnknownRecord[] {
+  const sources: UnknownRecord[] = [];
+
+  collectSourcesFromRecord(sources, payload);
+
+  const nestedDecision = asRecord(payload.decision);
+  if (Object.keys(nestedDecision).length > 0) {
+    collectSourcesFromRecord(sources, nestedDecision);
   }
 
   return sources;

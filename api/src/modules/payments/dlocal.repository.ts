@@ -229,7 +229,12 @@ export async function createLocalPayment(input: {
     })
     .returning();
 
-  return rows[0];
+  const created = rows[0];
+  if (!created) {
+    throw new Error('Could not create local payment');
+  }
+
+  return created;
 }
 
 export async function updatePaymentFromProvider(input: {
@@ -266,14 +271,19 @@ export async function updatePaymentFromProvider(input: {
     .where(eq(payments.id, input.paymentId))
     .returning();
 
+  const updated = rows[0];
+  if (!updated) {
+    return null;
+  }
+
   if (input.status === 'paid' || input.status === 'authorized') {
     await db
       .update(bookings)
       .set({ status: 'confirmed', updatedAt: now })
-      .where(and(eq(bookings.id, rows[0].bookingId), eq(bookings.status, 'pending')));
+      .where(and(eq(bookings.id, updated.bookingId), eq(bookings.status, 'pending')));
   }
 
-  return rows[0];
+  return updated;
 }
 
 export async function insertPaymentEvent(input: {
@@ -350,7 +360,12 @@ export async function createLocalPayout(input: {
     })
     .returning();
 
-  return rows[0];
+  const created = rows[0];
+  if (!created) {
+    throw new Error('Could not create local payout');
+  }
+
+  return created;
 }
 
 export async function getPayoutById(payoutId: string) {
@@ -418,7 +433,7 @@ export async function updatePayoutFromProvider(input: {
     .where(eq(payouts.id, input.payoutId))
     .returning();
 
-  return rows[0];
+  return rows[0] ?? null;
 }
 
 export async function markPaymentEscrowReleased(paymentId: string) {

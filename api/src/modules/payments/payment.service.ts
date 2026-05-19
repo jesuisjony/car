@@ -165,6 +165,9 @@ export async function createTripReservationPayment(
     checkoutUrl: dlocalPayment.redirect_url ?? null,
     metadata: redactPaymentPayload(dlocalPayment) as Record<string, unknown>,
   });
+  if (!updatedPayment) {
+    throw new PaymentServiceError(500, 'PAYMENT_UPDATE_FAILED', 'Could not update payment');
+  }
 
   captureApiEvent({
     distinctId: actorUserId,
@@ -289,6 +292,9 @@ export async function createDriverPayout(
     onHold: dlocalPayout.on_hold ?? true,
     metadata: redactPaymentPayload(dlocalPayout) as Record<string, unknown>,
   });
+  if (!updatedPayout) {
+    throw new PaymentServiceError(500, 'PAYOUT_UPDATE_FAILED', 'Could not update payout');
+  }
 
   return { id: updatedPayout.id, status: updatedPayout.status };
 }
@@ -370,6 +376,9 @@ export async function releaseDriverPayout(
     onHold: dlocalPayout.on_hold ?? false,
     metadata: redactPaymentPayload(dlocalPayout) as Record<string, unknown>,
   });
+  if (!updatedPayout) {
+    throw new PaymentServiceError(500, 'PAYOUT_UPDATE_FAILED', 'Could not update payout');
+  }
 
   await markPaymentEscrowReleased(payment.id);
   await insertPaymentEvent({

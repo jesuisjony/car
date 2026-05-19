@@ -5,5 +5,6 @@ export function normalizeSearchText(value: string): string {
     .normalize('NFD')
     .replace(/\p{Diacritic}/gu, '')
     .replace(/[^\p{Letter}\p{Number}\s-]/gu, ' ')
-    .replace(/\s+/g, ' ');
+    .replace(/\s+/g, ' ')
+    .trim();
 }

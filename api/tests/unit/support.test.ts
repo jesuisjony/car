@@ -1,8 +1,9 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Elysia } from 'elysia';
 
 import * as supportModule from '../../src/modules/support/service';
+import { auth } from '../../src/modules/auth/better-auth';
 import { chatwootWebhooksRoutes, supportRoutes } from '../../src/modules/support/routes';
 
 vi.mock('../../src/modules/auth/better-auth', () => ({
@@ -18,6 +19,14 @@ vi.mock('../../src/modules/auth/better-auth', () => ({
 }));
 
 describe('support routes', () => {
+  beforeEach(() => {
+    vi.mocked(auth.api.getSession).mockResolvedValue({
+      user: {
+        id: '11111111-1111-1111-1111-111111111111',
+      },
+    } as Awaited<ReturnType<typeof auth.api.getSession>>);
+  });
+
   afterEach(() => {
     vi.restoreAllMocks();
   });

@@ -6,13 +6,13 @@ import type {
   VerificationPurpose,
 } from '../schemas/verification';
 import type {
-  LuggageCapacity,
   SubmitTripReviewInput,
   TripParticipantRole,
   TripReview,
   TripReviewEligibility,
   UserRatingSummary,
 } from '../schemas/trip-reviews';
+import type { LuggageCapacity } from '../schemas/rides';
 
 export type VerificationStatus =
   | 'unverified'
