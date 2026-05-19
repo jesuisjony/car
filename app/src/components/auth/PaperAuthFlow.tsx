@@ -186,12 +186,14 @@ type AuthCodeInputProps = {
   value: string;
   onChangeText: (value: string) => void;
   length?: number;
+  testID?: string;
 };
 
 export function AuthCodeInput({
   value,
   onChangeText,
   length = 6,
+  testID,
 }: AuthCodeInputProps): JSX.Element {
   const inputRef = useRef<TextInput>(null);
   const characters = Array.from({ length }, (_, index) => value[index] ?? '');
@@ -209,6 +211,7 @@ export function AuthCodeInput({
       ))}
       <TextInput
         ref={inputRef}
+        testID={testID}
         value={value}
         onChangeText={onChangeText}
         keyboardType="number-pad"

@@ -39,7 +39,7 @@ export default function OfferReviewPendingScreen(): JSX.Element {
               lineHeight: 38,
             }}
           >
-            OK
+            Listo
           </Text>
         </View>
 

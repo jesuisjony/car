@@ -50,7 +50,7 @@ export default function SignUpCodeScreen(): JSX.Element {
     const normalizedPhone = normalizePhoneNumberForCountry(params.phoneNumber ?? '', country);
 
     if (!normalizedPhone && !__DEV__) {
-      setErrorMessage('Número inválido para validar OTP');
+      setErrorMessage('Número inválido para validar el código');
       setIsSubmitting(false);
       return;
     }

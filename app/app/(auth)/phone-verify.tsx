@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useRouter } from 'expo-router';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import {
   DEFAULT_PHONE_COUNTRY,
@@ -12,6 +12,13 @@ import {
 import { sendPhoneOtp, verifyPhoneOtp } from '../../src/lib/auth';
 import { captureAnalyticsEvent } from '../../src/lib/analytics';
 import { PhoneInput } from '../../src/components/PhoneInput';
+import {
+  AuthCodeInput,
+  AuthErrorMessage,
+  AuthScreen,
+  AuthTitleBlock,
+  PaperAuthHeader,
+} from '../../src/components/auth/PaperAuthFlow';
 
 const RESEND_SECONDS = 30;
 
@@ -57,7 +64,7 @@ export default function PhoneVerifyScreen(): JSX.Element {
     const normalizedPhone = normalizePhoneNumberForCountry(phoneNumber, phoneCountry);
 
     if (!normalizedPhone) {
-      setErrorMessage('Please enter a valid phone number for the selected country');
+      setErrorMessage('Ingresá un teléfono válido para Argentina.');
       setIsSending(false);
       return;
     }
@@ -72,7 +79,9 @@ export default function PhoneVerifyScreen(): JSX.Element {
         channel,
       });
     } catch (error) {
-      setErrorMessage(error instanceof Error ? error.message : 'Unable to send OTP right now');
+      setErrorMessage(
+        error instanceof Error ? error.message : 'No pudimos enviar el código ahora.',
+      );
     } finally {
       setIsSending(false);
     }
@@ -85,7 +94,7 @@ export default function PhoneVerifyScreen(): JSX.Element {
     const normalizedPhone = normalizePhoneNumberForCountry(phoneNumber, phoneCountry);
 
     if (!normalizedPhone) {
-      setErrorMessage('Please enter a valid phone number for the selected country');
+      setErrorMessage('Ingresá un teléfono válido para Argentina.');
       setIsVerifying(false);
       return;
     }
@@ -100,20 +109,33 @@ export default function PhoneVerifyScreen(): JSX.Element {
 
       router.replace('/(root)/(tabs)');
     } catch (error) {
-      setErrorMessage(error instanceof Error ? error.message : 'Invalid or expired code');
+      setErrorMessage(error instanceof Error ? error.message : 'El código no es válido o venció.');
     } finally {
       setIsVerifying(false);
     }
   };
 
   return (
-    <View className="flex-1 justify-center bg-brand-50 px-6">
-      <Text className="mb-2 text-3xl font-bold text-brand-950">Verify your phone</Text>
-      <Text className="mb-6 text-sm text-slate-600">
-        We use phone verification for rider-driver trust and fraud prevention.
-      </Text>
+    <AuthScreen
+      scroll
+      footer={
+        <Link href="/(auth)/sign-in" className="text-center text-sm font-semibold text-gray-700">
+          Volver a iniciar sesión
+        </Link>
+      }
+    >
+      <PaperAuthHeader
+        stepText="Verificación"
+        onBackPress={() => {
+          router.push('/(auth)/sign-in');
+        }}
+      />
+      <AuthTitleBlock
+        title="Verificá tu teléfono"
+        subtitle="Usamos este número para cuidar la confianza entre pasajeros y conductores."
+      />
 
-      {errorMessage ? <Text className="mb-3 text-sm text-red-600">{errorMessage}</Text> : null}
+      {errorMessage ? <AuthErrorMessage>{errorMessage}</AuthErrorMessage> : null}
 
       <PhoneInput
         testIDPrefix="phone-verify-phone-input"
@@ -122,18 +144,20 @@ export default function PhoneVerifyScreen(): JSX.Element {
         country={phoneCountry}
         onCountryChange={setPhoneCountry}
         disabled={isSending || isVerifying}
+        label="Número argentino"
       />
 
-      <View className="mb-3 flex-row gap-2">
+      <View className="flex-row gap-2">
         <Pressable
           testID="phone-verify-sms-option"
           onPress={() => setChannel('sms')}
+          disabled={isSending || isVerifying}
           className={`flex-1 rounded-xl px-4 py-3 ${
-            channel === 'sms' ? 'bg-brand-700' : 'border border-slate-300 bg-white'
+            channel === 'sms' ? 'bg-primary-700' : 'border border-gray-200 bg-white'
           }`}
         >
           <Text
-            className={`text-center font-semibold ${channel === 'sms' ? 'text-white' : 'text-slate-900'}`}
+            className={`text-center font-semibold ${channel === 'sms' ? 'text-white' : 'text-gray-900'}`}
           >
             SMS
           </Text>
@@ -142,12 +166,13 @@ export default function PhoneVerifyScreen(): JSX.Element {
         <Pressable
           testID="phone-verify-whatsapp-option"
           onPress={() => setChannel('whatsapp')}
+          disabled={isSending || isVerifying}
           className={`flex-1 rounded-xl px-4 py-3 ${
-            channel === 'whatsapp' ? 'bg-brand-700' : 'border border-slate-300 bg-white'
+            channel === 'whatsapp' ? 'bg-primary-700' : 'border border-gray-200 bg-white'
           }`}
         >
           <Text
-            className={`text-center font-semibold ${channel === 'whatsapp' ? 'text-white' : 'text-slate-900'}`}
+            className={`text-center font-semibold ${channel === 'whatsapp' ? 'text-white' : 'text-gray-900'}`}
           >
             WhatsApp
           </Text>
@@ -160,27 +185,21 @@ export default function PhoneVerifyScreen(): JSX.Element {
           void handleSendOtp();
         }}
         disabled={isSending || phoneNumber.trim().length < 6}
-        className="rounded-xl bg-brand-700 px-4 py-3 disabled:opacity-60"
+        className="min-h-[54px] items-center justify-center rounded-2xl bg-primary-700 px-4 py-3 disabled:opacity-40"
       >
-        <Text className="text-center font-semibold text-white">
-          {isSending ? 'Sending code...' : isCodeSent ? 'Send new code' : 'Send code'}
+        <Text className="text-center font-bold text-white">
+          {isSending ? 'Enviando código...' : isCodeSent ? 'Enviar nuevo código' : 'Enviar código'}
         </Text>
       </Pressable>
 
       {isCodeSent ? (
         <>
-          <Text className="mt-4 text-xs text-slate-500">
-            Code sent to {maskedPhone || 'your phone'} via {channel === 'sms' ? 'SMS' : 'WhatsApp'}.
+          <Text className="text-xs font-medium text-gray-500">
+            Enviamos un código a {maskedPhone || 'tu teléfono'} por{' '}
+            {channel === 'sms' ? 'SMS' : 'WhatsApp'}.
           </Text>
 
-          <TextInput
-            testID="phone-verify-code-input"
-            keyboardType="number-pad"
-            placeholder="123456"
-            value={code}
-            onChangeText={setCode}
-            className="mt-3 rounded-xl border border-slate-300 bg-white px-4 py-3"
-          />
+          <AuthCodeInput testID="phone-verify-code-input" value={code} onChangeText={setCode} />
 
           <Pressable
             testID="phone-verify-submit-button"
@@ -188,10 +207,10 @@ export default function PhoneVerifyScreen(): JSX.Element {
               void handleVerifyOtp();
             }}
             disabled={isVerifying || code.trim().length < 4}
-            className="mt-3 rounded-xl bg-accent px-4 py-3 disabled:opacity-60"
+            className="min-h-[54px] items-center justify-center rounded-2xl bg-primary-700 px-4 py-3 disabled:opacity-40"
           >
-            <Text className="text-center font-semibold text-white">
-              {isVerifying ? 'Verifying...' : 'Verify code'}
+            <Text className="text-center font-bold text-white">
+              {isVerifying ? 'Verificando...' : 'Verificar código'}
             </Text>
           </Pressable>
 
@@ -201,18 +220,14 @@ export default function PhoneVerifyScreen(): JSX.Element {
               void handleSendOtp();
             }}
             disabled={resendTimer > 0 || isSending}
-            className="mt-3"
+            className="py-1"
           >
-            <Text className="text-center text-sm text-brand-800">
-              {resendTimer > 0 ? `Resend in ${resendTimer}s` : 'Resend code'}
+            <Text className="text-center text-sm font-semibold text-gray-700">
+              {resendTimer > 0 ? `Reenviar en ${resendTimer}s` : 'Reenviar código'}
             </Text>
           </Pressable>
         </>
       ) : null}
-
-      <Link href="/(auth)/sign-in" className="mt-5 text-center text-sm text-slate-700">
-        Back to sign in
-      </Link>
-    </View>
+    </AuthScreen>
   );
 }
