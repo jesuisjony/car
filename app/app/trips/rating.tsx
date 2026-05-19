@@ -20,7 +20,7 @@ export default function TripsRatingScreen(): JSX.Element {
         style={{ paddingTop: insets.top + 24 }}
       >
         <Text
-          className="text-base font-bold text-warm-500"
+          className="text-base font-bold text-gray-500"
           style={{ fontFamily: 'PlusJakartaSans-Bold' }}
         >
           Cargando...
@@ -64,7 +64,7 @@ export default function TripsRatingScreen(): JSX.Element {
           {[1, 2, 3, 4, 5].map((s) => (
             <Pressable key={s} onPress={() => setRating(s)}>
               <Text
-                className={`text-4xl ${s <= rating ? 'text-peach-500' : 'text-gray-200'}`}
+                className={`text-4xl ${s <= rating ? 'text-gray-500' : 'text-gray-200'}`}
                 style={{ fontFamily: 'PlusJakartaSans-Black' }}
               >
                 ★

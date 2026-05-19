@@ -30,24 +30,24 @@ export default function TripsActiveTripScreen(): JSX.Element {
 
       {isLoading || !trip ? (
         <Text
-          className="text-center text-base font-bold text-warm-500"
+          className="text-center text-base font-bold text-gray-500"
           style={{ fontFamily: 'PlusJakartaSans-Bold' }}
         >
           Cargando...
         </Text>
       ) : (
         <>
-          <View className="rounded-2xl border border-warm-200 bg-white p-4" style={{ gap: 12 }}>
+          <View className="rounded-2xl border border-gray-200 bg-white p-4" style={{ gap: 12 }}>
             <View className="flex-row items-center justify-between">
               <Text
-                className="text-sm font-bold text-warm-600"
+                className="text-sm font-bold text-gray-600"
                 style={{ fontFamily: 'PlusJakartaSans-Bold' }}
               >
                 Estado
               </Text>
-              <View className="rounded-full bg-lavender-100 px-3 py-1">
+              <View className="rounded-full bg-accent-100 px-3 py-1">
                 <Text
-                  className="text-xs font-extrabold text-lavender-700"
+                  className="text-xs font-extrabold text-accent-700"
                   style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
                 >
                   En curso
@@ -56,7 +56,7 @@ export default function TripsActiveTripScreen(): JSX.Element {
             </View>
             <View className="flex-row items-center justify-between">
               <Text
-                className="text-sm font-bold text-warm-600"
+                className="text-sm font-bold text-gray-600"
                 style={{ fontFamily: 'PlusJakartaSans-Bold' }}
               >
                 Origen
@@ -70,7 +70,7 @@ export default function TripsActiveTripScreen(): JSX.Element {
             </View>
             <View className="flex-row items-center justify-between">
               <Text
-                className="text-sm font-bold text-warm-600"
+                className="text-sm font-bold text-gray-600"
                 style={{ fontFamily: 'PlusJakartaSans-Bold' }}
               >
                 Destino
@@ -84,7 +84,7 @@ export default function TripsActiveTripScreen(): JSX.Element {
             </View>
             <View className="flex-row items-center justify-between">
               <Text
-                className="text-sm font-bold text-warm-600"
+                className="text-sm font-bold text-gray-600"
                 style={{ fontFamily: 'PlusJakartaSans-Bold' }}
               >
                 Conductor
@@ -100,10 +100,10 @@ export default function TripsActiveTripScreen(): JSX.Element {
 
           <Pressable
             onPress={() => router.push('/trips/cancel')}
-            className="h-[54px] items-center justify-center rounded-2xl border-2 border-peach-500 bg-white"
+            className="h-[54px] items-center justify-center rounded-2xl border-2 border-gray-500 bg-white"
           >
             <Text
-              className="text-base font-extrabold text-peach-500"
+              className="text-base font-extrabold text-gray-500"
               style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
             >
               Cancelar viaje

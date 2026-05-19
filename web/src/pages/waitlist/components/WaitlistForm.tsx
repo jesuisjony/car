@@ -62,7 +62,7 @@ export function WaitlistForm({ onSuccess }: WaitlistFormProps): JSX.Element {
         />
 
         <div className="flex flex-col gap-2">
-          <div className="mx-auto flex w-full max-w-[560px] flex-col gap-3 rounded-[34px] border border-[#e4e7e5] bg-[#f8faf9] p-2.5 shadow-[0_18px_48px_rgba(5,5,5,0.08)]">
+          <div className="mx-auto flex w-full max-w-[560px] flex-col gap-2.5 rounded-[22px] border border-[#E5E3D9] bg-white p-2.5">
             <div className="min-w-0">
               <label htmlFor="waitlist-email" className={srOnlyLabelClass}>
                 Email
@@ -83,12 +83,12 @@ export function WaitlistForm({ onSuccess }: WaitlistFormProps): JSX.Element {
                     data-1p-ignore="true"
                     data-lpignore="true"
                     data-form-type="other"
-                    placeholder="Email"
+                    placeholder="tu@email.com"
                     value={field.value ?? ''}
                     onChange={field.onChange}
                     onBlur={field.onBlur}
                     ref={field.ref}
-                    className="h-[54px] w-full rounded-[27px] bg-white px-[18px] text-[15px] font-medium text-[#050505] placeholder:text-[#6b7280] focus:outline-none focus:ring-2 focus:ring-[#050505]/10"
+                    className="h-[54px] w-full rounded-2xl bg-[#FAF9F5] px-[18px] text-[15px] font-semibold text-[#1C1C1C] placeholder:text-[#8A8A8A] focus:outline-none focus:ring-2 focus:ring-[#111111]/10"
                   />
                 )}
               />
@@ -107,7 +107,7 @@ export function WaitlistForm({ onSuccess }: WaitlistFormProps): JSX.Element {
                     onChange={field.onChange}
                     onBlur={field.onBlur}
                     onSelectionChange={setIsCitySelected}
-                    inputClassName="h-[54px] w-full rounded-[27px] bg-white px-[18px] pr-11 text-[15px] font-medium text-[#050505] placeholder:text-[#6b7280] focus:outline-none focus:ring-2 focus:ring-[#050505]/10"
+                    inputClassName="h-[54px] w-full rounded-2xl bg-[#FAF9F5] px-[18px] pr-11 text-[15px] font-bold text-[#1C1C1C] placeholder:text-[#8A8A8A] focus:outline-none focus:ring-2 focus:ring-[#111111]/10"
                   />
                 )}
               />
@@ -116,7 +116,7 @@ export function WaitlistForm({ onSuccess }: WaitlistFormProps): JSX.Element {
             <button
               type="submit"
               disabled={isJoinDisabled}
-              className="h-[54px] rounded-[27px] bg-[#050505] px-10 text-[15px] font-extrabold leading-5 text-white transition-colors hover:bg-[#232323] disabled:cursor-not-allowed disabled:bg-[#d1d5db] disabled:text-[#6b7280]"
+              className="h-[54px] w-full rounded-2xl bg-[#111111] px-10 text-[15px] font-extrabold leading-5 text-white transition-colors hover:bg-[#333333] disabled:cursor-not-allowed disabled:bg-[#d1d5db] disabled:text-[#6b7280]"
             >
               {form.formState.isSubmitting ? '...' : 'Unirme'}
             </button>

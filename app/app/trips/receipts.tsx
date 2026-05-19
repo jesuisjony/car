@@ -18,7 +18,7 @@ export default function TripsReceiptsScreen(): JSX.Element {
         style={{ paddingTop: insets.top + 24 }}
       >
         <Text
-          className="text-base font-bold text-warm-500"
+          className="text-base font-bold text-gray-500"
           style={{ fontFamily: 'PlusJakartaSans-Bold' }}
         >
           Cargando...
@@ -52,15 +52,15 @@ export default function TripsReceiptsScreen(): JSX.Element {
         >
           Recibo
         </Text>
-        <Text className="text-sm text-warm-500" style={{ fontFamily: 'PlusJakartaSans-Regular' }}>
+        <Text className="text-sm text-gray-500" style={{ fontFamily: 'PlusJakartaSans-Regular' }}>
           {trip.date} · {trip.currency} {trip.price.toLocaleString('es-AR')}
         </Text>
       </View>
 
-      <View className="rounded-2xl border border-warm-200 bg-white p-4" style={{ gap: 12 }}>
+      <View className="rounded-2xl border border-gray-200 bg-white p-4" style={{ gap: 12 }}>
         <View className="flex-row items-center justify-between">
           <Text
-            className="text-sm font-bold text-warm-600"
+            className="text-sm font-bold text-gray-600"
             style={{ fontFamily: 'PlusJakartaSans-Bold' }}
           >
             Viaje
@@ -74,7 +74,7 @@ export default function TripsReceiptsScreen(): JSX.Element {
         </View>
         <View className="flex-row items-center justify-between">
           <Text
-            className="text-sm font-bold text-warm-600"
+            className="text-sm font-bold text-gray-600"
             style={{ fontFamily: 'PlusJakartaSans-Bold' }}
           >
             Conductor
@@ -88,7 +88,7 @@ export default function TripsReceiptsScreen(): JSX.Element {
         </View>
         <View className="flex-row items-center justify-between">
           <Text
-            className="text-sm font-bold text-warm-600"
+            className="text-sm font-bold text-gray-600"
             style={{ fontFamily: 'PlusJakartaSans-Bold' }}
           >
             Método de pago
@@ -100,9 +100,9 @@ export default function TripsReceiptsScreen(): JSX.Element {
             Tarjeta **** 4242
           </Text>
         </View>
-        <View className="flex-row items-center justify-between border-t border-warm-200 pt-3">
+        <View className="flex-row items-center justify-between border-t border-gray-200 pt-3">
           <Text
-            className="text-sm font-bold text-warm-600"
+            className="text-sm font-bold text-gray-600"
             style={{ fontFamily: 'PlusJakartaSans-Bold' }}
           >
             Total

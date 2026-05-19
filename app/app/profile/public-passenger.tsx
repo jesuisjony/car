@@ -18,7 +18,7 @@ export default function ProfilePublicPassengerScreen(): JSX.Element {
         style={{ paddingTop: insets.top + 24 }}
       >
         <Text
-          className="text-base font-bold text-warm-500"
+          className="text-base font-bold text-gray-500"
           style={{ fontFamily: 'PlusJakartaSans-Bold' }}
         >
           Cargando...
@@ -61,15 +61,15 @@ export default function ProfilePublicPassengerScreen(): JSX.Element {
           >
             {user.name}
           </Text>
-          <Text className="text-sm text-warm-600" style={{ fontFamily: 'PlusJakartaSans-Regular' }}>
+          <Text className="text-sm text-gray-600" style={{ fontFamily: 'PlusJakartaSans-Regular' }}>
             Pasajera · {user.tripCount} viajes
           </Text>
         </View>
       </View>
 
-      <View className="rounded-2xl border border-warm-200 bg-white p-4">
+      <View className="rounded-2xl border border-gray-200 bg-white p-4">
         <Text
-          className="text-base text-warm-700"
+          className="text-base text-gray-700"
           style={{ fontFamily: 'PlusJakartaSans-Regular', lineHeight: 24 }}
         >
           {user.bio}

@@ -1,3 +1,5 @@
+import type {} from './nativewind-types';
+
 export * from './components/PrimaryButton';
 export * from './components/SecondaryButton';
 export * from './components/SectionCard';
@@ -6,6 +8,7 @@ export * from './components/LabeledInputField';
 export * from './components/OptionList';
 export * from './components/StepScreen';
 export * from './components/ui/Icon';
+export * from './components/ui/BrandIcon';
 export * from './components/ui/icons';
 
 // New composite components extracted from Paper designs

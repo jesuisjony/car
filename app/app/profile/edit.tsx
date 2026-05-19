@@ -51,7 +51,7 @@ export default function ProfileEditScreen(): JSX.Element {
         <View style={{ gap: 12 }}>
           <View style={{ gap: 4 }}>
             <Text
-              className="text-sm font-bold text-warm-600"
+              className="text-sm font-bold text-gray-600"
               style={{ fontFamily: 'PlusJakartaSans-Bold' }}
             >
               Nombre
@@ -59,13 +59,13 @@ export default function ProfileEditScreen(): JSX.Element {
             <TextInput
               value={name}
               onChangeText={setName}
-              className="h-[52px] rounded-xl border border-warm-200 bg-white px-4 text-base font-bold text-primary-600"
+              className="h-[52px] rounded-xl border border-gray-200 bg-white px-4 text-base font-bold text-primary-600"
               style={{ fontFamily: 'PlusJakartaSans-Bold' }}
             />
           </View>
           <View style={{ gap: 4 }}>
             <Text
-              className="text-sm font-bold text-warm-600"
+              className="text-sm font-bold text-gray-600"
               style={{ fontFamily: 'PlusJakartaSans-Bold' }}
             >
               Email
@@ -74,7 +74,7 @@ export default function ProfileEditScreen(): JSX.Element {
               value={email}
               onChangeText={setEmail}
               keyboardType="email-address"
-              className="h-[52px] rounded-xl border border-warm-200 bg-white px-4 text-base font-bold text-primary-600"
+              className="h-[52px] rounded-xl border border-gray-200 bg-white px-4 text-base font-bold text-primary-600"
               style={{ fontFamily: 'PlusJakartaSans-Bold' }}
             />
           </View>

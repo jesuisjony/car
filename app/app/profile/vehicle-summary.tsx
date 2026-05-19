@@ -33,10 +33,10 @@ export default function ProfileVehicleSummaryScreen(): JSX.Element {
           </Text>
         </View>
 
-        <View className="rounded-2xl border border-warm-200 bg-white p-4" style={{ gap: 12 }}>
+        <View className="rounded-2xl border border-gray-200 bg-white p-4" style={{ gap: 12 }}>
           <View className="flex-row items-center justify-between">
             <Text
-              className="text-sm font-bold text-warm-600"
+              className="text-sm font-bold text-gray-600"
               style={{ fontFamily: 'PlusJakartaSans-Bold' }}
             >
               Marca
@@ -50,7 +50,7 @@ export default function ProfileVehicleSummaryScreen(): JSX.Element {
           </View>
           <View className="flex-row items-center justify-between">
             <Text
-              className="text-sm font-bold text-warm-600"
+              className="text-sm font-bold text-gray-600"
               style={{ fontFamily: 'PlusJakartaSans-Bold' }}
             >
               Modelo
@@ -64,7 +64,7 @@ export default function ProfileVehicleSummaryScreen(): JSX.Element {
           </View>
           <View className="flex-row items-center justify-between">
             <Text
-              className="text-sm font-bold text-warm-600"
+              className="text-sm font-bold text-gray-600"
               style={{ fontFamily: 'PlusJakartaSans-Bold' }}
             >
               Año

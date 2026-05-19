@@ -17,7 +17,7 @@ export default function MessagesScreen(): JSX.Element {
         style={{ paddingTop: insets.top + 24 }}
       >
         <Text
-          className="text-base font-bold text-warm-500"
+          className="text-base font-bold text-gray-500"
           style={{ fontFamily: 'PlusJakartaSans-Bold' }}
         >
           Cargando...
@@ -41,13 +41,13 @@ export default function MessagesScreen(): JSX.Element {
 
         <View className="flex-1 items-center justify-center" style={{ gap: 16 }}>
           <Text
-            className="text-center text-lg font-extrabold text-warm-500"
+            className="text-center text-lg font-extrabold text-gray-500"
             style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
           >
             No tenés mensajes aún
           </Text>
           <Text
-            className="text-center text-[15px] text-warm-600"
+            className="text-center text-body text-gray-600"
             style={{ fontFamily: 'PlusJakartaSans-Regular', lineHeight: 22 }}
           >
             Cuando confirmes un viaje vas a poder chatear con el conductor o pasajero.
@@ -79,7 +79,7 @@ export default function MessagesScreen(): JSX.Element {
           <Pressable
             key={t.id}
             onPress={() => router.push(`/messages/${t.id}`)}
-            className={`rounded-2xl border border-warm-200 bg-white p-4 ${
+            className={`rounded-2xl border border-gray-200 bg-white p-4 ${
               i < threads.length - 1 ? 'mb-3' : ''
             }`}
           >
@@ -104,7 +104,7 @@ export default function MessagesScreen(): JSX.Element {
                     {t.participantName}
                   </Text>
                   <Text
-                    className={`text-sm ${t.unread ? 'font-bold text-primary-600' : 'text-warm-500'}`}
+                    className={`text-sm ${t.unread ? 'font-bold text-primary-600' : 'text-gray-500'}`}
                     style={{
                       fontFamily: t.unread ? 'PlusJakartaSans-Bold' : 'PlusJakartaSans-Regular',
                     }}
@@ -115,12 +115,12 @@ export default function MessagesScreen(): JSX.Element {
               </View>
               <View className="items-end" style={{ gap: 4 }}>
                 <Text
-                  className="text-xs font-semibold text-warm-500"
+                  className="text-xs font-semibold text-gray-500"
                   style={{ fontFamily: 'PlusJakartaSans-SemiBold' }}
                 >
                   {t.lastMessageTime}
                 </Text>
-                {t.unread ? <View className="size-2.5 rounded-full bg-peach-500" /> : null}
+                {t.unread ? <View className="size-2.5 rounded-full bg-gray-500" /> : null}
               </View>
             </View>
           </Pressable>

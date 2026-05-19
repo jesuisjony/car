@@ -1,6 +1,7 @@
 import { Redirect, Stack, usePathname } from 'expo-router';
 import { View } from 'react-native';
 
+import { offerColors } from '../../src/components/offer/PaperOfferFlow';
 import { useAuthSession } from '../../src/lib/auth';
 import { useFlowProgressStore } from '../../src/store/flowProgress';
 
@@ -10,7 +11,7 @@ export default function OfferLayout(): JSX.Element {
   const pathname = usePathname();
 
   if (isPending) {
-    return <View className="flex-1 bg-cream-50" />;
+    return <View style={{ flex: 1, backgroundColor: offerColors.app }} />;
   }
 
   if (!isAuthenticated) {
@@ -21,5 +22,33 @@ export default function OfferLayout(): JSX.Element {
     return <Redirect href="/offer/review-pending" />;
   }
 
-  return <Stack screenOptions={{ headerShown: false }} />;
+  return (
+    <Stack screenOptions={{ headerShown: false }}>
+      <Stack.Screen
+        name="origin"
+        options={{ presentation: 'transparentModal', animation: 'fade' }}
+      />
+      <Stack.Screen
+        name="destination"
+        options={{ presentation: 'transparentModal', animation: 'fade' }}
+      />
+      <Stack.Screen name="stop" options={{ presentation: 'transparentModal', animation: 'fade' }} />
+      <Stack.Screen
+        name="add-funds-sheet"
+        options={{ presentation: 'transparentModal', animation: 'fade' }}
+      />
+      <Stack.Screen
+        name="payment-method-sheet"
+        options={{ presentation: 'transparentModal', animation: 'fade' }}
+      />
+      <Stack.Screen
+        name="add-card-sheet"
+        options={{ presentation: 'transparentModal', animation: 'fade' }}
+      />
+      <Stack.Screen
+        name="bank-details-sheet"
+        options={{ presentation: 'transparentModal', animation: 'fade' }}
+      />
+    </Stack>
+  );
 }

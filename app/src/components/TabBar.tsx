@@ -8,11 +8,12 @@ import { Icon } from '@car/ui';
 type TabConfig = {
   name: string;
   label: string;
-  iconName: 'home' | 'car' | 'messageCircle' | 'user';
+  iconName: 'home' | 'car' | 'messageCircle' | 'user' | 'map';
 };
 
 const tabs: TabConfig[] = [
   { name: 'index', label: 'Inicio', iconName: 'home' },
+  { name: 'rides', label: 'Explorar', iconName: 'map' },
   { name: 'trips', label: 'Viajes', iconName: 'car' },
   { name: 'messages', label: 'Mensajes', iconName: 'messageCircle' },
   { name: 'profile', label: 'Perfil', iconName: 'user' },
@@ -64,7 +65,7 @@ export function TabBar(props: any): JSX.Element {
               onPress={onPress}
               onLongPress={onLongPress}
               className={`h-13 w-14 items-center justify-center gap-1 rounded-2xl ${
-                isFocused ? 'bg-brand-100' : 'bg-transparent'
+                isFocused ? 'bg-accent-100' : 'bg-transparent'
               }`}
             >
               <Icon

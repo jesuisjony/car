@@ -31,7 +31,7 @@ export default function ProfileVerificationsScreen(): JSX.Element {
           ‹
         </Text>
         <Text
-          className="text-[15px] font-black text-primary-600"
+          className="text-body font-black text-primary-600"
           style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
         >
           Verificaciones
@@ -41,19 +41,19 @@ export default function ProfileVerificationsScreen(): JSX.Element {
 
       {isLoading ? (
         <Text
-          className="text-center text-base font-bold text-warm-500"
+          className="text-center text-base font-bold text-gray-500"
           style={{ fontFamily: 'PlusJakartaSans-Bold' }}
         >
           Cargando...
         </Text>
       ) : null}
 
-      <View className="rounded-2xl border border-warm-200 bg-white overflow-hidden">
+      <View className="rounded-2xl border border-gray-200 bg-white overflow-hidden">
         {verifications.map((v, i) => (
           <View
             key={i}
             className={`h-14 flex-row items-center justify-between px-4 ${
-              i < verifications.length - 1 ? 'border-b border-warm-200' : ''
+              i < verifications.length - 1 ? 'border-b border-gray-200' : ''
             }`}
           >
             <Text
@@ -62,7 +62,7 @@ export default function ProfileVerificationsScreen(): JSX.Element {
             >
               {v.label}
             </Text>
-            <View className={`size-3 rounded-md ${v.done ? 'bg-mint-500' : 'bg-gray-300'}`} />
+            <View className={`size-3 rounded-md ${v.done ? 'bg-primary' : 'bg-gray-300'}`} />
           </View>
         ))}
       </View>

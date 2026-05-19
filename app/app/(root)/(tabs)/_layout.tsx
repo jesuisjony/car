@@ -1,13 +1,10 @@
 import { Tabs } from 'expo-router';
-import { Pressable } from 'react-native';
 
 import { TabBar } from '../../../src/components/TabBar';
 
 function tabBarButtonTestID(testID: string) {
   return {
-    tabBarButton: (props: React.ComponentProps<typeof Pressable>) => (
-      <Pressable {...props} testID={testID} />
-    ),
+    tabBarButtonTestID: testID,
   };
 }
 
@@ -22,6 +19,10 @@ export default function TabsLayout(): JSX.Element {
       <Tabs.Screen
         name="index"
         options={{ title: 'Inicio', ...tabBarButtonTestID('tab-home-button') }}
+      />
+      <Tabs.Screen
+        name="rides"
+        options={{ title: 'Explorar', ...tabBarButtonTestID('tab-rides-button') }}
       />
       <Tabs.Screen
         name="trips"

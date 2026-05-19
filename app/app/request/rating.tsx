@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -8,17 +8,19 @@ import {
   RequestScreen,
   requestColors,
 } from '../../src/components/request/PaperRequestFlow';
+import { useTrip } from '../../src/lib/trips';
 
 const highlightOptions = ['Puntual', 'Manejo seguro', 'Auto limpio', 'Buena charla'];
 
 export default function RequestRatingScreen(): JSX.Element {
   const router = useRouter();
-  const [selectedTags, setSelectedTags] = useState<string[]>([
-    'Puntual',
-    'Manejo seguro',
-    'Auto limpio',
-    'Buena charla',
-  ]);
+  const { tripId } = useLocalSearchParams<{ tripId?: string }>();
+  const { data } = useTrip(tripId ?? '');
+  const trip = data?.trip;
+
+  const [rating, setRating] = useState(0);
+  const [selectedTags, setSelectedTags] = useState<string[]>([]);
+  const [comment] = useState('');
 
   const toggleTag = (tag: string): void => {
     setSelectedTags((current) =>
@@ -26,26 +28,43 @@ export default function RequestRatingScreen(): JSX.Element {
     );
   };
 
+  const driverFirstName = trip?.driverName?.split(' ')[0] ?? 'el conductor';
+  const driverInitials = trip?.driverInitials ?? '—';
+  const routeLabel = trip ? `${trip.origin} → ${trip.destination}` : '';
+
   return (
     <RequestScreen>
-      <RequestHeader title="Calificar viaje" onBackPress={() => router.push('/request/status')} />
+      <RequestHeader title="Calificar viaje" onBackPress={() => router.back()} />
 
       <View style={styles.profileCard}>
         <View style={styles.avatar}>
-          <Text style={styles.avatarText}>CG</Text>
+          <Text style={styles.avatarText}>{driverInitials}</Text>
         </View>
         <View style={styles.profileTextGroup}>
-          <Text style={styles.name}>Cecilia Greirson</Text>
-          <Text style={styles.subtitle}>Conductora · Buenos Aires → Pinamar</Text>
+          <Text style={styles.name}>¿Cómo fue tu viaje con {driverFirstName}?</Text>
+          {routeLabel ? <Text style={styles.subtitle}>{routeLabel}</Text> : null}
         </View>
         <View style={styles.stars}>
-          {[0, 1, 2, 3, 4].map((star) => (
-            <Text key={star} style={[styles.star, star === 4 ? styles.starMuted : null]}>
-              ★
-            </Text>
+          {[1, 2, 3, 4, 5].map((star) => (
+            <Pressable key={star} onPress={() => setRating(star)}>
+              <Text style={[styles.star, star > rating ? styles.starMuted : null]}>★</Text>
+            </Pressable>
           ))}
         </View>
-        <Text style={styles.ratingCopy}>4.0 · Muy buen viaje</Text>
+        {rating > 0 ? (
+          <Text style={styles.ratingCopy}>
+            {rating.toFixed(1).replace('.', ',')} ·{' '}
+            {rating >= 5
+              ? 'Excelente'
+              : rating >= 4
+                ? 'Muy buen viaje'
+                : rating >= 3
+                  ? 'Buen viaje'
+                  : rating >= 2
+                    ? 'Regular'
+                    : 'Necesita mejorar'}
+          </Text>
+        ) : null}
       </View>
 
       <View style={styles.card}>
@@ -68,23 +87,27 @@ export default function RequestRatingScreen(): JSX.Element {
 
       <View style={styles.card}>
         <Text style={styles.cardTitle}>Comentario</Text>
-        <View style={styles.commentBox}>
-          <Text style={styles.commentText}>
-            Muy puntual y clara para coordinar el punto de encuentro. El viaje fue cómodo y seguro.
-          </Text>
-        </View>
+        <Pressable
+          style={styles.commentBox}
+          onPress={() => {
+            /* noop — in a real app this would focus a TextInput */
+          }}
+        >
+          <Text style={styles.commentText}>{comment || 'Contanos cómo fue tu experiencia...'}</Text>
+        </Pressable>
       </View>
 
       <View style={styles.publicNote}>
         <Text style={styles.publicTitle}>Reseña pública</Text>
         <Text style={styles.publicText}>
-          Tu nombre, calificación y comentario pueden aparecer en el perfil público de Cecilia.
+          Tu nombre, calificación y comentario pueden aparecer en el perfil público de{' '}
+          {driverFirstName}.
         </Text>
       </View>
 
       <View style={styles.spacer} />
 
-      <PrimaryButton size="lg" onPress={() => router.push('/request')}>
+      <PrimaryButton size="lg" disabled={rating === 0} onPress={() => router.push('/request')}>
         Enviar reseña
       </PrimaryButton>
       <Pressable onPress={() => router.push('/request')} accessibilityRole="button">

@@ -1,13 +1,25 @@
-import { StepScreen } from '@car/ui';
+import { useRouter } from 'expo-router';
+
+import {
+  OfferBottomSheet,
+  OfferButton,
+  OfferInput,
+} from '../../src/components/offer/PaperOfferFlow';
 
 export default function OfferBankDetailsSheetScreen(): JSX.Element {
+  const router = useRouter();
+
   return (
-    <StepScreen
-      eyebrow="03y · Ofrecer · Datos bancarios sheet"
+    <OfferBottomSheet
       title="Datos bancarios"
-      nextHref="/offer/payment-method-sheet"
-      nextLabel="Guardar y volver"
-      backHref="/offer/payment-method-sheet"
-    />
+      description="Cargá tu CBU o alias para recibir el dinero del viaje."
+      footer={
+        <OfferButton onPress={() => router.push('/offer/payment-method-sheet')}>
+          Guardar y volver
+        </OfferButton>
+      }
+    >
+      <OfferInput value="" onChangeText={() => undefined} placeholder="CBU o alias" />
+    </OfferBottomSheet>
   );
 }

@@ -43,7 +43,7 @@ export default function TripsRatePassengerScreen(): JSX.Element {
           {[1, 2, 3, 4, 5].map((s) => (
             <Pressable key={s} onPress={() => setRating(s)}>
               <Text
-                className={`text-4xl ${s <= rating ? 'text-peach-500' : 'text-gray-200'}`}
+                className={`text-4xl ${s <= rating ? 'text-gray-500' : 'text-gray-200'}`}
                 style={{ fontFamily: 'PlusJakartaSans-Black' }}
               >
                 ★

@@ -1,15 +1,22 @@
 import { Link, useRouter } from 'expo-router';
-import { Pressable, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
 
-import { AuthHeader } from '../../src/components/auth';
+import {
+  AuthButton,
+  AuthDivider,
+  AuthErrorMessage,
+  AuthMiniMark,
+  AuthScreen,
+  AuthTitleBlock,
+  PaperAuthHeader,
+  authColors,
+} from '../../src/components/auth/PaperAuthFlow';
 import { captureAnalyticsEvent } from '../../src/lib/analytics';
 import { startSocialSignIn } from '../../src/lib/auth';
-import { useState } from 'react';
 
 export default function SignInScreen(): JSX.Element {
   const router = useRouter();
-  const insets = useSafeAreaInsets();
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [submittingProvider, setSubmittingProvider] = useState<'apple' | 'google' | null>(null);
 
@@ -28,121 +35,71 @@ export default function SignInScreen(): JSX.Element {
   };
 
   return (
-    <View
-      className="flex-1 bg-cream-50 px-6"
-      style={{ paddingTop: insets.top + 18, paddingBottom: Math.max(insets.bottom, 16) + 24 }}
-    >
-      <View style={{ gap: 24 }}>
-        <AuthHeader onBackPress={() => router.back()} />
-
-        <View style={{ gap: 8 }}>
-          <Text
-            className="text-[34px] font-black text-primary-600"
-            style={{
-              fontFamily: 'PlusJakartaSans-Black',
-              fontVariationSettings: "'wght' 900",
-              lineHeight: 40,
-            }}
-          >
-            Iniciar sesión
-          </Text>
-          <Text
-            className="text-[15px] font-semibold text-warm-600"
-            style={{ fontFamily: 'PlusJakartaSans-SemiBold', lineHeight: 22 }}
-          >
-            Entrá con tu cuenta para buscar viajes, ofrecer asientos y gestionar tus pagos.
-          </Text>
-        </View>
-
-        <View style={{ gap: 12 }}>
-          <Pressable
-            onPress={() => {
-              void handleSocialStart('apple');
-            }}
-            disabled={submittingProvider !== null}
-            className="h-[54px] flex-row items-center justify-center gap-3 rounded-lg bg-primary-600 disabled:opacity-60"
-          >
-            <Text
-              className="text-lg font-black text-white"
-              style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
-            >
-              A
-            </Text>
-            <Text
-              className="text-base font-extrabold text-white"
-              style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
-            >
-              {submittingProvider === 'apple' ? 'Abriendo Apple...' : 'Continuar con Apple'}
-            </Text>
-          </Pressable>
-
-          <Pressable
-            onPress={() => {
-              void handleSocialStart('google');
-            }}
-            disabled={submittingProvider !== null}
-            className="h-[54px] flex-row items-center justify-center gap-3 rounded-lg border border-warm-200 bg-white disabled:opacity-60"
-          >
-            <View className="flex size-6 items-center justify-center rounded-full border border-primary-200 bg-primary-50">
-              <Text
-                className="text-sm font-black text-primary-600"
-                style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
-              >
-                G
-              </Text>
-            </View>
-            <Text
-              className="text-base font-extrabold text-primary-600"
-              style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
-            >
-              {submittingProvider === 'google' ? 'Abriendo Google...' : 'Continuar con Google'}
-            </Text>
-          </Pressable>
-        </View>
-
-        <View className="flex-row items-center gap-3">
-          <View className="h-px flex-1 bg-warm-200" />
-          <Text
-            className="text-xs font-extrabold text-warm-600"
-            style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
-          >
-            O
-          </Text>
-          <View className="h-px flex-1 bg-warm-200" />
-        </View>
-
-        <Link href="/(auth)/sign-in-email" asChild>
-          <Pressable className="h-[54px] flex-row items-center justify-center gap-3 rounded-lg border border-warm-200 bg-white">
-            <View className="flex size-6 items-center justify-center rounded-xl border border-warm-200">
-              <Text
-                className="text-[13px] font-black text-primary-600"
-                style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
-              >
-                @
-              </Text>
-            </View>
-            <Text
-              className="text-base font-extrabold text-primary-600"
-              style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
-            >
-              Continuar con email
-            </Text>
-          </Pressable>
+    <AuthScreen
+      footer={
+        <Link href="/(auth)/sign-up" asChild>
+          <Text style={styles.footerLink}>¿No tenés cuenta? Crear cuenta</Text>
         </Link>
+      }
+    >
+      <PaperAuthHeader onBackPress={() => router.back()} />
 
-        {errorMessage ? <Text className="text-sm text-error">{errorMessage}</Text> : null}
+      <AuthTitleBlock
+        title="Iniciar sesión"
+        subtitle="Entrá con tu cuenta para buscar viajes, ofrecer asientos y gestionar tus pagos."
+      />
+
+      <View style={styles.buttonStack}>
+        <AuthButton
+          onPress={() => {
+            void handleSocialStart('apple');
+          }}
+          disabled={submittingProvider !== null}
+          leading={<Text style={styles.primaryIcon}>A</Text>}
+        >
+          {submittingProvider === 'apple' ? 'Abriendo Apple...' : 'Continuar con Apple'}
+        </AuthButton>
+
+        <AuthButton
+          variant="secondary"
+          onPress={() => {
+            void handleSocialStart('google');
+          }}
+          disabled={submittingProvider !== null}
+          leading={<AuthMiniMark label="G" />}
+        >
+          {submittingProvider === 'google' ? 'Abriendo Google...' : 'Continuar con Google'}
+        </AuthButton>
       </View>
 
-      <View className="flex-1" />
+      <AuthDivider />
 
-      <Link href="/(auth)/sign-up" asChild>
-        <Text
-          className="text-center text-sm font-bold text-warm-600"
-          style={{ fontFamily: 'PlusJakartaSans-Bold' }}
-        >
-          ¿No tenés cuenta? Crear cuenta
-        </Text>
+      <Link href="/(auth)/sign-in-email" asChild>
+        <AuthButton variant="secondary" leading={<AuthMiniMark label="@" />}>
+          Continuar con email
+        </AuthButton>
       </Link>
-    </View>
+
+      {errorMessage ? <AuthErrorMessage>{errorMessage}</AuthErrorMessage> : null}
+    </AuthScreen>
   );
 }
+
+const styles = StyleSheet.create({
+  buttonStack: {
+    gap: 12,
+  },
+  primaryIcon: {
+    color: authColors.surface,
+    fontSize: 18,
+    lineHeight: 22,
+    fontWeight: '900',
+  },
+  footerLink: {
+    color: authColors.secondary,
+    textAlign: 'center',
+    fontSize: 14,
+    lineHeight: 20,
+    fontWeight: '800',
+  },
+});

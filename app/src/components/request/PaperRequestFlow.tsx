@@ -4,6 +4,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
   PrimaryButton,
+  Icon,
+  type IconName,
   RecentRoutesCard,
   SearchCard,
   SecondaryButton,
@@ -87,7 +89,7 @@ export function RequestHeader({
   return (
     <View style={styles.header}>
       <Pressable onPress={onBackPress} style={styles.backButton} accessibilityRole="button">
-        <Text style={styles.backText}>‹</Text>
+        <Icon name="chevronLeft" size={22} color={requestColors.primary} strokeWidth={2.5} />
       </Pressable>
       <Text style={centerLabel ? styles.headerCenterLabel : styles.headerTitle}>
         {centerLabel ?? title}
@@ -102,6 +104,8 @@ type RequestHomeContentProps = {
   destination: string;
   dateLabel?: string;
   seatsLabel?: string;
+  userName?: string;
+  userInitials?: string;
   onOriginPress?: () => void;
   onDestinationPress?: () => void;
   onDatePress?: () => void;
@@ -114,6 +118,8 @@ export function RequestHomeContent({
   destination,
   dateLabel = 'Hoy',
   seatsLabel = '1 asiento',
+  userName = 'Viajero',
+  userInitials = '—',
   onOriginPress,
   onDestinationPress,
   onDatePress,
@@ -122,7 +128,7 @@ export function RequestHomeContent({
 }: RequestHomeContentProps): JSX.Element {
   return (
     <View style={styles.homeContent}>
-      <UserGreeting initials="CG" greeting="Buen día," name="Cecilia" />
+      <UserGreeting initials={userInitials} greeting="Buen día," name={userName} />
 
       <SegmentedControl
         options={[
@@ -167,10 +173,10 @@ export function RequestHomeContent({
       <UpcomingTripCard
         trips={[
           {
-            id: 'pinamar',
-            title: 'Viaje a Pinamar',
+            id: 'demo',
+            title: `Viaje a ${destination || 'Destino'}`,
             subtitle: 'Hoy · 18:45',
-            detail: 'Cecilia · Buenos Aires → Pinamar',
+            detail: `${userName} · ${origin || 'Origen'} → ${destination || 'Destino'}`,
             price: 'ARS 2.500',
             status: 'CONFIRMADO',
             statusVariant: 'success',
@@ -219,7 +225,7 @@ export function RequestBottomSheetState({
         <View style={styles.sheetHeader}>
           <Text style={styles.sheetTitle}>{title}</Text>
           <Pressable onPress={onClosePress} accessibilityRole="button">
-            <Text style={styles.closeText}>×</Text>
+            <Icon name="x" size={20} color={requestColors.secondary} strokeWidth={2.5} />
           </Pressable>
         </View>
         {children}
@@ -279,7 +285,7 @@ export function SheetSearchField({
 }: SearchFieldProps): JSX.Element {
   return (
     <View style={styles.searchField}>
-      <Text style={styles.searchIcon}>⌕</Text>
+      <Icon name="search" size={18} color={requestColors.secondary} strokeWidth={2.25} />
       <TextInput
         value={value}
         onChangeText={onChangeText}
@@ -307,7 +313,7 @@ type PaymentMethod = {
   id: string;
   title: string;
   subtitle: string;
-  icon: string;
+  iconName: IconName;
 };
 
 type PaymentMethodListProps = {
@@ -317,13 +323,18 @@ type PaymentMethodListProps = {
 
 export function PaymentMethodList({ selectedId, onSelect }: PaymentMethodListProps): JSX.Element {
   const methods: PaymentMethod[] = [
-    { id: 'dlocal', title: 'Transferencia al conductor', subtitle: 'Sin comisión', icon: 'TR' },
-    { id: 'cash', title: 'Efectivo al conductor', subtitle: 'Sin comisión', icon: '$' },
+    {
+      id: 'dlocal',
+      title: 'Transferencia al conductor',
+      subtitle: 'Sin comisión',
+      iconName: 'landmark',
+    },
+    { id: 'cash', title: 'Efectivo al conductor', subtitle: 'Sin comisión', iconName: 'banknote' },
     {
       id: 'card',
       title: 'Tarjeta de crédito o débito',
       subtitle: '12% de comisión por servicio',
-      icon: 'TC',
+      iconName: 'creditCard',
     },
   ];
 
@@ -339,14 +350,14 @@ export function PaymentMethodList({ selectedId, onSelect }: PaymentMethodListPro
             style={[styles.paymentRow, selected ? styles.paymentRowSelected : null]}
           >
             <View style={styles.paymentIcon}>
-              <Text style={styles.paymentIconText}>{method.icon}</Text>
+              <Icon name={method.iconName} size={20} color={requestColors.primary} />
             </View>
             <View style={styles.paymentTextGroup}>
               <Text style={styles.paymentTitle}>{method.title}</Text>
               <Text style={styles.paymentSubtitle}>{method.subtitle}</Text>
             </View>
             {selected ? (
-              <Text style={styles.paymentCheck}>✓</Text>
+              <Icon name="circleCheck" size={20} color={requestColors.primary} strokeWidth={2.25} />
             ) : (
               <View style={styles.paymentRadio} />
             )}
@@ -357,15 +368,35 @@ export function PaymentMethodList({ selectedId, onSelect }: PaymentMethodListPro
   );
 }
 
-export function TripSummaryCard(): JSX.Element {
+type TripSummaryCardProps = {
+  origin?: string;
+  destination?: string;
+  date?: string;
+  time?: string;
+  driverName?: string;
+  price?: string;
+};
+
+export function TripSummaryCard({
+  origin = 'Origen',
+  destination = 'Destino',
+  date = 'Hoy',
+  time = '—',
+  driverName = 'Conductor',
+  price = '—',
+}: TripSummaryCardProps): JSX.Element {
   return (
     <View style={styles.summaryCard}>
       <View>
         <Text style={styles.summaryEyebrow}>VIAJE</Text>
-        <Text style={styles.summaryTitle}>Buenos Aires → Pinamar</Text>
-        <Text style={styles.summarySubtitle}>Hoy · 18:45 · Manuel</Text>
+        <Text style={styles.summaryTitle}>
+          {origin} → {destination}
+        </Text>
+        <Text style={styles.summarySubtitle}>
+          {date} · {time} · {driverName}
+        </Text>
       </View>
-      <Text style={styles.summaryPrice}>ARS 2.500</Text>
+      <Text style={styles.summaryPrice}>{price}</Text>
     </View>
   );
 }
@@ -403,11 +434,26 @@ export function SelectionChip({ selected, onPress, children }: SelectionChipProp
 }
 
 export function RequestBottomNav(): JSX.Element {
+  const items: Array<{ label: string; iconName: IconName }> = [
+    { label: 'Inicio', iconName: 'home' },
+    { label: 'Viajes', iconName: 'car' },
+    { label: 'Pagos', iconName: 'wallet' },
+    { label: 'Perfil', iconName: 'user' },
+  ];
+
   return (
     <View style={styles.bottomNav}>
-      {['Inicio', 'Viajes', 'Pagos', 'Perfil'].map((item, index) => (
-        <View key={item} style={[styles.navItem, index === 0 ? styles.navItemActive : null]}>
-          <Text style={[styles.navLabel, index === 0 ? styles.navLabelActive : null]}>{item}</Text>
+      {items.map((item, index) => (
+        <View key={item.label} style={[styles.navItem, index === 0 ? styles.navItemActive : null]}>
+          <Icon
+            name={item.iconName}
+            size={18}
+            color={index === 0 ? requestColors.primary : requestColors.secondary}
+            strokeWidth={2.25}
+          />
+          <Text style={[styles.navLabel, index === 0 ? styles.navLabelActive : null]}>
+            {item.label}
+          </Text>
         </View>
       ))}
     </View>
@@ -435,12 +481,6 @@ const styles = StyleSheet.create({
     borderColor: requestColors.border,
     borderRadius: 10,
     backgroundColor: requestColors.surface,
-  },
-  backText: {
-    color: requestColors.primary,
-    fontSize: 24,
-    lineHeight: 28,
-    fontWeight: '800',
   },
   headerTitle: {
     color: requestColors.primary,
@@ -508,12 +548,6 @@ const styles = StyleSheet.create({
     lineHeight: 22,
     fontWeight: '900',
   },
-  closeText: {
-    color: requestColors.secondary,
-    fontSize: 22,
-    lineHeight: 24,
-    fontWeight: '800',
-  },
   locationRow: {
     minHeight: 50,
     flexDirection: 'row',
@@ -560,11 +594,6 @@ const styles = StyleSheet.create({
     borderColor: requestColors.border,
     borderRadius: 16,
     backgroundColor: requestColors.subtle,
-  },
-  searchIcon: {
-    color: requestColors.secondary,
-    fontSize: 17,
-    lineHeight: 22,
   },
   searchInput: {
     flex: 1,
@@ -621,12 +650,6 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     backgroundColor: requestColors.muted,
   },
-  paymentIconText: {
-    color: requestColors.primary,
-    fontSize: 16,
-    lineHeight: 20,
-    fontWeight: '900',
-  },
   paymentTextGroup: {
     flex: 1,
     gap: 3,
@@ -642,12 +665,6 @@ const styles = StyleSheet.create({
     fontSize: 13,
     lineHeight: 16,
     fontWeight: '700',
-  },
-  paymentCheck: {
-    color: requestColors.primary,
-    fontSize: 18,
-    lineHeight: 22,
-    fontWeight: '900',
   },
   paymentRadio: {
     width: 18,

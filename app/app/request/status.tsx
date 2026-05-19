@@ -1,6 +1,8 @@
 import { useRouter } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { Icon } from '@car/ui';
+
 import { useTrip } from '../../src/lib/trips';
 import { useRequestFormStore } from '../../src/store/requestForm';
 import {
@@ -24,7 +26,7 @@ export default function RequestStatusScreen(): JSX.Element {
 
       <View style={styles.hero}>
         <View style={styles.successMark}>
-          <Text style={styles.successIcon}>✓</Text>
+          <Icon name="circleCheck" size={44} color={requestColors.primary} strokeWidth={2.25} />
         </View>
         <View style={styles.titleGroup}>
           <Text style={styles.title}>Solicitud enviada</Text>
@@ -58,7 +60,9 @@ export default function RequestStatusScreen(): JSX.Element {
 
       <View style={styles.actions}>
         <PrimaryButton onPress={() => router.push('/trips')}>Ver mis viajes</PrimaryButton>
-        <SecondaryButton onPress={() => router.push('/request/rating')}>
+        <SecondaryButton
+          onPress={() => router.push(`/request/rating?tripId=${selectedTripId ?? ''}`)}
+        >
           Cerrar demo
         </SecondaryButton>
       </View>
@@ -81,12 +85,6 @@ const styles = StyleSheet.create({
     borderColor: requestColors.accentBorder,
     borderRadius: 999,
     backgroundColor: requestColors.accent,
-  },
-  successIcon: {
-    color: requestColors.primary,
-    fontSize: 42,
-    lineHeight: 48,
-    fontWeight: '900',
   },
   titleGroup: {
     alignItems: 'center',

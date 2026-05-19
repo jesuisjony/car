@@ -34,37 +34,8 @@ const config: Config = {
           700: '#55610E',
           DEFAULT: '#ECF39E',
         },
-        brand: {
-          50: '#FCFDEB',
-          100: '#F7F9C7',
-          200: '#ECF39E',
-          300: '#DDEB6F',
-          400: '#CAD951',
-          500: '#A9BA2F',
-          600: '#7B8A1E',
-          700: '#55610E',
-          800: '#343B07',
-          900: '#1E2203',
-        },
-        mint: {
-          50: '#FCFDEB',
-          100: '#F7F9C7',
-          200: '#ECF39E',
-          300: '#DDEB6F',
-          400: '#CAD951',
-          500: '#A9BA2F',
-          600: '#7B8A1E',
-          700: '#55610E',
-        },
-        peach: {
-          50: '#FAF9F5',
-          100: '#F1EFE7',
-          200: '#E5E3D9',
-          300: '#D6D2C8',
-          400: '#8A8A8A',
-          500: '#555555',
-          600: '#3A3A3A',
-        },
+        // Compatibility aliases removed: brand, mint, peach, warm.
+        // Use accent-* and gray-* instead per DESIGN.md §1.5.
         cream: {
           50: '#F8F6F0',
           100: '#F1EFE7',
@@ -90,15 +61,16 @@ const config: Config = {
         bg: '#F8F6F0',
         surface: '#FFFFFF',
         muted: '#F1EFE7',
-        'bg-dark': '#151512',
-        'surface-dark': '#20201C',
+        // Dark mode tokens removed until dark mode is designed.
+        // 'bg-dark': '#151512',
+        // 'surface-dark': '#20201C',
       },
       fontSize: {
         display: [
           '2.25rem',
           {
             lineHeight: '1.15',
-            letterSpacing: '-0.02em',
+            letterSpacing: '0',
             fontWeight: '700',
           },
         ],
@@ -168,13 +140,6 @@ const config: Config = {
         card: '0 4px 16px rgba(17, 17, 17, 0.05)',
         elevated: '0 10px 28px rgba(17, 17, 17, 0.08)',
         button: '0 4px 12px rgba(17, 17, 17, 0.18)',
-      },
-      backgroundImage: {
-        'primary-gradient': 'linear-gradient(135deg, #1C1C1C 0%, #111111 100%)',
-        'brand-gradient': 'linear-gradient(135deg, #F7F9C7 0%, #ECF39E 100%)',
-        'hero-gradient': 'linear-gradient(160deg, #F8F6F0 0%, #FCFDEB 100%)',
-        'peach-gradient': 'linear-gradient(135deg, #F1EFE7 0%, #E5E3D9 100%)',
-        'mint-gradient': 'linear-gradient(135deg, #F7F9C7 0%, #ECF39E 100%)',
       },
     },
   },

@@ -23,7 +23,6 @@ const config: ExpoConfig = {
   ios: {
     bundleIdentifier: iosBundleIdentifier,
     entitlements: iosEntitlements,
-    simulator: true,
     infoPlist: {
       NSCameraUsageDescription:
         'We use the camera to scan identity documents and complete face verification.',
@@ -38,7 +37,6 @@ const config: ExpoConfig = {
   },
   experiments: {
     typedRoutes: false,
-    newArchEnabled: false,
   },
   plugins: [
     'expo-router',
@@ -47,7 +45,7 @@ const config: ExpoConfig = {
     [
       'expo-notifications',
       {
-        color: '#0f172a',
+        color: '#111111',
       },
     ],
   ],

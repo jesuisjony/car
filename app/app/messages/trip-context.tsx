@@ -41,17 +41,17 @@ export default function MessagesTripContextScreen(): JSX.Element {
           Detalle del viaje
         </Text>
         <Text
-          className="text-[15px] text-warm-600"
+          className="text-body text-gray-600"
           style={{ fontFamily: 'PlusJakartaSans-Regular', lineHeight: 22 }}
         >
           Información sobre el viaje asociado a esta conversación.
         </Text>
       </View>
 
-      <View className="rounded-2xl border border-warm-200 bg-white p-4" style={{ gap: 12 }}>
+      <View className="rounded-2xl border border-gray-200 bg-white p-4" style={{ gap: 12 }}>
         <View className="flex-row items-center justify-between">
           <Text
-            className="text-sm font-bold text-warm-600"
+            className="text-sm font-bold text-gray-600"
             style={{ fontFamily: 'PlusJakartaSans-Bold' }}
           >
             Origen
@@ -65,7 +65,7 @@ export default function MessagesTripContextScreen(): JSX.Element {
         </View>
         <View className="flex-row items-center justify-between">
           <Text
-            className="text-sm font-bold text-warm-600"
+            className="text-sm font-bold text-gray-600"
             style={{ fontFamily: 'PlusJakartaSans-Bold' }}
           >
             Destino
@@ -79,7 +79,7 @@ export default function MessagesTripContextScreen(): JSX.Element {
         </View>
         <View className="flex-row items-center justify-between">
           <Text
-            className="text-sm font-bold text-warm-600"
+            className="text-sm font-bold text-gray-600"
             style={{ fontFamily: 'PlusJakartaSans-Bold' }}
           >
             Fecha
@@ -93,7 +93,7 @@ export default function MessagesTripContextScreen(): JSX.Element {
         </View>
         <View className="flex-row items-center justify-between">
           <Text
-            className="text-sm font-bold text-warm-600"
+            className="text-sm font-bold text-gray-600"
             style={{ fontFamily: 'PlusJakartaSans-Bold' }}
           >
             Precio
@@ -102,7 +102,7 @@ export default function MessagesTripContextScreen(): JSX.Element {
             className="text-base font-extrabold text-primary-600"
             style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
           >
-            {trip?.currency} {trip?.price.toLocaleString('es-AR')}
+            {trip?.currency} {trip?.price?.toLocaleString('es-AR') ?? '—'}
           </Text>
         </View>
       </View>

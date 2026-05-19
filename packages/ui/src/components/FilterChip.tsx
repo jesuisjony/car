@@ -10,7 +10,7 @@ export function FilterChip({ label, active = false, onPress }: FilterChipProps):
   return (
     <Pressable
       onPress={onPress}
-      className={`h-9.5 flex-row items-center rounded-full px-3.5 ${
+      className={`h-[38px] flex-row items-center rounded-full px-3.5 ${
         active ? 'bg-primary-700' : 'border border-gray-200 bg-white'
       }`}
       style={{ height: 38 }}

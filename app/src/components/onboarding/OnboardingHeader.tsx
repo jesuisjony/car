@@ -21,7 +21,7 @@ export function OnboardingHeader({ stepText, onBackPress }: OnboardingHeaderProp
       </Pressable>
       {stepText ? (
         <Text
-          className="text-[13px] font-bold text-warm-600"
+          className="text-small font-bold text-gray-600"
           style={{ fontFamily: 'PlusJakartaSans-Bold' }}
         >
           {stepText}

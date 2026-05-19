@@ -1,11 +1,19 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { type SupportedPhoneCountry } from '@car/shared';
 
-import { AuthHeader, AuthProgressBar } from '../../src/components/auth';
+import {
+  AuthButton,
+  AuthErrorMessage,
+  AuthInput,
+  AuthProgressBar,
+  AuthScreen,
+  AuthTitleBlock,
+  PaperAuthHeader,
+  authColors,
+} from '../../src/components/auth/PaperAuthFlow';
 import { captureAnalyticsEvent, identifyAnalyticsUser } from '../../src/lib/analytics';
 import { signUpWithEmail } from '../../src/lib/auth';
 
@@ -17,7 +25,6 @@ export default function SignUpPasswordScreen(): JSX.Element {
     phoneCountry?: string;
     phoneNumber?: string;
   }>();
-  const insets = useSafeAreaInsets();
   const [password, setPassword] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -52,62 +59,65 @@ export default function SignUpPasswordScreen(): JSX.Element {
   };
 
   return (
-    <View
-      className="flex-1 bg-cream-50 px-6"
-      style={{ paddingTop: insets.top + 18, paddingBottom: Math.max(insets.bottom, 16) + 24 }}
+    <AuthScreen
+      footer={
+        <AuthButton
+          disabled={password.length < 8 || isSubmitting}
+          onPress={() => {
+            void handleSubmit();
+          }}
+        >
+          {isSubmitting ? 'Creando cuenta...' : 'Crear cuenta'}
+        </AuthButton>
+      }
     >
+      <PaperAuthHeader stepText="Paso 5 de 5" onBackPress={() => router.back()} />
+      <AuthProgressBar step={5} total={5} />
+
       <View style={{ gap: 24 }}>
-        <AuthHeader stepText="Paso 5 de 5" onBackPress={() => router.back()} />
-        <AuthProgressBar step={5} total={5} />
-
-        <View style={{ gap: 8, marginTop: 24 }}>
-          <Text
-            className="text-[34px] font-black text-primary-600"
-            style={{
-              fontFamily: 'PlusJakartaSans-Black',
-              fontVariationSettings: "'wght' 900",
-              lineHeight: 40,
-            }}
-          >
-            Creá una contraseña
-          </Text>
-          <Text
-            className="text-[15px] font-semibold text-warm-600"
-            style={{ fontFamily: 'PlusJakartaSans-SemiBold', lineHeight: 22 }}
-          >
-            Usá al menos 8 caracteres.
-          </Text>
-        </View>
-
-        <TextInput
-          value={password}
-          onChangeText={setPassword}
-          secureTextEntry
-          placeholder="Contraseña"
-          className="h-[60px] rounded-xl border border-primary-600 bg-white px-4 text-lg font-extrabold text-primary-600"
-          style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
-          placeholderTextColor="#9FAFC5"
+        <AuthTitleBlock
+          compact
+          title="Creá una contraseña"
+          subtitle="Usá al menos 8 caracteres para proteger tu cuenta."
         />
 
-        {errorMessage ? <Text className="text-sm text-error">{errorMessage}</Text> : null}
+        <View style={{ gap: 12 }}>
+          <AuthInput
+            value={password}
+            onChangeText={setPassword}
+            secureTextEntry
+            placeholder="Contraseña"
+          />
+
+          <View style={styles.strengthTrack}>
+            <View style={styles.strengthSegment} />
+            <View style={styles.strengthSegment} />
+            <View style={styles.strengthSegment} />
+          </View>
+          <Text style={styles.strengthText}>Seguridad buena</Text>
+        </View>
+
+        {errorMessage ? <AuthErrorMessage>{errorMessage}</AuthErrorMessage> : null}
       </View>
-
-      <View className="flex-1" />
-
-      <Pressable
-        disabled={password.length < 8 || isSubmitting}
-        onPress={() => {
-          void handleSubmit();
-        }}
-        className="h-[54px] items-center justify-center rounded-2xl bg-primary-600 disabled:opacity-40"
-      >
-        <Text
-          className="text-base font-extrabold text-white"
-          style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
-        >
-          {isSubmitting ? 'Creando cuenta...' : 'Finalizar'}
-        </Text>
-      </Pressable>
-    </View>
+    </AuthScreen>
   );
 }
+
+const styles = StyleSheet.create({
+  strengthTrack: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  strengthSegment: {
+    flex: 1,
+    height: 8,
+    borderRadius: 999,
+    backgroundColor: authColors.action,
+  },
+  strengthText: {
+    color: authColors.primary,
+    fontSize: 13,
+    lineHeight: 16,
+    fontWeight: '900',
+  },
+});

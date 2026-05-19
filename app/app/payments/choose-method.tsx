@@ -34,18 +34,21 @@ export default function PaymentsChooseMethodScreen(): JSX.Element {
         </View>
 
         <View style={{ gap: 12 }}>
-          <Pressable className="h-[70px] flex-row items-center justify-between rounded-xl border-2 border-mint-500 bg-white px-4">
+          <Pressable className="h-[70px] flex-row items-center justify-between rounded-xl border-2 border-primary bg-white px-4">
             <Text
               className="text-base font-black text-primary-600"
               style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
             >
               dLocal
             </Text>
-            <View className="size-5.5 rounded-full bg-mint-500" style={{ width: 22, height: 22 }} />
+            <View
+              className="size-[22px] rounded-full bg-primary"
+              style={{ width: 22, height: 22 }}
+            />
           </Pressable>
           <Pressable
             onPress={() => router.push('/payments/add-card')}
-            className="h-[70px] flex-row items-center justify-between rounded-xl border border-warm-200 bg-white px-4"
+            className="h-[70px] flex-row items-center justify-between rounded-xl border border-gray-200 bg-white px-4"
           >
             <Text
               className="text-base font-bold text-primary-600"
@@ -53,7 +56,7 @@ export default function PaymentsChooseMethodScreen(): JSX.Element {
             >
               Agregar tarjeta
             </Text>
-            <Text className="text-2xl text-warm-600">+</Text>
+            <Text className="text-2xl text-gray-600">+</Text>
           </Pressable>
         </View>
       </View>

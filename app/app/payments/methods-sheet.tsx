@@ -36,7 +36,7 @@ export default function PaymentsMethodsSheetScreen(): JSX.Element {
           Métodos de pago
         </Text>
         <Text
-          className="text-[15px] text-warm-600"
+          className="text-body text-gray-600"
           style={{ fontFamily: 'PlusJakartaSans-Regular', lineHeight: 22 }}
         >
           Administrá tus tarjetas y cuentas.
@@ -45,7 +45,7 @@ export default function PaymentsMethodsSheetScreen(): JSX.Element {
 
       {isLoading ? (
         <Text
-          className="text-center text-base font-bold text-warm-500"
+          className="text-center text-base font-bold text-gray-500"
           style={{ fontFamily: 'PlusJakartaSans-Bold' }}
         >
           Cargando...
@@ -56,7 +56,7 @@ export default function PaymentsMethodsSheetScreen(): JSX.Element {
         {methods.map((m) => (
           <View
             key={m.id}
-            className="flex-row items-center justify-between rounded-2xl border border-warm-200 bg-white p-4"
+            className="flex-row items-center justify-between rounded-2xl border border-gray-200 bg-white p-4"
           >
             <Text
               className="text-base font-extrabold text-primary-600"
@@ -65,9 +65,9 @@ export default function PaymentsMethodsSheetScreen(): JSX.Element {
               {m.label} {m.last4 ? `···· ${m.last4}` : ''}
             </Text>
             {m.default ? (
-              <View className="rounded-full bg-mint-100 px-3 py-1">
+              <View className="rounded-full bg-accent-100 px-3 py-1">
                 <Text
-                  className="text-xs font-extrabold text-mint-600"
+                  className="text-xs font-extrabold text-success"
                   style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
                 >
                   Predeterminado

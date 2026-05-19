@@ -12,7 +12,7 @@ export default function WaitlistPage(): JSX.Element {
   const { activeSection, setActiveSection } = useActiveSection();
 
   return (
-    <main className="min-h-screen w-full overflow-x-hidden bg-white font-jakarta text-[#050505]">
+    <main className="min-h-screen w-full overflow-x-hidden bg-[#F8F6F0] font-jakarta text-[#1C1C1C]">
       <WaitlistNav activeSection={activeSection} onSectionSelect={setActiveSection} />
 
       <section id="inicio">
@@ -24,7 +24,7 @@ export default function WaitlistPage(): JSX.Element {
         <FaqSection />
       </section>
 
-      <section id="contacto" className="border-t border-[#edf0ee]">
+      <section id="contacto" className="border-t border-[#E5E3D9]">
         <ContactSection
           isSubmitted={contactSubmitted}
           onSuccess={() => setContactSubmitted(true)}

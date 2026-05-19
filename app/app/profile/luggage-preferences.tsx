@@ -96,14 +96,14 @@ export default function ProfileLuggagePreferencesScreen(): JSX.Element {
             Equipaje por defecto
           </Text>
           <Text
-            className="text-[15px] text-warm-600"
+            className="text-body text-gray-600"
             style={{ fontFamily: 'PlusJakartaSans-Regular', lineHeight: 23 }}
           >
             Definí cuántas piezas aceptás por viaje. Después podés ajustarlo al publicar.
           </Text>
         </View>
 
-        <View className="rounded-2xl border border-warm-200 bg-white p-4" style={{ gap: 16 }}>
+        <View className="rounded-2xl border border-gray-200 bg-white p-4" style={{ gap: 16 }}>
           <LuggageCounterRow
             label="Equipaje chico"
             description="Mochilas o bolsos pequeños"
@@ -129,7 +129,7 @@ export default function ProfileLuggagePreferencesScreen(): JSX.Element {
 
         {errorMessage ? (
           <Text
-            className="text-sm text-red-600"
+            className="text-sm text-error"
             style={{ fontFamily: 'PlusJakartaSans-Bold', lineHeight: 20 }}
           >
             {errorMessage}
@@ -180,7 +180,7 @@ function LuggageCounterRow({
           {label}
         </Text>
         <Text
-          className="text-[13px] text-warm-600"
+          className="text-small text-gray-600"
           style={{ fontFamily: 'PlusJakartaSans-Regular', lineHeight: 18 }}
         >
           {description}
@@ -189,7 +189,7 @@ function LuggageCounterRow({
       <View className="flex-row items-center gap-3">
         <Pressable
           onPress={onDecrease}
-          className="flex size-11 items-center justify-center rounded-2xl border border-warm-200 bg-white"
+          className="flex size-11 items-center justify-center rounded-2xl border border-gray-200 bg-white"
         >
           <Text className="text-2xl font-bold text-primary-600">−</Text>
         </Pressable>
@@ -201,7 +201,7 @@ function LuggageCounterRow({
         </Text>
         <Pressable
           onPress={onIncrease}
-          className="flex size-11 items-center justify-center rounded-2xl border border-warm-200 bg-white"
+          className="flex size-11 items-center justify-center rounded-2xl border border-gray-200 bg-white"
         >
           <Text className="text-2xl font-bold text-primary-600">+</Text>
         </Pressable>

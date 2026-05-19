@@ -2,6 +2,8 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { Icon, type IconName } from '@car/ui';
+
 import {
   PrimaryButton,
   RequestHeader,
@@ -16,7 +18,7 @@ type BaggageItem = {
   id: BaggageOption;
   title: string;
   subtitle: string;
-  icon: string;
+  iconName: IconName;
 };
 
 const baggageItems: BaggageItem[] = [
@@ -24,19 +26,19 @@ const baggageItems: BaggageItem[] = [
     id: 'backpack',
     title: 'Mochila',
     subtitle: 'Equipaje liviano y compacto',
-    icon: 'M',
+    iconName: 'package',
   },
   {
     id: 'carry-on',
     title: 'Carry-on',
     subtitle: 'Valija de cabina',
-    icon: 'C',
+    iconName: 'briefcase',
   },
   {
     id: 'large-suitcase',
     title: 'Valija grande',
     subtitle: 'Sujeto a disponibilidad del baúl',
-    icon: 'V',
+    iconName: 'package',
   },
 ];
 
@@ -74,7 +76,7 @@ export default function RequestBaggageScreen(): JSX.Element {
               style={[styles.row, selected ? styles.rowSelected : null]}
             >
               <View style={styles.iconBox}>
-                <Text style={styles.iconText}>{item.icon}</Text>
+                <Icon name={item.iconName} size={20} color={requestColors.primary} />
               </View>
               <View style={styles.rowTextGroup}>
                 <Text style={styles.rowTitle}>{item.title}</Text>
@@ -161,12 +163,6 @@ const styles = StyleSheet.create({
     borderColor: requestColors.border,
     borderRadius: 14,
     backgroundColor: requestColors.muted,
-  },
-  iconText: {
-    color: requestColors.primary,
-    fontSize: 16,
-    lineHeight: 20,
-    fontWeight: '900',
   },
   rowTextGroup: {
     flex: 1,

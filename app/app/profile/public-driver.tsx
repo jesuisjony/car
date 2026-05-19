@@ -20,7 +20,7 @@ export default function ProfilePublicDriverScreen(): JSX.Element {
         style={{ paddingTop: insets.top + 24 }}
       >
         <Text
-          className="text-base font-bold text-warm-500"
+          className="text-base font-bold text-gray-500"
           style={{ fontFamily: 'PlusJakartaSans-Bold' }}
         >
           Cargando...
@@ -63,22 +63,22 @@ export default function ProfilePublicDriverScreen(): JSX.Element {
           >
             {user.name}
           </Text>
-          <Text className="text-sm text-warm-600" style={{ fontFamily: 'PlusJakartaSans-Regular' }}>
+          <Text className="text-sm text-gray-600" style={{ fontFamily: 'PlusJakartaSans-Regular' }}>
             Conductor · {user.rating} · {user.tripCount} viajes
           </Text>
         </View>
       </View>
 
-      <View className="rounded-2xl border border-warm-200 bg-white p-4">
+      <View className="rounded-2xl border border-gray-200 bg-white p-4">
         <Text
-          className="text-base text-warm-700"
+          className="text-base text-gray-700"
           style={{ fontFamily: 'PlusJakartaSans-Regular', lineHeight: 24 }}
         >
           {user.bio}
         </Text>
       </View>
 
-      <View className="rounded-2xl border border-warm-200 bg-white p-4" style={{ gap: 12 }}>
+      <View className="rounded-2xl border border-gray-200 bg-white p-4" style={{ gap: 12 }}>
         <Text
           className="text-sm font-black tracking-widest text-gray-500"
           style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
@@ -93,13 +93,13 @@ export default function ProfilePublicDriverScreen(): JSX.Element {
             >
               {v.label}
             </Text>
-            <View className={`size-3 rounded-md ${v.done ? 'bg-mint-500' : 'bg-gray-300'}`} />
+            <View className={`size-3 rounded-md ${v.done ? 'bg-primary' : 'bg-gray-300'}`} />
           </View>
         ))}
       </View>
 
       {user.vehicle ? (
-        <View className="rounded-2xl border border-warm-200 bg-white p-4" style={{ gap: 12 }}>
+        <View className="rounded-2xl border border-gray-200 bg-white p-4" style={{ gap: 12 }}>
           <Text
             className="text-sm font-black tracking-widest text-gray-500"
             style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
@@ -108,7 +108,7 @@ export default function ProfilePublicDriverScreen(): JSX.Element {
           </Text>
           <View className="flex-row items-center justify-between">
             <Text
-              className="text-base font-bold text-warm-600"
+              className="text-base font-bold text-gray-600"
               style={{ fontFamily: 'PlusJakartaSans-Bold' }}
             >
               {user.vehicle.brand} {user.vehicle.model} {user.vehicle.year}
