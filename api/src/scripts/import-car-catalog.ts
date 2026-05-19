@@ -32,9 +32,16 @@ async function run(): Promise<void> {
   });
 
   console.log('Car catalog import finished');
+  if (result.year !== undefined) {
+    console.log(`Year mode: ${result.year}`);
+  } else {
+    console.log('Year mode: none (canonical make/model import)');
+  }
   console.log(`Makes processed: ${result.makesProcessed}`);
   console.log(`Models processed: ${result.modelsProcessed}`);
+  console.log(`Model years processed: ${result.modelYearsProcessed}`);
   console.log(`Failed makes: ${result.failedMakes.length}`);
+  console.log(`Availability pruned: ${result.availabilityPruned ? 'yes' : 'no (partial import)'}`);
 
   if (result.failedMakes.length > 0) {
     console.log(result.failedMakes.join(', '));

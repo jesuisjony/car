@@ -63,7 +63,7 @@ export function SecondaryButton({
       <Text
         style={[styles.textBase, textSizeStyles[size], disabled ? styles.textDisabled : null]}
         className={joinClasses(
-          'text-center font-semibold text-primary-600',
+          'text-center font-semibold text-gray-800',
           'disabled:text-gray-400',
           SIZE_TEXT_CLASS_NAMES[size],
           textClassName,
@@ -80,18 +80,18 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
-    borderColor: '#E5E2DA',
+    borderColor: '#E5E3D9',
     backgroundColor: '#FFFFFF',
   },
   buttonDisabled: {
     backgroundColor: '#F4F2EE',
   },
   textBase: {
-    color: '#14213D',
+    color: '#1C1C1C',
     textAlign: 'center',
     fontWeight: '600',
   },
   textDisabled: {
-    color: '#A8A294',
+    color: '#8A8A8A',
   },
 });

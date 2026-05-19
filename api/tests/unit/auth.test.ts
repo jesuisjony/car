@@ -41,4 +41,34 @@ describe('auth routes', () => {
 
     expect(refreshResponse.status).toBe(401);
   });
+
+  it('requires authentication for sending email verification OTP', async () => {
+    const app = await createApiApp({ bootstrapDatabase: false });
+
+    const response = await app.handle(
+      new Request('http://localhost/auth/email/send-otp', {
+        method: 'POST',
+      }),
+    );
+
+    expect(response.status).toBe(401);
+  });
+
+  it('requires authentication for verifying email verification OTP', async () => {
+    const app = await createApiApp({ bootstrapDatabase: false });
+
+    const response = await app.handle(
+      new Request('http://localhost/auth/email/verify-otp', {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+        },
+        body: JSON.stringify({
+          code: '123456',
+        }),
+      }),
+    );
+
+    expect(response.status).toBe(401);
+  });
 });

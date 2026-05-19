@@ -1,21 +1,524 @@
 import { Elysia, t } from 'elysia';
+import { z } from 'zod';
 
+import { submitTripReviewSchema } from '@car/shared';
+
+import { env } from '../../config/env';
+import { db, sql } from '../../lib/db';
+import { trips } from '../../db/schema';
 import { auth } from '../auth/better-auth';
 import { demoUpcomingTrips, demoHistoryTrips, demoActiveTrip } from '../../fixtures/demo-data';
+import {
+  searchTripDropoffAddresses,
+  TripDropoffAddressServiceError,
+} from './dropoff-address.service';
+import { routeGeometryFromPolyline } from './route-geometry';
+import { calculateDetour, getValhallaRoute } from './valhalla.service';
+import {
+  getTripReviewEligibility,
+  submitTripReview,
+  TripReviewsServiceError,
+} from './reviews.service';
+import { computeCanDrive } from '../verification/service';
+
+const createTripSchema = z.object({
+  pickupCityId: z.string().uuid().optional(),
+  destinationCityId: z.string().uuid().optional(),
+  pickupPointName: z.string().trim().min(2).max(160),
+  pickupPointLatitude: z.number().finite().min(-90).max(90),
+  pickupPointLongitude: z.number().finite().min(-180).max(180),
+  dropoffPointName: z.string().trim().min(2).max(160),
+  dropoffPointLatitude: z.number().finite().min(-90).max(90),
+  dropoffPointLongitude: z.number().finite().min(-180).max(180),
+  departureAt: z.coerce.date(),
+  availableSeats: z.number().int().min(1).max(8),
+  seatPriceArsCents: z.number().int().positive(),
+});
+
+const searchTripsSchema = z
+  .object({
+    pickupLatitude: z.number().finite().min(-90).max(90),
+    pickupLongitude: z.number().finite().min(-180).max(180),
+    dropoffLatitude: z.number().finite().min(-90).max(90),
+    dropoffLongitude: z.number().finite().min(-180).max(180),
+    seats: z.number().int().min(1).max(8).default(1),
+    exactRadiusMeters: z.number().int().min(250).max(10000).default(3000),
+    corridorRadiusMeters: z.number().int().min(500).max(15000).default(7000),
+    departureWindowStart: z.coerce.date().optional(),
+    departureWindowEnd: z.coerce.date().optional(),
+    limit: z.number().int().min(1).max(50).default(30),
+  })
+  .transform((value) => ({
+    ...value,
+    departureWindowStart: value.departureWindowStart ?? new Date(),
+    departureWindowEnd: value.departureWindowEnd ?? new Date(Date.now() + 1000 * 60 * 60 * 24 * 30),
+  }));
+
+type TripSearchCandidateRow = {
+  id: string;
+  driverUserId: string;
+  status: string;
+  pickupCityId: string | null;
+  destinationCityId: string | null;
+  pickupPointName: string;
+  pickupPointLatitude: number;
+  pickupPointLongitude: number;
+  dropoffPointName: string;
+  dropoffPointLatitude: number;
+  dropoffPointLongitude: number;
+  routePolyline: string;
+  routeDistanceMeters: number;
+  routeDurationSeconds: number;
+  departureAt: string;
+  availableSeats: number;
+  seatPriceArsCents: number;
+  pickupPointDistanceMeters: number;
+  dropoffPointDistanceMeters: number;
+  pickupCorridorDistanceMeters: number;
+  dropoffCorridorDistanceMeters: number;
+  pickupFraction: number;
+  dropoffFraction: number;
+  matchType: 'exact' | 'corridor';
+  approxExtraDistanceMeters: number;
+  approxExtraDurationSeconds: number;
+};
+
+type TripDetailsRow = {
+  id: string;
+  status: string;
+  driverUserId: string;
+  pickupCityId: string | null;
+  destinationCityId: string | null;
+  pickupPointName: string;
+  pickupPointLatitude: number;
+  pickupPointLongitude: number;
+  dropoffPointName: string;
+  dropoffPointLatitude: number;
+  dropoffPointLongitude: number;
+  routePolyline: string;
+  routeDistanceMeters: number;
+  routeDurationSeconds: number;
+  departureAt: string;
+  availableSeats: number;
+  seatPriceArsCents: number;
+  createdAt: string;
+};
+
+const PRECISE_RERANK_LIMIT = 10;
+const MAX_DETOUR_DISTANCE_METERS = 20_000;
+const MAX_DETOUR_DURATION_SECONDS = 25 * 60;
 
 async function resolveSessionUserId(request: Request): Promise<string | null> {
   const session = await auth.api.getSession({ headers: request.headers });
   return session?.user.id ?? null;
 }
 
+function resolveDemoTripListGuard(
+  status: (code: number, value: unknown) => unknown,
+): unknown | null {
+  if (env.NODE_ENV === 'production') {
+    return status(501, { message: 'Trip list endpoints are not implemented in production yet' });
+  }
+
+  return null;
+}
+
 const allTrips = [...demoUpcomingTrips, ...demoHistoryTrips, demoActiveTrip];
 
 export const tripsRoutes = new Elysia({ prefix: '/trips' })
+  .get(
+    '/dropoff-address/search',
+    async ({ query, request, status }) => {
+      const userId = await resolveSessionUserId(request);
+
+      if (!userId) {
+        return status(401, { message: 'Unauthorized' });
+      }
+
+      try {
+        const items = await searchTripDropoffAddresses({
+          destinationCityId: query.destinationCityId,
+          query: query.q,
+          limit: query.limit ? Number(query.limit) : undefined,
+        });
+
+        return {
+          items,
+          total: items.length,
+        };
+      } catch (error) {
+        if (error instanceof TripDropoffAddressServiceError) {
+          return status(error.statusCode, {
+            code: error.code,
+            message: error.message,
+          });
+        }
+
+        return status(502, {
+          message: error instanceof Error ? error.message : 'Could not search dropoff addresses',
+        });
+      }
+    },
+    {
+      query: t.Object({
+        destinationCityId: t.String({ format: 'uuid' }),
+        q: t.String({ minLength: 3, maxLength: 120 }),
+        limit: t.Optional(t.String()),
+      }),
+    },
+  )
+  .post('/', async ({ body, request, status }) => {
+    const userId = await resolveSessionUserId(request);
+
+    if (!userId) {
+      return status(401, { message: 'Unauthorized' });
+    }
+
+    const parsedBody = createTripSchema.safeParse(body);
+
+    if (!parsedBody.success) {
+      return status(400, {
+        message: 'Invalid trip payload',
+        issues: parsedBody.error.flatten(),
+      });
+    }
+
+    const canDrive = await computeCanDrive(userId);
+
+    if (!canDrive.canDrive) {
+      return status(403, {
+        message: 'Driver license verification is required to publish a trip',
+        code: 'DRIVER_LICENSE_REQUIRED',
+      });
+    }
+
+    const payload = parsedBody.data;
+
+    try {
+      const routedTrip = await getValhallaRoute([
+        {
+          latitude: payload.pickupPointLatitude,
+          longitude: payload.pickupPointLongitude,
+        },
+        {
+          latitude: payload.dropoffPointLatitude,
+          longitude: payload.dropoffPointLongitude,
+        },
+      ]);
+
+      const routeGeom = routeGeometryFromPolyline(routedTrip.polyline);
+      const [trip] = await db
+        .insert(trips)
+        .values({
+          driverUserId: userId,
+          pickupCityId: payload.pickupCityId,
+          destinationCityId: payload.destinationCityId,
+          pickupPointName: payload.pickupPointName,
+          pickupPointLatitude: payload.pickupPointLatitude,
+          pickupPointLongitude: payload.pickupPointLongitude,
+          pickupPointGeom: {
+            latitude: payload.pickupPointLatitude,
+            longitude: payload.pickupPointLongitude,
+          },
+          dropoffPointName: payload.dropoffPointName,
+          dropoffPointLatitude: payload.dropoffPointLatitude,
+          dropoffPointLongitude: payload.dropoffPointLongitude,
+          dropoffPointGeom: {
+            latitude: payload.dropoffPointLatitude,
+            longitude: payload.dropoffPointLongitude,
+          },
+          routeGeom,
+          routePolyline: routedTrip.polyline,
+          routeDistanceMeters: routedTrip.distanceMeters,
+          routeDurationSeconds: routedTrip.durationSeconds,
+          departureAt: payload.departureAt,
+          availableSeats: payload.availableSeats,
+          seatPriceArsCents: payload.seatPriceArsCents,
+        })
+        .returning({
+          id: trips.id,
+          status: trips.status,
+          driverUserId: trips.driverUserId,
+          pickupCityId: trips.pickupCityId,
+          destinationCityId: trips.destinationCityId,
+          pickupPointName: trips.pickupPointName,
+          pickupPointLatitude: trips.pickupPointLatitude,
+          pickupPointLongitude: trips.pickupPointLongitude,
+          dropoffPointName: trips.dropoffPointName,
+          dropoffPointLatitude: trips.dropoffPointLatitude,
+          dropoffPointLongitude: trips.dropoffPointLongitude,
+          routePolyline: trips.routePolyline,
+          routeDistanceMeters: trips.routeDistanceMeters,
+          routeDurationSeconds: trips.routeDurationSeconds,
+          departureAt: trips.departureAt,
+          availableSeats: trips.availableSeats,
+          seatPriceArsCents: trips.seatPriceArsCents,
+          createdAt: trips.createdAt,
+        });
+
+      return { trip };
+    } catch (error) {
+      return status(502, {
+        message: error instanceof Error ? error.message : 'Could not create trip route',
+      });
+    }
+  })
+  .post(
+    '/search',
+    async ({ body, status }) => {
+      const parsedBody = searchTripsSchema.safeParse(body);
+
+      if (!parsedBody.success) {
+        return status(400, {
+          message: 'Invalid trip search payload',
+          issues: parsedBody.error.flatten(),
+        });
+      }
+
+      const payload = parsedBody.data;
+
+      const candidates = await sql<TripSearchCandidateRow[]>`
+        WITH input AS (
+          SELECT
+            ST_SetSRID(ST_MakePoint(${payload.pickupLongitude}, ${payload.pickupLatitude}), 4326)::geography AS pickup_geog,
+            ST_SetSRID(ST_MakePoint(${payload.dropoffLongitude}, ${payload.dropoffLatitude}), 4326)::geography AS dropoff_geog,
+            ST_SetSRID(ST_MakePoint(${payload.pickupLongitude}, ${payload.pickupLatitude}), 4326) AS pickup_geom,
+            ST_SetSRID(ST_MakePoint(${payload.dropoffLongitude}, ${payload.dropoffLatitude}), 4326) AS dropoff_geom
+        )
+        SELECT
+          t.id::text AS id,
+          t.driver_user_id::text AS "driverUserId",
+          t.status::text AS status,
+          t.pickup_city_id::text AS "pickupCityId",
+          t.destination_city_id::text AS "destinationCityId",
+          t.pickup_point_name AS "pickupPointName",
+          t.pickup_point_latitude AS "pickupPointLatitude",
+          t.pickup_point_longitude AS "pickupPointLongitude",
+          t.dropoff_point_name AS "dropoffPointName",
+          t.dropoff_point_latitude AS "dropoffPointLatitude",
+          t.dropoff_point_longitude AS "dropoffPointLongitude",
+          t.route_polyline AS "routePolyline",
+          t.route_distance_meters AS "routeDistanceMeters",
+          t.route_duration_seconds AS "routeDurationSeconds",
+          t.departure_at::text AS "departureAt",
+          t.available_seats AS "availableSeats",
+          t.seat_price_ars_cents AS "seatPriceArsCents",
+          ST_Distance(t.pickup_point_geom, i.pickup_geog)::int AS "pickupPointDistanceMeters",
+          ST_Distance(t.dropoff_point_geom, i.dropoff_geog)::int AS "dropoffPointDistanceMeters",
+          ST_Distance(t.route_geom::geography, i.pickup_geog)::int AS "pickupCorridorDistanceMeters",
+          ST_Distance(t.route_geom::geography, i.dropoff_geog)::int AS "dropoffCorridorDistanceMeters",
+          ST_LineLocatePoint(t.route_geom, ST_ClosestPoint(t.route_geom, i.pickup_geom)) AS "pickupFraction",
+          ST_LineLocatePoint(t.route_geom, ST_ClosestPoint(t.route_geom, i.dropoff_geom)) AS "dropoffFraction",
+          CASE
+            WHEN ST_DWithin(t.pickup_point_geom, i.pickup_geog, ${payload.exactRadiusMeters})
+              AND ST_DWithin(t.dropoff_point_geom, i.dropoff_geog, ${payload.exactRadiusMeters})
+            THEN 'exact'
+            ELSE 'corridor'
+          END AS "matchType",
+          CASE
+            WHEN ST_DWithin(t.pickup_point_geom, i.pickup_geog, ${payload.exactRadiusMeters})
+              AND ST_DWithin(t.dropoff_point_geom, i.dropoff_geog, ${payload.exactRadiusMeters})
+            THEN 0
+            ELSE ((
+              ST_Distance(t.route_geom::geography, i.pickup_geog)::int +
+              ST_Distance(t.route_geom::geography, i.dropoff_geog)::int
+            ) * 2)
+          END AS "approxExtraDistanceMeters",
+          CASE
+            WHEN ST_DWithin(t.pickup_point_geom, i.pickup_geog, ${payload.exactRadiusMeters})
+              AND ST_DWithin(t.dropoff_point_geom, i.dropoff_geog, ${payload.exactRadiusMeters})
+            THEN 0
+            ELSE ROUND((
+              (
+                ST_Distance(t.route_geom::geography, i.pickup_geog)::int +
+                ST_Distance(t.route_geom::geography, i.dropoff_geog)::int
+              ) * 2
+            ) / 11.11)
+          END AS "approxExtraDurationSeconds"
+        FROM trips t
+        CROSS JOIN input i
+        WHERE t.status = 'published'
+          AND t.available_seats >= ${payload.seats}
+          AND t.departure_at BETWEEN ${payload.departureWindowStart} AND ${payload.departureWindowEnd}
+          AND (
+            (
+              ST_DWithin(t.pickup_point_geom, i.pickup_geog, ${payload.exactRadiusMeters})
+              AND ST_DWithin(t.dropoff_point_geom, i.dropoff_geog, ${payload.exactRadiusMeters})
+            )
+            OR (
+              ST_DWithin(t.route_geom::geography, i.pickup_geog, ${payload.corridorRadiusMeters})
+              AND ST_DWithin(t.route_geom::geography, i.dropoff_geog, ${payload.corridorRadiusMeters})
+            )
+          )
+        ORDER BY
+          CASE
+            WHEN ST_DWithin(t.pickup_point_geom, i.pickup_geog, ${payload.exactRadiusMeters})
+              AND ST_DWithin(t.dropoff_point_geom, i.dropoff_geog, ${payload.exactRadiusMeters})
+            THEN 0
+            ELSE 1
+          END ASC,
+          "approxExtraDistanceMeters" ASC,
+          t.departure_at ASC
+        LIMIT ${payload.limit}
+      `;
+
+      const exactMatches = candidates
+        .filter((candidate) => candidate.matchType === 'exact')
+        .map((candidate) => ({
+          id: candidate.id,
+          driverUserId: candidate.driverUserId,
+          matchType: candidate.matchType,
+          departureAt: candidate.departureAt,
+          availableSeats: candidate.availableSeats,
+          seatPriceArsCents: candidate.seatPriceArsCents,
+          pickupPoint: {
+            name: candidate.pickupPointName,
+            latitude: candidate.pickupPointLatitude,
+            longitude: candidate.pickupPointLongitude,
+            distanceMeters: candidate.pickupPointDistanceMeters,
+          },
+          dropoffPoint: {
+            name: candidate.dropoffPointName,
+            latitude: candidate.dropoffPointLatitude,
+            longitude: candidate.dropoffPointLongitude,
+            distanceMeters: candidate.dropoffPointDistanceMeters,
+          },
+          route: {
+            polyline: candidate.routePolyline,
+            distanceMeters: candidate.routeDistanceMeters,
+            durationSeconds: candidate.routeDurationSeconds,
+          },
+          detour: {
+            distanceMeters: 0,
+            durationSeconds: 0,
+            isPrecise: true,
+          },
+        }));
+
+      const corridorCandidates = candidates
+        .filter(
+          (candidate) =>
+            candidate.matchType === 'corridor' &&
+            candidate.pickupFraction < candidate.dropoffFraction &&
+            candidate.approxExtraDistanceMeters <= MAX_DETOUR_DISTANCE_METERS,
+        )
+        .slice(0, PRECISE_RERANK_LIMIT);
+
+      const corridorMatches = (
+        await Promise.all(
+          corridorCandidates.map(async (candidate) => {
+            try {
+              const detour = await calculateDetour({
+                baseDistanceMeters: candidate.routeDistanceMeters,
+                baseDurationSeconds: candidate.routeDurationSeconds,
+                origin: {
+                  latitude: candidate.pickupPointLatitude,
+                  longitude: candidate.pickupPointLongitude,
+                },
+                pickup: {
+                  latitude: payload.pickupLatitude,
+                  longitude: payload.pickupLongitude,
+                },
+                dropoff: {
+                  latitude: payload.dropoffLatitude,
+                  longitude: payload.dropoffLongitude,
+                },
+                destination: {
+                  latitude: candidate.dropoffPointLatitude,
+                  longitude: candidate.dropoffPointLongitude,
+                },
+              });
+
+              const detourDistanceMeters = Math.max(0, detour.distanceMeters);
+              const detourDurationSeconds = Math.max(0, detour.durationSeconds);
+
+              if (
+                detourDistanceMeters > MAX_DETOUR_DISTANCE_METERS ||
+                detourDurationSeconds > MAX_DETOUR_DURATION_SECONDS
+              ) {
+                return null;
+              }
+
+              return {
+                id: candidate.id,
+                driverUserId: candidate.driverUserId,
+                matchType: candidate.matchType,
+                departureAt: candidate.departureAt,
+                availableSeats: candidate.availableSeats,
+                seatPriceArsCents: candidate.seatPriceArsCents,
+                pickupPoint: {
+                  name: candidate.pickupPointName,
+                  latitude: candidate.pickupPointLatitude,
+                  longitude: candidate.pickupPointLongitude,
+                  distanceMeters: candidate.pickupCorridorDistanceMeters,
+                },
+                dropoffPoint: {
+                  name: candidate.dropoffPointName,
+                  latitude: candidate.dropoffPointLatitude,
+                  longitude: candidate.dropoffPointLongitude,
+                  distanceMeters: candidate.dropoffCorridorDistanceMeters,
+                },
+                route: {
+                  polyline: candidate.routePolyline,
+                  distanceMeters: candidate.routeDistanceMeters,
+                  durationSeconds: candidate.routeDurationSeconds,
+                },
+                detour: {
+                  distanceMeters: detourDistanceMeters,
+                  durationSeconds: detourDurationSeconds,
+                  isPrecise: true,
+                },
+              };
+            } catch {
+              return null;
+            }
+          }),
+        )
+      )
+        .filter((candidate): candidate is NonNullable<typeof candidate> => candidate !== null)
+        .sort((left, right) => {
+          if (left.detour.distanceMeters !== right.detour.distanceMeters) {
+            return left.detour.distanceMeters - right.detour.distanceMeters;
+          }
+
+          if (left.detour.durationSeconds !== right.detour.durationSeconds) {
+            return left.detour.durationSeconds - right.detour.durationSeconds;
+          }
+
+          return left.departureAt.localeCompare(right.departureAt);
+        });
+
+      return {
+        items: [...exactMatches, ...corridorMatches],
+        total: exactMatches.length + corridorMatches.length,
+      };
+    },
+    {
+      body: t.Object({
+        pickupLatitude: t.Number(),
+        pickupLongitude: t.Number(),
+        dropoffLatitude: t.Number(),
+        dropoffLongitude: t.Number(),
+        seats: t.Optional(t.Number({ minimum: 1, maximum: 8 })),
+        exactRadiusMeters: t.Optional(t.Number({ minimum: 250, maximum: 10000 })),
+        corridorRadiusMeters: t.Optional(t.Number({ minimum: 500, maximum: 15000 })),
+        departureWindowStart: t.Optional(t.String()),
+        departureWindowEnd: t.Optional(t.String()),
+        limit: t.Optional(t.Number({ minimum: 1, maximum: 50 })),
+      }),
+    },
+  )
   .get('/upcoming', async ({ request, status }) => {
     const userId = await resolveSessionUserId(request);
 
     if (!userId) {
       return status(401, { message: 'Unauthorized' });
+    }
+
+    const demoGuard = resolveDemoTripListGuard(status);
+
+    if (demoGuard !== null) {
+      return demoGuard;
     }
 
     return { items: demoUpcomingTrips, total: demoUpcomingTrips.length };
@@ -27,6 +530,12 @@ export const tripsRoutes = new Elysia({ prefix: '/trips' })
       return status(401, { message: 'Unauthorized' });
     }
 
+    const demoGuard = resolveDemoTripListGuard(status);
+
+    if (demoGuard !== null) {
+      return demoGuard;
+    }
+
     return { items: demoHistoryTrips, total: demoHistoryTrips.length };
   })
   .get('/active', async ({ request, status }) => {
@@ -36,11 +545,155 @@ export const tripsRoutes = new Elysia({ prefix: '/trips' })
       return status(401, { message: 'Unauthorized' });
     }
 
+    const demoGuard = resolveDemoTripListGuard(status);
+
+    if (demoGuard !== null) {
+      return demoGuard;
+    }
+
     return { trip: demoActiveTrip };
   })
   .get(
+    '/:id/reviews/eligibility',
+    async ({ params, request, status }) => {
+      const actorUserId = await resolveSessionUserId(request);
+
+      if (!actorUserId) {
+        return status(401, { message: 'Unauthorized' });
+      }
+
+      try {
+        const eligibility = await getTripReviewEligibility(params.id, actorUserId);
+        return eligibility;
+      } catch (error) {
+        if (error instanceof TripReviewsServiceError) {
+          return status(error.statusCode, {
+            code: error.code,
+            message: error.message,
+          });
+        }
+
+        return status(500, {
+          message: error instanceof Error ? error.message : 'Could not resolve review eligibility',
+        });
+      }
+    },
+    {
+      params: t.Object({
+        id: t.String({ format: 'uuid' }),
+      }),
+    },
+  )
+  .post(
+    '/:id/reviews',
+    async ({ params, body, request, status }) => {
+      const actorUserId = await resolveSessionUserId(request);
+
+      if (!actorUserId) {
+        return status(401, { message: 'Unauthorized' });
+      }
+
+      const parsedBody = submitTripReviewSchema.safeParse(body);
+
+      if (!parsedBody.success) {
+        return status(400, {
+          message: 'Invalid trip review payload',
+          issues: parsedBody.error.flatten(),
+        });
+      }
+
+      try {
+        const review = await submitTripReview(params.id, actorUserId, parsedBody.data);
+        return { review };
+      } catch (error) {
+        if (error instanceof TripReviewsServiceError) {
+          return status(error.statusCode, {
+            code: error.code,
+            message: error.message,
+          });
+        }
+
+        return status(500, {
+          message: error instanceof Error ? error.message : 'Could not submit trip review',
+        });
+      }
+    },
+    {
+      params: t.Object({
+        id: t.String({ format: 'uuid' }),
+      }),
+      body: t.Object({
+        subjectUserId: t.String({ format: 'uuid' }),
+        score: t.Number({ minimum: 1, maximum: 5 }),
+        comment: t.Optional(t.String({ minLength: 3, maxLength: 1000 })),
+      }),
+    },
+  )
+  .get(
     '/:id',
     async ({ params, status }) => {
+      try {
+        const persistedTrips = await sql<TripDetailsRow[]>`
+          SELECT
+            id::text AS id,
+            status::text AS status,
+            driver_user_id::text AS "driverUserId",
+            pickup_city_id::text AS "pickupCityId",
+            destination_city_id::text AS "destinationCityId",
+            pickup_point_name AS "pickupPointName",
+            pickup_point_latitude AS "pickupPointLatitude",
+            pickup_point_longitude AS "pickupPointLongitude",
+            dropoff_point_name AS "dropoffPointName",
+            dropoff_point_latitude AS "dropoffPointLatitude",
+            dropoff_point_longitude AS "dropoffPointLongitude",
+            route_polyline AS "routePolyline",
+            route_distance_meters AS "routeDistanceMeters",
+            route_duration_seconds AS "routeDurationSeconds",
+            departure_at::text AS "departureAt",
+            available_seats AS "availableSeats",
+            seat_price_ars_cents AS "seatPriceArsCents",
+            created_at::text AS "createdAt"
+          FROM trips
+          WHERE id = ${params.id}::uuid
+          LIMIT 1
+        `;
+
+        const persistedTrip = persistedTrips[0];
+
+        if (persistedTrip) {
+          return {
+            trip: {
+              id: persistedTrip.id,
+              status: persistedTrip.status,
+              driverUserId: persistedTrip.driverUserId,
+              pickupCityId: persistedTrip.pickupCityId,
+              destinationCityId: persistedTrip.destinationCityId,
+              pickupPoint: {
+                name: persistedTrip.pickupPointName,
+                latitude: persistedTrip.pickupPointLatitude,
+                longitude: persistedTrip.pickupPointLongitude,
+              },
+              dropoffPoint: {
+                name: persistedTrip.dropoffPointName,
+                latitude: persistedTrip.dropoffPointLatitude,
+                longitude: persistedTrip.dropoffPointLongitude,
+              },
+              route: {
+                polyline: persistedTrip.routePolyline,
+                distanceMeters: persistedTrip.routeDistanceMeters,
+                durationSeconds: persistedTrip.routeDurationSeconds,
+              },
+              departureAt: persistedTrip.departureAt,
+              availableSeats: persistedTrip.availableSeats,
+              seatPriceArsCents: persistedTrip.seatPriceArsCents,
+              createdAt: persistedTrip.createdAt,
+            },
+          };
+        }
+      } catch {
+        // Fall back to fixtures when id is not a UUID or DB lookup is unavailable.
+      }
+
       const trip = allTrips.find((t) => t.id === params.id);
 
       if (!trip) {

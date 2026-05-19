@@ -5,6 +5,14 @@ import type {
   VerificationOutcomeStatus,
   VerificationPurpose,
 } from '../schemas/verification';
+import type {
+  SubmitTripReviewInput,
+  TripParticipantRole,
+  TripReview,
+  TripReviewEligibility,
+  UserRatingSummary,
+} from '../schemas/trip-reviews';
+import type { LuggageCapacity } from '../schemas/rides';
 
 export type VerificationStatus =
   | 'unverified'
@@ -12,7 +20,11 @@ export type VerificationStatus =
   | 'phone_verified'
   | 'dni_pending'
   | 'dni_verified'
-  | 'rejected';
+  | 'rejected'
+  | 'in_review'
+  | 'expired'
+  | 'abandoned'
+  | 'resubmitted';
 
 export type DriverDocumentType = 'argentina_driver_license';
 
@@ -24,7 +36,7 @@ export type CanDriveResult = {
   requiredAction: string | null;
 };
 
-export type PaymentMethod = 'mercado_pago' | 'stripe' | 'manual_transfer';
+export type PaymentMethod = 'dlocal' | 'manual_transfer';
 
 export type LatLng = {
   latitude: number;
@@ -37,6 +49,7 @@ export type RideSummary = {
   destinationCity: string;
   departureAt: string;
   seatPriceArsCents: number;
+  luggageCapacity: LuggageCapacity;
 };
 
 export type NearbyRide = RideSummary & {
@@ -48,6 +61,14 @@ export type NearbyRide = RideSummary & {
 export type NearbyRidesResponse = {
   items: NearbyRide[];
   total: number;
+};
+
+export type {
+  SubmitTripReviewInput,
+  TripParticipantRole,
+  TripReview,
+  TripReviewEligibility,
+  UserRatingSummary,
 };
 
 export type {

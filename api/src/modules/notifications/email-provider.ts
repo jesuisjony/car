@@ -15,6 +15,7 @@ export class ResendEmailProvider implements NotificationEmailProvider {
   constructor(
     private readonly apiKey: string,
     private readonly baseUrl: string = 'https://api.resend.com',
+    private readonly userAgent: string = 'car-api/0.1',
   ) {}
 
   async send(input: NotificationEmailSendRequest): Promise<NotificationEmailSendResult> {
@@ -23,6 +24,7 @@ export class ResendEmailProvider implements NotificationEmailProvider {
       headers: {
         Authorization: `Bearer ${this.apiKey}`,
         'Content-Type': 'application/json',
+        'User-Agent': this.userAgent,
       },
       body: JSON.stringify({
         from: input.from,

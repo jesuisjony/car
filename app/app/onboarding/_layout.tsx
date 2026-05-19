@@ -1,17 +1,16 @@
 import { Redirect, Stack } from 'expo-router';
 import { View } from 'react-native';
 
-import { useSessionStore } from '../../src/store/session';
+import { useAuthSession } from '../../src/lib/auth';
 
 export default function OnboardingLayout(): JSX.Element {
-  const accessToken = useSessionStore((state) => state.accessToken);
-  const hydrated = useSessionStore((state) => state.hydrated);
+  const { isAuthenticated, isPending } = useAuthSession();
 
-  if (!hydrated) {
+  if (isPending) {
     return <View className="flex-1 bg-cream-50" />;
   }
 
-  if (!accessToken) {
+  if (!isAuthenticated) {
     return <Redirect href="/request" />;
   }
 

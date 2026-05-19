@@ -99,7 +99,21 @@ export const verificationRoutes = new Elysia({ prefix: '/verification' })
   )
   .post(
     '/kyc/sessions',
-    async ({ body, status }) => {
+    async ({ body, request, status }) => {
+      const actorUserId = await resolveSessionUserId(request);
+
+      if (!actorUserId) {
+        return status(401, {
+          message: 'Unauthorized',
+        });
+      }
+
+      if (actorUserId !== body.userId) {
+        return status(403, {
+          message: 'You can only create a KYC session for your own user account',
+        });
+      }
+
       const kycEnabled = await getApiBooleanFeatureFlag('enableDiditKycFlow', body.userId);
 
       if (!kycEnabled) {
@@ -150,7 +164,21 @@ export const verificationRoutes = new Elysia({ prefix: '/verification' })
   )
   .get(
     '/kyc/status/:userId',
-    async ({ params, status }) => {
+    async ({ params, request, status }) => {
+      const actorUserId = await resolveSessionUserId(request);
+
+      if (!actorUserId) {
+        return status(401, {
+          message: 'Unauthorized',
+        });
+      }
+
+      if (actorUserId !== params.userId) {
+        return status(403, {
+          message: 'You can only check KYC status for your own user account',
+        });
+      }
+
       try {
         const latestStatus = await getLatestKycStatus(params.userId);
 
@@ -292,26 +320,55 @@ export const verificationRoutes = new Elysia({ prefix: '/verification' })
       status: query.status ?? null,
     };
   })
-  .post('/kyc/webhooks/didit', async ({ body, headers, status }) => {
+  .post('/kyc/webhooks/didit', async ({ request, headers, status }) => {
+    const rawBody = await request.text();
+    let payload: unknown;
+    try {
+      payload = JSON.parse(rawBody);
+    } catch {
+      return status(400, {
+        ok: false,
+        message: 'Invalid JSON body',
+      });
+    }
+
     const signatureV2 = headers['x-signature-v2'];
     const signatureSimple = headers['x-signature-simple'];
+    const signature = headers['x-signature'];
     const timestamp = headers['x-timestamp'];
 
     const verified = validateDiditWebhookSignature({
       webhookSecret: env.DIDIT_WEBHOOK_SECRET,
+      webhookSecretFallback: env.DIDIT_WEBHOOK_SECRET_FALLBACK,
       signatureV2: typeof signatureV2 === 'string' ? signatureV2 : undefined,
       signatureSimple: typeof signatureSimple === 'string' ? signatureSimple : undefined,
+      signature: typeof signature === 'string' ? signature : undefined,
       timestampHeader: typeof timestamp === 'string' ? timestamp : undefined,
-      payload: body,
+      rawBody,
+      payload,
     });
 
     if (!verified) {
+      const isTestWebhook = headers['x-didit-test-webhook'] === 'true';
+      console.error('[DiditWebhook] Signature verification failed', {
+        hasV2: Boolean(signatureV2),
+        hasSimple: Boolean(signatureSimple),
+        hasOriginal: Boolean(signature),
+        timestamp,
+        isTestWebhook,
+        bodyLength: rawBody.length,
+        secretPrefix: env.DIDIT_WEBHOOK_SECRET
+          ? `${env.DIDIT_WEBHOOK_SECRET.slice(0, 4)}...`
+          : 'missing',
+      });
+
       captureApiEvent({
         distinctId: 'verification-webhook-didit',
         event: 'kyc webhook rejected',
         properties: {
           provider: 'didit',
           signatureVerified: false,
+          isTestWebhook,
         },
       });
 
@@ -321,8 +378,10 @@ export const verificationRoutes = new Elysia({ prefix: '/verification' })
       });
     }
 
+    const isTestWebhook = headers['x-didit-test-webhook'] === 'true';
+
     try {
-      const result = await processDiditWebhook(body, verified);
+      const result = await processDiditWebhook(payload, verified);
 
       captureApiEvent({
         distinctId: 'verification-webhook-didit',
@@ -330,6 +389,7 @@ export const verificationRoutes = new Elysia({ prefix: '/verification' })
         properties: {
           provider: 'didit',
           signatureVerified: true,
+          isTestWebhook,
         },
       });
 
@@ -343,9 +403,25 @@ export const verificationRoutes = new Elysia({ prefix: '/verification' })
         provider: 'didit',
       });
 
+      const errorMessage =
+        error instanceof Error ? error.message : 'Could not process Didit webhook';
+
+      if (
+        isTestWebhook &&
+        typeof errorMessage === 'string' &&
+        errorMessage.includes('Verification session not found')
+      ) {
+        return {
+          ok: true,
+          processed: false,
+          sessionId: (payload as Record<string, string>)?.session_id ?? '',
+          message: 'Test webhook acknowledged; verification session not found locally',
+        };
+      }
+
       return status(400, {
         ok: false,
-        message: error instanceof Error ? error.message : 'Could not process Didit webhook',
+        message: errorMessage,
       });
     }
   });

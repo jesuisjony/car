@@ -90,7 +90,7 @@
 - Always assign an **Owner**
 - Use **Week** field consistently
 - Keep descriptions clear with acceptance criteria
-- Link related Pull Requests, Figma files, or Stripe receipts when relevant
+- Link related Pull Requests, Figma files, or dLocal/payment receipts when relevant
 
 ---
 

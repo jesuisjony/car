@@ -1,5 +1,3 @@
-import type { Elysia } from 'elysia';
-
 import { captureApiException } from '../../lib/analytics';
 import { auth } from '../auth/better-auth';
 import { assertUserCanAccessBookingChat } from '../chat/service';
@@ -13,6 +11,10 @@ type SocketLike = {
 type SocketState = {
   bookingId: string;
   userId: string;
+};
+
+type WebSocketCapableApp = {
+  ws: (path: string, handlers: Record<string, unknown>) => unknown;
 };
 
 const bookingSubscribers = new Map<string, Set<SocketLike>>();
@@ -102,9 +104,9 @@ export function broadcastBookingChatEvent(bookingId: string, payload: unknown): 
   }
 }
 
-export function registerWebSocket(app: Elysia): void {
+export function registerWebSocket(app: WebSocketCapableApp): void {
   app.ws('/ws/rides', {
-    message(ws, message) {
+    message(ws: SocketLike, message: unknown) {
       ws.send(
         JSON.stringify({
           event: 'ride:update',
@@ -116,7 +118,7 @@ export function registerWebSocket(app: Elysia): void {
   });
 
   app.ws('/ws/chat/:bookingId', {
-    async open(ws) {
+    async open(ws: SocketLike) {
       const bookingId = extractBookingId(ws.data);
 
       if (!bookingId) {
@@ -173,7 +175,7 @@ export function registerWebSocket(app: Elysia): void {
         ws.close();
       }
     },
-    message(ws, message) {
+    message(ws: SocketLike, message: unknown) {
       const state = socketState.get(ws);
 
       if (!state) {
@@ -196,7 +198,7 @@ export function registerWebSocket(app: Elysia): void {
         );
       }
     },
-    close(ws) {
+    close(ws: SocketLike) {
       removeSubscriber(ws);
     },
   });

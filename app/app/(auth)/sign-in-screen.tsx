@@ -19,6 +19,7 @@ export default function SignInScreen(): JSX.Element {
     try {
       await startSocialSignIn(provider);
       captureAnalyticsEvent('social auth started', { source: 'entry_account_sign_in', provider });
+      router.replace('/(root)/(tabs)');
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : 'No pudimos iniciar este proveedor');
     } finally {

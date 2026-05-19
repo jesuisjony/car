@@ -39,7 +39,7 @@ export default function PaymentsChooseMethodScreen(): JSX.Element {
               className="text-base font-black text-primary-600"
               style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
             >
-              Mercado Pago
+              dLocal
             </Text>
             <View className="size-5.5 rounded-full bg-mint-500" style={{ width: 22, height: 22 }} />
           </Pressable>

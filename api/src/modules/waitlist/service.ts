@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm';
 
-import { sendEvolutionTextMessage } from '@car/integrations-ar';
+import { sendEvolutionTextMessage } from '@car/integrations';
 
 import { env } from '../../config/env';
 import { waitlistContacts } from '../../db/schema';

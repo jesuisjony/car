@@ -1,4 +1,5 @@
 import { drizzleAdapter } from '@better-auth/drizzle-adapter';
+import { expo } from '@better-auth/expo';
 import { eq } from 'drizzle-orm';
 import { betterAuth } from 'better-auth';
 import { phoneNumber } from 'better-auth/plugins';
@@ -12,18 +13,13 @@ import {
   validatePhoneNumberE164,
   verifyTwilioOtp,
 } from './twilio-verify';
+import { buildResetPasswordEmail, buildVerificationEmail, sendAuthEmail } from './email';
 import { normalizePhoneForStorage } from '../../lib/phone';
+import { buildAdvancedAuthOptions, buildTrustedOrigins } from './config';
 
 const PHONE_VERIFIED_STATUS = verificationStatusEnum.enumValues.includes('phone_verified')
   ? 'phone_verified'
   : 'unverified';
-
-function splitCsv(value: string): string[] {
-  return value
-    .split(',')
-    .map((item) => item.trim())
-    .filter(Boolean);
-}
 
 function getGoogleClientIds(): string[] {
   const candidates = [
@@ -38,6 +34,7 @@ function getGoogleClientIds(): string[] {
 
 const socialProviders: Record<string, Record<string, unknown>> = {};
 const googleClientIds = getGoogleClientIds();
+const appleProviderEnabled = Boolean(env.APPLE_CLIENT_ID && env.APPLE_CLIENT_SECRET);
 
 if (googleClientIds.length > 0 && env.GOOGLE_CLIENT_SECRET) {
   socialProviders.google = {
@@ -48,7 +45,7 @@ if (googleClientIds.length > 0 && env.GOOGLE_CLIENT_SECRET) {
   };
 }
 
-if (env.APPLE_CLIENT_ID && env.APPLE_CLIENT_SECRET) {
+if (appleProviderEnabled) {
   socialProviders.apple = {
     clientId: env.APPLE_CLIENT_ID,
     clientSecret: env.APPLE_CLIENT_SECRET,
@@ -60,7 +57,12 @@ export const auth = betterAuth({
   secret: env.BETTER_AUTH_SECRET,
   baseURL: env.BETTER_AUTH_URL,
   basePath: env.BETTER_AUTH_BASE_PATH,
-  trustedOrigins: splitCsv(env.BETTER_AUTH_TRUSTED_ORIGINS),
+  trustedOrigins: buildTrustedOrigins({
+    nodeEnv: env.NODE_ENV,
+    trustedOrigins: env.BETTER_AUTH_TRUSTED_ORIGINS,
+    appScheme: env.EXPO_PUBLIC_APP_SCHEME,
+    appleProviderEnabled,
+  }),
   database: drizzleAdapter(db, {
     provider: 'pg',
     schema: {
@@ -70,11 +72,11 @@ export const auth = betterAuth({
       verification: verifications,
     },
   }),
-  advanced: {
-    database: {
-      generateId: false,
-    },
-  },
+  advanced: buildAdvancedAuthOptions({
+    nodeEnv: env.NODE_ENV,
+    cookieDomain: env.BETTER_AUTH_COOKIE_DOMAIN,
+    secureCookies: env.BETTER_AUTH_SECURE_COOKIES,
+  }),
   user: {
     modelName: 'users',
     fields: {
@@ -116,9 +118,53 @@ export const auth = betterAuth({
   },
   emailAndPassword: {
     enabled: true,
+    async sendResetPassword({ user, url }) {
+      const email = buildResetPasswordEmail({
+        url,
+        userEmail: user.email,
+        userName: user.name,
+      });
+
+      void sendAuthEmail({
+        to: user.email,
+        subject: email.subject,
+        html: email.html,
+        text: email.text,
+        tags: [
+          {
+            name: 'event_key',
+            value: 'auth.password_reset',
+          },
+        ],
+      });
+    },
+  },
+  emailVerification: {
+    sendOnSignUp: true,
+    async sendVerificationEmail({ user, url }) {
+      const email = buildVerificationEmail({
+        url,
+        userEmail: user.email,
+        userName: user.name,
+      });
+
+      void sendAuthEmail({
+        to: user.email,
+        subject: email.subject,
+        html: email.html,
+        text: email.text,
+        tags: [
+          {
+            name: 'event_key',
+            value: 'auth.verify_email',
+          },
+        ],
+      });
+    },
   },
   socialProviders,
   plugins: [
+    expo(),
     phoneNumber({
       otpLength: 6,
       expiresIn: 300,
@@ -170,4 +216,33 @@ export function buildBetterAuthPath(pathname: string): string {
 
   const normalizedPath = pathname.startsWith('/') ? pathname : `/${pathname}`;
   return `${normalizedBase}${normalizedPath}`;
+}
+
+export function isBetterAuthPhoneOtpConfigured(): boolean {
+  return isTwilioVerifyConfigured();
+}
+
+export async function sendPhoneOtpViaBetterAuth(phoneNumber: string): Promise<void> {
+  if (!isTwilioVerifyConfigured()) {
+    throw new Error('Better Auth phone OTP bridge is not configured');
+  }
+
+  await sendTwilioOtp({
+    phoneNumber,
+    channel: env.TWILIO_VERIFY_DEFAULT_CHANNEL,
+  });
+}
+
+export async function verifyPhoneOtpViaBetterAuth(
+  phoneNumber: string,
+  code: string,
+): Promise<boolean> {
+  if (!isTwilioVerifyConfigured()) {
+    throw new Error('Better Auth phone OTP bridge is not configured');
+  }
+
+  return await verifyTwilioOtp({
+    phoneNumber,
+    code,
+  });
 }

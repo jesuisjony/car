@@ -54,8 +54,6 @@ const config: ExpoConfig = {
   extra: {
     apiUrl: process.env.EXPO_PUBLIC_API_URL,
     osmStyleUrl: process.env.EXPO_PUBLIC_OSM_STYLE_URL,
-    stripePublishableKey: process.env.EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY,
-    mercadoPagoPublicKey: process.env.EXPO_PUBLIC_MERCADO_PAGO_PUBLIC_KEY,
   },
 };
 

@@ -1,6 +1,7 @@
 import {
   boolean,
   customType,
+  doublePrecision,
   index,
   integer,
   jsonb,
@@ -12,16 +13,29 @@ import {
   uuid,
   varchar,
 } from 'drizzle-orm/pg-core';
+import { sql } from 'drizzle-orm';
 
 const geographyPoint = customType<{
   data: { longitude: number; latitude: number };
   driverData: string;
 }>({
   dataType() {
-    return 'geography';
+    return 'geography(Point,4326)';
   },
   toDriver(value) {
     return `SRID=4326;POINT(${value.longitude} ${value.latitude})`;
+  },
+});
+
+const geometryLineString = customType<{
+  data: string;
+  driverData: string;
+}>({
+  dataType() {
+    return 'geometry(LineString,4326)';
+  },
+  toDriver(value) {
+    return value.startsWith('SRID=4326;') ? value : `SRID=4326;${value}`;
   },
 });
 
@@ -32,6 +46,10 @@ export const verificationStatusEnum = pgEnum('verification_status', [
   'dni_pending',
   'dni_verified',
   'rejected',
+  'in_review',
+  'expired',
+  'abandoned',
+  'resubmitted',
 ]);
 
 export const verificationLevelEnum = pgEnum('verification_level', [
@@ -143,6 +161,36 @@ export const bookingStatusEnum = pgEnum('booking_status', [
   'cancelled',
 ]);
 
+export const tripStatusEnum = pgEnum('trip_status', [
+  'draft',
+  'published',
+  'full',
+  'cancelled',
+  'completed',
+]);
+
+export const tripParticipantRoleEnum = pgEnum('trip_participant_role', ['driver', 'passenger']);
+
+export const tripParticipantStatusEnum = pgEnum('trip_participant_status', [
+  'requested',
+  'confirmed',
+  'completed',
+  'cancelled',
+  'no_show',
+]);
+
+export const tripReviewVisibilityStatusEnum = pgEnum('trip_review_visibility_status', [
+  'public',
+  'hidden',
+]);
+
+export const tripReviewModerationStatusEnum = pgEnum('trip_review_moderation_status', [
+  'clean',
+  'reported',
+  'under_review',
+  'removed',
+]);
+
 export const verificationProviderEnum = pgEnum('verification_provider', ['didit', 'manual']);
 
 export const carCatalogSourceEnum = pgEnum('car_catalog_source', ['api_ninjas']);
@@ -177,6 +225,8 @@ export const emailDeliveryStatusEnum = pgEnum('email_delivery_status', [
   'failed',
   'skipped',
 ]);
+
+export const emailOtpPurposeEnum = pgEnum('email_otp_purpose', ['signup_verification']);
 
 export const users = pgTable('users', {
   id: uuid('id').defaultRandom().primaryKey(),
@@ -259,6 +309,196 @@ export const verifications = pgTable(
   }),
 );
 
+export const cities = pgTable(
+  'cities',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    countryCode: varchar('country_code', { length: 2 }).notNull(),
+    admin1Code: varchar('admin1_code', { length: 32 }),
+    admin1Name: varchar('admin1_name', { length: 120 }),
+    name: varchar('name', { length: 120 }).notNull(),
+    slug: varchar('slug', { length: 160 }).notNull(),
+    searchName: varchar('search_name', { length: 160 }).notNull(),
+    latitude: doublePrecision('latitude').notNull(),
+    longitude: doublePrecision('longitude').notNull(),
+    center: geographyPoint('center').notNull(),
+    population: integer('population'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => ({
+    countryAdminSlugUnique: uniqueIndex('cities_country_admin_slug_unique').on(
+      table.countryCode,
+      table.admin1Code,
+      table.slug,
+    ),
+    searchNameTrgmIdx: index('cities_search_name_trgm_idx').using(
+      'gin',
+      sql`${table.searchName} gin_trgm_ops`,
+    ),
+    centerIdx: index('cities_center_idx').using('gist', table.center),
+    countryPopulationIdx: index('cities_country_population_idx').on(
+      table.countryCode,
+      table.population,
+    ),
+  }),
+);
+
+export const trips = pgTable(
+  'trips',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    driverUserId: uuid('driver_user_id')
+      .notNull()
+      .references(() => users.id),
+    status: tripStatusEnum('status').notNull().default('published'),
+    pickupCityId: uuid('pickup_city_id').references(() => cities.id),
+    destinationCityId: uuid('destination_city_id').references(() => cities.id),
+    pickupPointName: varchar('pickup_point_name', { length: 160 }).notNull(),
+    pickupPointLatitude: doublePrecision('pickup_point_latitude').notNull(),
+    pickupPointLongitude: doublePrecision('pickup_point_longitude').notNull(),
+    pickupPointGeom: geographyPoint('pickup_point_geom').notNull(),
+    dropoffPointName: varchar('dropoff_point_name', { length: 160 }).notNull(),
+    dropoffPointLatitude: doublePrecision('dropoff_point_latitude').notNull(),
+    dropoffPointLongitude: doublePrecision('dropoff_point_longitude').notNull(),
+    dropoffPointGeom: geographyPoint('dropoff_point_geom').notNull(),
+    routeGeom: geometryLineString('route_geom').notNull(),
+    routePolyline: text('route_polyline').notNull(),
+    routeDistanceMeters: integer('route_distance_meters').notNull(),
+    routeDurationSeconds: integer('route_duration_seconds').notNull(),
+    departureAt: timestamp('departure_at', { withTimezone: true }).notNull(),
+    availableSeats: integer('available_seats').notNull().default(1),
+    seatPriceArsCents: integer('seat_price_ars_cents').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => ({
+    statusDepartureIdx: index('trips_status_departure_idx').on(table.status, table.departureAt),
+    exactCityDepartureIdx: index('trips_exact_city_departure_idx').on(
+      table.pickupCityId,
+      table.destinationCityId,
+      table.departureAt,
+    ),
+    pickupPointIdx: index('trips_pickup_point_idx').using('gist', table.pickupPointGeom),
+    dropoffPointIdx: index('trips_dropoff_point_idx').using('gist', table.dropoffPointGeom),
+    routeIdx: index('trips_route_idx').using('gist', table.routeGeom),
+  }),
+);
+
+export const tripParticipants = pgTable(
+  'trip_participants',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    tripId: uuid('trip_id')
+      .notNull()
+      .references(() => trips.id, { onDelete: 'cascade' }),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    role: tripParticipantRoleEnum('role').notNull(),
+    status: tripParticipantStatusEnum('status').notNull().default('requested'),
+    seatsReserved: integer('seats_reserved').notNull().default(1),
+    requestedAt: timestamp('requested_at', { withTimezone: true }).notNull().defaultNow(),
+    confirmedAt: timestamp('confirmed_at', { withTimezone: true }),
+    completedAt: timestamp('completed_at', { withTimezone: true }),
+    cancelledAt: timestamp('cancelled_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => ({
+    tripUserUnique: uniqueIndex('trip_participants_trip_user_unique').on(
+      table.tripId,
+      table.userId,
+    ),
+    tripRoleIdx: index('trip_participants_trip_role_idx').on(table.tripId, table.role),
+    userStatusIdx: index('trip_participants_user_status_idx').on(table.userId, table.status),
+  }),
+);
+
+export const tripReviews = pgTable(
+  'trip_reviews',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    tripId: uuid('trip_id')
+      .notNull()
+      .references(() => trips.id, { onDelete: 'cascade' }),
+    authorUserId: uuid('author_user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    subjectUserId: uuid('subject_user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    authorRole: tripParticipantRoleEnum('author_role').notNull(),
+    subjectRole: tripParticipantRoleEnum('subject_role').notNull(),
+    score: integer('score').notNull(),
+    comment: text('comment'),
+    isEdited: boolean('is_edited').notNull().default(false),
+    editableUntil: timestamp('editable_until', { withTimezone: true }).notNull(),
+    visibilityStatus: tripReviewVisibilityStatusEnum('visibility_status')
+      .notNull()
+      .default('public'),
+    moderationStatus: tripReviewModerationStatusEnum('moderation_status')
+      .notNull()
+      .default('clean'),
+    excludedFromAggregates: boolean('excluded_from_aggregates').notNull().default(false),
+    reportedAt: timestamp('reported_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => ({
+    uniqueReviewPerPair: uniqueIndex('trip_reviews_trip_author_subject_unique').on(
+      table.tripId,
+      table.authorUserId,
+      table.subjectUserId,
+    ),
+    subjectCreatedAtIdx: index('trip_reviews_subject_created_at_idx').on(
+      table.subjectUserId,
+      table.createdAt,
+    ),
+    tripCreatedAtIdx: index('trip_reviews_trip_created_at_idx').on(table.tripId, table.createdAt),
+  }),
+);
+
+export const userRatingStats = pgTable(
+  'user_rating_stats',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    receivedRole: tripParticipantRoleEnum('received_role').notNull(),
+    averageScore: doublePrecision('average_score').notNull().default(0),
+    ratingsCount: integer('ratings_count').notNull().default(0),
+    commentsCount: integer('comments_count').notNull().default(0),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => ({
+    userRoleUnique: uniqueIndex('user_rating_stats_user_role_unique').on(
+      table.userId,
+      table.receivedRole,
+    ),
+    userIdx: index('user_rating_stats_user_idx').on(table.userId),
+  }),
+);
+
+export const driverPreferences = pgTable(
+  'driver_preferences',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    defaultLuggageSmallCount: integer('default_luggage_small_count').notNull().default(0),
+    defaultLuggageMediumCount: integer('default_luggage_medium_count').notNull().default(0),
+    defaultLuggageLargeCount: integer('default_luggage_large_count').notNull().default(0),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => ({
+    userUnique: uniqueIndex('driver_preferences_user_unique').on(table.userId),
+  }),
+);
+
 export const rides = pgTable('rides', {
   id: uuid('id').defaultRandom().primaryKey(),
   driverUserId: uuid('driver_user_id')
@@ -270,6 +510,9 @@ export const rides = pgTable('rides', {
   destinationGeom: geographyPoint('destination_geom').notNull(),
   departureAt: timestamp('departure_at', { withTimezone: true }).notNull(),
   availableSeats: integer('available_seats').notNull().default(1),
+  luggageSmallCount: integer('luggage_small_count').notNull().default(0),
+  luggageMediumCount: integer('luggage_medium_count').notNull().default(0),
+  luggageLargeCount: integer('luggage_large_count').notNull().default(0),
   seatPriceArsCents: integer('seat_price_ars_cents').notNull(),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 });
@@ -662,6 +905,45 @@ export const emailLogs = pgTable(
   }),
 );
 
+export const emailOtpVerifications = pgTable(
+  'email_otp_verifications',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    email: varchar('email', { length: 320 }).notNull(),
+    purpose: emailOtpPurposeEnum('purpose').notNull().default('signup_verification'),
+    otpHash: varchar('otp_hash', { length: 128 }).notNull(),
+    attemptCount: integer('attempt_count').notNull().default(0),
+    maxAttempts: integer('max_attempts').notNull().default(5),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    sentAt: timestamp('sent_at', { withTimezone: true }).notNull().defaultNow(),
+    verifiedAt: timestamp('verified_at', { withTimezone: true }),
+    provider: emailProviderEnum('provider').notNull().default('resend'),
+    deliveryStatus: emailDeliveryStatusEnum('delivery_status').notNull().default('pending'),
+    providerMessageId: varchar('provider_message_id', { length: 255 }),
+    providerError: text('provider_error'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => ({
+    userPurposeCreatedAtIdx: index('email_otp_verifications_user_purpose_created_at_idx').on(
+      table.userId,
+      table.purpose,
+      table.createdAt,
+    ),
+    emailPurposeCreatedAtIdx: index('email_otp_verifications_email_purpose_created_at_idx').on(
+      table.email,
+      table.purpose,
+      table.createdAt,
+    ),
+    providerMessageIdIdx: index('email_otp_verifications_provider_message_id_idx').on(
+      table.providerMessageId,
+    ),
+  }),
+);
+
 export const waitlistContacts = pgTable(
   'waitlist_contacts',
   {
@@ -846,6 +1128,27 @@ export const carModels = pgTable(
     makeIdNormalizedNameUnique: uniqueIndex('car_models_make_id_normalized_name_unique').on(
       table.makeId,
       table.normalizedName,
+    ),
+  }),
+);
+
+export const carModelYears = pgTable(
+  'car_model_years',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    modelId: uuid('model_id')
+      .notNull()
+      .references(() => carModels.id, { onDelete: 'cascade' }),
+    year: integer('year').notNull(),
+    source: carCatalogSourceEnum('source').notNull().default('api_ninjas'),
+    importedAt: timestamp('imported_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => ({
+    yearIdx: index('car_model_years_year_idx').on(table.year),
+    modelYearUnique: uniqueIndex('car_model_years_model_id_year_unique').on(
+      table.modelId,
+      table.year,
     ),
   }),
 );

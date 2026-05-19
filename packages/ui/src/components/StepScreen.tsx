@@ -80,10 +80,10 @@ export function StepScreen({
       <View className="gap-section">
         <View className="gap-stack-sm">
           {eyebrow ? (
-            <Text className="text-caption font-semibold uppercase text-primary-500">{eyebrow}</Text>
+            <Text className="text-caption font-semibold uppercase text-gray-500">{eyebrow}</Text>
           ) : null}
           {headerSlot}
-          <Text className="text-title font-bold text-primary-600">{title}</Text>
+          <Text className="text-title font-bold text-gray-800">{title}</Text>
           {description ? <Text className="text-body text-gray-600">{description}</Text> : null}
         </View>
 

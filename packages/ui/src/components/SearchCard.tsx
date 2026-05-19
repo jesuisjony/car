@@ -38,7 +38,7 @@ export function SearchCard({
     <View className="gap-stack-sm rounded-[20px] border border-gray-200 bg-surface p-card shadow-card">
       {/* Header */}
       <View className="flex-row items-center justify-between">
-        <Text className="text-[17px] font-bold text-primary-600">Buscar un viaje</Text>
+        <Text className="text-[17px] font-bold text-gray-800">Buscar un viaje</Text>
         <StatusBadge label={statusLabel} variant="success" />
       </View>
 
@@ -49,7 +49,7 @@ export function SearchCard({
           <Pressable onPress={onOriginPress}>
             <View className="gap-0.5">
               <Text className="text-[11px] font-bold uppercase text-gray-500">{originLabel}</Text>
-              <Text className="text-[19px] font-bold text-primary-600">{origin}</Text>
+              <Text className="text-[19px] font-bold text-gray-800">{origin}</Text>
             </View>
           </Pressable>
 
@@ -60,7 +60,7 @@ export function SearchCard({
               <Text className="text-[11px] font-bold uppercase text-gray-500">
                 {destinationLabel}
               </Text>
-              <Text className="text-[19px] font-bold text-primary-600">{destination}</Text>
+              <Text className="text-[19px] font-bold text-gray-800">{destination}</Text>
             </View>
           </Pressable>
         </View>
@@ -70,10 +70,10 @@ export function SearchCard({
       <View className="flex-row gap-2.5">
         <Pressable
           onPress={onDatePress}
-          className="h-10 flex-1 flex-row items-center justify-center gap-1.5 rounded-lg border border-success bg-mint-50"
+          className="h-10 flex-1 flex-row items-center justify-center gap-1.5 rounded-lg border border-gray-200 bg-accent-50"
         >
-          <Icon name="calendar" size={16} className="text-primary-600" strokeWidth={2.5} />
-          <Text className="text-[13px] font-bold text-primary-600">{dateLabel}</Text>
+          <Icon name="calendar" size={16} className="text-gray-800" strokeWidth={2.5} />
+          <Text className="text-[13px] font-bold text-gray-800">{dateLabel}</Text>
         </Pressable>
         <Pressable
           onPress={onSeatsPress}

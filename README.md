@@ -28,7 +28,7 @@ Run `bun run docs:images` after exporting screens from Paper to keep image sizes
 - `web`: Vite + React + Tailwind marketing site, deployable to Cloudflare Pages.
 - `packages/shared`: Zod schemas, shared TS types, API contracts, business utils.
 - `packages/ui`: Shared React Native + web components with NativeWind classes.
-- `packages/integrations-ar`: Argentina-specific integrations and provider adapters.
+- `packages/integrations`: Argentina-specific integrations and provider adapters.
 
 ### Directory mapping note
 
@@ -147,8 +147,8 @@ Railway can deploy this monorepo with Nixpacks directly from `railway.json`. The
 
 1. Create Railway project and connect this repository.
 2. Deploy API service from repository root using `railway.json`.
-3. Provision PostGIS-capable database and wire `DATABASE_URL` via Railway service variable reference.
-4. Configure auth and provider env vars (`JWT_*`, Didit, Mercado Pago, CORS).
+3. Provision a PostGIS-capable database and wire private `DATABASE_URL` via Railway service variable reference. Do not use `DATABASE_PUBLIC_URL` from the API service.
+4. Configure auth and provider env vars (`JWT_*`, Didit, dLocal, CORS).
 5. Run pre-deploy migrations (already configured in `railway.json`).
 6. Verify:
    - `GET /health`
@@ -159,7 +159,9 @@ Railway can deploy this monorepo with Nixpacks directly from `railway.json`. The
 1. Keep single replica and single region initially.
 2. Set Railway compute usage email alerts and hard usage limits.
 3. Use private networking variables for database and Redis traffic.
-4. Add extra always-on observability services only when real traffic justifies cost.
+4. Keep `DATABASE_POOL_MAX=5` at launch; raise it only after connection pressure shows up in metrics.
+5. Keep one API replica until CPU, latency, or availability data justifies horizontal scaling.
+6. Add extra always-on observability services only when real traffic justifies cost.
 
 ## App-Specific Commands
 
@@ -203,6 +205,7 @@ bun run build
 
 ```bash
 bun run test:unit
+bun run test:providers
 bun run test:api
 bun run test:app
 bun run test:api:integration
@@ -227,6 +230,74 @@ Production-like test environment details live in `testing/README.md`.
 ## Environment Variables
 
 See `.env.example` for full list.
+
+### Better Auth setup
+
+- The API is the Better Auth server and mounts the canonical auth handler at `/api/auth`.
+- The Expo app now uses the Better Auth client with the Expo integration and SecureStore-backed session cookies.
+- Set `BETTER_AUTH_SECRET` to a strong 32+ character secret.
+- Keep `BETTER_AUTH_URL` pointed at the API origin and `BETTER_AUTH_BASE_PATH=/api/auth` unless you intentionally change the mount path.
+- For Expo, `EXPO_PUBLIC_BETTER_AUTH_URL` should point at the full auth base URL, for example `http://localhost:3007/api/auth` in local development.
+- `BETTER_AUTH_TRUSTED_ORIGINS` should include your web origins; the server also adds the Expo app scheme and development `exp://` origins.
+- `BETTER_AUTH_SECURE_COOKIES` is the explicit override for cookie security. Recommended values: `false` in local dev and automated tests, `true` in production.
+- `BETTER_AUTH_COOKIE_DOMAIN` is optional and should only be set in production when you intentionally share auth cookies across subdomains such as `app.example.com` and `api.example.com`.
+- Google and Apple providers are enabled only when their env vars are present.
+- Apple sign-in should remain disabled in production until you have valid Apple credentials and an HTTPS callback domain configured.
+- Selected auth email provider: Resend for hosted environments, with console fallback kept for local development.
+
+### Chatwoot support integration
+
+- Phase 1 uses Chatwoot Application API for backend orchestration and Chatwoot Client API for end-user support chat.
+- Configure `CHATWOOT_BASE_URL`, `CHATWOOT_ACCOUNT_ID`, `CHATWOOT_API_ACCESS_TOKEN`, and `CHATWOOT_API_INBOX_ID` to enable backend conversation creation.
+- Configure `CHATWOOT_CLIENT_INBOX_IDENTIFIER` (and optionally `CHATWOOT_CLIENT_HMAC_TOKEN`) to bootstrap authenticated client chat sessions.
+- Configure `CHATWOOT_WEBHOOK_SECRET` only if webhook signature validation is enabled in your Chatwoot deployment.
+- New API routes in this phase:
+  - `POST /support/chatwoot/bootstrap`
+  - `POST /support/chatwoot/conversations`
+  - `POST /webhooks/chatwoot`
+
+### Better Auth environment matrix
+
+- Local development:
+  - `NODE_ENV=development`
+  - `BETTER_AUTH_URL=http://localhost:3007`
+  - `EXPO_PUBLIC_BETTER_AUTH_URL=http://localhost:3007/api/auth`
+  - `BETTER_AUTH_SECURE_COOKIES=false`
+  - `EMAIL_OTP_PROVIDER=console`
+  - Expo native development redirects are allowed automatically through the app scheme plus development `exp://` origins.
+- Automated tests:
+  - `NODE_ENV=test`
+  - Use local URLs and `BETTER_AUTH_SECURE_COOKIES=false`
+  - Keep OAuth credentials optional so unit tests do not depend on external providers.
+  - Prefer console email OTP or mocked provider behavior.
+- Production:
+  - `NODE_ENV=production`
+  - `BETTER_AUTH_URL` and `EXPO_PUBLIC_BETTER_AUTH_URL` must use HTTPS origins.
+  - `BETTER_AUTH_SECURE_COOKIES=true`
+  - Set `BETTER_AUTH_COOKIE_DOMAIN` only when you need cross-subdomain cookies.
+  - Use real Google/Apple credentials and a verified sender/domain for auth emails.
+
+### Development testing guidance
+
+- Web app testing: use Expo web against the local API and verify sign-up, sign-in, sign-out, guarded routes, and persisted reload behavior.
+- Native testing: use a development build, not Expo Go, so deep links and OAuth return flows behave like production.
+- Email testing: start with `EMAIL_OTP_PROVIDER=console` for fast local iteration, then switch to Resend or Better Auth Infrastructure email only when sender configuration is ready.
+- OAuth testing: keep providers hidden until credentials are configured; once enabled, validate Google locally first and treat Apple as HTTPS-only.
+- Provider webhook replay testing: run `bun run test:providers` to validate the current dLocal and Didit webhook lanes without needing a live sandbox account or database-backed end-to-end setup.
+
+### Email verification OTP with Resend
+
+- Resend is the selected email delivery provider for auth emails in hosted environments.
+- OTP endpoints (authenticated):
+  - `POST /auth/email/send-otp`
+  - `POST /auth/email/verify-otp`
+- Local development:
+  - Use `EMAIL_OTP_PROVIDER=console` to dry-run without live email delivery.
+  - Switch to `EMAIL_OTP_PROVIDER=resend` once `RESEND_API_KEY` and either `RESEND_FROM_EMAIL` or `EMAIL_OTP_FROM` are configured.
+- Production:
+  - Use a verified sending domain/subdomain (recommended under Cloudflare DNS).
+  - Do not depend on a personal sender address for production traffic.
+  - Better Auth verification and reset-password emails now use the same Resend-backed sender configuration.
 
 ### Waitlist discovery with Evolution API
 
@@ -301,6 +372,7 @@ marketing deployment independent and avoids route conflicts when the app goes li
 - `API_PORT`, `API_HOST`, `CORS_ORIGIN`
 - `PORT` (injected by Railway; API falls back to this value when present)
 - `DATABASE_URL`
+- `DATABASE_POOL_MAX` (default `5`; total database connections scale with API replicas)
 - `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `BETTER_AUTH_BASE_PATH`, `BETTER_AUTH_TRUSTED_ORIGINS`
 - `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`
 - `JWT_ACCESS_EXPIRES_IN`, `JWT_REFRESH_EXPIRES_IN`
@@ -325,6 +397,7 @@ marketing deployment independent and avoids route conflicts when the app goes li
   - `TELEGRAM_REDIRECT_URI`
   - `TELEGRAM_SCOPE`
 - Twilio Verify:
+  - `PHONE_OTP_BACKEND` (`twilio_verify` or `better_auth`)
   - `TWILIO_ACCOUNT_SID`
   - `TWILIO_AUTH_TOKEN`
   - `TWILIO_VERIFY_SERVICE_SID`
@@ -354,16 +427,6 @@ marketing deployment independent and avoids route conflicts when the app goes li
   - `DLOCAL_DEFAULT_COUNTRY`
   - `DLOCAL_DEFAULT_CURRENCY`
   - `DLOCAL_WEBHOOK_MAX_SKEW_SECONDS`
-- Mercado Pago:
-  - `MERCADO_PAGO_ACCESS_TOKEN`
-  - `MERCADO_PAGO_WEBHOOK_SECRET`
-  - `MERCADO_PAGO_NOTIFICATION_URL`
-  - `MERCADO_PAGO_SUCCESS_URL`
-  - `MERCADO_PAGO_FAILURE_URL`
-  - `MERCADO_PAGO_PENDING_URL`
-- Stripe fallback:
-  - `STRIPE_SECRET_KEY`
-  - `EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY`
 
 ### Argentina-specific flows
 
@@ -401,14 +464,14 @@ marketing deployment independent and avoids route conflicts when the app goes li
 - `CHAT_MASTER_KEYS_JSON`
 - `CHAT_ACTIVE_KEY_VERSION`
 - `CHAT_RETENTION_DAYS`
-- `CHAT_R2_ACCOUNT_ID`
-- `CHAT_R2_ACCESS_KEY_ID`
-- `CHAT_R2_SECRET_ACCESS_KEY`
-- `CHAT_R2_BUCKET`
-- `CHAT_R2_PUBLIC_BASE_URL`
-- `CHAT_R2_SIGNED_URL_TTL_SECONDS`
+- `CHAT_STORAGE_BUCKET`
+- `CHAT_STORAGE_PUBLIC_BASE_URL`
+- `CHAT_STORAGE_SIGNED_URL_TTL_SECONDS`
 
 ### Analytics, error tracking, and feature flags (PostHog / BossHawk)
+
+Tracking strategy, first-stage metrics, investor metrics, and free-tier guardrails live in
+[`docs/posthog-tracking-plan.md`](docs/posthog-tracking-plan.md).
 
 - API:
   - `POSTHOG_KEY`
@@ -517,7 +580,7 @@ The original Uber reference is a single Expo codebase. This repository adapts th
 - Shared utilities moved to `packages/shared`
 - Shared components moved to `packages/ui`
 - API concerns moved from app-level endpoints to dedicated `api` Elysia service
-- Payments abstracted via `packages/integrations-ar` with Mercado Pago first, Stripe fallback
+- Payments abstracted via `packages/integrations` with dLocal as the default payin and payout rail
 - Map integration split by platform (`MapPreview.web.tsx` for MapLibre web, native placeholder adapter)
 
 ## Learnings Applied
@@ -535,12 +598,12 @@ The original Uber reference is a single Expo codebase. This repository adapts th
 - Clear modular boundaries for growth
 - Operational pragmatism and maintainability
 
-## Integrations AR Package Scope
+## Integrations Package Scope
 
-`packages/integrations-ar` currently includes scaffold adapters for:
+`packages/integrations` currently includes scaffold adapters for:
 
-- Mercado Pago Checkout Pro + webhook signature checks
-- Stripe fallback payment intents
+- dLocal payins, payouts, webhook signatures, and payment status mapping
+- Legacy Mercado Pago webhook signature checks retained for migration cleanup
 - Manual transfer instructions (Alias/CBU)
 - WhatsApp deep links
 - Email OTP generation/send abstraction

@@ -16,6 +16,16 @@ type PrimitiveProperty = string | number | boolean | null;
 
 type AnalyticsProperties = Record<string, PrimitiveProperty | undefined>;
 
+type ApiAnalyticsContext = {
+  distinctId: string;
+  sessionId?: string;
+};
+
+const POSTHOG_TRACING_HEADER_MAX_LENGTH = 1000;
+const POSTHOG_TRACING_HEADER_CONTROL_CHARS_REGEX = /[\x00-\x1f\x7f-\x9f]/g;
+const POSTHOG_DISTINCT_ID_HEADER = 'x-posthog-distinct-id';
+const POSTHOG_SESSION_ID_HEADER = 'x-posthog-session-id';
+
 const analyticsEnabled =
   Boolean(env.POSTHOG_KEY) && !env.POSTHOG_DISABLED && env.NODE_ENV !== 'test';
 
@@ -38,11 +48,46 @@ if (posthog) {
   });
 }
 
-function withBaseProperties(properties?: AnalyticsProperties): Record<string, PrimitiveProperty> {
+function sanitizeTracingHeaderValue(value: string | null): string | undefined {
+  if (!value) {
+    return undefined;
+  }
+
+  const sanitized = value.replace(POSTHOG_TRACING_HEADER_CONTROL_CHARS_REGEX, '').trim();
+
+  if (!sanitized) {
+    return undefined;
+  }
+
+  return sanitized.length > POSTHOG_TRACING_HEADER_MAX_LENGTH
+    ? sanitized.slice(0, POSTHOG_TRACING_HEADER_MAX_LENGTH)
+    : sanitized;
+}
+
+export function getApiAnalyticsContext(
+  request: Request,
+  fallbackDistinctId = 'anonymous',
+): ApiAnalyticsContext {
+  return {
+    distinctId:
+      sanitizeTracingHeaderValue(request.headers.get(POSTHOG_DISTINCT_ID_HEADER)) ??
+      fallbackDistinctId,
+    sessionId: sanitizeTracingHeaderValue(request.headers.get(POSTHOG_SESSION_ID_HEADER)),
+  };
+}
+
+function withBaseProperties(
+  properties?: AnalyticsProperties,
+  sessionId?: string,
+): Record<string, PrimitiveProperty> {
   const base: Record<string, PrimitiveProperty> = {
     service: 'api',
     environment: env.NODE_ENV,
   };
+
+  if (sessionId) {
+    base.$session_id = sessionId;
+  }
 
   if (!properties) {
     return base;
@@ -61,6 +106,7 @@ export function captureApiEvent(input: {
   distinctId: string;
   event: string;
   properties?: AnalyticsProperties;
+  sessionId?: string;
   sendFeatureFlags?: boolean;
 }): void {
   if (!posthog) {
@@ -71,7 +117,7 @@ export function captureApiEvent(input: {
     posthog.capture({
       distinctId: input.distinctId,
       event: input.event,
-      properties: withBaseProperties(input.properties),
+      properties: withBaseProperties(input.properties, input.sessionId),
       sendFeatureFlags: input.sendFeatureFlags,
     });
   } catch (error) {
@@ -83,6 +129,7 @@ export function captureApiException(
   error: unknown,
   distinctId: string,
   properties?: AnalyticsProperties,
+  sessionId?: string,
 ): void {
   if (!posthog) {
     return;
@@ -91,7 +138,7 @@ export function captureApiException(
   const exception = error instanceof Error ? error : new Error(String(error));
 
   try {
-    posthog.captureException(exception, distinctId, withBaseProperties(properties));
+    posthog.captureException(exception, distinctId, withBaseProperties(properties, sessionId));
   } catch (captureError) {
     console.error('[posthog-node] exception capture failed', captureError);
   }
@@ -157,7 +204,7 @@ export async function getAllApiFeatureFlags(
       }
 
       if (isVariantFeatureFlagKey(key) && typeof remoteValue === 'string') {
-        flags[key] = remoteValue;
+        flags[key] = remoteValue as FeatureFlagDefaults[typeof key];
       }
     }
   } catch (error) {

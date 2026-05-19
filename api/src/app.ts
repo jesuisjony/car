@@ -3,7 +3,7 @@ import { swagger } from '@elysiajs/swagger';
 import { Elysia } from 'elysia';
 
 import { env } from './config/env';
-import { captureApiException } from './lib/analytics';
+import { captureApiException, getApiAnalyticsContext } from './lib/analytics';
 import { sql } from './lib/db';
 import { authRoutes } from './modules/auth/routes';
 import { betterAuthPlugin } from './modules/auth/plugin';
@@ -19,6 +19,8 @@ import { waitlistRoutes } from './modules/waitlist/routes';
 import { usersRoutes } from './modules/users/routes';
 import { driverRoutes } from './modules/driver/routes';
 import { tripsRoutes } from './modules/trips/routes';
+import { chatwootWebhooksRoutes, supportRoutes } from './modules/support/routes';
+import { citiesRoutes } from './modules/cities/routes';
 
 type CreateApiAppOptions = {
   bootstrapDatabase?: boolean;
@@ -81,7 +83,7 @@ function toStatusCode(status: number | string | undefined): number {
   return 200;
 }
 
-export async function createApiApp(options?: CreateApiAppOptions): Promise<Elysia> {
+export async function createApiApp(options?: CreateApiAppOptions) {
   const bootstrapDatabase = options?.bootstrapDatabase ?? true;
 
   const app = new Elysia()
@@ -157,7 +159,10 @@ export async function createApiApp(options?: CreateApiAppOptions): Promise<Elysi
     .use(waitlistRoutes)
     .use(usersRoutes)
     .use(driverRoutes)
+    .use(citiesRoutes)
     .use(tripsRoutes)
+    .use(supportRoutes)
+    .use(chatwootWebhooksRoutes)
     .onError(({ code, error, request }) => {
       const path = new URL(request.url).pathname;
 
@@ -169,11 +174,18 @@ export async function createApiApp(options?: CreateApiAppOptions): Promise<Elysi
         console.error(`${colorize(request.method, ansi.cyan)} ${path} ${codeLabel} ${message}`);
       }
 
-      captureApiException(error, 'api-system', {
-        code,
-        method: request.method,
-        path,
-      });
+      const analyticsContext = getApiAnalyticsContext(request, 'api-system');
+
+      captureApiException(
+        error,
+        analyticsContext.distinctId,
+        {
+          code,
+          method: request.method,
+          path,
+        },
+        analyticsContext.sessionId,
+      );
     });
 
   registerWebSocket(app);

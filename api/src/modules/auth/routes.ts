@@ -4,7 +4,6 @@ import { z } from 'zod';
 
 import {
   DEFAULT_PHONE_COUNTRY,
-  optionalPhoneWithCountrySchema,
   phoneOtpSendSchema,
   phoneOtpVerifySchema,
   signInSchema,
@@ -16,54 +15,137 @@ import { users } from '../../db/schema';
 import { captureApiEvent } from '../../lib/analytics';
 import { db } from '../../lib/db';
 import { normalizePhoneForStorage } from '../../lib/phone';
+import { consumeRateLimit } from '../../lib/rate-limit';
 import { auth } from './better-auth';
+import { EmailOtpError, sendEmailVerificationOtp, verifyEmailVerificationOtp } from './email-otp';
 import {
   beginTelegramOidcFlow,
   completeTelegramOidcFlow,
   isTelegramConfigured,
 } from './telegram-oidc';
+import { type OtpChannel, validatePhoneNumberE164 } from './twilio-verify';
 import {
-  isTwilioVerifyConfigured,
-  sendTwilioOtp,
-  type OtpChannel,
-  validatePhoneNumberE164,
-  verifyTwilioOtp,
-} from './twilio-verify';
+  getPhoneOtpBackend,
+  isPhoneOtpConfigured,
+  sendPhoneOtp,
+  verifyPhoneOtp,
+} from './phone-otp-provider';
 
 const OTP_SEND_WINDOW_MS = 30_000;
 const OTP_MAX_SENDS_PER_WINDOW = 3;
-const otpRateLimitStore = new Map<string, number[]>();
 
-function pushOtpSendAttempt(identifier: string): boolean {
-  const now = Date.now();
-  const current = otpRateLimitStore.get(identifier) ?? [];
-  const validWindow = current.filter((value) => now - value < OTP_SEND_WINDOW_MS);
+type AuthRouteUser = {
+  id: string;
+  email?: string | null;
+  emailVerified?: boolean;
+  phoneNumber?: string | null;
+  phoneNumberVerified?: boolean | null;
+  verificationStatus?: string | null;
+};
 
-  if (validWindow.length >= OTP_MAX_SENDS_PER_WINDOW) {
-    otpRateLimitStore.set(identifier, validWindow);
-    return false;
+type AuthRouteSession = {
+  id?: string;
+  userId?: string;
+};
+
+type AuthEmailResult = {
+  user: AuthRouteUser;
+  session?: AuthRouteSession | null;
+};
+
+type AuthSocialResult = {
+  url?: string;
+};
+
+function toHeaders(headers: Headers | Record<string, string | undefined>): Headers {
+  if (headers instanceof Headers) {
+    return headers;
   }
 
-  validWindow.push(now);
-  otpRateLimitStore.set(identifier, validWindow);
-  return true;
+  const normalized = new Headers();
+  for (const [key, value] of Object.entries(headers)) {
+    if (value !== undefined) {
+      normalized.set(key, value);
+    }
+  }
+
+  return normalized;
 }
 
-function buildOtpRateLimitKey(ip: string | null, phoneNumber: string): string {
-  const normalizedIp = ip ?? 'unknown-ip';
-  return `${normalizedIp}:${phoneNumber}`;
+function getClientIp(request: Request): string {
+  const forwardedFor =
+    request.headers.get('cf-connecting-ip') ?? request.headers.get('x-forwarded-for');
+  const firstForwardedIp = forwardedFor?.split(',')[0]?.trim();
+
+  return firstForwardedIp || request.headers.get('x-real-ip') || 'unknown-ip';
+}
+
+function buildOtpRateLimitKey(ip: string, phoneNumber: string): string {
+  return `${ip}:${phoneNumber}`;
 }
 
 function isOtpChannel(value: string): value is OtpChannel {
   return value === 'sms' || value === 'whatsapp';
 }
 
+function toEmailOtpHttpError(status: (code: number, value: unknown) => unknown, error: unknown) {
+  if (error instanceof EmailOtpError) {
+    if (error.code === 'EMAIL_OTP_COOLDOWN_ACTIVE') {
+      return status(429, {
+        message: error.message,
+        code: error.code,
+        retryAfterSeconds: error.retryAfterSeconds,
+      });
+    }
+
+    if (error.code === 'EMAIL_OTP_USER_NOT_FOUND') {
+      return status(404, {
+        message: error.message,
+        code: error.code,
+      });
+    }
+
+    if (error.code === 'EMAIL_OTP_DELIVERY_FAILED') {
+      return status(502, {
+        message: error.message,
+        code: error.code,
+      });
+    }
+
+    return status(400, {
+      message: error.message,
+      code: error.code,
+    });
+  }
+
+  return status(500, {
+    message: error instanceof Error ? error.message : 'Unexpected email OTP error',
+    code: 'EMAIL_OTP_UNKNOWN_ERROR',
+  });
+}
+
 const profileUpdateSchema = z
   .object({
     fullName: z.string().min(2).max(120).optional(),
     dni: z.string().min(7).max(12).optional(),
+    phoneNumber: z.string().trim().optional(),
+    phoneCountry: z.literal(DEFAULT_PHONE_COUNTRY).optional(),
   })
-  .merge(optionalPhoneWithCountrySchema);
+  .superRefine(({ phoneNumber, phoneCountry }, context) => {
+    const normalizedInput = phoneNumber?.trim();
+
+    if (!normalizedInput) {
+      return;
+    }
+
+    if (!normalizePhoneForStorage(normalizedInput, phoneCountry ?? DEFAULT_PHONE_COUNTRY)) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['phoneNumber'],
+        message: 'Phone number is not valid for the selected country',
+      });
+    }
+  });
 
 export const authRoutes = new Elysia({ prefix: '/auth' })
   .post(
@@ -84,34 +166,20 @@ export const authRoutes = new Elysia({ prefix: '/auth' })
         };
       }
 
-      let signInResult = await auth.api.signInEmail({
-        body: {
-          email: parsed.email,
-          password: parsed.password,
-        },
-        headers,
-        asResponse: false,
-      });
+      const authHeaders = toHeaders(headers);
+      let signInResult: AuthEmailResult | null = null;
 
-      if (!signInResult?.user) {
-        const inferredName = parsed.email.split('@')[0] ?? 'User';
-
-        const signUpResult = await auth.api.signUpEmail({
+      try {
+        signInResult = (await auth.api.signInEmail({
           body: {
             email: parsed.email,
             password: parsed.password,
-            name: inferredName,
           },
-          headers,
+          headers: authHeaders,
           asResponse: false,
-        });
-
-        signInResult = signUpResult
-          ? {
-              user: signUpResult.user,
-              session: signUpResult.session,
-            }
-          : null;
+        })) as unknown as AuthEmailResult | null;
+      } catch {
+        return status(401, { message: 'Invalid email or password' });
       }
 
       if (!signInResult?.user) {
@@ -150,15 +218,15 @@ export const authRoutes = new Elysia({ prefix: '/auth' })
         return status(400, { message: 'Phone number is not valid for the selected country' });
       }
 
-      const signUpResult = await auth.api.signUpEmail({
+      const signUpResult = (await auth.api.signUpEmail({
         body: {
           email: parsed.email,
           password: parsed.password,
           name: parsed.fullName,
         },
-        headers,
+        headers: toHeaders(headers),
         asResponse: false,
-      });
+      })) as unknown as AuthEmailResult | null;
 
       if (!signUpResult?.user || !signUpResult.session) {
         return status(400, { message: 'Could not create user account' });
@@ -210,7 +278,7 @@ export const authRoutes = new Elysia({ prefix: '/auth' })
   .patch(
     '/profile',
     async ({ body, headers, status }) => {
-      const session = await auth.api.getSession({ headers });
+      const session = await auth.api.getSession({ headers: toHeaders(headers) });
 
       if (!session) {
         return status(401, { message: 'Unauthorized' });
@@ -297,7 +365,7 @@ export const authRoutes = new Elysia({ prefix: '/auth' })
     },
   )
   .post('/refresh', async ({ headers, status }) => {
-    const session = await auth.api.getSession({ headers });
+    const session = await auth.api.getSession({ headers: toHeaders(headers) });
     if (!session) {
       return status(401, { message: 'No active session' });
     }
@@ -313,10 +381,10 @@ export const authRoutes = new Elysia({ prefix: '/auth' })
     };
   })
   .post('/logout', async ({ headers }) => {
-    const session = await auth.api.getSession({ headers });
+    const session = await auth.api.getSession({ headers: toHeaders(headers) });
 
     await auth.api.signOut({
-      headers,
+      headers: toHeaders(headers),
     });
 
     captureApiEvent({
@@ -331,14 +399,14 @@ export const authRoutes = new Elysia({ prefix: '/auth' })
     async ({ query, headers, status }) => {
       const callbackURL = query.callbackUrl ?? undefined;
 
-      const result = await auth.api.signInSocial({
+      const result = (await auth.api.signInSocial({
         body: {
           provider: 'google',
           callbackURL,
         },
-        headers,
+        headers: toHeaders(headers),
         asResponse: false,
-      });
+      })) as unknown as AuthSocialResult | null;
 
       if (!result?.url) {
         return status(400, { message: 'Google provider is not configured' });
@@ -360,14 +428,14 @@ export const authRoutes = new Elysia({ prefix: '/auth' })
     async ({ query, headers, status }) => {
       const callbackURL = query.callbackUrl ?? undefined;
 
-      const result = await auth.api.signInSocial({
+      const result = (await auth.api.signInSocial({
         body: {
           provider: 'apple',
           callbackURL,
         },
-        headers,
+        headers: toHeaders(headers),
         asResponse: false,
-      });
+      })) as unknown as AuthSocialResult | null;
 
       if (!result?.url) {
         return status(400, { message: 'Apple provider is not configured' });
@@ -430,11 +498,99 @@ export const authRoutes = new Elysia({ prefix: '/auth' })
       }),
     },
   )
+  .post('/email/send-otp', async ({ headers, status }) => {
+    const session = await auth.api.getSession({ headers: toHeaders(headers) });
+
+    if (!session) {
+      return status(401, { message: 'Unauthorized' });
+    }
+
+    const email = session.user.email?.trim().toLowerCase();
+
+    if (!email) {
+      return status(400, { message: 'User account does not have an email address' });
+    }
+
+    if (session.user.emailVerified) {
+      return {
+        success: true,
+        alreadyVerified: true,
+      };
+    }
+
+    try {
+      const result = await sendEmailVerificationOtp({
+        userId: session.user.id,
+        email,
+      });
+
+      captureApiEvent({
+        distinctId: session.user.id,
+        event: 'email verification otp sent',
+        properties: {
+          provider: result.provider,
+        },
+      });
+
+      return {
+        success: true,
+        ...result,
+      };
+    } catch (error) {
+      return toEmailOtpHttpError(status, error);
+    }
+  })
+  .post(
+    '/email/verify-otp',
+    async ({ body, headers, status }) => {
+      const session = await auth.api.getSession({ headers: toHeaders(headers) });
+
+      if (!session) {
+        return status(401, { message: 'Unauthorized' });
+      }
+
+      const email = session.user.email?.trim().toLowerCase();
+
+      if (!email) {
+        return status(400, { message: 'User account does not have an email address' });
+      }
+
+      try {
+        await verifyEmailVerificationOtp({
+          userId: session.user.id,
+          email,
+          code: body.code,
+        });
+
+        captureApiEvent({
+          distinctId: session.user.id,
+          event: 'email verification otp verified',
+          properties: {
+            method: 'email_otp',
+          },
+        });
+
+        return {
+          success: true,
+          emailVerified: true,
+        };
+      } catch (error) {
+        return toEmailOtpHttpError(status, error);
+      }
+    },
+    {
+      body: t.Object({
+        code: t.String({ minLength: 4, maxLength: 10 }),
+      }),
+    },
+  )
   .post(
     '/phone/send-otp',
     async ({ body, request, status }) => {
-      if (!isTwilioVerifyConfigured()) {
-        return status(400, { message: 'Twilio Verify is not configured' });
+      if (!isPhoneOtpConfigured()) {
+        return status(400, {
+          message: `Phone OTP backend is not configured (${getPhoneOtpBackend()})`,
+        });
       }
 
       const parsed = phoneOtpSendSchema.parse(body);
@@ -448,20 +604,34 @@ export const authRoutes = new Elysia({ prefix: '/auth' })
         return status(400, { message: 'Unsupported OTP channel' });
       }
 
-      const ip = request.headers.get('x-forwarded-for') ?? request.headers.get('x-real-ip');
-      const limiterKey = buildOtpRateLimitKey(ip, normalizedPhone.e164);
+      const limiterKey = buildOtpRateLimitKey(getClientIp(request), normalizedPhone.e164);
+      const rateLimit = await consumeRateLimit({
+        scope: 'auth:phone-send-otp',
+        identifier: limiterKey,
+        limit: OTP_MAX_SENDS_PER_WINDOW,
+        windowMs: OTP_SEND_WINDOW_MS,
+      });
 
-      if (!pushOtpSendAttempt(limiterKey)) {
+      if (!rateLimit.allowed) {
         return status(429, { message: 'Too many OTP attempts, please try again later' });
       }
 
-      await sendTwilioOtp({
-        phoneNumber: normalizedPhone.e164,
-        channel: parsed.channel,
+      const delivery = await sendPhoneOtp(normalizedPhone.e164, parsed.channel);
+
+      captureApiEvent({
+        distinctId: normalizedPhone.e164,
+        event: 'phone otp sent',
+        properties: {
+          backend: delivery.backend,
+          requestedChannel: parsed.channel,
+          channelUsed: delivery.channelUsed,
+        },
       });
 
       return {
         success: true,
+        backend: delivery.backend,
+        channel: delivery.channelUsed,
       };
     },
     {
@@ -475,8 +645,10 @@ export const authRoutes = new Elysia({ prefix: '/auth' })
   .post(
     '/phone/verify',
     async ({ body, status }) => {
-      if (!isTwilioVerifyConfigured()) {
-        return status(400, { message: 'Twilio Verify is not configured' });
+      if (!isPhoneOtpConfigured()) {
+        return status(400, {
+          message: `Phone OTP backend is not configured (${getPhoneOtpBackend()})`,
+        });
       }
 
       const parsed = phoneOtpVerifySchema.parse(body);
@@ -485,18 +657,24 @@ export const authRoutes = new Elysia({ prefix: '/auth' })
         return status(400, { message: 'Phone number must be in E.164 format' });
       }
 
-      const approved = await verifyTwilioOtp({
-        phoneNumber: parsed.phoneNumber,
-        code: parsed.code,
-      });
+      const verification = await verifyPhoneOtp(parsed.phoneNumber, parsed.code);
 
-      if (!approved) {
+      if (!verification.approved) {
         return status(400, { message: 'Invalid or expired verification code' });
       }
+
+      captureApiEvent({
+        distinctId: parsed.phoneNumber,
+        event: 'phone otp verified',
+        properties: {
+          backend: verification.backend,
+        },
+      });
 
       return {
         success: true,
         phoneNumberVerified: true,
+        backend: verification.backend,
       };
     },
     {

@@ -32,12 +32,24 @@ function toBoolean(value: string | undefined, fallback: boolean): boolean {
 
 const posthogKey = process.env.EXPO_PUBLIC_POSTHOG_KEY ?? '';
 const posthogHost = process.env.EXPO_PUBLIC_POSTHOG_HOST ?? 'https://us.i.posthog.com';
+const apiBaseUrl = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:3007';
 const posthogDisabled = toBoolean(process.env.EXPO_PUBLIC_POSTHOG_DISABLED, false) || !posthogKey;
 const posthogDebug = toBoolean(process.env.EXPO_PUBLIC_POSTHOG_DEBUG, false);
+
+function getHostname(value: string): string | null {
+  try {
+    return new URL(value).hostname;
+  } catch {
+    return null;
+  }
+}
+
+const apiHostname = getHostname(apiBaseUrl);
 
 const posthogClient = new PostHog(posthogKey || 'phc_disabled', {
   host: posthogHost,
   disabled: posthogDisabled,
+  addTracingHeaders: apiHostname ? [apiHostname] : undefined,
   errorTracking: {
     autocapture: {
       uncaughtExceptions: true,
@@ -94,6 +106,27 @@ export function captureAnalyticsEvent(event: string, properties?: AnalyticsPrope
   } catch {
     // noop
   }
+}
+
+export function getAnalyticsTracingHeaders(): Record<string, string> {
+  const headers: Record<string, string> = {};
+
+  try {
+    const distinctId = posthogClient.getDistinctId();
+    const sessionId = posthogClient.getSessionId();
+
+    if (distinctId) {
+      headers['X-POSTHOG-DISTINCT-ID'] = distinctId;
+    }
+
+    if (sessionId) {
+      headers['X-POSTHOG-SESSION-ID'] = sessionId;
+    }
+  } catch {
+    // noop
+  }
+
+  return headers;
 }
 
 export function captureAnalyticsException(error: unknown, properties?: AnalyticsProperties): void {

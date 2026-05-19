@@ -1,11 +1,9 @@
 import { Elysia, t } from 'elysia';
 
-import {
-  createMercadoPagoCheckoutPreference,
-  verifyMercadoPagoWebhookSignature,
-} from '@car/integrations-ar';
+import { verifyMercadoPagoWebhookSignature } from '@car/integrations';
 
 import { env } from '../../config/env';
+import { demoPaymentMethods, demoWallet } from '../../fixtures/demo-data';
 import { captureApiEvent, getApiBooleanFeatureFlag } from '../../lib/analytics';
 import { auth } from '../auth/better-auth';
 import { handleDlocalWebhook } from './dlocal.webhook.handler';
@@ -37,8 +35,6 @@ function toHttpError(
   throw error;
 }
 
-import { demoWallet, demoPaymentMethods } from '../../fixtures/demo-data';
-
 export const paymentsRoutes = new Elysia({ prefix: '/payments' })
   .get('/wallet', async ({ request, status }) => {
     const actorUserId = await resolveSessionUserId(request);
@@ -63,6 +59,14 @@ export const paymentsRoutes = new Elysia({ prefix: '/payments' })
 
     if (!actorUserId) {
       return status(401, { message: 'Unauthorized' });
+    }
+
+    const checkoutEnabled = await getApiBooleanFeatureFlag('enableDlocalPayments', actorUserId);
+
+    if (!checkoutEnabled) {
+      return status(503, {
+        message: 'dLocal payments are temporarily disabled',
+      });
     }
 
     try {
@@ -142,41 +146,11 @@ export const paymentsRoutes = new Elysia({ prefix: '/payments' })
   })
   .post(
     '/checkout',
-    async ({ body, status }) => {
-      const checkoutEnabled = await getApiBooleanFeatureFlag(
-        'enableMercadoPagoCheckout',
-        'payments-checkout-anonymous',
-      );
-
-      if (!checkoutEnabled) {
-        return status(503, {
-          message: 'Checkout is temporarily disabled',
-        });
-      }
-
-      const preference = await createMercadoPagoCheckoutPreference({
-        title: body.title,
-        unitPriceArsCents: body.unitPriceArsCents,
-        quantity: body.quantity,
-        payerEmail: body.payerEmail,
-        successUrl: env.MERCADO_PAGO_SUCCESS_URL ?? 'http://localhost:8083/payment/success',
-        failureUrl: env.MERCADO_PAGO_FAILURE_URL ?? 'http://localhost:8083/payment/failure',
-        pendingUrl: env.MERCADO_PAGO_PENDING_URL ?? 'http://localhost:8083/payment/pending',
-        notificationUrl: env.MERCADO_PAGO_NOTIFICATION_URL,
-        accessToken: env.MERCADO_PAGO_ACCESS_TOKEN,
+    async ({ status }) => {
+      return status(410, {
+        message:
+          'Mercado Pago checkout is deprecated. Use POST /payments/create for dLocal payments.',
       });
-
-      captureApiEvent({
-        distinctId: 'payments-checkout-anonymous',
-        event: 'checkout created',
-        properties: {
-          quantity: body.quantity,
-          unitPriceArsCents: body.unitPriceArsCents,
-        },
-        sendFeatureFlags: true,
-      });
-
-      return preference;
     },
     {
       body: t.Object({
@@ -223,12 +197,24 @@ export const paymentsRoutes = new Elysia({ prefix: '/payments' })
     return {
       ok: true,
       provider: 'mercado_pago',
+      legacy: true,
     };
   });
 
 export const dlocalWebhooksRoutes = new Elysia().post(
   '/webhooks/dlocal',
   async ({ request, headers, status }) => {
+    const checkoutEnabled = await getApiBooleanFeatureFlag(
+      'enableDlocalPayments',
+      'payments-webhook-dlocal',
+    );
+
+    if (!checkoutEnabled) {
+      return status(503, {
+        message: 'dLocal payments are temporarily disabled',
+      });
+    }
+
     const rawBody = await request.text();
     const result = await handleDlocalWebhook({
       rawBody,

@@ -18,3 +18,6 @@ export * from './dlocal/payins';
 export * from './dlocal/payouts';
 export * from './dlocal/types';
 export * from './evolution/send-text';
+export * from './chatwoot/types';
+export * from './chatwoot/client';
+export * from './chatwoot/webhook';

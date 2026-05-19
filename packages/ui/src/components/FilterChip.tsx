@@ -11,12 +11,12 @@ export function FilterChip({ label, active = false, onPress }: FilterChipProps):
     <Pressable
       onPress={onPress}
       className={`h-9.5 flex-row items-center rounded-full px-3.5 ${
-        active ? 'bg-primary-600' : 'border border-gray-300 bg-white'
+        active ? 'bg-primary-700' : 'border border-gray-200 bg-white'
       }`}
       style={{ height: 38 }}
     >
       <Text
-        className={`text-sm font-black ${active ? 'text-white' : 'text-primary-600'}`}
+        className={`text-sm font-semibold ${active ? 'text-white' : 'text-gray-800'}`}
         style={{ fontFamily: 'PlusJakartaSans-Black' }}
       >
         {label}

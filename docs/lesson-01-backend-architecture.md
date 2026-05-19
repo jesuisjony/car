@@ -16,7 +16,7 @@ car/
 ├── packages/
 │   ├── shared/             # Zod schemas, types, utilities (shared contracts)
 │   ├── ui/                 # Cross-platform UI primitives
-│   └── integrations-ar/    # Argentina-specific provider adapters
+│   └── integrations/       # Argentina-specific provider adapters
 ├── turbo.json              # Task orchestration (build, lint, test, dev)
 └── package.json            # Root workspace definition
 ```
@@ -24,22 +24,22 @@ car/
 **Why this matters:**
 
 - Code in `packages/shared` is imported by both `api` and `app` — this guarantees the API and frontend speak the same language.
-- Code in `packages/integrations-ar` isolates Argentina-specific side effects (dLocal, Mercado Pago, Didit identity verification, etc.) from the core API.
+- Code in `packages/integrations` isolates Argentina-specific side effects (dLocal, Didit identity verification, etc.) from the core API.
 
 ---
 
 ## 2. API Stack Overview (`api/`)
 
-| Layer                 | Technology                             | Purpose                                                        |
-| --------------------- | -------------------------------------- | -------------------------------------------------------------- |
-| Web framework         | [Elysia](https://elysiajs.com)         | Fast Bun-native HTTP server                                    |
-| Validation            | Elysia `t` + Zod                       | Type-safe request/response validation                          |
-| Database ORM          | Drizzle ORM + PostGIS                  | Type-safe SQL, geospatial queries                              |
-| Auth library          | Better Auth                            | Session-based auth with social login (Google, Apple, Telegram) |
-| WebSockets            | Elysia built-in                        | Real-time chat between driver and passenger                    |
-| Payments              | dLocal (primary), Mercado Pago, Stripe | Argentina-first payment processing                             |
-| Identity verification | Didit (primary), Manual review         | KYC / driver license verification                              |
-| Analytics             | PostHog                                | Event tracking, feature flags                                  |
+| Layer                 | Technology                     | Purpose                                                        |
+| --------------------- | ------------------------------ | -------------------------------------------------------------- |
+| Web framework         | [Elysia](https://elysiajs.com) | Fast Bun-native HTTP server                                    |
+| Validation            | Elysia `t` + Zod               | Type-safe request/response validation                          |
+| Database ORM          | Drizzle ORM + PostGIS          | Type-safe SQL, geospatial queries                              |
+| Auth library          | Better Auth                    | Session-based auth with social login (Google, Apple, Telegram) |
+| WebSockets            | Elysia built-in                | Real-time chat between driver and passenger                    |
+| Payments              | dLocal                         | Argentina-first payins, payouts, and webhook processing        |
+| Identity verification | Didit (primary), Manual review | KYC / driver license verification                              |
+| Analytics             | PostHog                        | Event tracking, feature flags                                  |
 
 ---
 
@@ -281,15 +281,15 @@ The API imports this schema and uses it for body validation. The app imports it 
 
 ---
 
-## 7. Argentina Integrations: `@car/integrations-ar`
+## 7. Argentina Integrations: `@car/integrations`
 
 This package isolates all Argentina-specific third-party interactions:
 
 ```
-packages/integrations-ar/src/
+packages/integrations/src/
 ├── dlocal/               # Payments (payins + payouts + webhooks)
-├── mercadopago/          # Mercado Pago checkout + webhooks
-├── stripe/               # Stripe fallback
+├── mercadopago/          # Legacy Mercado Pago webhook helpers
+├── stripe/               # Legacy Stripe fallback stub
 ├── didit/                # Identity verification (KYC, driver license)
 ├── api-ninjas/           # Car catalog data import
 ├── twilio-verify/        # (via api/src/modules/auth/twilio-verify.ts)
@@ -300,11 +300,11 @@ packages/integrations-ar/src/
 └── verification/         # Manual verification workflows
 ```
 
-**Rule from AGENTS.md:** _"Keep provider-specific side effects isolated in `@car/integrations-ar`, not hardcoded in `api` or `app`."_
+**Rule from AGENTS.md:** _"Keep provider-specific side effects isolated in `@car/integrations`, not hardcoded in `api` or `app`."_
 
 This means:
 
-- If Mercado Pago changes their API, you change code in one place.
+- If dLocal changes their API, you change provider code in one place.
 - If you expand to another country, you can add a new integration package without touching core business logic.
 
 ---
@@ -452,4 +452,4 @@ We will add a new domain module following the existing patterns: schema → shar
 | `api/src/lib/db.ts`                | Database connection (Drizzle + postgres.js)     |
 | `api/src/db/schema.ts`             | All table definitions                           |
 | `packages/shared/src/schemas/*.ts` | Input/output contracts                          |
-| `packages/integrations-ar/src/`    | Argentina third-party integrations              |
+| `packages/integrations/src/`       | Argentina third-party integrations              |

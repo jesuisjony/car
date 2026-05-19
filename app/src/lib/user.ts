@@ -1,6 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
+import type { LuggageCapacity } from '@car/shared';
 
 import { apiRequest } from './api';
+
+export type DriverPreferences = {
+  defaultLuggageCapacity: LuggageCapacity;
+  updatedAt: string;
+};
 
 export type UserProfile = {
   id: string;
@@ -18,6 +24,7 @@ export type UserProfile = {
     model: string;
     year: number;
   };
+  driverPreferences: DriverPreferences | null;
 };
 
 export type VerificationItem = {

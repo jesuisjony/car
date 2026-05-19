@@ -13,6 +13,24 @@ This document lists every external provider currently used or planned in this re
 4. Restart API after every env change:
    - `bun --cwd api run dev`
 
+### Authentication environments
+
+- Local development:
+  - `NODE_ENV=development`
+  - `BETTER_AUTH_URL=http://localhost:3007`
+  - `EXPO_PUBLIC_BETTER_AUTH_URL=http://localhost:3007/api/auth`
+  - `BETTER_AUTH_SECURE_COOKIES=false`
+  - `EMAIL_OTP_PROVIDER=console`
+- Automated tests:
+  - `NODE_ENV=test`
+  - `BETTER_AUTH_SECURE_COOKIES=false`
+  - Keep OAuth credentials unset unless a test explicitly needs them.
+- Production:
+  - `NODE_ENV=production`
+  - Use HTTPS for `BETTER_AUTH_URL` and `EXPO_PUBLIC_BETTER_AUTH_URL`
+  - `BETTER_AUTH_SECURE_COOKIES=true`
+  - Set `BETTER_AUTH_COOKIE_DOMAIN` only if you intentionally share cookies across subdomains.
+
 ### Railway decision
 
 - Selected API hosting provider: Railway.
@@ -21,35 +39,50 @@ This document lists every external provider currently used or planned in this re
 
 ---
 
-## 1. Mercado Pago (Primary Payments)
+## 1. dLocal (Primary Payments)
 
-Status in codebase: active payment provider via `/payments/checkout` and `/payments/webhooks/mercadopago`.
+Status in codebase: active payment provider via `/payments/create`, `/webhooks/dlocal`, and dLocal payout helpers.
 
 ### Setup steps
 
-1. Create or use your Mercado Pago account for developers.
-2. In Mercado Pago dashboard, create an app and get credentials:
-   - Access token
-   - Public key
-3. In Webhooks section, configure notification endpoint:
-   - `https://<your-api-host>/payments/webhooks/mercadopago`
-4. Copy your webhook secret from Mercado Pago dashboard.
-5. Add env vars:
-   - `MERCADO_PAGO_ACCESS_TOKEN`
-   - `EXPO_PUBLIC_MERCADO_PAGO_PUBLIC_KEY`
-   - `MERCADO_PAGO_WEBHOOK_SECRET`
-   - `MERCADO_PAGO_NOTIFICATION_URL`
-   - `MERCADO_PAGO_SUCCESS_URL`
-   - `MERCADO_PAGO_FAILURE_URL`
-   - `MERCADO_PAGO_PENDING_URL`
-6. Restart the API.
-7. Test checkout creation with `POST /payments/checkout`.
-8. Confirm webhook signature validation is passing in `/payments/webhooks/mercadopago`.
+1. Create or use your dLocal merchant account.
+2. Confirm payins and payouts are enabled for Argentina.
+3. Collect payins credentials:
+   - X-Login
+   - X-Trans-Key
+   - Secret key
+4. Collect payouts credentials:
+   - Client ID
+   - Client secret
+5. Configure webhook notification endpoints:
+   - `https://<your-api-host>/webhooks/dlocal`
+6. Configure app callback URL for redirect payins:
+   - `https://<your-app-host>/payment/dlocal/return`
+7. Add env vars:
+   - `DLOCAL_ENV`
+   - `DLOCAL_PAYINS_BASE_URL`
+   - `DLOCAL_PAYINS_X_LOGIN`
+   - `DLOCAL_PAYINS_X_TRANS_KEY`
+   - `DLOCAL_PAYINS_SECRET_KEY`
+   - `DLOCAL_PAYINS_NOTIFICATION_URL`
+   - `DLOCAL_PAYINS_CALLBACK_URL`
+   - `DLOCAL_PAYOUTS_BASE_URL`
+   - `DLOCAL_PAYOUTS_CLIENT_ID`
+   - `DLOCAL_PAYOUTS_CLIENT_SECRET`
+   - `DLOCAL_PAYOUTS_NOTIFICATION_URL`
+   - `DLOCAL_PLATFORM_FEE_BPS`
+   - `DLOCAL_DEFAULT_COUNTRY`
+   - `DLOCAL_DEFAULT_CURRENCY`
+   - `DLOCAL_WEBHOOK_MAX_SKEW_SECONDS`
+8. Restart the API.
+9. Test payment creation with `POST /payments/create`.
+10. Confirm webhook signature validation is passing in `/webhooks/dlocal`.
 
 ### Notes
 
-- If `MERCADO_PAGO_ACCESS_TOKEN` is missing, checkout logic falls back to a simulated URL.
-- Signature validation enforces `x-signature` and `x-request-id` when webhook secret is configured.
+- dLocal credentials are server-side only. Do not expose them as Expo public variables.
+- The app should call the API payment routes instead of talking to dLocal directly.
+- Webhook handling verifies dLocal authorization signatures and deduplicates provider events.
 
 ---
 
@@ -60,78 +93,175 @@ Status in codebase: active KYC provider via session creation, status lookup, cal
 ### Setup steps
 
 1. Create a Didit business account.
-2. Create your KYC workflow in Didit console.
-3. Collect credentials:
+2. In Didit Console, open or create one Application (Didit calls this "Application").
+3. In that Application, create two workflows:
+   - Identity workflow (for users without Argentine driver license)
+   - Driver-license workflow (for users with Argentine driver license)
+4. Collect credentials from that Application:
    - API key
-   - Workflow ID
    - Webhook secret
-4. Configure webhook endpoint in Didit:
+   - Workflow IDs for both flows
+5. Configure webhook endpoint in Didit:
    - `https://<your-api-host>/verification/kyc/webhooks/didit`
-5. Configure callback URL (frontend return URL):
+6. Configure callback URL (frontend return URL):
    - Example: `http://localhost:8083/verification/complete`
-6. Add env vars:
+7. Add env vars:
    - `DIDIT_API_KEY`
-   - `DIDIT_WORKFLOW_ID`
    - `DIDIT_WEBHOOK_SECRET`
+   - `DIDIT_WORKFLOW_ID` (default fallback workflow)
+   - `DIDIT_WORKFLOW_IDENTITY` (identity flow)
+   - `DIDIT_WORKFLOW_DRIVER_LICENSE` (driver-license flow)
    - `DIDIT_API_BASE_URL` (default already set)
    - `DIDIT_CALLBACK_URL`
    - `EXPO_PUBLIC_KYC_USER_ID` (test user UUID for app bootstrap)
-7. Restart the API and app.
-8. Test flow:
-   - Create session: `POST /verification/kyc/sessions`
+8. Restart the API and app.
+9. Test flow:
+   - Start verification with branch selection: `POST /verification/start`
+   - Create identity-only session: `POST /verification/kyc/sessions`
    - Read status: `GET /verification/kyc/status/:userId`
    - Receive webhook: `POST /verification/kyc/webhooks/didit`
+
+### Didit Console -> env variable mapping
+
+1. `DIDIT_API_KEY`:
+   - Didit Console -> current Application -> API and Webhooks -> API Key.
+2. `DIDIT_WEBHOOK_SECRET`:
+   - Didit Console -> current Application -> API and Webhooks -> Webhook Secret Key.
+3. `DIDIT_WORKFLOW_IDENTITY`:
+   - Didit Console -> Workflows -> open your identity flow -> copy workflow UUID.
+4. `DIDIT_WORKFLOW_DRIVER_LICENSE`:
+   - Didit Console -> Workflows -> open your driver-license flow -> copy workflow UUID.
+5. `DIDIT_WORKFLOW_ID`:
+   - Set to one of the two workflow IDs above as a fallback default.
+6. `DIDIT_API_BASE_URL`:
+   - Keep `https://verification.didit.me/v3` unless Didit gives you a different private endpoint.
+7. `DIDIT_CALLBACK_URL`:
+   - Your frontend completion URL (example: `http://localhost:8083/verification/complete`).
+
+### About sandbox and Didit Applications
+
+- You do not pass `sandbox` or `production` in the request body.
+- Didit does not expose a required "sandbox toggle" in our current server flow.
+- Environment is selected by which Application credentials your API loads.
+- You can start with one Application for testing and add a second one for staging or production when you are ready.
+- Recommendation: separate Applications per environment for safety, but it is not a blocker to start integration.
+
+### Server connection checklist (first implementation pass)
+
+1. Ensure `DIDIT_API_KEY` and `DIDIT_WEBHOOK_SECRET` are loaded by the API process.
+2. Ensure both workflow IDs are configured: `DIDIT_WORKFLOW_IDENTITY` and `DIDIT_WORKFLOW_DRIVER_LICENSE`.
+3. Confirm webhook URL is reachable over public HTTPS in local mode when testing real webhooks.
+4. Send a Didit test webhook from the console and verify API responds `200`.
+5. Confirm webhook signatures are validated with `x-signature-v2` and `x-signature-simple` fallback.
+6. Confirm an approved identity flow does not grant `canDrive=true`.
+7. Confirm an approved Argentine driver-license flow grants `canDrive=true`.
+8. Confirm non-Argentine driver-license outcomes stay on the manual driver-license fallback path.
+
+### Local development options
+
+1. Tunnel mode (full webhook path):
+   - Expose the API publicly with Cloudflare Tunnel or ngrok.
+   - Point Didit webhook destination to `/verification/kyc/webhooks/didit`.
+2. Polling mode (faster local iteration):
+   - Create sessions normally.
+   - Use status and decision retrieval paths while iterating.
+   - Trigger console test webhooks only when validating webhook behavior.
+
+### Webhook setup in local (ngrok or Cloudflare Tunnel)
+
+1. Start your API locally on port 3007.
+2. Expose your API with one of these options:
+   - ngrok:
+     - Install ngrok and authenticate once.
+     - Run: `ngrok http 3007`
+     - Copy the HTTPS forwarding URL (example: `https://abc123.ngrok-free.app`).
+   - Cloudflare Tunnel:
+     - Run: `cloudflared tunnel --url http://localhost:3007`
+     - Copy the generated HTTPS URL.
+3. Build the Didit webhook URL:
+   - `<public-https-url>/verification/kyc/webhooks/didit`
+4. Keep the tunnel process running while testing webhooks.
+5. If the tunnel URL changes, update the webhook URL in Didit Console.
+
+### How to configure webhook in Didit Console
+
+1. Open Didit Console.
+2. Select the Application used by your local API credentials.
+3. Go to API and Webhooks.
+4. Set webhook destination URL to:
+   - `https://<your-public-url>/verification/kyc/webhooks/didit`
+5. Save changes.
+6. Copy or confirm the Webhook Secret Key and set the same value in `DIDIT_WEBHOOK_SECRET`.
+7. Send a test webhook from Didit Console to validate connectivity.
+
+### Webhook validation quick check
+
+1. Didit Console test webhook should return HTTP 200.
+2. API should reject bad signatures with HTTP 401.
+3. API should accept valid signatures using `x-signature-v2` (or fallback to `x-signature-simple`).
+4. At least one `Approved` and one `Declined` test webhook should be processed without server errors.
 
 ### Notes
 
 - Webhook signature supports `x-signature-v2` first, then `x-signature-simple` fallback.
 - Timestamp freshness is enforced (5-minute window).
+- For terminal statuses, server logic can retrieve decision data even when webhook payloads are minimal.
 - Native SDK tests require development builds (not Expo Go).
 
 ---
 
-## 3. Resend (Email OTP Delivery)
+## 3. Resend (Email OTP + Campaigns Foundation)
 
-Status in codebase: active adapter; can send OTP through Resend or fallback to console provider.
+Status in codebase: active API integration for email verification OTP delivery with persistent OTP audit records and sender fallback for local development.
+
+Selected provider decision: Resend is the chosen hosted email provider for auth emails. Better Auth Infrastructure email remains optional and is not required for this repository.
 
 ### Setup steps
 
 1. Create a Resend account.
-2. Verify a sender domain or sender email.
-3. Generate API key.
-4. Add env vars:
-   - `EMAIL_OTP_PROVIDER=resend`
-   - `EMAIL_OTP_FROM=<verified-from-address>`
-   - `RESEND_API_KEY`
-5. Restart API service(s) that trigger OTP.
-6. Send a test OTP and verify delivery.
+2. For local development, verify a sender email in Resend (your personal email can be used if Resend accepts it).
+3. For production, plan a verified sending subdomain under your Cloudflare-managed domain (for example `mail.yourdomain.com`).
+4. Generate API key.
+5. Add env vars:
+   - `EMAIL_OTP_PROVIDER=console` for local dry runs, or `resend` for real sends.
+   - `EMAIL_OTP_FROM=<verified-from-address>` or `RESEND_FROM_EMAIL=<verified-from-address>`
+   - `EMAIL_OTP_LENGTH=6`
+   - `EMAIL_OTP_TTL_SECONDS=600`
+   - `EMAIL_OTP_RESEND_COOLDOWN_SECONDS=60`
+   - `EMAIL_OTP_MAX_ATTEMPTS=5`
+   - `RESEND_API_KEY=<re_...>`
+   - `RESEND_WEBHOOK_SECRET=<signing-secret>` (for webhook verification once enabled)
+6. Restart API.
+7. Use authenticated endpoints:
+   - `POST /auth/email/send-otp`
+   - `POST /auth/email/verify-otp`
+8. Validate with Resend test recipients when needed (`delivered@resend.dev`, `bounced@resend.dev`, `complained@resend.dev`, `suppressed@resend.dev`).
 
 ### Notes
 
-- If provider is `resend` but API key is missing, delivery returns false.
-- If provider is not set and key is missing, adapter falls back to `console`.
+- OTP records are persisted in `email_otp_verifications` with expiry, attempts, delivery status, and provider message IDs for auditability.
+- If `EMAIL_OTP_PROVIDER=resend` but required sender credentials are missing, the flow falls back to console logging for local development.
+- Better Auth verification and reset-password emails use the same Resend-backed sender settings.
+- Production should not rely on a personal sender; move to a verified domain/subdomain before enabling live OTP traffic.
+- For campaigns, prefer Resend Segments + Broadcasts (dashboard-first, API-triggerable later). Avoid the deprecated Audiences API for new work.
 
 ---
 
-## 4. Stripe (Fallback Payments)
+## 4. Legacy Payment Providers (Not Default)
 
-Status in codebase: fallback adapter is present, currently stubbed (no live Stripe API call yet).
+Status in codebase: Mercado Pago webhook helpers and a stubbed Stripe fallback adapter remain for historical cleanup, but they are not part of the planned payment stack.
 
-### Setup steps
+### Current stance
 
-1. Create Stripe account.
-2. Collect test credentials:
-   - Secret key
-   - Publishable key
-3. Add env vars:
-   - `STRIPE_SECRET_KEY`
-   - `EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY`
-4. Keep credentials ready for when Stripe fallback endpoint is fully wired.
+1. Do not configure Stripe or Mercado Pago for new environments.
+2. Use dLocal payins and payouts for new payment work.
+3. Keep legacy code isolated under `packages/integrations` until it is removed in a dedicated cleanup.
+4. The legacy Mercado Pago checkout endpoint returns `410 Gone`; use `POST /payments/create` instead.
 
 ### Notes
 
-- Current fallback helper returns a synthetic payment intent ID.
-- You can still prepare provider credentials now to avoid future env churn.
+- Historical migrations and enum values may still include `mercado_pago` and `stripe` so old records remain readable.
+- Do not add new product flows that depend on Stripe or Mercado Pago.
 
 ---
 
@@ -193,29 +323,29 @@ Status in codebase: adapter scaffold exists; currently returns accepted mock res
 
 ---
 
-## 8. Redis Provider (Token Store Backend)
+## 8. Upstash Redis (Shared API Ephemeral State)
 
-Status in codebase: active token store supports Redis-compatible URL/token configuration.
+Status in codebase: active Upstash Redis integration powers auth token storage and API rate limiting state.
 
 ### Setup steps
 
-1. Choose Redis provider:
-   - Local Redis for development, or
-   - Upstash REST Redis, or
-   - Railway Redis (standard Redis URL mode).
+1. Create an Upstash Redis database.
 2. Add env vars:
    - `REDIS_URL`
-   - `REDIS_TOKEN` (required for Upstash REST mode, leave empty for standard Redis mode)
+   - `REDIS_TOKEN`
 3. Restart API.
 4. Validate auth flow:
    - Login (`/auth/login`)
    - Refresh (`/auth/refresh`)
    - Logout (`/auth/logout`)
+5. Validate API throttling behavior:
+   - `POST /auth/phone/send-otp` returns `429` after repeated attempts in the same window.
+   - `POST /api/waitlist/signup` returns `429` after repeated attempts in the same window.
 
 ### Notes
 
-- Local Redis setup can run without token depending on provider mode.
-- Production should use managed credentials and network restrictions.
+- Keep Redis usage focused on short-lived, cross-request state (rate limits, fan-out, dedupe), not durable business records.
+- Production should store `REDIS_TOKEN` as a secret and keep network exposure minimized.
 
 ---
 
@@ -228,6 +358,8 @@ Status in codebase: selected API hosting provider with Nixpacks Bun deployment, 
 1. Create a Railway project and connect this repository.
 2. Create API service from repository root and use config-as-code (`railway.json`).
 3. Add a PostGIS-capable database service (PostGIS template).
+   - Reference private `DATABASE_URL` from the API service.
+   - Avoid `DATABASE_PUBLIC_URL` for app-to-database traffic because public TCP proxy traffic creates network egress charges.
 4. Add Redis:
    - Cheapest rollout: keep Upstash until Railway Redis is needed, or
    - Use Railway Redis and set `REDIS_URL` only (no token).
@@ -235,6 +367,7 @@ Status in codebase: selected API hosting provider with Nixpacks Bun deployment, 
 6. Configure API service variables:
    - `NODE_ENV=production`
    - `DATABASE_URL` from PostGIS service variable reference
+   - `DATABASE_POOL_MAX=5`
    - `JWT_ACCESS_SECRET`
    - `JWT_REFRESH_SECRET`
    - `CORS_ORIGIN`
@@ -243,12 +376,14 @@ Status in codebase: selected API hosting provider with Nixpacks Bun deployment, 
    - `DIDIT_WEBHOOK_SECRET`
    - `DIDIT_API_BASE_URL`
    - `DIDIT_CALLBACK_URL`
-   - `MERCADO_PAGO_ACCESS_TOKEN`
-   - `MERCADO_PAGO_WEBHOOK_SECRET`
-   - `MERCADO_PAGO_NOTIFICATION_URL`
-   - `MERCADO_PAGO_SUCCESS_URL`
-   - `MERCADO_PAGO_FAILURE_URL`
-   - `MERCADO_PAGO_PENDING_URL`
+   - `DLOCAL_PAYINS_X_LOGIN`
+   - `DLOCAL_PAYINS_X_TRANS_KEY`
+   - `DLOCAL_PAYINS_SECRET_KEY`
+   - `DLOCAL_PAYINS_NOTIFICATION_URL`
+   - `DLOCAL_PAYINS_CALLBACK_URL`
+   - `DLOCAL_PAYOUTS_CLIENT_ID`
+   - `DLOCAL_PAYOUTS_CLIENT_SECRET`
+   - `DLOCAL_PAYOUTS_NOTIFICATION_URL`
    - `POSTHOG_KEY`
    - `POSTHOG_HOST`
    - `POSTHOG_DEBUG`
@@ -262,16 +397,18 @@ Status in codebase: selected API hosting provider with Nixpacks Bun deployment, 
    - OpenAPI UI `GET /docs`
    - Pre-deploy migration execution succeeds.
 9. Update provider dashboards using Railway API domain:
-   - Mercado Pago webhook: `/payments/webhooks/mercadopago`
+   - dLocal webhook: `/webhooks/dlocal`
    - Didit webhook: `/verification/kyc/webhooks/didit`
 
 ### Cheapest-plan notes
 
 - Start with one API replica and one region only.
+- Keep the API database pool small at launch (`DATABASE_POOL_MAX=5`). Total possible database connections are roughly `pool max * API replicas`, plus pre-deploy migrations.
 - Avoid extra always-on services (workers, Grafana, Prometheus) at launch.
 - Use private networking variables for Railway-internal DB/Redis traffic.
 - Set a compute usage email alert and hard usage limit in Railway workspace usage settings.
 - Do not enable serverless sleep for production webhook-heavy API unless delayed first-hit behavior is acceptable.
+- If Railway Redis is used, set `REDIS_URL` only and leave `REDIS_TOKEN` empty. The API supports standard Redis for refresh tokens and rate limits.
 
 ---
 
@@ -312,7 +449,7 @@ Status in codebase: active integration across API (`posthog-node`), app (`postho
 8. Create feature flags matching shared keys used in code:
    - `enableRidesNearbyInsights`
    - `enableDiditKycFlow`
-   - `enableMercadoPagoCheckout`
+   - `enableDlocalPayments`
    - `enableRidePublishFlow`
    - `marketingHeroExperiment`
 
@@ -375,6 +512,7 @@ Status in codebase: active backend integration with Better Auth mounted in Elysi
 5. Twilio Verify setup (SMS + WhatsApp):
    - Create Verify Service in Twilio.
    - Add env vars:
+   - `PHONE_OTP_BACKEND` (`twilio_verify` or `better_auth`, default `twilio_verify`)
      - `TWILIO_ACCOUNT_SID`
      - `TWILIO_AUTH_TOKEN`
      - `TWILIO_VERIFY_SERVICE_SID`
@@ -394,7 +532,9 @@ Status in codebase: active backend integration with Better Auth mounted in Elysi
 - Even with Telegram phone scope, keep Twilio OTP for fallback and stronger proof-of-possession flows.
 - Google/Apple email does not replace phone verification for trust-critical actions.
 - Apple may only provide email/name on first consent; persist those values when first received.
-- OTP endpoints include basic in-memory rate limiting for MVP. For production, move this to Redis-backed limits.
+- OTP send endpoint (`/auth/phone/send-otp`) is rate-limited with Redis-backed state to keep limits consistent across API replicas.
+- `PHONE_OTP_BACKEND=twilio_verify` uses requested channel (`sms` or `whatsapp`) per request.
+- `PHONE_OTP_BACKEND=better_auth` bridges through Better Auth phone plugin and uses `TWILIO_VERIFY_DEFAULT_CHANNEL`.
 
 ---
 
@@ -412,19 +552,21 @@ Status in codebase: backend catalog integration is active for make/model selecti
    - `API_NINJAS_BASE_URL` (default: `https://api.api-ninjas.com/v1`)
 3. Restart the API.
 4. Run catalog import manually:
-   - `bun --cwd api run catalog:import`
-5. Optional import filters:
-   - `bun --cwd api run catalog:import --year=2020`
+   - Canonical make/model import: `bun --cwd api run catalog:import`
+5. Optional year enrichment tuning:
+   - `bun --cwd api run catalog:import --year=2024`
    - `bun --cwd api run catalog:import --year=2020 --delayMs=150`
 6. Verify endpoints:
    - `GET /car-catalog/makes`
    - `GET /car-catalog/models?makeId=<uuid>`
    - `GET /car-catalog/models?make=<make-name>`
+   - `GET /car-catalog/models/<modelId>/years`
 
 ### Notes
 
 - API key is server-side only; do not expose it as an Expo public variable.
 - App and web clients read local DB catalog data after import.
+- Model-year availability is optional enrichment; import specific years when you need model year lists in selectors.
 - Do not use deprecated `/v1/cars`; use `/v1/carmakes` and `/v1/carmodels`.
 
 ---
@@ -434,20 +576,24 @@ Status in codebase: backend catalog integration is active for make/model selecti
 1. Railway API service + PostGIS + core env
 2. Better Auth + Google + Apple + Telegram + Twilio Verify
 3. Redis mode decision (Upstash REST vs Railway Redis)
-4. Mercado Pago (primary payments)
+4. dLocal (primary payments and payouts)
 5. Didit (KYC compliance flow)
 6. Resend (OTP communications)
 7. Manual transfer + WhatsApp (operational fallback)
 8. PostHog / BossHawk (analytics, errors, feature flags)
 9. API Ninjas car catalog import
-10. Stripe + Expo push (prepare now, fully wire later)
+10. Expo push
 11. Chat security keys + R2 attachment storage
 
 ## Final verification checklist
 
+Fast local replay check before hitting real sandboxes:
+
+- Run `bun run test:providers` to validate the current dLocal and Didit webhook routes plus their signature helpers without relying on live provider traffic.
+
 1. API boots without env parse errors.
-2. `POST /payments/checkout` returns checkout URL.
-3. Mercado Pago webhook reaches API and validates signature.
+2. `POST /payments/create` creates a dLocal payment.
+3. dLocal webhook reaches API and validates signature.
 4. Didit session can be created and webhook accepted.
 5. OTP sends through Resend in test mode.
 6. WhatsApp links open correctly.
@@ -470,13 +616,10 @@ Status in codebase: initial secure chat backend implementation is active with en
    - `CHAT_ACTIVE_KEY_VERSION` (current key version for new messages)
 2. Configure retention period:
    - `CHAT_RETENTION_DAYS` (default 90)
-3. Configure R2 attachment values (required to issue upload tickets):
-   - `CHAT_R2_ACCOUNT_ID`
-   - `CHAT_R2_ACCESS_KEY_ID`
-   - `CHAT_R2_SECRET_ACCESS_KEY`
-   - `CHAT_R2_BUCKET`
-   - `CHAT_R2_PUBLIC_BASE_URL`
-   - `CHAT_R2_SIGNED_URL_TTL_SECONDS`
+3. Configure Railway Storage Bucket values for chat attachments:
+   - `CHAT_STORAGE_BUCKET`
+   - `CHAT_STORAGE_PUBLIC_BASE_URL`
+   - `CHAT_STORAGE_SIGNED_URL_TTL_SECONDS`
 4. Run database migration:
    - `bun --cwd api run db:migrate`
 5. Ensure at least one internal admin role exists in `user_roles` table (`role=admin`).
@@ -526,7 +669,43 @@ Status in codebase: reusable navigation button components are available in the E
 
 ---
 
-## 15. Evolution API (Waitlist Discovery WhatsApp)
+## 15. Chatwoot Support Integration (Dashboard + End-User Support Threads)
+
+Status in codebase: initial backend integration is active with Chatwoot adapter utilities, API support routes, and webhook intake.
+
+### Scope in this phase
+
+- Keep booking rider-driver chat separate from support chat.
+- Use Chatwoot Application API for backend contact/conversation orchestration.
+- Use Chatwoot Client API bootstrap data for authenticated end-user support chat.
+- Keep n8n and Discord as optional downstream automations for later phases.
+
+### Setup steps
+
+1. Configure Chatwoot API server settings:
+   - `CHATWOOT_BASE_URL`
+   - `CHATWOOT_ACCOUNT_ID`
+   - `CHATWOOT_API_ACCESS_TOKEN`
+   - `CHATWOOT_API_INBOX_ID`
+2. Configure client bootstrap settings:
+   - `CHATWOOT_CLIENT_INBOX_IDENTIFIER`
+   - `CHATWOOT_CLIENT_HMAC_TOKEN` (optional, for `identifier_hash` support)
+3. Configure webhook validation when available:
+   - `CHATWOOT_WEBHOOK_SECRET` (optional)
+4. Verify API routes:
+   - `POST /support/chatwoot/bootstrap`
+   - `POST /support/chatwoot/conversations`
+   - `POST /webhooks/chatwoot`
+5. Register Chatwoot account webhook subscriptions for support events (for example conversation and message lifecycle events).
+
+### Notes
+
+- If Chatwoot webhook signature behavior differs across deployment modes, keep signature validation optional and enforce strict payload validation plus endpoint isolation.
+- Chatwoot CLI is intended for operational scripts and troubleshooting, not runtime API delivery.
+
+---
+
+## 16. Evolution API (Waitlist Discovery WhatsApp)
 
 Status in codebase: active for initial waitlist lead communication (`POST /api/waitlist/signup`) with one automatic welcome message and manual conversation continuation in Evolution Manager.
 

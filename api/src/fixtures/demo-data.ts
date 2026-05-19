@@ -4,6 +4,8 @@
 // When real DB queries replace these, only the route handlers change.
 // ─────────────────────────────────────────────────────────────
 
+import type { LuggageCapacity } from '@car/shared';
+
 // ─── Users ──────────────────────────────────────────────────
 
 export const demoUsers = [
@@ -58,7 +60,7 @@ export const demoUsers = [
     bio: 'Viajo seguido a la costa. Siempre puntual y con buena onda.',
     role: 'passenger',
   },
-] as const;
+];
 
 export const demoVerifications = new Map([
   [
@@ -83,15 +85,81 @@ export const demoVerifications = new Map([
   ],
 ]);
 
+export const demoDriverPreferences = new Map([
+  [
+    'user-cecilia',
+    {
+      defaultLuggageCapacity: {
+        small: 2,
+        medium: 1,
+        large: 1,
+      },
+      updatedAt: '2026-05-18T12:00:00.000Z',
+    },
+  ],
+  [
+    'user-manuel',
+    {
+      defaultLuggageCapacity: {
+        small: 2,
+        medium: 2,
+        large: 2,
+      },
+      updatedAt: '2026-05-18T12:00:00.000Z',
+    },
+  ],
+  [
+    'user-lucia',
+    {
+      defaultLuggageCapacity: {
+        small: 1,
+        medium: 1,
+        large: 0,
+      },
+      updatedAt: '2026-05-18T12:00:00.000Z',
+    },
+  ],
+]);
+
 // ─── Rides (search results / published trips) ───────────────
 
-export const demoRides = [
+type DemoRide = {
+  id: string;
+  originCity: string;
+  destinationCity: string;
+  departureAt: string;
+  seatPriceArsCents: number;
+  availableSeats: number;
+  luggageCapacity: LuggageCapacity;
+};
+
+const compactLuggageCapacity: LuggageCapacity = {
+  small: 1,
+  medium: 1,
+  large: 0,
+};
+
+const standardLuggageCapacity: LuggageCapacity = {
+  small: 2,
+  medium: 1,
+  large: 1,
+};
+
+const trunkFriendlyLuggageCapacity: LuggageCapacity = {
+  small: 2,
+  medium: 2,
+  large: 2,
+};
+
+export const demoRides: DemoRide[] = [
   {
     id: 'ride-1',
     originCity: 'Palermo',
     destinationCity: 'Retiro',
     departureAt: new Date().toISOString(),
     seatPriceArsCents: 2500,
+    availableSeats: 1,
+    luggageCapacity: standardLuggageCapacity,
   },
   {
     id: 'ride-2',
@@ -99,6 +167,8 @@ export const demoRides = [
     destinationCity: 'Retiro',
     departureAt: new Date(Date.now() + 3600000).toISOString(),
     seatPriceArsCents: 2200,
+    availableSeats: 2,
+    luggageCapacity: trunkFriendlyLuggageCapacity,
   },
   {
     id: 'ride-3',
@@ -106,6 +176,8 @@ export const demoRides = [
     destinationCity: 'Retiro',
     departureAt: new Date(Date.now() + 7200000).toISOString(),
     seatPriceArsCents: 2000,
+    availableSeats: 1,
+    luggageCapacity: compactLuggageCapacity,
   },
 ];
 
@@ -126,6 +198,7 @@ export const demoRideDetails = new Map([
       driverLocation: 'Palermo, Buenos Aires',
       seats: 2,
       availableSeats: 1,
+      luggageCapacity: standardLuggageCapacity,
       duration: '20m',
       conditions: ['Aire acondicionado', 'Mascotas pequeñas'],
       meetingPoint: 'Esquina de Av. Santa Fe y Callao',
@@ -147,6 +220,7 @@ export const demoRideDetails = new Map([
       driverLocation: 'Retiro, Buenos Aires',
       seats: 3,
       availableSeats: 2,
+      luggageCapacity: trunkFriendlyLuggageCapacity,
       duration: '25m',
       conditions: ['No fumar'],
       meetingPoint: 'Estación Retiro',
@@ -168,6 +242,7 @@ export const demoRideDetails = new Map([
       driverLocation: 'La Plata, Buenos Aires',
       seats: 2,
       availableSeats: 1,
+      luggageCapacity: compactLuggageCapacity,
       duration: '22m',
       conditions: ['Música suave'],
       meetingPoint: 'Subte Linea D - Bulnes',
@@ -478,5 +553,5 @@ export const demoWallet = {
 export const demoPaymentMethods = [
   { id: 'pm-1', type: 'card' as const, label: 'Visa', last4: '4242', default: true },
   { id: 'pm-2', type: 'card' as const, label: 'Mastercard', last4: '8888', default: false },
-  { id: 'pm-3', type: 'mercado-pago' as const, label: 'Mercado Pago', default: false },
+  { id: 'pm-3', type: 'dlocal' as const, label: 'dLocal', default: false },
 ];

@@ -13,7 +13,7 @@ type SegmentedControlProps = {
 
 export function SegmentedControl({ options, value, onChange }: SegmentedControlProps): JSX.Element {
   return (
-    <View className="h-12 flex-row rounded-[14px] bg-[#EEF3F0] p-1">
+    <View className="h-12 flex-row rounded-[14px] bg-gray-100 p-1">
       {options.map((option) => {
         const isActive = option.value === value;
         return (
@@ -26,7 +26,7 @@ export function SegmentedControl({ options, value, onChange }: SegmentedControlP
           >
             <Text
               className={`text-[15px] ${
-                isActive ? 'font-bold text-primary-600' : 'font-semibold text-gray-600'
+                isActive ? 'font-bold text-gray-800' : 'font-semibold text-gray-600'
               }`}
             >
               {option.label}

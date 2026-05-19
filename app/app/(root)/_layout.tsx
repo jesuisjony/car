@@ -1,16 +1,18 @@
-import { Stack } from 'expo-router';
+import { Redirect, Stack } from 'expo-router';
 import { View } from 'react-native';
 
-import { useSessionStore } from '../../src/store/session';
+import { useAuthSession } from '../../src/lib/auth';
 
 export default function RootAppLayout(): JSX.Element {
-  // const accessToken = useSessionStore((state) => state.accessToken);
-  const hydrated = useSessionStore((state) => state.hydrated);
+  const { isAuthenticated, isPending } = useAuthSession();
 
-  if (!hydrated) {
+  if (isPending) {
     return <View className="flex-1 bg-brand-50" />;
   }
 
-  // TEMP: bypass auth to test tab layout
+  if (!isAuthenticated) {
+    return <Redirect href="/(auth)" />;
+  }
+
   return <Stack screenOptions={{ headerShown: false }} />;
 }

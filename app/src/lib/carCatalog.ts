@@ -1,6 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
 
-import type { CarCatalogMakeListResponse, CarCatalogModelListResponse } from '@car/shared';
+import type {
+  CarCatalogMakeListResponse,
+  CarCatalogModelListResponse,
+  CarCatalogModelYearListResponse,
+} from '@car/shared';
 
 import { apiRequest } from './api';
 
@@ -33,5 +37,20 @@ export function useCarModels(
     queryKey: ['car-catalog', 'models', makeId ?? null, make ?? null],
     queryFn: async () => await apiRequest<CarCatalogModelListResponse>(queryPath),
     enabled: search.size > 0,
+  });
+}
+
+export function useCarModelYears(
+  modelId?: string,
+): ReturnType<typeof useQuery<CarCatalogModelYearListResponse>> {
+  const normalizedModelId = modelId?.trim();
+
+  return useQuery({
+    queryKey: ['car-catalog', 'model-years', normalizedModelId ?? null],
+    queryFn: async () =>
+      await apiRequest<CarCatalogModelYearListResponse>(
+        `/car-catalog/models/${normalizedModelId ?? ''}/years`,
+      ),
+    enabled: !!normalizedModelId,
   });
 }

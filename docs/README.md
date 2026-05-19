@@ -38,7 +38,7 @@ Examples:
 - `app-onboarding-01-welcome.png`
 - `app-onboarding-02-phone-entry.png`
 - `app-search-book-03-seat-selection.png`
-- `app-payment-02-mercadopago-confirmation.png`
+- `app-payment-02-dlocal-confirmation.png`
 - `web-waitlist-01-hero-form.png`
 
 ### Naming Rules

@@ -60,7 +60,7 @@ export function OptionList<T extends string>({
             ) : null}
 
             <View style={styles.optionTextGroup} className="flex-1 gap-1">
-              <Text style={styles.optionLabel} className="text-body font-semibold text-primary-600">
+              <Text style={styles.optionLabel} className="text-body font-semibold text-gray-800">
                 {option.label}
               </Text>
               {option.description ? (
@@ -98,10 +98,10 @@ const styles = StyleSheet.create({
     padding: 12,
   },
   optionDefault: {
-    borderColor: '#E5E2DA',
+    borderColor: '#E5E3D9',
   },
   optionSelected: {
-    borderColor: '#3DA970',
+    borderColor: '#111111',
   },
   optionDisabled: {
     opacity: 0.5,
@@ -117,13 +117,13 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   optionLabel: {
-    color: '#14213D',
+    color: '#1C1C1C',
     fontSize: 16,
     lineHeight: 24,
     fontWeight: '600',
   },
   optionDescription: {
-    color: '#635D52',
+    color: '#555555',
     fontSize: 14,
     lineHeight: 20,
     fontWeight: '500',
@@ -135,11 +135,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   radioDefault: {
-    borderColor: '#C9C4B8',
+    borderColor: '#D6D2C8',
     backgroundColor: 'transparent',
   },
   radioSelected: {
-    borderColor: '#3DA970',
-    backgroundColor: '#3DA970',
+    borderColor: '#111111',
+    backgroundColor: '#111111',
   },
 });
