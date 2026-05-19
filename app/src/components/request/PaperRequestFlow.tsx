@@ -104,6 +104,8 @@ type RequestHomeContentProps = {
   destination: string;
   dateLabel?: string;
   seatsLabel?: string;
+  userName?: string;
+  userInitials?: string;
   onOriginPress?: () => void;
   onDestinationPress?: () => void;
   onDatePress?: () => void;
@@ -116,6 +118,8 @@ export function RequestHomeContent({
   destination,
   dateLabel = 'Hoy',
   seatsLabel = '1 asiento',
+  userName = 'Viajero',
+  userInitials = '—',
   onOriginPress,
   onDestinationPress,
   onDatePress,
@@ -124,7 +128,7 @@ export function RequestHomeContent({
 }: RequestHomeContentProps): JSX.Element {
   return (
     <View style={styles.homeContent}>
-      <UserGreeting initials="CG" greeting="Buen día," name="Cecilia" />
+      <UserGreeting initials={userInitials} greeting="Buen día," name={userName} />
 
       <SegmentedControl
         options={[
@@ -169,10 +173,10 @@ export function RequestHomeContent({
       <UpcomingTripCard
         trips={[
           {
-            id: 'pinamar',
-            title: 'Viaje a Pinamar',
+            id: 'demo',
+            title: `Viaje a ${destination || 'Destino'}`,
             subtitle: 'Hoy · 18:45',
-            detail: 'Cecilia · Buenos Aires → Pinamar',
+            detail: `${userName} · ${origin || 'Origen'} → ${destination || 'Destino'}`,
             price: 'ARS 2.500',
             status: 'CONFIRMADO',
             statusVariant: 'success',
@@ -364,15 +368,35 @@ export function PaymentMethodList({ selectedId, onSelect }: PaymentMethodListPro
   );
 }
 
-export function TripSummaryCard(): JSX.Element {
+type TripSummaryCardProps = {
+  origin?: string;
+  destination?: string;
+  date?: string;
+  time?: string;
+  driverName?: string;
+  price?: string;
+};
+
+export function TripSummaryCard({
+  origin = 'Origen',
+  destination = 'Destino',
+  date = 'Hoy',
+  time = '—',
+  driverName = 'Conductor',
+  price = '—',
+}: TripSummaryCardProps): JSX.Element {
   return (
     <View style={styles.summaryCard}>
       <View>
         <Text style={styles.summaryEyebrow}>VIAJE</Text>
-        <Text style={styles.summaryTitle}>Buenos Aires → Pinamar</Text>
-        <Text style={styles.summarySubtitle}>Hoy · 18:45 · Manuel</Text>
+        <Text style={styles.summaryTitle}>
+          {origin} → {destination}
+        </Text>
+        <Text style={styles.summarySubtitle}>
+          {date} · {time} · {driverName}
+        </Text>
       </View>
-      <Text style={styles.summaryPrice}>ARS 2.500</Text>
+      <Text style={styles.summaryPrice}>{price}</Text>
     </View>
   );
 }

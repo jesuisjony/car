@@ -20,15 +20,25 @@ type PaymentResultPayload = {
   message?: string;
 };
 
+type MessageActionsPayload = {
+  participantName?: string;
+  onViewTrip?: () => void;
+  onReport?: () => void;
+  onBlock?: () => void;
+};
+
 type AppOverlayContextValue = {
   showPaymentResult: (payload: PaymentResultPayload) => void;
   hidePaymentResult: () => void;
+  showMessageActions: (payload?: MessageActionsPayload) => void;
+  hideMessageActions: () => void;
 };
 
 const AppOverlayContext = createContext<AppOverlayContextValue | null>(null);
 
 export function AppOverlayProvider({ children }: PropsWithChildren): JSX.Element {
   const [paymentResult, setPaymentResult] = useState<PaymentResultPayload | null>(null);
+  const [messageActions, setMessageActions] = useState<MessageActionsPayload | null>(null);
 
   const hidePaymentResult = useCallback(() => {
     setPaymentResult(null);
@@ -38,12 +48,22 @@ export function AppOverlayProvider({ children }: PropsWithChildren): JSX.Element
     setPaymentResult(payload);
   }, []);
 
+  const hideMessageActions = useCallback(() => {
+    setMessageActions(null);
+  }, []);
+
+  const showMessageActions = useCallback((payload?: MessageActionsPayload) => {
+    setMessageActions(payload ?? {});
+  }, []);
+
   const value = useMemo<AppOverlayContextValue>(
     () => ({
       showPaymentResult,
       hidePaymentResult,
+      showMessageActions,
+      hideMessageActions,
     }),
-    [hidePaymentResult, showPaymentResult],
+    [hideMessageActions, hidePaymentResult, showMessageActions, showPaymentResult],
   );
 
   const isSuccess = paymentResult?.status === 'success';
@@ -121,7 +141,68 @@ export function AppOverlayProvider({ children }: PropsWithChildren): JSX.Element
           </View>
         </View>
       </Modal>
+      <Modal
+        transparent
+        visible={Boolean(messageActions)}
+        animationType="fade"
+        onRequestClose={hideMessageActions}
+      >
+        <View style={styles.overlay}>
+          <View style={styles.messageSheet}>
+            <SheetHandle />
+            <View style={styles.header}>
+              <Text style={styles.title}>Acciones del mensaje</Text>
+              <Pressable onPress={hideMessageActions} accessibilityRole="button">
+                <Icon name="x" size={22} color={requestColors.secondary} strokeWidth={2.5} />
+              </Pressable>
+            </View>
+            {messageActions?.participantName ? (
+              <Text style={styles.message}>Conversación con {messageActions.participantName}</Text>
+            ) : null}
+            <MessageActionRow
+              label="Ver contexto del viaje"
+              onPress={() => {
+                hideMessageActions();
+                messageActions?.onViewTrip?.();
+              }}
+            />
+            <MessageActionRow
+              label="Reportar conversación"
+              onPress={() => {
+                hideMessageActions();
+                messageActions?.onReport?.();
+              }}
+            />
+            <MessageActionRow
+              label="Bloquear contacto"
+              destructive
+              onPress={() => {
+                hideMessageActions();
+                messageActions?.onBlock?.();
+              }}
+            />
+          </View>
+        </View>
+      </Modal>
     </AppOverlayContext.Provider>
+  );
+}
+
+function MessageActionRow({
+  label,
+  destructive,
+  onPress,
+}: {
+  label: string;
+  destructive?: boolean;
+  onPress: () => void;
+}): JSX.Element {
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" style={styles.actionRow}>
+      <Text style={[styles.actionRowText, destructive ? styles.destructiveText : null]}>
+        {label}
+      </Text>
+    </Pressable>
   );
 }
 
@@ -144,6 +225,17 @@ const styles = StyleSheet.create({
   sheet: {
     minHeight: 560,
     gap: 16,
+    paddingTop: 16,
+    paddingHorizontal: 24,
+    paddingBottom: 24,
+    borderTopLeftRadius: 26,
+    borderTopRightRadius: 26,
+    borderWidth: 1,
+    borderColor: requestColors.border,
+    backgroundColor: requestColors.surface,
+  },
+  messageSheet: {
+    gap: 12,
     paddingTop: 16,
     paddingHorizontal: 24,
     paddingBottom: 24,
@@ -230,5 +322,20 @@ const styles = StyleSheet.create({
   },
   spacer: {
     flexGrow: 1,
+  },
+  actionRow: {
+    minHeight: 52,
+    justifyContent: 'center',
+    borderBottomWidth: 1,
+    borderBottomColor: requestColors.border,
+  },
+  actionRowText: {
+    color: requestColors.primary,
+    fontSize: 16,
+    lineHeight: 22,
+    fontWeight: '700',
+  },
+  destructiveText: {
+    color: '#A13D3D',
   },
 });

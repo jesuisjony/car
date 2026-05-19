@@ -22,5 +22,33 @@ export default function OfferLayout(): JSX.Element {
     return <Redirect href="/offer/review-pending" />;
   }
 
-  return <Stack screenOptions={{ headerShown: false }} />;
+  return (
+    <Stack screenOptions={{ headerShown: false }}>
+      <Stack.Screen
+        name="origin"
+        options={{ presentation: 'transparentModal', animation: 'fade' }}
+      />
+      <Stack.Screen
+        name="destination"
+        options={{ presentation: 'transparentModal', animation: 'fade' }}
+      />
+      <Stack.Screen name="stop" options={{ presentation: 'transparentModal', animation: 'fade' }} />
+      <Stack.Screen
+        name="add-funds-sheet"
+        options={{ presentation: 'transparentModal', animation: 'fade' }}
+      />
+      <Stack.Screen
+        name="payment-method-sheet"
+        options={{ presentation: 'transparentModal', animation: 'fade' }}
+      />
+      <Stack.Screen
+        name="add-card-sheet"
+        options={{ presentation: 'transparentModal', animation: 'fade' }}
+      />
+      <Stack.Screen
+        name="bank-details-sheet"
+        options={{ presentation: 'transparentModal', animation: 'fade' }}
+      />
+    </Stack>
+  );
 }
