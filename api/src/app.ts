@@ -21,6 +21,7 @@ import { driverRoutes } from './modules/driver/routes';
 import { tripsRoutes } from './modules/trips/routes';
 import { chatwootWebhooksRoutes, supportRoutes } from './modules/support/routes';
 import { citiesRoutes } from './modules/cities/routes';
+import { ensureDemoAuthUsersSeeded } from './modules/auth/demo-seed';
 
 type CreateApiAppOptions = {
   bootstrapDatabase?: boolean;
@@ -192,6 +193,7 @@ export async function createApiApp(options?: CreateApiAppOptions) {
 
   if (bootstrapDatabase) {
     await sql`CREATE EXTENSION IF NOT EXISTS postgis`;
+    await ensureDemoAuthUsersSeeded();
   }
 
   return app;

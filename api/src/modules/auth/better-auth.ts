@@ -66,6 +66,7 @@ export const auth = betterAuth({
   database: drizzleAdapter(db, {
     provider: 'pg',
     schema: {
+      users,
       user: users,
       session: sessions,
       account: accounts,

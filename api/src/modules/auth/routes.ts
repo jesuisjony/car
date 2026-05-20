@@ -1,9 +1,11 @@
 import { Elysia, t } from 'elysia';
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { z } from 'zod';
 
 import {
   DEFAULT_PHONE_COUNTRY,
+  PHONE_COUNTRY_OPTIONS,
+  phoneCountrySchema,
   phoneOtpSendSchema,
   phoneOtpVerifySchema,
   signInSchema,
@@ -18,6 +20,11 @@ import { normalizePhoneForStorage } from '../../lib/phone';
 import { consumeRateLimit } from '../../lib/rate-limit';
 import { auth } from './better-auth';
 import { EmailOtpError, sendEmailVerificationOtp, verifyEmailVerificationOtp } from './email-otp';
+import {
+  confirmSignupEmailOtp,
+  sendSignupEmailOtp,
+  verifySignupEmailOtp,
+} from './signup-email-otp';
 import {
   beginTelegramOidcFlow,
   completeTelegramOidcFlow,
@@ -129,7 +136,7 @@ const profileUpdateSchema = z
     fullName: z.string().min(2).max(120).optional(),
     dni: z.string().min(7).max(12).optional(),
     phoneNumber: z.string().trim().optional(),
-    phoneCountry: z.literal(DEFAULT_PHONE_COUNTRY).optional(),
+    phoneCountry: phoneCountrySchema.optional(),
   })
   .superRefine(({ phoneNumber, phoneCountry }, context) => {
     const normalizedInput = phoneNumber?.trim();
@@ -270,7 +277,7 @@ export const authRoutes = new Elysia({ prefix: '/auth' })
         email: t.String({ format: 'email' }),
         password: t.String({ minLength: 8 }),
         dni: t.String({ minLength: 7, maxLength: 12 }),
-        phoneCountry: t.Optional(t.Literal(DEFAULT_PHONE_COUNTRY)),
+        phoneCountry: t.Optional(t.String({ minLength: 2, maxLength: 2 })),
         phoneNumber: t.Optional(t.String()),
       }),
     },
@@ -359,7 +366,7 @@ export const authRoutes = new Elysia({ prefix: '/auth' })
       body: t.Object({
         fullName: t.Optional(t.String({ minLength: 2, maxLength: 120 })),
         dni: t.Optional(t.String({ minLength: 7, maxLength: 12 })),
-        phoneCountry: t.Optional(t.Literal(DEFAULT_PHONE_COUNTRY)),
+        phoneCountry: t.Optional(t.String({ minLength: 2, maxLength: 2 })),
         phoneNumber: t.Optional(t.String()),
       }),
     },
@@ -585,6 +592,102 @@ export const authRoutes = new Elysia({ prefix: '/auth' })
     },
   )
   .post(
+    '/signup/email/send-otp',
+    async ({ body, status }) => {
+      try {
+        const result = sendSignupEmailOtp(body.email);
+
+        return {
+          success: true,
+          email: result.email,
+          devCode: env.NODE_ENV === 'production' ? undefined : result.devCode,
+        };
+      } catch (error) {
+        return status(400, {
+          message: error instanceof Error ? error.message : 'Could not send signup email OTP',
+        });
+      }
+    },
+    {
+      body: t.Object({
+        email: t.String({ format: 'email' }),
+      }),
+    },
+  )
+  .post(
+    '/signup/email/verify-otp',
+    async ({ body, status }) => {
+      try {
+        const result = verifySignupEmailOtp({
+          email: body.email,
+          code: body.code,
+        });
+
+        if (!result) {
+          return status(400, { message: 'Invalid or expired verification code' });
+        }
+
+        return {
+          success: true,
+          email: result.email,
+          token: result.token,
+        };
+      } catch (error) {
+        return status(400, {
+          message: error instanceof Error ? error.message : 'Could not verify signup email OTP',
+        });
+      }
+    },
+    {
+      body: t.Object({
+        email: t.String({ format: 'email' }),
+        code: t.String({ minLength: 4, maxLength: 10 }),
+      }),
+    },
+  )
+  .post(
+    '/signup/email/confirm-verified',
+    async ({ body, headers, status }) => {
+      const session = await auth.api.getSession({ headers: toHeaders(headers) });
+
+      if (!session) {
+        return status(401, { message: 'Unauthorized' });
+      }
+
+      try {
+        const confirmed = await confirmSignupEmailOtp({
+          userId: session.user.id,
+          email: body.email,
+          token: body.token,
+        });
+
+        if (!confirmed) {
+          return status(400, { message: 'Invalid or expired email verification token' });
+        }
+
+        return {
+          success: true,
+          emailVerified: true,
+        };
+      } catch (error) {
+        return status(400, {
+          message:
+            error instanceof Error ? error.message : 'Could not confirm signup email verification',
+        });
+      }
+    },
+    {
+      body: t.Object({
+        email: t.String({ format: 'email' }),
+        token: t.String({ minLength: 16 }),
+      }),
+    },
+  )
+  .get('/phone/countries', () => ({
+    countries: PHONE_COUNTRY_OPTIONS,
+    defaultCountry: DEFAULT_PHONE_COUNTRY,
+  }))
+  .post(
     '/phone/send-otp',
     async ({ body, request, status }) => {
       if (!isPhoneOtpConfigured()) {
@@ -632,11 +735,12 @@ export const authRoutes = new Elysia({ prefix: '/auth' })
         success: true,
         backend: delivery.backend,
         channel: delivery.channelUsed,
+        devCode: env.NODE_ENV === 'production' ? undefined : delivery.devCode,
       };
     },
     {
       body: t.Object({
-        phoneCountry: t.Optional(t.Literal(DEFAULT_PHONE_COUNTRY)),
+        phoneCountry: t.Optional(t.String({ minLength: 2, maxLength: 2 })),
         phoneNumber: t.String(),
         channel: t.Union([t.Literal('sms'), t.Literal('whatsapp')]),
       }),
@@ -644,7 +748,7 @@ export const authRoutes = new Elysia({ prefix: '/auth' })
   )
   .post(
     '/phone/verify',
-    async ({ body, status }) => {
+    async ({ body, headers, status }) => {
       if (!isPhoneOtpConfigured()) {
         return status(400, {
           message: `Phone OTP backend is not configured (${getPhoneOtpBackend()})`,
@@ -670,6 +774,24 @@ export const authRoutes = new Elysia({ prefix: '/auth' })
           backend: verification.backend,
         },
       });
+
+      const session = await auth.api.getSession({ headers: toHeaders(headers) });
+
+      if (session?.user?.id) {
+        await db
+          .update(users)
+          .set({
+            phoneNumber: parsed.phoneNumber,
+            phoneNumberVerified: true,
+            verificationStatus: sql`CASE
+              WHEN ${users.verificationStatus} IN ('unverified', 'email_verified')
+                THEN 'phone_verified'::verification_status
+              ELSE ${users.verificationStatus}
+            END`,
+            updatedAt: new Date(),
+          })
+          .where(eq(users.id, session.user.id));
+      }
 
       return {
         success: true,

@@ -142,6 +142,7 @@ export async function sendEmailVerificationOtp(params: {
   provider: OtpProvider;
   expiresAt: string;
   retryAfterSeconds: number;
+  devCode?: string;
 }> {
   const now = new Date();
   const purpose = params.purpose ?? 'signup_verification';
@@ -179,6 +180,7 @@ export async function sendEmailVerificationOtp(params: {
   let providerMessageId: string | null = null;
   let providerError: string | null = null;
   let deliveryStatus: 'pending' | 'sent' | 'failed' | 'skipped' = 'pending';
+  let devCode: string | undefined;
 
   if (provider === 'resend' && env.RESEND_API_KEY && resolveAuthFromEmail()) {
     try {
@@ -207,7 +209,8 @@ export async function sendEmailVerificationOtp(params: {
     }
   } else {
     // Local fallback keeps onboarding unblocked before live sender setup.
-    console.log(`Email OTP for ${email}: ${code}`);
+    console.log(`[dev otp] Email OTP for ${email}: ${code}`);
+    devCode = env.NODE_ENV === 'production' ? undefined : code;
     delivered = true;
     deliveryStatus = 'skipped';
   }
@@ -241,6 +244,7 @@ export async function sendEmailVerificationOtp(params: {
     provider,
     expiresAt: expiresAt.toISOString(),
     retryAfterSeconds: env.EMAIL_OTP_RESEND_COOLDOWN_SECONDS,
+    devCode,
   };
 }
 
