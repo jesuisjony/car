@@ -323,6 +323,7 @@ export const cities = pgTable(
     longitude: doublePrecision('longitude').notNull(),
     center: geographyPoint('center').notNull(),
     population: integer('population'),
+    featureCode: varchar('feature_code', { length: 10 }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
@@ -341,6 +342,7 @@ export const cities = pgTable(
       table.countryCode,
       table.population,
     ),
+    featureCodeIdx: index('cities_feature_code_idx').on(table.featureCode),
   }),
 );
 
