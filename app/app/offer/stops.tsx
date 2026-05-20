@@ -72,10 +72,7 @@ export default function OfferStopsScreen(): JSX.Element {
       </View>
 
       {isCitySheetOpen ? (
-        <RequestBottomSheet
-          title="Ciudad de parada"
-          onClosePress={() => setIsCitySheetOpen(false)}
-        >
+        <RequestBottomSheet title="Ciudad de parada" onClosePress={() => setIsCitySheetOpen(false)}>
           <CitySearchSheet
             initialQuery=""
             placeholder="Buscar ciudad"
