@@ -16,5 +16,5 @@ export default function IndexScreen(): JSX.Element {
     return <Redirect href="/(root)/(tabs)" />;
   }
 
-  return <Redirect href="/(auth)" />;
+  return <Redirect href="/request" />;
 }

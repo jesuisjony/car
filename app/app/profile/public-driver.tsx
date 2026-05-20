@@ -2,7 +2,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { useUser, useUserVerifications } from '../../src/lib/user';
+import { getVisibleVerificationItems, useUser, useUserVerifications } from '../../src/lib/user';
 
 export default function ProfilePublicDriverScreen(): JSX.Element {
   const router = useRouter();
@@ -11,7 +11,7 @@ export default function ProfilePublicDriverScreen(): JSX.Element {
   const { data: userData, isLoading } = useUser(id ?? '');
   const { data: verificationsData } = useUserVerifications(id ?? '');
   const user = userData?.user;
-  const verifications = verificationsData?.verifications ?? [];
+  const verifications = getVisibleVerificationItems(verificationsData?.verifications);
 
   if (isLoading || !user) {
     return (

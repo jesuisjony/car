@@ -1,6 +1,7 @@
 import type { PropsWithChildren } from 'react';
 import { createContext, useCallback, useContext, useMemo, useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '@car/ui';
 
@@ -11,6 +12,12 @@ import {
   SheetHandle,
   requestColors,
 } from '../components/request/PaperRequestFlow';
+import {
+  floatingBottomSheetContainerStyle,
+  floatingBottomSheetMetrics,
+  getFloatingBottomSheetBottomGap,
+} from '../components/sheets/floatingBottomSheet';
+import { useBottomSheetAppearHaptic } from '../lib/haptics';
 
 type PaymentResultStatus = 'success' | 'failed';
 
@@ -37,8 +44,19 @@ type AppOverlayContextValue = {
 const AppOverlayContext = createContext<AppOverlayContextValue | null>(null);
 
 export function AppOverlayProvider({ children }: PropsWithChildren): JSX.Element {
+  const insets = useSafeAreaInsets();
   const [paymentResult, setPaymentResult] = useState<PaymentResultPayload | null>(null);
   const [messageActions, setMessageActions] = useState<MessageActionsPayload | null>(null);
+  const floatingSheetOverlayStyle = useMemo(
+    () => ({
+      paddingHorizontal: floatingBottomSheetMetrics.horizontalInset,
+      paddingBottom: getFloatingBottomSheetBottomGap(insets.bottom),
+    }),
+    [insets.bottom],
+  );
+
+  useBottomSheetAppearHaptic(Boolean(paymentResult));
+  useBottomSheetAppearHaptic(Boolean(messageActions));
 
   const hidePaymentResult = useCallback(() => {
     setPaymentResult(null);
@@ -77,7 +95,7 @@ export function AppOverlayProvider({ children }: PropsWithChildren): JSX.Element
         animationType="fade"
         onRequestClose={hidePaymentResult}
       >
-        <View style={styles.overlay}>
+        <View style={[styles.overlay, floatingSheetOverlayStyle]}>
           <View style={styles.sheet}>
             <SheetHandle />
             <View style={styles.header}>
@@ -147,7 +165,7 @@ export function AppOverlayProvider({ children }: PropsWithChildren): JSX.Element
         animationType="fade"
         onRequestClose={hideMessageActions}
       >
-        <View style={styles.overlay}>
+        <View style={[styles.overlay, floatingSheetOverlayStyle]}>
           <View style={styles.messageSheet}>
             <SheetHandle />
             <View style={styles.header}>
@@ -225,25 +243,25 @@ const styles = StyleSheet.create({
   sheet: {
     minHeight: 560,
     gap: 16,
-    paddingTop: 16,
-    paddingHorizontal: 24,
-    paddingBottom: 24,
-    borderTopLeftRadius: 26,
-    borderTopRightRadius: 26,
+    paddingTop: floatingBottomSheetMetrics.paddingTop,
+    paddingHorizontal: floatingBottomSheetMetrics.paddingHorizontal,
+    paddingBottom: floatingBottomSheetMetrics.paddingBottom,
+    borderRadius: floatingBottomSheetMetrics.cornerRadius,
     borderWidth: 1,
     borderColor: requestColors.border,
     backgroundColor: requestColors.surface,
+    ...floatingBottomSheetContainerStyle,
   },
   messageSheet: {
     gap: 12,
-    paddingTop: 16,
-    paddingHorizontal: 24,
-    paddingBottom: 24,
-    borderTopLeftRadius: 26,
-    borderTopRightRadius: 26,
+    paddingTop: floatingBottomSheetMetrics.paddingTop,
+    paddingHorizontal: floatingBottomSheetMetrics.paddingHorizontal,
+    paddingBottom: floatingBottomSheetMetrics.paddingBottom,
+    borderRadius: floatingBottomSheetMetrics.cornerRadius,
     borderWidth: 1,
     borderColor: requestColors.border,
     backgroundColor: requestColors.surface,
+    ...floatingBottomSheetContainerStyle,
   },
   header: {
     flexDirection: 'row',

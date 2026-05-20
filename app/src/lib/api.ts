@@ -1,3 +1,5 @@
+import Constants from 'expo-constants';
+
 import {
   captureAnalyticsEvent,
   captureAnalyticsException,
@@ -5,11 +7,69 @@ import {
 } from './analytics';
 import { authClient } from './auth-client';
 
-const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:3007';
+const DEFAULT_API_BASE_URL = 'http://localhost:3007';
+const LOCALHOST_PATTERN = /^(localhost|127\.0\.0\.1|0\.0\.0\.0)$/i;
 
 function isWebRuntime(): boolean {
   return typeof document !== 'undefined';
 }
+
+function getDevServerHost(): string | null {
+  const candidates = [
+    Constants.expoConfig?.hostUri,
+    Constants.platform?.hostUri,
+    Constants.experienceUrl,
+  ];
+
+  for (const candidate of candidates) {
+    if (!candidate) {
+      continue;
+    }
+
+    const normalizedCandidate = candidate.includes('://') ? candidate : `http://${candidate}`;
+
+    try {
+      const hostname = new URL(normalizedCandidate).hostname;
+
+      if (hostname && !LOCALHOST_PATTERN.test(hostname)) {
+        return hostname;
+      }
+    } catch {
+      continue;
+    }
+  }
+
+  return null;
+}
+
+function resolveApiBaseUrl(): string {
+  const configuredBaseUrl = process.env.EXPO_PUBLIC_API_URL?.trim() || DEFAULT_API_BASE_URL;
+
+  if (isWebRuntime()) {
+    return configuredBaseUrl;
+  }
+
+  try {
+    const url = new URL(configuredBaseUrl);
+
+    if (!LOCALHOST_PATTERN.test(url.hostname)) {
+      return configuredBaseUrl;
+    }
+
+    const devServerHost = getDevServerHost();
+
+    if (!devServerHost) {
+      return configuredBaseUrl;
+    }
+
+    url.hostname = devServerHost;
+    return url.toString().replace(/\/$/, '');
+  } catch {
+    return configuredBaseUrl;
+  }
+}
+
+const API_BASE_URL = resolveApiBaseUrl();
 
 function getAuthCookie(): string | null {
   if (isWebRuntime()) {

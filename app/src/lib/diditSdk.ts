@@ -1,3 +1,4 @@
+import * as WebBrowser from 'expo-web-browser';
 import { Linking, Platform } from 'react-native';
 
 export type DiditSdkLaunchInput = {
@@ -28,12 +29,52 @@ function shouldUseNativeSdk(): boolean {
   return Platform.OS === 'ios' || Platform.OS === 'android';
 }
 
+async function openDiditVerificationUrl(verificationUrl: string): Promise<DiditSdkLaunchResult> {
+  try {
+    const result = await WebBrowser.openBrowserAsync(verificationUrl, {
+      controlsColor: '#111111',
+      dismissButtonStyle: 'close',
+      enableBarCollapsing: true,
+      presentationStyle: WebBrowser.WebBrowserPresentationStyle.FULL_SCREEN,
+      showInRecents: false,
+      showTitle: true,
+      toolbarColor: '#ffffff',
+    });
+
+    if (
+      result.type === WebBrowser.WebBrowserResultType.CANCEL ||
+      result.type === WebBrowser.WebBrowserResultType.DISMISS
+    ) {
+      return { type: 'cancelled' };
+    }
+
+    return { type: 'opened_url' };
+  } catch (error) {
+    try {
+      await Linking.openURL(verificationUrl);
+      return { type: 'opened_url' };
+    } catch (fallbackError) {
+      const message =
+        fallbackError instanceof Error
+          ? fallbackError.message
+          : error instanceof Error
+            ? error.message
+            : 'Could not open Didit verification URL.';
+
+      return {
+        type: 'failed',
+        message,
+        errorType: 'browser_unavailable',
+      };
+    }
+  }
+}
+
 export async function startDiditVerification(
   input: DiditSdkLaunchInput,
 ): Promise<DiditSdkLaunchResult> {
   if (!shouldUseNativeSdk()) {
-    await Linking.openURL(input.verificationUrl);
-    return { type: 'opened_url' };
+    return await openDiditVerificationUrl(input.verificationUrl);
   }
 
   try {
@@ -63,8 +104,7 @@ export async function startDiditVerification(
     };
   } catch (error) {
     if (input.verificationUrl) {
-      await Linking.openURL(input.verificationUrl);
-      return { type: 'opened_url' };
+      return await openDiditVerificationUrl(input.verificationUrl);
     }
 
     return {
