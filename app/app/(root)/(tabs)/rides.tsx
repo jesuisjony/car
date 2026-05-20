@@ -1,10 +1,19 @@
+import { OriginCityField } from '@car/ui';
 import { useRouter } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import {
+  TopGlassScrollOverlay,
+  topGlassScrollPaddingTop,
+} from '../../../src/components/GlassChrome';
 import { TripResultRow } from '../../../src/components/TripResultRow';
-import { SelectionChip } from '../../../src/components/request/PaperRequestFlow';
+import {
+  RequestBottomSheet,
+  SelectionChip,
+} from '../../../src/components/request/PaperRequestFlow';
+import { OriginSheet } from '../../../src/components/request/RequestSheets';
 import { useNearbyRides } from '../../../src/lib/rides';
 import { useCurrentUser } from '../../../src/lib/user';
 
@@ -17,9 +26,11 @@ type RideSearchLocation = {
   longitude: number;
 };
 
+const DEFAULT_DEPARTURE_CITY = 'Buenos Aires';
+
 const fallbackRideSearchLocation: RideSearchLocation = {
-  label: 'Buenos Aires',
-  exactOriginCity: 'Buenos Aires',
+  label: DEFAULT_DEPARTURE_CITY,
+  exactOriginCity: DEFAULT_DEPARTURE_CITY,
   latitude: -34.6037,
   longitude: -58.3816,
 };
@@ -76,6 +87,14 @@ function resolveRideSearchLocation(location: string | null | undefined): RideSea
 
   const coords = knownRideOriginCoords[normalizeLocationName(coordinateSource)];
 
+  if (!coords) {
+    return {
+      ...fallbackRideSearchLocation,
+      label,
+      exactOriginCity: label,
+    };
+  }
+
   return {
     label,
     exactOriginCity: label,
@@ -92,16 +111,23 @@ function getDepartureTimestamp(departureAt: string): number {
 export default function RidesTab(): JSX.Element {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { data: userData, isLoading: isUserLoading } = useCurrentUser();
+  const { data: userData } = useCurrentUser();
   const user = userData?.user;
-  const locationContext = useMemo(
+  const profileLocationContext = useMemo(
     () => (__DEV__ ? fallbackRideSearchLocation : resolveRideSearchLocation(user?.location)),
     [user?.location],
   );
+  const [departureCity, setDepartureCity] = useState(profileLocationContext.label);
+  const [isOriginSheetOpen, setIsOriginSheetOpen] = useState(false);
+
+  useEffect(() => {
+    setDepartureCity(profileLocationContext.label);
+  }, [profileLocationContext.label]);
+
+  const locationContext = useMemo(() => resolveRideSearchLocation(departureCity), [departureCity]);
   const nearby = useNearbyRides({
     latitude: locationContext.latitude,
     longitude: locationContext.longitude,
-    enabled: !isUserLoading,
   });
   const [selectedFilter, setSelectedFilter] = useState<ResultsFilter>('best');
 
@@ -135,32 +161,22 @@ export default function RidesTab(): JSX.Element {
   return (
     <View testID="rides-screen" className="flex-1 bg-cream-50">
       <ScrollView
+        style={{ flex: 1 }}
         contentContainerStyle={{
-          paddingTop: insets.top + 24,
+          paddingTop: topGlassScrollPaddingTop(insets.top),
           paddingBottom: Math.max(insets.bottom, 16) + 100,
           paddingHorizontal: 20,
           gap: 16,
         }}
       >
-        <View style={{ gap: 6 }}>
-          <Text
-            testID="rides-screen-title"
-            className="text-[30px] font-black text-primary-600"
-            style={{
-              fontFamily: 'PlusJakartaSans-Black',
-              fontVariationSettings: "'wght' 900",
-              lineHeight: 36,
-            }}
-          >
-            Buscar viajes
-          </Text>
-          <Text
-            className="text-base text-gray-600"
-            style={{ fontFamily: 'PlusJakartaSans-Regular', lineHeight: 22 }}
-          >
-            Mostramos viajes saliendo desde {locationLabel}. El destino puede ser cualquier ciudad.
-          </Text>
-        </View>
+        <OriginCityField origin={departureCity} onPress={() => setIsOriginSheetOpen(true)} />
+
+        <Text
+          className="text-base text-gray-600"
+          style={{ fontFamily: 'PlusJakartaSans-Regular', lineHeight: 22 }}
+        >
+          Mostramos viajes saliendo desde {locationLabel}. El destino puede ser cualquier ciudad.
+        </Text>
 
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
           <SelectionChip
@@ -236,6 +252,22 @@ export default function RidesTab(): JSX.Element {
           ) : null}
         </View>
       </ScrollView>
+
+      <TopGlassScrollOverlay title="Buscar viajes" titleTestID="rides-screen-title" />
+
+      {isOriginSheetOpen ? (
+        <RequestBottomSheet
+          title="Ciudad de origen"
+          onClosePress={() => setIsOriginSheetOpen(false)}
+        >
+          <OriginSheet
+            onSelect={(value) => {
+              setDepartureCity(value);
+              setIsOriginSheetOpen(false);
+            }}
+          />
+        </RequestBottomSheet>
+      ) : null}
     </View>
   );
 }

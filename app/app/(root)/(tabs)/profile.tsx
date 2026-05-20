@@ -5,6 +5,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '@car/ui';
 
+import {
+  TopGlassScrollOverlay,
+  topGlassScrollPaddingTop,
+} from '../../../src/components/GlassChrome';
 import { signOut, sendEmailVerificationOtp } from '../../../src/lib/auth';
 import { startDiditVerification } from '../../../src/lib/diditSdk';
 import {
@@ -178,213 +182,208 @@ export default function ProfileTab(): JSX.Element {
   }
 
   return (
-    <ScrollView
-      testID="profile-screen"
-      className="flex-1 bg-cream-50"
-      contentContainerStyle={{
-        paddingTop: insets.top + 24,
-        paddingBottom: Math.max(insets.bottom, 16) + 100,
-        paddingHorizontal: 20,
-        gap: 16,
-      }}
-    >
-      <View className="flex-row items-start justify-between">
-        <View style={{ flex: 1, gap: 8 }}>
+    <View testID="profile-screen" className="flex-1 bg-cream-50">
+      <ScrollView
+        style={{ flex: 1 }}
+        contentContainerStyle={{
+          paddingTop: topGlassScrollPaddingTop(insets.top),
+          paddingBottom: Math.max(insets.bottom, 16) + 100,
+          paddingHorizontal: 20,
+          gap: 16,
+        }}
+      >
+        <View className="flex-row items-start justify-between">
           <Text
-            testID="profile-screen-title"
-            className="text-[30px] font-black text-primary-600"
-            style={{
-              fontFamily: 'PlusJakartaSans-Black',
-              fontVariationSettings: "'wght' 900",
-              lineHeight: 36,
-            }}
-          >
-            Perfil
-          </Text>
-          <Text
-            className="text-base text-gray-600"
+            className="flex-1 text-base text-gray-600"
             style={{ fontFamily: 'PlusJakartaSans-Regular', lineHeight: 22 }}
           >
             Tu identidad, verificaciones y preferencias en un solo lugar.
           </Text>
+
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => router.push('/profile/settings')}
+            className="size-11 items-center justify-center rounded-2xl border border-gray-200 bg-white"
+          >
+            <Icon name="settings" size={20} className="text-primary-600" />
+          </Pressable>
         </View>
 
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => router.push('/profile/settings')}
-          className="size-11 items-center justify-center rounded-2xl border border-gray-200 bg-white"
-        >
-          <Icon name="settings" size={20} className="text-primary-600" />
-        </Pressable>
-      </View>
-
-      {statusMessage ? (
-        <View className="rounded-2xl border border-error/20 bg-white px-4 py-3">
-          <Text className="text-sm font-bold text-error">{statusMessage}</Text>
-        </View>
-      ) : null}
-
-      <View className="rounded-3xl border border-gray-200 bg-white p-5" style={{ gap: 16 }}>
-        <View className="flex-row items-center" style={{ gap: 14 }}>
-          <View className="size-20 items-center justify-center rounded-full border-2 border-primary-600 bg-accent-100">
-            <Text
-              className="text-2xl font-black text-primary-600"
-              style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
-            >
-              {user?.initials ?? 'U'}
-            </Text>
+        {statusMessage ? (
+          <View className="rounded-2xl border border-error/20 bg-white px-4 py-3">
+            <Text className="text-sm font-bold text-error">{statusMessage}</Text>
           </View>
-          <View style={{ flex: 1, gap: 3 }}>
-            <Text
-              className="text-xl font-black text-primary-600"
-              style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
-            >
-              {user?.name ?? 'Tu perfil'}
-            </Text>
-            <Text className="text-sm text-gray-600">
-              {user?.location ?? 'Ubicación no configurada'}
-            </Text>
-          </View>
-        </View>
-
-        <Text className="text-base text-gray-700" style={{ lineHeight: 23 }}>
-          {user?.bio ?? 'Agregá una bio para contar cómo coordinás tus viajes.'}
-        </Text>
-      </View>
-
-      <View className="flex-row" style={{ gap: 10 }}>
-        <RatingTile
-          label="Como pasajero"
-          value={passengerRating?.averageScore ?? 0}
-          helper={`${passengerRating?.ratingsCount ?? 0} calificaciones`}
-        />
-        {driver ? (
-          <RatingTile
-            label="Como conductor"
-            value={driverRating?.averageScore ?? 0}
-            helper={`${driverRating?.ratingsCount ?? 0} calificaciones`}
-          />
         ) : null}
-      </View>
 
-      <ProfileBlock title="Datos de cuenta">
-        <StaticInfoRow label="Nombre" value={user?.name ?? 'Sin nombre'} />
-        <ActionRow
-          label="Email"
-          value={user?.email ?? 'Sin email'}
-          helper="Cambiar requiere código por email"
-          iconName="shieldCheck"
-          verified={Boolean(user?.emailVerified)}
-          onPress={() => {
-            void handleEmailPress();
-          }}
-        />
-        <ActionRow
-          label="Teléfono"
-          value={user?.phone ?? 'Sin teléfono'}
-          helper="Cambiar requiere código por SMS o WhatsApp"
-          iconName="phone"
-          verified={verificationState.phone}
-          onPress={() => router.push('/(auth)/phone-verify')}
-        />
-      </ProfileBlock>
+        <View className="rounded-3xl border border-gray-200 bg-white p-5" style={{ gap: 16 }}>
+          <View className="flex-row items-center" style={{ gap: 14 }}>
+            <View className="size-20 items-center justify-center rounded-full border-2 border-primary-600 bg-accent-100">
+              <Text
+                className="text-2xl font-black text-primary-600"
+                style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
+              >
+                {user?.initials ?? 'U'}
+              </Text>
+            </View>
+            <View style={{ flex: 1, gap: 3 }}>
+              <Text
+                className="text-xl font-black text-primary-600"
+                style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
+              >
+                {user?.name ?? 'Tu perfil'}
+              </Text>
+              <Text className="text-sm text-gray-600">
+                {user?.location ?? 'Ubicación no configurada'}
+              </Text>
+            </View>
+          </View>
 
-      <ProfileBlock title="Documentos verificados">
-        <ActionRow
-          label="DNI"
-          helper="Seleccionar y subir con Didit"
-          iconName="idCard"
-          verified={verificationState.dni}
-          value={activeDocument === 'dni' ? 'Abriendo...' : undefined}
-          onPress={() => {
-            void startDniVerification();
-          }}
-        />
-        <ActionRow
-          label="Licencia"
-          helper="Seleccionar y subir con Didit"
-          iconName="idCard"
-          verified={verificationState.license}
-          value={activeDocument === 'license' ? 'Abriendo...' : undefined}
-          onPress={() => {
-            void startLicenseVerification();
-          }}
-        />
-        <ActionRow
-          label="Antecedentes"
-          helper="Revisión explícita para conductores"
-          iconName="shieldCheck"
-          verified={verificationState.background}
-          onPress={() => router.push('/offer/background-check')}
-        />
-        <ActionRow
-          label="Vehículo"
-          helper="Datos y evidencia del vehículo"
-          iconName="shieldCheck"
-          verified={verificationState.vehicle}
-          onPress={() => router.push('/profile/vehicle-summary')}
-        />
-      </ProfileBlock>
+          <Text className="text-base text-gray-700" style={{ lineHeight: 23 }}>
+            {user?.bio ?? 'Agregá una bio para contar cómo coordinás tus viajes.'}
+          </Text>
+        </View>
 
-      {driver ? (
-        <ProfileBlock title="Equipaje">
+        <View className="flex-row" style={{ gap: 10 }}>
+          <RatingTile
+            label="Como pasajero"
+            value={passengerRating?.averageScore ?? 0}
+            helper={`${passengerRating?.ratingsCount ?? 0} calificaciones`}
+          />
+          {driver ? (
+            <RatingTile
+              label="Como conductor"
+              value={driverRating?.averageScore ?? 0}
+              helper={`${driverRating?.ratingsCount ?? 0} calificaciones`}
+            />
+          ) : null}
+        </View>
+
+        <ProfileBlock title="Datos de cuenta">
+          <StaticInfoRow label="Nombre" value={user?.name ?? 'Sin nombre'} />
           <ActionRow
-            label="Preferencia por defecto"
-            value={formatLuggagePreference(user?.driverPreferences)}
-            helper="Se aplica al publicar un viaje"
-            iconName="luggage"
-            onPress={() => router.push('/profile/luggage-preferences')}
+            label="Email"
+            value={user?.email ?? 'Sin email'}
+            helper="Cambiar requiere código por email"
+            iconName="shieldCheck"
+            verified={Boolean(user?.emailVerified)}
+            onPress={() => {
+              void handleEmailPress();
+            }}
+          />
+          <ActionRow
+            label="Teléfono"
+            value={user?.phone ?? 'Sin teléfono'}
+            helper="Cambiar requiere código por SMS o WhatsApp"
+            iconName="phone"
+            verified={verificationState.phone}
+            onPress={() => router.push('/(auth)/phone-verify')}
           />
         </ProfileBlock>
-      ) : null}
 
-      <ProfileBlock
-        title="Reviews"
-        actionLabel="Ver más"
-        onActionPress={() =>
-          Alert.alert('Reviews', 'La lista completa de reviews se conecta cuando esté el endpoint.')
-        }
-      >
-        {isLoadingReviews ? <EmptyStateText>Cargando reviews...</EmptyStateText> : null}
-        {!isLoadingReviews && latestReviews.length === 0 ? (
-          <EmptyStateText>Todavía no hay reviews públicas.</EmptyStateText>
+        <ProfileBlock title="Documentos verificados">
+          <ActionRow
+            label="DNI"
+            helper="Seleccionar y subir con Didit"
+            iconName="idCard"
+            verified={verificationState.dni}
+            value={activeDocument === 'dni' ? 'Abriendo...' : undefined}
+            onPress={() => {
+              void startDniVerification();
+            }}
+          />
+          <ActionRow
+            label="Licencia"
+            helper="Seleccionar y subir con Didit"
+            iconName="idCard"
+            verified={verificationState.license}
+            value={activeDocument === 'license' ? 'Abriendo...' : undefined}
+            onPress={() => {
+              void startLicenseVerification();
+            }}
+          />
+          <ActionRow
+            label="Antecedentes"
+            helper="Revisión explícita para conductores"
+            iconName="shieldCheck"
+            verified={verificationState.background}
+            onPress={() => router.push('/offer/background-check')}
+          />
+          <ActionRow
+            label="Vehículo"
+            helper="Datos y evidencia del vehículo"
+            iconName="shieldCheck"
+            verified={verificationState.vehicle}
+            onPress={() => router.push('/profile/vehicle-summary')}
+          />
+        </ProfileBlock>
+
+        {driver ? (
+          <ProfileBlock title="Equipaje">
+            <ActionRow
+              label="Preferencia por defecto"
+              value={formatLuggagePreference(user?.driverPreferences)}
+              helper="Se aplica al publicar un viaje"
+              iconName="luggage"
+              onPress={() => router.push('/profile/luggage-preferences')}
+            />
+          </ProfileBlock>
         ) : null}
-        {latestReviews.map((review) => (
-          <ReviewRow key={review.id} review={review} />
-        ))}
-      </ProfileBlock>
 
-      <ProfileBlock title="Más">
-        <ActionRow
-          label="Notificaciones"
-          helper="Alertas de viajes, mensajes y pagos"
-          iconName="bell"
-          onPress={() => Alert.alert('Notificaciones', 'Esta sección se agregará en ajustes.')}
-        />
-        <ActionRow
-          label="Ayuda"
-          helper="Soporte y preguntas frecuentes"
-          iconName="chevronRight"
-          onPress={() => Alert.alert('Ayuda', 'El centro de ayuda se conectará al soporte.')}
-        />
-        <ActionRow
-          label="Términos"
-          helper="Condiciones y privacidad"
-          iconName="chevronRight"
-          onPress={() => Alert.alert('Términos', 'Los términos legales estarán disponibles aquí.')}
-        />
-      </ProfileBlock>
+        <ProfileBlock
+          title="Reviews"
+          actionLabel="Ver más"
+          onActionPress={() =>
+            Alert.alert(
+              'Reviews',
+              'La lista completa de reviews se conecta cuando esté el endpoint.',
+            )
+          }
+        >
+          {isLoadingReviews ? <EmptyStateText>Cargando reviews...</EmptyStateText> : null}
+          {!isLoadingReviews && latestReviews.length === 0 ? (
+            <EmptyStateText>Todavía no hay reviews públicas.</EmptyStateText>
+          ) : null}
+          {latestReviews.map((review) => (
+            <ReviewRow key={review.id} review={review} />
+          ))}
+        </ProfileBlock>
 
-      <Pressable
-        testID="profile-sign-out-button"
-        className="min-h-[54px] items-center justify-center rounded-2xl bg-gray-900 px-4 py-3"
-        onPress={() => {
-          void signOut();
-        }}
-      >
-        <Text className="text-center font-extrabold text-white">Cerrar sesión</Text>
-      </Pressable>
-    </ScrollView>
+        <ProfileBlock title="Más">
+          <ActionRow
+            label="Notificaciones"
+            helper="Alertas de viajes, mensajes y pagos"
+            iconName="bell"
+            onPress={() => Alert.alert('Notificaciones', 'Esta sección se agregará en ajustes.')}
+          />
+          <ActionRow
+            label="Ayuda"
+            helper="Soporte y preguntas frecuentes"
+            iconName="chevronRight"
+            onPress={() => Alert.alert('Ayuda', 'El centro de ayuda se conectará al soporte.')}
+          />
+          <ActionRow
+            label="Términos"
+            helper="Condiciones y privacidad"
+            iconName="chevronRight"
+            onPress={() =>
+              Alert.alert('Términos', 'Los términos legales estarán disponibles aquí.')
+            }
+          />
+        </ProfileBlock>
+
+        <Pressable
+          testID="profile-sign-out-button"
+          className="min-h-[54px] items-center justify-center rounded-2xl bg-gray-900 px-4 py-3"
+          onPress={() => {
+            void signOut();
+          }}
+        >
+          <Text className="text-center font-extrabold text-white">Cerrar sesión</Text>
+        </Pressable>
+      </ScrollView>
+
+      <TopGlassScrollOverlay title="Perfil" titleTestID="profile-screen-title" />
+    </View>
   );
 }
 

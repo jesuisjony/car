@@ -18,6 +18,7 @@ export * from './components/RouteIndicator';
 export * from './components/StatusBadge';
 export * from './components/SectionHeader';
 export * from './components/SearchCard';
+export * from './components/OriginCityField';
 export * from './components/RecentRoutesCard';
 export * from './components/UpcomingTripCard';
 export * from './components/TripResultCard';
