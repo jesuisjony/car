@@ -29,6 +29,7 @@ export default function SignUpPhoneScreen(): JSX.Element {
   const intent = getAuthEntryIntent(params.intent);
   const next = getAuthRedirectParam(params.next);
   const isSocialFlow = params.mode === 'social';
+  const isProfilePhoneUpdate = params.mode === 'profile-phone';
   const currentStep = isSocialFlow ? 3 : 4;
   const totalSteps = isSocialFlow ? 5 : 6;
   const [phoneCountry, setPhoneCountry] = useState<SupportedPhoneCountry>(DEFAULT_PHONE_COUNTRY);
@@ -78,19 +79,21 @@ export default function SignUpPhoneScreen(): JSX.Element {
       }
     >
       <PaperAuthHeader
-        stepText={`Paso ${currentStep} de ${totalSteps}`}
+        stepText={isProfilePhoneUpdate ? 'Teléfono' : `Paso ${currentStep} de ${totalSteps}`}
         onBackPress={() => router.back()}
       />
-      <AuthProgressBar step={currentStep} total={totalSteps} />
+      {isProfilePhoneUpdate ? null : <AuthProgressBar step={currentStep} total={totalSteps} />}
 
       <View style={{ gap: 24 }}>
         <AuthTitleBlock
           compact
-          title="¿Cuál es tu teléfono?"
+          title={isProfilePhoneUpdate ? 'Ingresá tu nuevo número' : '¿Cuál es tu teléfono?'}
           subtitle={
-            intent === 'verification'
-              ? 'Te mandamos un código antes de abrir la verificación de identidad.'
-              : 'Te mandamos un código para verificar que sos vos.'
+            isProfilePhoneUpdate
+              ? 'Te mandamos un código para confirmar el cambio.'
+              : intent === 'verification'
+                ? 'Te mandamos un código antes de abrir la verificación de identidad.'
+                : 'Te mandamos un código para verificar que sos vos.'
           }
         />
 

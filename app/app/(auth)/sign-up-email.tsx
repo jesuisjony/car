@@ -18,10 +18,16 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function SignUpEmailScreen(): JSX.Element {
   const router = useRouter();
-  const params = useLocalSearchParams<{ fullName?: string; intent?: string; next?: string }>();
+  const params = useLocalSearchParams<{
+    fullName?: string;
+    intent?: string;
+    mode?: string;
+    next?: string;
+  }>();
   const fullName = params.fullName ?? '';
   const intent = getAuthEntryIntent(params.intent);
   const next = getAuthRedirectParam(params.next);
+  const isProfileEmailUpdate = params.mode === 'profile-email';
   const [email, setEmail] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -36,7 +42,14 @@ export default function SignUpEmailScreen(): JSX.Element {
       await sendSignupEmailOtp(normalizedEmail);
       router.push({
         pathname: '/(auth)/sign-up-email-code',
-        params: { fullName, email: normalizedEmail, intent, next, phase: 'pre' },
+        params: {
+          fullName,
+          email: normalizedEmail,
+          intent,
+          mode: params.mode,
+          next,
+          phase: isProfileEmailUpdate ? 'profile-email' : 'pre',
+        },
       });
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : 'No pudimos enviar el código');
@@ -58,17 +71,22 @@ export default function SignUpEmailScreen(): JSX.Element {
         </AuthButton>
       }
     >
-      <PaperAuthHeader stepText="Paso 2 de 6" onBackPress={() => router.back()} />
-      <AuthProgressBar step={2} total={6} />
+      <PaperAuthHeader
+        stepText={isProfileEmailUpdate ? 'Email' : 'Paso 2 de 6'}
+        onBackPress={() => router.back()}
+      />
+      {isProfileEmailUpdate ? null : <AuthProgressBar step={2} total={6} />}
 
       <View style={{ gap: 24 }}>
         <AuthTitleBlock
           compact
-          title="¿Cuál es tu email?"
+          title={isProfileEmailUpdate ? 'Ingresá tu nuevo correo' : '¿Cuál es tu email?'}
           subtitle={
-            intent === 'verification'
-              ? 'Lo usamos para guardar tu verificación y avisarte el resultado.'
-              : 'Lo usamos para confirmaciones de reservas y recibos.'
+            isProfileEmailUpdate
+              ? 'Te mandamos un código para confirmar el cambio.'
+              : intent === 'verification'
+                ? 'Lo usamos para guardar tu verificación y avisarte el resultado.'
+                : 'Lo usamos para confirmaciones de reservas y recibos.'
           }
         />
 

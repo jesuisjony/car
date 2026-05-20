@@ -1,6 +1,7 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useQueryClient } from '@tanstack/react-query';
 
 import {
   DEFAULT_PHONE_COUNTRY,
@@ -45,7 +46,9 @@ export default function SignUpCodeScreen(): JSX.Element {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [resendTimer, setResendTimer] = useState(RESEND_SECONDS);
   const { user: sessionUser } = useAuthSession();
+  const queryClient = useQueryClient();
 
+  const isProfilePhoneUpdate = params.mode === 'profile-phone';
   const mode = params.mode === 'social' ? 'social' : 'email';
   const intent = getAuthEntryIntent(params.intent);
   const next = getAuthRedirectParam(params.next);
@@ -99,6 +102,12 @@ export default function SignUpCodeScreen(): JSX.Element {
       return;
     }
 
+    if (isProfilePhoneUpdate) {
+      await queryClient.invalidateQueries({ queryKey: ['users', 'me'] });
+      router.replace(redirectHref);
+      return;
+    }
+
     router.push({
       pathname: '/(auth)/sign-up-password',
       params: {
@@ -141,19 +150,21 @@ export default function SignUpCodeScreen(): JSX.Element {
       }
     >
       <PaperAuthHeader
-        stepText={`Paso ${currentStep} de ${totalSteps}`}
+        stepText={isProfilePhoneUpdate ? 'Teléfono' : `Paso ${currentStep} de ${totalSteps}`}
         onBackPress={() => router.back()}
       />
-      <AuthProgressBar step={currentStep} total={totalSteps} />
+      {isProfilePhoneUpdate ? null : <AuthProgressBar step={currentStep} total={totalSteps} />}
 
       <View style={{ gap: 24 }}>
         <AuthTitleBlock
           compact
           title="Ingresá el código"
           subtitle={
-            intent === 'verification'
-              ? `Confirmá el SMS a +54 9 ${maskedPhone || 'tu teléfono'} para seguir con KYC.`
-              : `Enviamos un SMS a +54 9 ${maskedPhone || 'tu teléfono'}.`
+            isProfilePhoneUpdate
+              ? `Enviamos un código a +54 9 ${maskedPhone || 'tu teléfono'}.`
+              : intent === 'verification'
+                ? `Confirmá el SMS a +54 9 ${maskedPhone || 'tu teléfono'} para seguir con KYC.`
+                : `Enviamos un SMS a +54 9 ${maskedPhone || 'tu teléfono'}.`
           }
         />
 

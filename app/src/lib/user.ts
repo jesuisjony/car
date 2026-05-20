@@ -41,6 +41,13 @@ export type UserReviewPreview = {
   createdAt: string;
 };
 
+export type CurrentUserProfileResponse = {
+  user: UserProfile;
+  verifications: VerificationItem[];
+  ratingSummary: UserRatingSummary;
+  reviews: UserReviewPreview[];
+};
+
 export function getFirstName(name: string | null | undefined): string | null {
   const firstName = name?.trim().split(/\s+/)[0];
   return firstName && firstName.length > 0 ? firstName : null;
@@ -67,10 +74,29 @@ export function getVisibleVerificationItems(
 
 const currentUserQueryKey = ['users', 'me'] as const;
 
+function seedProfileDetailsFromCurrentUserResponse(payload: CurrentUserProfileResponse): void {
+  const userId = payload.user.id;
+
+  queryClient.setQueryData(['users', userId], { user: payload.user });
+  queryClient.setQueryData(['users', userId, 'verifications'], {
+    verifications: payload.verifications,
+  });
+  queryClient.setQueryData(['users', userId, 'rating-summary'], payload.ratingSummary);
+  queryClient.setQueryData(['users', userId, 'reviews', 3], {
+    reviews: payload.reviews,
+  });
+}
+
+async function fetchCurrentUserProfile(): Promise<CurrentUserProfileResponse> {
+  const payload = await apiRequest<CurrentUserProfileResponse>('/users/me');
+  seedProfileDetailsFromCurrentUserResponse(payload);
+  return payload;
+}
+
 export function useCurrentUser(options?: { enabled?: boolean }) {
-  return useQuery<{ user: UserProfile }>({
+  return useQuery<CurrentUserProfileResponse>({
     queryKey: currentUserQueryKey,
-    queryFn: () => apiRequest('/users/me'),
+    queryFn: fetchCurrentUserProfile,
     enabled: options?.enabled,
     staleTime: queryStaleTimes.userProfile,
   });
@@ -135,11 +161,11 @@ export async function prefetchUserProfileDetails(userId: string, reviewLimit = 3
 export async function prefetchCurrentUser(): Promise<void> {
   await queryClient.prefetchQuery({
     queryKey: currentUserQueryKey,
-    queryFn: () => apiRequest('/users/me'),
+    queryFn: fetchCurrentUserProfile,
     staleTime: queryStaleTimes.userProfile,
   });
 
-  const cached = queryClient.getQueryData<{ user: UserProfile }>(currentUserQueryKey);
+  const cached = queryClient.getQueryData<CurrentUserProfileResponse>(currentUserQueryKey);
 
   if (cached?.user.id) {
     await prefetchUserProfileDetails(cached.user.id);

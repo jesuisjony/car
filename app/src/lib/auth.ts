@@ -53,6 +53,12 @@ type OtpSendResponse = {
   devCode?: string;
 };
 
+export type EmailVerificationConfirmResponse = {
+  success: boolean;
+  email: string;
+  emailVerified: boolean;
+};
+
 type SignupEmailOtpVerifyResponse = {
   success: boolean;
   token: string;
@@ -296,8 +302,11 @@ export async function verifySignupEmailOtp(email: string, code: string): Promise
   return response.token;
 }
 
-async function confirmSignupEmailVerification(email: string, token: string): Promise<void> {
-  await apiRequest('/auth/signup/email/confirm-verified', {
+export async function confirmSignupEmailVerification(
+  email: string,
+  token: string,
+): Promise<EmailVerificationConfirmResponse> {
+  return await apiRequest<EmailVerificationConfirmResponse>('/auth/signup/email/confirm-verified', {
     method: 'POST',
     body: JSON.stringify({
       email,

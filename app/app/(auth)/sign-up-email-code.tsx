@@ -1,6 +1,7 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useQueryClient } from '@tanstack/react-query';
 
 import {
   AuthButton,
@@ -13,12 +14,14 @@ import {
   authColors,
 } from '../../src/components/auth/PaperAuthFlow';
 import {
+  confirmSignupEmailVerification,
   sendEmailVerificationOtp,
   sendSignupEmailOtp,
   verifyEmailVerificationOtp,
   verifySignupEmailOtp,
 } from '../../src/lib/auth';
 import { getAuthEntryIntent, getAuthRedirectHref } from '../../src/lib/authRedirect';
+import type { CurrentUserProfileResponse } from '../../src/lib/user';
 
 const RESEND_SECONDS = 60;
 
@@ -46,12 +49,15 @@ export default function SignUpEmailCodeScreen(): JSX.Element {
     emailVerificationToken?: string;
     fullName?: string;
     intent?: string;
+    mode?: string;
     next?: string;
     phase?: string;
   }>();
+  const queryClient = useQueryClient();
   const intent = getAuthEntryIntent(params.intent);
   const redirectHref = getAuthRedirectHref(params.next);
   const isPreSignup = params.phase === 'pre';
+  const isProfileEmailUpdate = params.phase === 'profile-email' || params.mode === 'profile-email';
   const [code, setCode] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isResending, setIsResending] = useState(false);
@@ -72,6 +78,38 @@ export default function SignUpEmailCodeScreen(): JSX.Element {
     setIsSubmitting(true);
 
     try {
+      if (isProfileEmailUpdate) {
+        const token = await verifySignupEmailOtp(params.email ?? '', code.trim());
+        const confirmed = await confirmSignupEmailVerification(params.email ?? '', token);
+        queryClient.setQueryData<CurrentUserProfileResponse>(['users', 'me'], (current) =>
+          current
+            ? {
+                ...current,
+                user: {
+                  ...current.user,
+                  email: confirmed.email,
+                  emailVerified: confirmed.emailVerified,
+                },
+              }
+            : current,
+        );
+        const cachedProfile = queryClient.getQueryData<CurrentUserProfileResponse>(['users', 'me']);
+
+        if (cachedProfile?.user.id) {
+          queryClient.setQueryData(['users', cachedProfile.user.id], {
+            user: {
+              ...cachedProfile.user,
+              email: confirmed.email,
+              emailVerified: confirmed.emailVerified,
+            },
+          });
+        }
+
+        await queryClient.invalidateQueries({ queryKey: ['users', 'me'] });
+        router.replace(redirectHref);
+        return;
+      }
+
       if (isPreSignup) {
         const token = await verifySignupEmailOtp(params.email ?? '', code.trim());
         router.push({
@@ -81,6 +119,7 @@ export default function SignUpEmailCodeScreen(): JSX.Element {
             email: params.email,
             emailVerificationToken: token,
             intent,
+            mode: params.mode,
             next: params.next,
           },
         });
@@ -101,7 +140,7 @@ export default function SignUpEmailCodeScreen(): JSX.Element {
     setIsResending(true);
 
     try {
-      if (isPreSignup) {
+      if (isPreSignup || isProfileEmailUpdate) {
         await sendSignupEmailOtp(params.email ?? '');
       } else {
         await sendEmailVerificationOtp();
@@ -146,19 +185,21 @@ export default function SignUpEmailCodeScreen(): JSX.Element {
       }
     >
       <PaperAuthHeader
-        stepText={isPreSignup ? 'Paso 3 de 6' : 'Paso 6 de 6'}
+        stepText={isProfileEmailUpdate ? 'Email' : isPreSignup ? 'Paso 3 de 6' : 'Paso 6 de 6'}
         onBackPress={() => router.back()}
       />
-      <AuthProgressBar step={isPreSignup ? 3 : 6} total={6} />
+      {isProfileEmailUpdate ? null : <AuthProgressBar step={isPreSignup ? 3 : 6} total={6} />}
 
       <View style={{ gap: 24 }}>
         <AuthTitleBlock
           compact
-          title="Verificá tu email"
+          title={isProfileEmailUpdate ? 'Confirmá tu nuevo correo' : 'Verificá tu email'}
           subtitle={
-            intent === 'verification'
-              ? `Ingresá el código que mandamos a ${maskEmail(params.email)} para seguir con KYC.`
-              : `Ingresá el código que mandamos a ${maskEmail(params.email)}.`
+            isProfileEmailUpdate
+              ? `Ingresá el código que mandamos a ${maskEmail(params.email)}.`
+              : intent === 'verification'
+                ? `Ingresá el código que mandamos a ${maskEmail(params.email)} para seguir con KYC.`
+                : `Ingresá el código que mandamos a ${maskEmail(params.email)}.`
           }
         />
 

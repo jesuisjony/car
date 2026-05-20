@@ -1,5 +1,5 @@
-import { useRouter } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useMemo, useState } from 'react';
 import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -9,7 +9,7 @@ import {
   TopGlassScrollOverlay,
   topGlassScrollPaddingTop,
 } from '../../../src/components/GlassChrome';
-import { signOut, sendEmailVerificationOtp } from '../../../src/lib/auth';
+import { signOut, useAuthSession } from '../../../src/lib/auth';
 import { startDiditVerification } from '../../../src/lib/diditSdk';
 import {
   createDiditKycSession,
@@ -68,18 +68,28 @@ function formatLuggagePreference(
 export default function ProfileTab(): JSX.Element {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { data: userData, isLoading } = useCurrentUser();
+  const { user: sessionUser } = useAuthSession();
+  const { data: userData, isLoading, refetch: refetchCurrentUser } = useCurrentUser();
   const user = userData?.user;
   const { data: verificationData } = useUserVerifications(user?.id ?? '');
   const { data: ratingSummary } = useUserRatingSummary(user?.id ?? '');
   const { data: reviewData, isLoading: isLoadingReviews } = useUserReviews(user?.id ?? '', 3);
-  const verifications = getVisibleVerificationItems(verificationData?.verifications);
-  const latestReviews = reviewData?.reviews ?? [];
+  const verifications = getVisibleVerificationItems(
+    verificationData?.verifications ?? userData?.verifications,
+  );
+  const profileRatingSummary = ratingSummary ?? userData?.ratingSummary;
+  const latestReviews = reviewData?.reviews ?? userData?.reviews ?? [];
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [activeDocument, setActiveDocument] = useState<string | null>(null);
   const driver = isDriverRole(user?.role);
-  const passengerRating = ratingSummary?.byRole.find((item) => item.role === 'passenger');
-  const driverRating = ratingSummary?.byRole.find((item) => item.role === 'driver');
+  const passengerRating = profileRatingSummary?.byRole.find((item) => item.role === 'passenger');
+  const driverRating = profileRatingSummary?.byRole.find((item) => item.role === 'driver');
+
+  useFocusEffect(
+    useCallback(() => {
+      void refetchCurrentUser();
+    }, [refetchCurrentUser]),
+  );
 
   const verificationState = useMemo(
     () => ({
@@ -91,24 +101,11 @@ export default function ProfileTab(): JSX.Element {
     }),
     [verifications],
   );
-
-  const handleEmailPress = async (): Promise<void> => {
-    setStatusMessage(null);
-
-    try {
-      await sendEmailVerificationOtp();
-      router.push({
-        pathname: '/(auth)/sign-up-email-code',
-        params: {
-          email: user?.email,
-          intent: 'verification',
-          next: '/(root)/(tabs)/profile',
-        },
-      });
-    } catch (error) {
-      setStatusMessage(error instanceof Error ? error.message : 'No pudimos enviar el código.');
-    }
-  };
+  const displayEmail = user?.email || sessionUser?.email || null;
+  const displayPhone = user?.phone ?? sessionUser?.phoneNumber ?? null;
+  const displayName = user?.name || sessionUser?.fullName || sessionUser?.name || null;
+  const displayEmailVerified = Boolean(user?.emailVerified || sessionUser?.emailVerified);
+  const displayPhoneVerified = verificationState.phone || Boolean(sessionUser?.phoneNumberVerified);
 
   const startDniVerification = async (): Promise<void> => {
     if (!user?.id) {
@@ -192,21 +189,13 @@ export default function ProfileTab(): JSX.Element {
           gap: 16,
         }}
       >
-        <View className="flex-row items-start justify-between">
+        <View>
           <Text
-            className="flex-1 text-base text-gray-600"
+            className="text-base text-gray-600"
             style={{ fontFamily: 'PlusJakartaSans-Regular', lineHeight: 22 }}
           >
             Tu identidad, verificaciones y preferencias en un solo lugar.
           </Text>
-
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => router.push('/profile/settings')}
-            className="size-11 items-center justify-center rounded-2xl border border-gray-200 bg-white"
-          >
-            <Icon name="settings" size={20} className="text-primary-600" />
-          </Pressable>
         </View>
 
         {statusMessage ? (
@@ -230,7 +219,7 @@ export default function ProfileTab(): JSX.Element {
                 className="text-xl font-black text-primary-600"
                 style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
               >
-                {user?.name ?? 'Tu perfil'}
+                {displayName ?? 'Tu perfil'}
               </Text>
               <Text className="text-sm text-gray-600">
                 {user?.location ?? 'Ubicación no configurada'}
@@ -238,9 +227,19 @@ export default function ProfileTab(): JSX.Element {
             </View>
           </View>
 
-          <Text className="text-base text-gray-700" style={{ lineHeight: 23 }}>
-            {user?.bio ?? 'Agregá una bio para contar cómo coordinás tus viajes.'}
-          </Text>
+          <View className="flex-row items-start" style={{ gap: 10 }}>
+            <Text className="flex-1 text-base text-gray-700" style={{ lineHeight: 23 }}>
+              {user?.bio ?? 'Agregá una bio para contar cómo coordinás tus viajes.'}
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Editar bio"
+              onPress={() => router.push('/profile/edit')}
+              className="size-9 items-center justify-center rounded-2xl bg-gray-50"
+            >
+              <Icon name="edit3" size={16} className="text-primary-600" />
+            </Pressable>
+          </View>
         </View>
 
         <View className="flex-row" style={{ gap: 10 }}>
@@ -259,24 +258,45 @@ export default function ProfileTab(): JSX.Element {
         </View>
 
         <ProfileBlock title="Datos de cuenta">
-          <StaticInfoRow label="Nombre" value={user?.name ?? 'Sin nombre'} />
+          <StaticInfoRow label="Nombre" value={displayName ?? 'Sin nombre'} />
           <ActionRow
             label="Email"
-            value={user?.email ?? 'Sin email'}
+            value={displayEmail ?? 'Sin email'}
             helper="Cambiar requiere código por email"
             iconName="shieldCheck"
-            verified={Boolean(user?.emailVerified)}
-            onPress={() => {
-              void handleEmailPress();
-            }}
+            verified={displayEmailVerified}
+            onPress={() =>
+              router.push({
+                pathname: '/(auth)/sign-up-email',
+                params: {
+                  mode: 'profile-email',
+                  next: '/(root)/(tabs)/profile',
+                },
+              })
+            }
           />
           <ActionRow
             label="Teléfono"
-            value={user?.phone ?? 'Sin teléfono'}
+            value={displayPhone ?? 'Sin teléfono'}
             helper="Cambiar requiere código por SMS o WhatsApp"
             iconName="phone"
-            verified={verificationState.phone}
-            onPress={() => router.push('/(auth)/phone-verify')}
+            verified={displayPhoneVerified}
+            onPress={() =>
+              router.push({
+                pathname: '/(auth)/sign-up-phone',
+                params: {
+                  mode: 'profile-phone',
+                  next: '/(root)/(tabs)/profile',
+                },
+              })
+            }
+          />
+          <ActionRow
+            label="Equipaje por defecto"
+            value={formatLuggagePreference(user?.driverPreferences)}
+            helper="Para viajes como conductor"
+            iconName="luggage"
+            onPress={() => router.push('/profile/luggage-preferences')}
           />
         </ProfileBlock>
 
@@ -316,18 +336,6 @@ export default function ProfileTab(): JSX.Element {
             onPress={() => router.push('/profile/vehicle-summary')}
           />
         </ProfileBlock>
-
-        {driver ? (
-          <ProfileBlock title="Equipaje">
-            <ActionRow
-              label="Preferencia por defecto"
-              value={formatLuggagePreference(user?.driverPreferences)}
-              helper="Se aplica al publicar un viaje"
-              iconName="luggage"
-              onPress={() => router.push('/profile/luggage-preferences')}
-            />
-          </ProfileBlock>
-        ) : null}
 
         <ProfileBlock
           title="Reviews"
