@@ -443,9 +443,13 @@ export const usersRoutes = new Elysia({ prefix: '/users' })
         return { reviews: [] };
       }
 
-      const user = await buildPersistedUserPayload(params.id);
+      const existingUser = await db
+        .select({ id: users.id })
+        .from(users)
+        .where(eq(users.id, params.id))
+        .limit(1);
 
-      if (!user) {
+      if (!existingUser[0]) {
         return status(404, { message: 'User not found' });
       }
 

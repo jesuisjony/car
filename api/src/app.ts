@@ -4,6 +4,7 @@ import { Elysia } from 'elysia';
 
 import { env } from './config/env';
 import { captureApiException, getApiAnalyticsContext } from './lib/analytics';
+import { ensureDatabaseMigrated } from './lib/db-migrate';
 import { sql } from './lib/db';
 import { authRoutes } from './modules/auth/routes';
 import { betterAuthPlugin } from './modules/auth/plugin';
@@ -193,6 +194,7 @@ export async function createApiApp(options?: CreateApiAppOptions) {
 
   if (bootstrapDatabase) {
     await sql`CREATE EXTENSION IF NOT EXISTS postgis`;
+    await ensureDatabaseMigrated();
     await ensureDemoAuthUsersSeeded();
   }
 
