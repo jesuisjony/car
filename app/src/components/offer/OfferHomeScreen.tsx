@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon, SearchCard, SegmentedControl, UpcomingTripCard, UserGreeting } from '@car/ui';
@@ -8,13 +8,15 @@ import { Icon, SearchCard, SegmentedControl, UpcomingTripCard, UserGreeting } fr
 import { useAuthSession } from '../../lib/auth';
 import { useDriverDashboard } from '../../lib/driver';
 import {
+  resumeDiditIdentityVerification,
   triggerDiditDriverLicenseVerification,
   triggerDiditIdentityVerification,
 } from '../../lib/identityVerification';
+import { getDiditKycStatus } from '../../lib/verification';
 import { getFirstName, useCurrentUser } from '../../lib/user';
 import { useFlowProgressStore } from '../../store/flowProgress';
 import { useOfferFormStore } from '../../store/offerForm';
-import { TopGlassScrollOverlay, topGlassChromeHeight } from '../GlassChrome';
+import { TopGlassScrollOverlay, topGlassScrollPaddingTop } from '../GlassChrome';
 import {
   RequestBottomNav,
   RequestBottomSheet,
@@ -42,7 +44,7 @@ export function OfferHomeScreen(): JSX.Element {
     useOfferFormStore();
   const [activeSheet, setActiveSheet] = useState<OfferSheet>(null);
   const [isStartingVerification, setIsStartingVerification] = useState(false);
-  const sessionUserId = sessionUser?.id ?? '';
+  const sessionUserId = sessionUser?.id ?? userData?.user?.id ?? '';
 
   useEffect(() => {
     if (!origin) {
@@ -88,25 +90,38 @@ export function OfferHomeScreen(): JSX.Element {
       return;
     }
 
-    if (nextAction === 'create_driver_profile' || nextAction === 'start_identity_verification') {
+    const runVerification = async (action: () => Promise<unknown>): Promise<void> => {
       setIsStartingVerification(true);
       try {
-        await triggerDiditIdentityVerification(sessionUserId);
+        await action();
         await refetchDriverDashboard();
+      } catch (error) {
+        Alert.alert(
+          'No pudimos abrir la verificación',
+          error instanceof Error ? error.message : 'Intentá de nuevo en unos minutos.',
+        );
       } finally {
         setIsStartingVerification(false);
       }
+    };
+
+    if (nextAction === 'create_driver_profile' || nextAction === 'start_identity_verification') {
+      await runVerification(async () => {
+        if (diditIncomplete) {
+          const status = await getDiditKycStatus(sessionUserId);
+          if (status.verificationUrl) {
+            await resumeDiditIdentityVerification(status.verificationUrl);
+            return;
+          }
+        }
+
+        await triggerDiditIdentityVerification(sessionUserId);
+      });
       return;
     }
 
     if (nextAction === 'start_license_verification') {
-      setIsStartingVerification(true);
-      try {
-        await triggerDiditDriverLicenseVerification(sessionUserId);
-        await refetchDriverDashboard();
-      } finally {
-        setIsStartingVerification(false);
-      }
+      await runVerification(() => triggerDiditDriverLicenseVerification(sessionUserId));
       return;
     }
 
@@ -143,6 +158,7 @@ export function OfferHomeScreen(): JSX.Element {
     if (nextAction === 'create_driver_profile' || nextAction === 'start_identity_verification') {
       return (
         <VerificationPromptBanner
+          disabled={isStartingVerification}
           title={diditIncomplete ? 'Termina tu verificación' : 'Verifica tu identidad'}
           description={
             diditIncomplete
@@ -159,6 +175,7 @@ export function OfferHomeScreen(): JSX.Element {
     if (nextAction !== 'none') {
       return (
         <VerificationPromptBanner
+          disabled={isStartingVerification}
           title={dashboard?.profile.statusLabel ?? 'Verificación pendiente'}
           description={
             dashboard?.profile.statusDescription ??
@@ -179,7 +196,7 @@ export function OfferHomeScreen(): JSX.Element {
       <ScrollView
         style={{ flex: 1 }}
         contentContainerStyle={{
-          paddingTop: insets.top + topGlassChromeHeight + 12,
+          paddingTop: topGlassScrollPaddingTop(insets.top),
           paddingHorizontal: 24,
           gap: 16,
           paddingBottom: Math.max(insets.bottom, 16) + 112,

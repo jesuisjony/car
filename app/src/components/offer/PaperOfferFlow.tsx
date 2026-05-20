@@ -6,9 +6,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '@car/ui';
 
 import { useBottomSheetAppearHaptic } from '../../lib/haptics';
+import { FloatingGlassBottomSheetBackground } from '../sheets/FloatingGlassBottomSheetBackground';
 import {
-  floatingBottomSheetContainerStyle,
   floatingBottomSheetMetrics,
+  floatingBottomSheetSurfaceStyle,
   getFloatingBottomSheetBottomGap,
 } from '../sheets/floatingBottomSheet';
 
@@ -243,14 +244,17 @@ export function OfferBottomSheet({
     <View style={[styles.sheetScreen, { paddingBottom: bottomGap }]}>
       <View style={styles.scrim} />
       <View style={styles.bottomSheet}>
-        <View style={styles.sheetHandle} />
-        <View style={styles.sheetHeader}>
-          <Text style={styles.sheetTitle}>{title}</Text>
-          <Icon name="x" size={22} color={offerColors.secondary} strokeWidth={2.5} />
+        <FloatingGlassBottomSheetBackground />
+        <View style={styles.bottomSheetContent}>
+          <View style={styles.sheetHandle} />
+          <View style={styles.sheetHeader}>
+            <Text style={styles.sheetTitle}>{title}</Text>
+            <Icon name="x" size={22} color={offerColors.secondary} strokeWidth={2.5} />
+          </View>
+          {description ? <Text style={styles.sheetDescription}>{description}</Text> : null}
+          <View style={styles.sheetContent}>{children}</View>
+          {footer}
         </View>
-        {description ? <Text style={styles.sheetDescription}>{description}</Text> : null}
-        <View style={styles.sheetContent}>{children}</View>
-        {footer}
       </View>
     </View>
   );
@@ -464,13 +468,13 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(28, 28, 28, 0.38)',
   },
   bottomSheet: {
-    borderRadius: floatingBottomSheetMetrics.cornerRadius,
-    backgroundColor: offerColors.surface,
     paddingHorizontal: floatingBottomSheetMetrics.paddingHorizontal,
     paddingTop: floatingBottomSheetMetrics.paddingTop,
     paddingBottom: floatingBottomSheetMetrics.paddingBottom,
+    ...floatingBottomSheetSurfaceStyle,
+  },
+  bottomSheetContent: {
     gap: 16,
-    ...floatingBottomSheetContainerStyle,
   },
   sheetHandle: {
     alignSelf: 'center',

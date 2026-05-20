@@ -1,12 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { Alert, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAuthSession } from '../../lib/auth';
 import {
   isIdentityVerified,
+  resumeDiditIdentityVerification,
   triggerDiditIdentityVerification,
 } from '../../lib/identityVerification';
 import { useTripsHistory, useTripsUpcoming } from '../../lib/trips';
@@ -14,7 +15,7 @@ import { getFirstName, useCurrentUser } from '../../lib/user';
 import { getDiditKycStatus } from '../../lib/verification';
 import { useFlowProgressStore } from '../../store/flowProgress';
 import { useRequestFormStore } from '../../store/requestForm';
-import { TopGlassScrollOverlay, topGlassChromeHeight } from '../GlassChrome';
+import { TopGlassScrollOverlay, topGlassScrollPaddingTop } from '../GlassChrome';
 import {
   RequestBottomNav,
   RequestBottomSheet,
@@ -128,8 +129,18 @@ export function RequestHomeScreen({
 
     setIsStartingVerification(true);
     try {
-      await triggerDiditIdentityVerification(sessionUserId);
+      const resumeUrl = diditStatusQuery.data?.verificationUrl;
+      if (resumeUrl) {
+        await resumeDiditIdentityVerification(resumeUrl);
+      } else {
+        await triggerDiditIdentityVerification(sessionUserId);
+      }
       await diditStatusQuery.refetch();
+    } catch (error) {
+      Alert.alert(
+        'No pudimos abrir la verificación',
+        error instanceof Error ? error.message : 'Intentá de nuevo en unos minutos.',
+      );
     } finally {
       setIsStartingVerification(false);
     }
@@ -140,7 +151,7 @@ export function RequestHomeScreen({
       <ScrollView
         style={{ flex: 1 }}
         contentContainerStyle={{
-          paddingTop: insets.top + topGlassChromeHeight + 12,
+          paddingTop: topGlassScrollPaddingTop(insets.top),
           paddingHorizontal: 24,
           gap: 16,
           paddingBottom: showBottomNav
@@ -157,12 +168,15 @@ export function RequestHomeScreen({
           belowSearchContent={
             !isPending && !isAuthenticated ? (
               <VerificationPromptBanner
+                testID="verification-prompt-sign-up"
                 title="Creá tu cuenta"
                 description="Sube tus documentos, de esta forma hacemos que los viajes sean seguros"
+                disabled={false}
                 onPress={() => router.push('/(auth)/sign-up')}
               />
             ) : shouldVerifyIdentity ? (
               <VerificationPromptBanner
+                disabled={isStartingVerification}
                 title={diditIncomplete ? 'Termina tu verificación' : 'Verifica tu identidad'}
                 description={
                   diditIncomplete

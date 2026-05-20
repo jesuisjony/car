@@ -6,6 +6,7 @@ import {
   Dimensions,
   Keyboard,
   PanResponder,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -30,9 +31,10 @@ import {
 
 import { useAuthSession } from '../../lib/auth';
 import { triggerNavItemHaptic, useBottomSheetAppearHaptic } from '../../lib/haptics';
+import { FloatingGlassBottomSheetBackground } from '../sheets/FloatingGlassBottomSheetBackground';
 import {
-  floatingBottomSheetContainerStyle,
   floatingBottomSheetMetrics,
+  floatingBottomSheetSurfaceStyle,
   getFloatingBottomSheetBottomGap,
 } from '../sheets/floatingBottomSheet';
 
@@ -246,23 +248,46 @@ export function RequestHomeContent({
 type VerificationPromptBannerProps = {
   title: string;
   description: string;
-  onPress?: () => void;
+  onPress: () => void;
+  disabled?: boolean;
+  testID?: string;
 };
 
 export function VerificationPromptBanner({
   title,
   description,
   onPress,
+  disabled = false,
+  testID = 'verification-prompt-banner',
 }: VerificationPromptBannerProps): JSX.Element {
   return (
-    <Pressable accessibilityRole="button" onPress={onPress} style={styles.verificationBanner}>
-      <View style={styles.verificationBannerCopy}>
-        <Text style={styles.verificationBannerTitle}>{title}</Text>
-        <Text style={styles.verificationBannerDescription}>{description}</Text>
-      </View>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ disabled }}
+      disabled={disabled}
+      testID={testID}
+      onPressIn={() => {
+        if (!disabled) {
+          triggerNavItemHaptic();
+        }
+      }}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.verificationBannerPressable,
+        pressed && !disabled ? styles.verificationBannerPressed : null,
+        disabled ? styles.verificationBannerDisabled : null,
+        Platform.OS === 'web' && !disabled ? styles.verificationBannerWeb : null,
+      ]}
+    >
+      <View pointerEvents="none" style={styles.verificationBanner}>
+        <View style={styles.verificationBannerCopy}>
+          <Text style={styles.verificationBannerTitle}>{title}</Text>
+          <Text style={styles.verificationBannerDescription}>{description}</Text>
+        </View>
 
-      <View style={styles.verificationBannerButton}>
-        <Icon name="chevronRight" size={24} color={requestColors.surface} strokeWidth={2.7} />
+        <View style={styles.verificationBannerButton}>
+          <Icon name="chevronRight" size={24} color={requestColors.surface} strokeWidth={2.7} />
+        </View>
       </View>
     </Pressable>
   );
@@ -455,7 +480,8 @@ function AnimatedBottomSheet({
 
   return (
     <Animated.View {...panResponder.panHandlers} style={[styles.bottomSheet, animatedStyle]}>
-      {children}
+      <FloatingGlassBottomSheetBackground />
+      <View style={styles.bottomSheetContent}>{children}</View>
     </Animated.View>
   );
 }
@@ -670,23 +696,29 @@ export function RequestBottomNav(): JSX.Element {
   }> = [
     { label: 'Inicio', iconName: 'home', href: '/', activePrefixes: ['/', '/request', '/offer'] },
     {
+      label: 'Explorar',
+      iconName: 'map',
+      href: '/(root)/(tabs)/rides',
+      activePrefixes: ['/rides'],
+    },
+    {
       label: 'Viajes',
       iconName: 'car',
-      href: '/trips/upcoming',
+      href: '/(root)/(tabs)/trips',
       activePrefixes: ['/trips'],
       requiresAuth: true,
     },
     {
-      label: 'Pagos',
-      iconName: 'wallet',
-      href: '/payments/wallet',
-      activePrefixes: ['/payments'],
+      label: 'Mensajes',
+      iconName: 'messageCircle',
+      href: '/(root)/(tabs)/messages',
+      activePrefixes: ['/messages'],
       requiresAuth: true,
     },
     {
       label: 'Perfil',
       iconName: 'user',
-      href: '/profile/settings',
+      href: '/(root)/(tabs)/profile',
       activePrefixes: ['/profile'],
       requiresAuth: true,
     },
@@ -747,6 +779,9 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: requestColors.app,
   },
+  verificationBannerPressable: {
+    alignSelf: 'stretch',
+  },
   verificationBanner: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -756,6 +791,15 @@ const styles = StyleSheet.create({
     borderColor: requestColors.accentBorder,
     borderRadius: 22,
     backgroundColor: requestColors.accent,
+  },
+  verificationBannerPressed: {
+    opacity: 0.92,
+  },
+  verificationBannerDisabled: {
+    opacity: 0.6,
+  },
+  verificationBannerWeb: {
+    cursor: 'pointer',
   },
   verificationBannerCopy: {
     flex: 1,
@@ -835,15 +879,14 @@ const styles = StyleSheet.create({
     left: floatingBottomSheetMetrics.horizontalInset,
     right: floatingBottomSheetMetrics.horizontalInset,
     bottom: 0,
-    gap: 16,
     paddingTop: floatingBottomSheetMetrics.paddingTop,
     paddingHorizontal: floatingBottomSheetMetrics.paddingHorizontal,
     paddingBottom: floatingBottomSheetMetrics.paddingBottom,
-    borderRadius: floatingBottomSheetMetrics.cornerRadius,
-    borderWidth: 1,
-    borderColor: requestColors.border,
-    backgroundColor: requestColors.surface,
-    ...floatingBottomSheetContainerStyle,
+    ...floatingBottomSheetSurfaceStyle,
+  },
+  bottomSheetContent: {
+    flex: 1,
+    gap: 16,
   },
   sheetHandle: {
     alignSelf: 'center',
@@ -1091,7 +1134,8 @@ const styles = StyleSheet.create({
   },
   navItem: {
     height: 52,
-    minWidth: 58,
+    minWidth: 0,
+    flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: 16,
