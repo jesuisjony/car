@@ -6,6 +6,7 @@ import { env } from './config/env';
 import { captureApiException, getApiAnalyticsContext } from './lib/analytics';
 import { ensureDatabaseMigrated } from './lib/db-migrate';
 import { sql } from './lib/db';
+import { adminRoutes } from './modules/admin/plugin';
 import { authRoutes } from './modules/auth/routes';
 import { betterAuthPlugin } from './modules/auth/plugin';
 import { healthRoutes } from './modules/health/routes';
@@ -149,6 +150,7 @@ export async function createApiApp(options?: CreateApiAppOptions) {
       console.log(`${methodLabel} ${path} ${statusLabel} ${durationLabel}`);
     })
     .use(betterAuthPlugin)
+    .use(adminRoutes)
     .use(healthRoutes)
     .use(authRoutes)
     .use(ridesRoutes)
