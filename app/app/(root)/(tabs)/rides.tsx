@@ -171,13 +171,6 @@ export default function RidesTab(): JSX.Element {
       >
         <OriginCityField origin={departureCity} onPress={() => setIsOriginSheetOpen(true)} />
 
-        <Text
-          className="text-base text-gray-600"
-          style={{ fontFamily: 'PlusJakartaSans-Regular', lineHeight: 22 }}
-        >
-          Mostramos viajes saliendo desde {locationLabel}. El destino puede ser cualquier ciudad.
-        </Text>
-
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
           <SelectionChip
             selected={selectedFilter === 'best'}

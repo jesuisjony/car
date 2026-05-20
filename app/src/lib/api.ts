@@ -104,13 +104,34 @@ export async function apiRequest<T>(path: string, init?: RequestInit): Promise<T
     });
 
     if (!response.ok) {
+      let message = `Request failed with status ${response.status}`;
+
+      try {
+        const payload = (await response.json()) as { message?: unknown; error?: unknown };
+        const responseMessage = payload.message ?? payload.error;
+
+        if (typeof responseMessage === 'string' && responseMessage.trim().length > 0) {
+          message = responseMessage;
+        }
+      } catch {
+        try {
+          const responseText = await response.text();
+
+          if (responseText.trim().length > 0) {
+            message = responseText;
+          }
+        } catch {
+          // Keep the generic status message when the response body cannot be read.
+        }
+      }
+
       captureAnalyticsEvent('api request failed', {
         path,
         method,
         statusCode: response.status,
       });
 
-      throw new Error(`Request failed with status ${response.status}`);
+      throw new Error(message);
     }
 
     return (await response.json()) as T;
