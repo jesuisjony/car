@@ -3,7 +3,6 @@ import { z } from 'zod';
 
 import { submitTripReviewSchema } from '@car/shared';
 
-import { env } from '../../config/env';
 import { db, sql } from '../../lib/db';
 import { trips } from '../../db/schema';
 import { auth } from '../auth/better-auth';
@@ -13,7 +12,7 @@ import {
   TripDropoffAddressServiceError,
 } from './dropoff-address.service';
 import { routeGeometryFromPolyline } from './route-geometry';
-import { calculateDetour, getValhallaRoute } from './valhalla.service';
+import { calculateDetour, getOsrmRoute } from './routing.service';
 import {
   getTripReviewEligibility,
   submitTripReview,
@@ -104,6 +103,38 @@ type TripDetailsRow = {
   createdAt: string;
 };
 
+type ProfileTripRow = {
+  id: string;
+  status: string;
+  pickupPointName: string;
+  dropoffPointName: string;
+  routeDurationSeconds: number;
+  departureAt: string;
+  availableSeats: number;
+  seatPriceArsCents: number;
+  driverUserId: string;
+  driverName: string;
+};
+
+type ProfileTripItem = {
+  id: string;
+  origin: string;
+  destination: string;
+  departureTime: string;
+  arrivalTime: string;
+  duration: string;
+  price: number;
+  currency: 'ARS';
+  driverId: string;
+  driverName: string;
+  driverInitials: string;
+  seats: number;
+  availableSeats: number;
+  date: string;
+  status: 'upcoming' | 'active' | 'completed' | 'cancelled';
+  conditions: string[];
+};
+
 const PRECISE_RERANK_LIMIT = 10;
 const MAX_DETOUR_DISTANCE_METERS = 20_000;
 const MAX_DETOUR_DURATION_SECONDS = 25 * 60;
@@ -113,14 +144,123 @@ async function resolveSessionUserId(request: Request): Promise<string | null> {
   return session?.user.id ?? null;
 }
 
-function resolveDemoTripListGuard(
-  status: (code: number, value: unknown) => unknown,
-): unknown | null {
-  if (env.NODE_ENV === 'production') {
-    return status(501, { message: 'Trip list endpoints are not implemented in production yet' });
+function getInitials(name: string): string {
+  return name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part.charAt(0).toUpperCase())
+    .join('');
+}
+
+function formatDuration(seconds: number): string {
+  const totalMinutes = Math.max(1, Math.round(seconds / 60));
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
+
+  if (hours === 0) {
+    return `${minutes} min`;
   }
 
-  return null;
+  if (minutes === 0) {
+    return `${hours} h`;
+  }
+
+  return `${hours} h ${minutes} min`;
+}
+
+function formatTripDate(date: Date): string {
+  return new Intl.DateTimeFormat('es-AR', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    timeZone: 'America/Argentina/Buenos_Aires',
+  }).format(date);
+}
+
+function formatTripTime(date: Date): string {
+  return new Intl.DateTimeFormat('es-AR', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+    timeZone: 'America/Argentina/Buenos_Aires',
+  }).format(date);
+}
+
+function resolveProfileTripStatus(row: ProfileTripRow): ProfileTripItem['status'] {
+  if (row.status === 'completed') {
+    return 'completed';
+  }
+
+  if (row.status === 'cancelled') {
+    return 'cancelled';
+  }
+
+  return 'upcoming';
+}
+
+function mapProfileTrip(row: ProfileTripRow): ProfileTripItem {
+  const departureAt = new Date(row.departureAt);
+  const arrivalAt = new Date(departureAt.getTime() + row.routeDurationSeconds * 1000);
+
+  return {
+    id: row.id,
+    origin: row.pickupPointName,
+    destination: row.dropoffPointName,
+    departureTime: formatTripTime(departureAt),
+    arrivalTime: formatTripTime(arrivalAt),
+    duration: formatDuration(row.routeDurationSeconds),
+    price: Math.round(row.seatPriceArsCents / 100),
+    currency: 'ARS',
+    driverId: row.driverUserId,
+    driverName: row.driverName,
+    driverInitials: getInitials(row.driverName),
+    seats: row.availableSeats,
+    availableSeats: row.availableSeats,
+    date: formatTripDate(departureAt),
+    status: resolveProfileTripStatus(row),
+    conditions: [],
+  };
+}
+
+async function listProfileTrips(
+  userId: string,
+  timeframe: 'upcoming' | 'history',
+): Promise<ProfileTripItem[]> {
+  const statusFilter =
+    timeframe === 'upcoming'
+      ? sql`AND t.status IN ('published', 'full') AND t.departure_at >= now()`
+      : sql`AND (t.status IN ('completed', 'cancelled') OR t.departure_at < now())`;
+  const orderDirection = timeframe === 'upcoming' ? sql`ASC` : sql`DESC`;
+
+  const rows = await sql<ProfileTripRow[]>`
+    SELECT
+      t.id::text AS id,
+      t.status::text AS status,
+      t.pickup_point_name AS "pickupPointName",
+      t.dropoff_point_name AS "dropoffPointName",
+      t.route_duration_seconds AS "routeDurationSeconds",
+      t.departure_at::text AS "departureAt",
+      t.available_seats AS "availableSeats",
+      t.seat_price_ars_cents AS "seatPriceArsCents",
+      t.driver_user_id::text AS "driverUserId",
+      driver.full_name AS "driverName"
+    FROM trips t
+    INNER JOIN users driver ON driver.id = t.driver_user_id
+    LEFT JOIN trip_participants participant
+      ON participant.trip_id = t.id
+      AND participant.user_id = ${userId}::uuid
+      AND participant.status IN ('requested', 'confirmed', 'completed')
+    WHERE (
+      t.driver_user_id = ${userId}::uuid
+      OR participant.id IS NOT NULL
+    )
+    ${statusFilter}
+    ORDER BY t.departure_at ${orderDirection}
+    LIMIT 20
+  `;
+
+  return rows.map(mapProfileTrip);
 }
 
 const allTrips = [...demoUpcomingTrips, ...demoHistoryTrips, demoActiveTrip];
@@ -195,7 +335,7 @@ export const tripsRoutes = new Elysia({ prefix: '/trips' })
     const payload = parsedBody.data;
 
     try {
-      const routedTrip = await getValhallaRoute([
+      const routedTrip = await getOsrmRoute([
         {
           latitude: payload.pickupPointLatitude,
           longitude: payload.pickupPointLongitude,
@@ -515,13 +655,9 @@ export const tripsRoutes = new Elysia({ prefix: '/trips' })
       return status(401, { message: 'Unauthorized' });
     }
 
-    const demoGuard = resolveDemoTripListGuard(status);
+    const items = await listProfileTrips(userId, 'upcoming');
 
-    if (demoGuard !== null) {
-      return demoGuard;
-    }
-
-    return { items: demoUpcomingTrips, total: demoUpcomingTrips.length };
+    return { items, total: items.length };
   })
   .get('/history', async ({ request, status }) => {
     const userId = await resolveSessionUserId(request);
@@ -530,13 +666,9 @@ export const tripsRoutes = new Elysia({ prefix: '/trips' })
       return status(401, { message: 'Unauthorized' });
     }
 
-    const demoGuard = resolveDemoTripListGuard(status);
+    const items = await listProfileTrips(userId, 'history');
 
-    if (demoGuard !== null) {
-      return demoGuard;
-    }
-
-    return { items: demoHistoryTrips, total: demoHistoryTrips.length };
+    return { items, total: items.length };
   })
   .get('/active', async ({ request, status }) => {
     const userId = await resolveSessionUserId(request);
@@ -545,13 +677,13 @@ export const tripsRoutes = new Elysia({ prefix: '/trips' })
       return status(401, { message: 'Unauthorized' });
     }
 
-    const demoGuard = resolveDemoTripListGuard(status);
+    const [trip] = await listProfileTrips(userId, 'upcoming');
 
-    if (demoGuard !== null) {
-      return demoGuard;
+    if (!trip) {
+      return status(404, { message: 'Active trip not found' });
     }
 
-    return { trip: demoActiveTrip };
+    return { trip: { ...trip, status: 'active' as const } };
   })
   .get(
     '/:id/reviews/eligibility',

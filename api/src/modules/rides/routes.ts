@@ -11,8 +11,45 @@ import {
 } from '../../lib/analytics';
 import { sql } from '../../lib/db';
 import { auth } from '../auth/better-auth';
+import { normalizeSearchText } from '../trips/search-text';
 import { computeCanDrive } from '../verification/service';
-import { demoRides, demoRideDetails } from '../../fixtures/demo-data';
+import { decodePolyline } from '../trips/route-geometry';
+import { getOsrmRoute } from '../trips/routing.service';
+import {
+  createDemoRideMapGeometry,
+  demoRides,
+  demoRideDetails,
+  resolveDemoUserById,
+  resolveDemoCityCoords,
+} from '../../fixtures/demo-data';
+
+const osrmRouteCache = new Map<string, Array<{ latitude: number; longitude: number }>>();
+
+async function getRealRouteCoordinates(
+  originCity: string,
+  destinationCity: string,
+): Promise<Array<{ latitude: number; longitude: number }> | null> {
+  const cacheKey = `${originCity}::${destinationCity}`;
+  const cached = osrmRouteCache.get(cacheKey);
+  if (cached) return cached;
+
+  try {
+    const origin = resolveDemoCityCoords(originCity);
+    const destination = resolveDemoCityCoords(destinationCity);
+
+    const route = await getOsrmRoute([
+      { latitude: origin.latitude, longitude: origin.longitude },
+      { latitude: destination.latitude, longitude: destination.longitude },
+    ]);
+
+    const coordinates = decodePolyline(route.polyline);
+    osrmRouteCache.set(cacheKey, coordinates);
+    return coordinates;
+  } catch (error) {
+    console.error('[rides] OSRM route failed:', error);
+    return null;
+  }
+}
 
 const luggageCapacityType = t.Object({
   small: t.Number({ minimum: 0, maximum: 20 }),
@@ -20,16 +57,89 @@ const luggageCapacityType = t.Object({
   large: t.Number({ minimum: 0, maximum: 20 }),
 });
 
-async function resolveSessionUserId(request: Request): Promise<string | null> {
+type SessionUser = {
+  id: string;
+  email?: string | null;
+  name?: string | null;
+  fullName?: string | null;
+};
+
+async function resolveSessionUser(request: Request): Promise<SessionUser | null> {
   const session = await auth.api.getSession({ headers: request.headers });
-  return session?.user.id ?? null;
+  return session?.user ?? null;
+}
+
+function getInitials(name: string): string {
+  return name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part.charAt(0).toUpperCase())
+    .join('');
+}
+
+function resolveDriverDisplay(user: SessionUser): {
+  driverId: string;
+  driverName: string;
+  driverInitials: string;
+  driverRating?: number;
+} {
+  const demoUser = resolveDemoUserById(user.id);
+  const driverName = demoUser?.name ?? user.fullName ?? user.name ?? 'Conductor';
+
+  return {
+    driverId: user.id,
+    driverName,
+    driverInitials: demoUser?.initials ?? getInitials(driverName),
+    driverRating: demoUser?.rating,
+  };
+}
+
+function matchesRideCityFilter(city: string, query: string | undefined): boolean {
+  const normalizedQuery = normalizeSearchText(query ?? '');
+
+  if (!normalizedQuery) {
+    return true;
+  }
+
+  return normalizeSearchText(city).includes(normalizedQuery);
 }
 
 export const ridesRoutes = new Elysia({ prefix: '/rides' })
-  .get('/', () => ({
-    items: demoRides,
-    total: demoRides.length,
-  }))
+  .get(
+    '/',
+    async ({ query }) => {
+      const filtered = demoRides.filter(
+        (ride) =>
+          matchesRideCityFilter(ride.originCity, query.origin) &&
+          matchesRideCityFilter(ride.destinationCity, query.destination),
+      );
+
+      const items = await Promise.all(
+        filtered.map(async (ride) => {
+          const routeCoordinates = await getRealRouteCoordinates(
+            ride.originCity,
+            ride.destinationCity,
+          );
+          return {
+            ...ride,
+            routeCoordinates: routeCoordinates ?? ride.routeCoordinates,
+          };
+        }),
+      );
+
+      return {
+        items,
+        total: items.length,
+      };
+    },
+    {
+      query: t.Object({
+        origin: t.Optional(t.String()),
+        destination: t.Optional(t.String()),
+      }),
+    },
+  )
   .get(
     '/:id',
     async ({ params, status }) => {
@@ -39,7 +149,14 @@ export const ridesRoutes = new Elysia({ prefix: '/rides' })
         return status(404, { message: 'Ride not found' });
       }
 
-      return { ride };
+      const routeCoordinates = await getRealRouteCoordinates(ride.originCity, ride.destinationCity);
+
+      return {
+        ride: {
+          ...ride,
+          routeCoordinates: routeCoordinates ?? ride.routeCoordinates,
+        },
+      };
     },
     {
       params: t.Object({
@@ -181,15 +298,15 @@ export const ridesRoutes = new Elysia({ prefix: '/rides' })
   .post(
     '/',
     async ({ body, request, status }) => {
-      const actorUserId = await resolveSessionUserId(request);
+      const actorUser = await resolveSessionUser(request);
 
-      if (!actorUserId) {
+      if (!actorUser) {
         return status(401, {
           message: 'Unauthorized',
         });
       }
 
-      const publishEnabled = await getApiBooleanFeatureFlag('enableRidePublishFlow', actorUserId);
+      const publishEnabled = await getApiBooleanFeatureFlag('enableRidePublishFlow', actorUser.id);
 
       if (!publishEnabled) {
         return status(503, {
@@ -197,7 +314,7 @@ export const ridesRoutes = new Elysia({ prefix: '/rides' })
         });
       }
 
-      const canDrive = await computeCanDrive(actorUserId);
+      const canDrive = await computeCanDrive(actorUser.id);
 
       if (!canDrive.canDrive) {
         return status(403, {
@@ -209,6 +326,7 @@ export const ridesRoutes = new Elysia({ prefix: '/rides' })
       }
 
       const payload = ridePublishSchema.parse(body) as RidePublishInput;
+      const driverDisplay = resolveDriverDisplay(actorUser);
       const ride = {
         id: `ride-${Date.now()}`,
         originCity: payload.originCity,
@@ -217,11 +335,13 @@ export const ridesRoutes = new Elysia({ prefix: '/rides' })
         availableSeats: payload.availableSeats,
         luggageCapacity: payload.luggageCapacity,
         seatPriceArsCents: payload.seatPriceArsCents,
+        ...driverDisplay,
+        ...createDemoRideMapGeometry(payload.originCity, payload.destinationCity),
       };
       demoRides.unshift(ride);
 
       captureApiEvent({
-        distinctId: actorUserId,
+        distinctId: actorUser.id,
         event: 'ride created',
         properties: {
           originCity: ride.originCity,
