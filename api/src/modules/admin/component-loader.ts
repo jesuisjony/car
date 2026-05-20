@@ -1,9 +1,20 @@
-import { ComponentLoader } from 'adminjs';
+import type { ComponentLoader } from 'adminjs';
 
-const componentLoader = new ComponentLoader();
-
-export const AdminComponents = {
-  Dashboard: componentLoader.add('AdminDashboard', './components/dashboard.jsx'),
+type LoadedAdminComponents = {
+  AdminComponents: {
+    Dashboard: string;
+  };
+  adminComponentLoader: ComponentLoader;
 };
 
-export { componentLoader as adminComponentLoader };
+export async function loadAdminComponents(): Promise<LoadedAdminComponents> {
+  const { ComponentLoader } = await import('adminjs');
+  const componentLoader = new ComponentLoader();
+
+  return {
+    AdminComponents: {
+      Dashboard: componentLoader.add('AdminDashboard', './components/dashboard.jsx'),
+    },
+    adminComponentLoader: componentLoader,
+  };
+}

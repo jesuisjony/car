@@ -171,9 +171,7 @@ async function buildDriverDashboard(sessionUser: SessionUser): Promise<DriverDas
   const latestDriverDocumentStatus = await getLatestDriverDocumentStatus(sessionUser.id);
   const latestBackgroundCheckStatus = await getLatestBackgroundCheckStatus(sessionUser.id);
   const vehicleComplete = Boolean(demoProfile?.vehicle) && licenseComplete;
-  const backgroundCheckComplete =
-    latestBackgroundCheckStatus === 'approved' ||
-    (Boolean(demoProfile?.vehicle) && licenseComplete && !latestBackgroundCheckStatus);
+  const backgroundCheckComplete = latestBackgroundCheckStatus === 'approved';
   const backgroundCheckPending =
     latestBackgroundCheckStatus === 'pending' || latestBackgroundCheckStatus === 'requires_review';
   const missingRequirements: DriverDashboardResponse['profile']['missingRequirements'] = [];

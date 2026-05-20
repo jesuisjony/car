@@ -1,9 +1,11 @@
-import Adapter, { Database, Resource } from '@adminjs/sql';
-import AdminJS, { type CurrentAdmin } from 'adminjs';
+import type Adapter from '@adminjs/sql';
+import type { Database, Resource } from '@adminjs/sql';
+import type AdminJS from 'adminjs';
+import type { CurrentAdmin } from 'adminjs';
 import { Elysia } from 'elysia';
 
 import { env } from '../../config/env';
-import { AdminComponents, adminComponentLoader } from './component-loader';
+import { loadAdminComponents } from './component-loader';
 import { buildAdminDashboardData } from './dashboard';
 import { buildAdminAssets, buildAdminRoutes } from './router';
 import { buildAdminResources } from './resources';
@@ -25,6 +27,16 @@ type AdminRouterShape = {
 
 let isAdapterRegistered = false;
 let adminInstancePromise: Promise<AdminJS> | null = null;
+let adminDependenciesPromise: Promise<LoadedAdminDependencies> | null = null;
+
+type LoadedAdminDependencies = {
+  Adapter: typeof Adapter;
+  AdminJS: typeof AdminJS;
+  Database: typeof Database;
+  Resource: typeof Resource;
+  AdminComponents: Awaited<ReturnType<typeof loadAdminComponents>>['AdminComponents'];
+  adminComponentLoader: Awaited<ReturnType<typeof loadAdminComponents>>['adminComponentLoader'];
+};
 
 function getDatabaseName(): string {
   try {
@@ -35,12 +47,36 @@ function getDatabaseName(): string {
   }
 }
 
-function registerAdminAdapter(): void {
+async function loadAdminDependencies(): Promise<LoadedAdminDependencies> {
+  if (!adminDependenciesPromise) {
+    adminDependenciesPromise = Promise.all([
+      import('@adminjs/sql'),
+      import('adminjs'),
+      loadAdminComponents(),
+    ]).then(([sqlModule, adminjsModule, components]) => ({
+      Adapter: sqlModule.default,
+      AdminJS: adminjsModule.default,
+      Database: sqlModule.Database,
+      Resource: sqlModule.Resource,
+      AdminComponents: components.AdminComponents,
+      adminComponentLoader: components.adminComponentLoader,
+    }));
+  }
+
+  return adminDependenciesPromise;
+}
+
+function registerAdminAdapter(
+  dependencies: Pick<LoadedAdminDependencies, 'AdminJS' | 'Database' | 'Resource'>,
+): void {
   if (isAdapterRegistered) {
     return;
   }
 
-  AdminJS.registerAdapter({ Database, Resource });
+  dependencies.AdminJS.registerAdapter({
+    Database: dependencies.Database,
+    Resource: dependencies.Resource,
+  });
   isAdapterRegistered = true;
 }
 
@@ -57,23 +93,25 @@ function toCurrentAdmin(adminUser: AdminUser): CurrentAdmin {
 async function getAdminInstance(): Promise<AdminJS> {
   if (!adminInstancePromise) {
     adminInstancePromise = (async () => {
-      registerAdminAdapter();
+      const dependencies = await loadAdminDependencies();
 
-      const database = await new Adapter('postgresql', {
+      registerAdminAdapter(dependencies);
+
+      const database = await new dependencies.Adapter('postgresql', {
         connectionString: env.DATABASE_URL,
         database: getDatabaseName(),
       }).init();
 
-      const admin = new AdminJS({
+      const admin = new dependencies.AdminJS({
         rootPath: adminRootPath,
-        componentLoader: adminComponentLoader,
+        componentLoader: dependencies.adminComponentLoader,
         branding: {
           companyName: 'Car Operations',
           withMadeWithLove: false,
         },
         resources: buildAdminResources(database),
         dashboard: {
-          component: AdminComponents.Dashboard,
+          component: dependencies.AdminComponents.Dashboard,
           handler: buildAdminDashboardData,
         },
       });
@@ -90,6 +128,7 @@ async function getAdminInstance(): Promise<AdminJS> {
 
 async function buildAdminRouter(): Promise<Elysia> {
   const admin = await getAdminInstance();
+  const { AdminJS } = await loadAdminDependencies();
   const adminRouter = (AdminJS as unknown as { Router: AdminRouterShape }).Router;
 
   const router = new Elysia({ name: 'admin-router', prefix: admin.options.rootPath })
@@ -166,6 +205,17 @@ async function createAdminRoutes(): Promise<Elysia> {
     .use(adminRouter);
 }
 
+async function createEnabledAdminRoutes(): Promise<Elysia> {
+  try {
+    return await createAdminRoutes();
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    console.error(`Admin routes disabled: ${message}`);
+
+    return new Elysia({ name: 'admin-routes-disabled' });
+  }
+}
+
 export const adminRoutes = env.ADMIN_ENABLED
-  ? await createAdminRoutes()
+  ? await createEnabledAdminRoutes()
   : new Elysia({ name: 'admin-routes-disabled' });
