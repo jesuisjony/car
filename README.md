@@ -622,7 +622,7 @@ API includes:
 
 ## Didit KYC Setup (Initial Integration)
 
-The current Didit KYC integration uses backend-created sessions plus native SDK launch on mobile:
+The current Didit KYC integration uses backend-created sessions plus native SDK launch on mobile, with an in-app browser fallback:
 
 - `POST /verification/kyc/sessions`
 - `GET /verification/kyc/status/:userId`
@@ -632,7 +632,8 @@ The current Didit KYC integration uses backend-created sessions plus native SDK 
 Runtime behavior by platform:
 
 - iOS / Android: `@didit-protocol/sdk-react-native` with session token
-- Web: opens Didit `verificationUrl` fallback
+- iOS / Android fallback: opens Didit `verificationUrl` in an in-app browser wrapper
+- Web: opens Didit `verificationUrl` through the Expo web browser bridge
 
 ### 1. Configure Didit Console
 
