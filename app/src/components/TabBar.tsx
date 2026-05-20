@@ -120,7 +120,7 @@ export function TabBar(props: TabBarProps): JSX.Element {
               testID={options.tabBarButtonTestID}
               onPress={onPress}
               onLongPress={onLongPress}
-              className={`h-13 w-14 items-center justify-center gap-1 rounded-2xl ${
+              className={`h-13 flex-1 items-center justify-center gap-1 rounded-2xl ${
                 isFocused ? 'bg-white/90' : 'bg-transparent'
               }`}
               style={
@@ -142,6 +142,7 @@ export function TabBar(props: TabBarProps): JSX.Element {
                 className={isFocused ? 'text-primary-600' : 'text-gray-500'}
               />
               <Text
+                numberOfLines={1}
                 className={`text-xs ${
                   isFocused ? 'font-bold text-primary-600' : 'font-semibold text-gray-600'
                 }`}
