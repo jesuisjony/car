@@ -6,6 +6,19 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAppOverlay } from '../../src/providers/AppOverlayProvider';
 import { useThreadMessages, useSendMessage } from '../../src/lib/chat';
 
+function formatMessageTime(value: string): string {
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) {
+    return '';
+  }
+
+  return new Intl.DateTimeFormat('es-AR', {
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(date);
+}
+
 export default function MessageThreadScreen(): JSX.Element {
   const router = useRouter();
   const { threadId } = useLocalSearchParams<{ threadId: string }>();
@@ -94,14 +107,14 @@ export default function MessageThreadScreen(): JSX.Element {
                 }`}
                 style={{ fontFamily: 'PlusJakartaSans-Regular' }}
               >
-                {m.text}
+                {m.text ?? 'Imagen adjunta'}
               </Text>
             </View>
             <Text
               className={`mt-1 text-xs text-gray-500 ${m.fromMe ? 'text-right' : 'text-left'}`}
               style={{ fontFamily: 'PlusJakartaSans-Regular' }}
             >
-              {m.time}
+              {formatMessageTime(m.createdAt)}
             </Text>
           </View>
         ))}

@@ -59,6 +59,36 @@ export const chatHistoryQuerySchema = z.object({
   before: z.string().datetime().optional(),
 });
 
+export const chatThreadSummarySchema = z.object({
+  id: z.string().uuid(),
+  bookingId: z.string().uuid(),
+  participantId: z.string().uuid(),
+  participantName: z.string().min(1),
+  participantInitials: z.string().min(1).max(3),
+  originCity: z.string().min(1),
+  destinationCity: z.string().min(1),
+  departureAt: z.string().datetime(),
+  lastMessage: z.string().nullable(),
+  lastMessageAt: z.string().datetime().nullable(),
+  unread: z.boolean(),
+});
+
+export const chatThreadListResponseSchema = z.object({
+  items: z.array(chatThreadSummarySchema),
+  total: z.number().int().nonnegative(),
+});
+
+export const chatThreadMessageSchema = chatMessageSchema.extend({
+  threadId: z.string().uuid(),
+  fromMe: z.boolean(),
+});
+
+export const chatThreadMessagesResponseSchema = z.object({
+  items: z.array(chatThreadMessageSchema),
+  total: z.number().int().nonnegative(),
+  nextCursor: z.string().datetime().nullable(),
+});
+
 export const chatUploadTicketRequestSchema = z.object({
   mimeType: z.enum(['image/jpeg', 'image/png', 'image/webp']),
   sizeBytes: z
@@ -100,6 +130,10 @@ export type ChatSendMessageInput = z.infer<typeof chatSendMessageSchema>;
 export type ChatMessage = z.infer<typeof chatMessageSchema>;
 export type ChatHistoryResponse = z.infer<typeof chatHistoryResponseSchema>;
 export type ChatHistoryQuery = z.infer<typeof chatHistoryQuerySchema>;
+export type ChatThreadSummary = z.infer<typeof chatThreadSummarySchema>;
+export type ChatThreadListResponse = z.infer<typeof chatThreadListResponseSchema>;
+export type ChatThreadMessage = z.infer<typeof chatThreadMessageSchema>;
+export type ChatThreadMessagesResponse = z.infer<typeof chatThreadMessagesResponseSchema>;
 export type ChatUploadTicketRequest = z.infer<typeof chatUploadTicketRequestSchema>;
 export type ChatUploadTicketResponse = z.infer<typeof chatUploadTicketResponseSchema>;
 export type AdminDecryptMessageRequest = z.infer<typeof adminDecryptMessageRequestSchema>;

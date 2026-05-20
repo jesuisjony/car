@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, isNull, lt } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNull, lt, or } from 'drizzle-orm';
 import { z } from 'zod';
 
 import type {
@@ -6,6 +6,8 @@ import type {
   ChatHistoryResponse,
   ChatMessage,
   ChatSendMessageInput,
+  ChatThreadListResponse,
+  ChatThreadMessagesResponse,
   ChatUploadTicketRequest,
   ChatUploadTicketResponse,
   LegalExportResponse,
@@ -20,6 +22,7 @@ import {
   chatMessageAttachments,
   chatThreads,
   rides,
+  users,
   userRoles,
 } from '../../db/schema';
 import { db } from '../../lib/db';
@@ -32,6 +35,10 @@ type BookingContext = {
   bookingCompletedAt: Date | null;
   driverUserId: string;
   passengerUserId: string;
+};
+
+type ThreadContext = BookingContext & {
+  threadId: string;
 };
 
 const storedMessagePayloadSchema = z.object({
@@ -150,6 +157,42 @@ async function getThreadByBooking(
     .limit(1);
 
   return rows[0] ?? null;
+}
+
+async function resolveThreadContext(threadId: string): Promise<ThreadContext> {
+  const row = await db
+    .select({
+      threadId: chatThreads.id,
+      bookingId: bookings.id,
+      bookingStatus: bookings.status,
+      bookingCompletedAt: bookings.completedAt,
+      driverUserId: rides.driverUserId,
+      passengerUserId: bookings.passengerUserId,
+    })
+    .from(chatThreads)
+    .innerJoin(bookings, eq(chatThreads.bookingId, bookings.id))
+    .innerJoin(rides, eq(bookings.rideId, rides.id))
+    .where(eq(chatThreads.id, threadId))
+    .limit(1);
+
+  if (!row[0]) {
+    throw new ChatServiceError(404, 'THREAD_NOT_FOUND', 'Chat thread not found');
+  }
+
+  return row[0];
+}
+
+async function requireParticipantThreadContext(
+  threadId: string,
+  actorUserId: string,
+): Promise<ThreadContext> {
+  const context = await resolveThreadContext(threadId);
+
+  if (context.driverUserId !== actorUserId && context.passengerUserId !== actorUserId) {
+    throw new ChatServiceError(403, 'FORBIDDEN', 'User is not part of this booking chat');
+  }
+
+  return context;
 }
 
 async function writeAuditEvent(input: {
@@ -280,11 +323,171 @@ async function fetchAttachmentsByMessageIds(
   return map;
 }
 
+function getInitials(fullName: string): string {
+  const initials = fullName
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? '')
+    .join('');
+
+  return initials || '?';
+}
+
 export async function assertUserCanAccessBookingChat(
   bookingId: string,
   actorUserId: string,
 ): Promise<void> {
   await requireParticipantContext(bookingId, actorUserId);
+}
+
+export async function listChatThreadsForUser(actorUserId: string): Promise<ChatThreadListResponse> {
+  const rows = await db
+    .select({
+      threadId: chatThreads.id,
+      bookingId: bookings.id,
+      bookingStatus: bookings.status,
+      bookingCompletedAt: bookings.completedAt,
+      threadCreatedAt: chatThreads.createdAt,
+      driverUserId: rides.driverUserId,
+      passengerUserId: bookings.passengerUserId,
+      originCity: rides.originCity,
+      destinationCity: rides.destinationCity,
+      departureAt: rides.departureAt,
+    })
+    .from(chatThreads)
+    .innerJoin(bookings, eq(chatThreads.bookingId, bookings.id))
+    .innerJoin(rides, eq(bookings.rideId, rides.id))
+    .where(or(eq(rides.driverUserId, actorUserId), eq(bookings.passengerUserId, actorUserId)))
+    .orderBy(desc(chatThreads.createdAt));
+
+  const activeRows: typeof rows = [];
+
+  for (const row of rows) {
+    const bookingContext: BookingContext = {
+      bookingId: row.bookingId,
+      bookingStatus: row.bookingStatus,
+      bookingCompletedAt: row.bookingCompletedAt,
+      driverUserId: row.driverUserId,
+      passengerUserId: row.passengerUserId,
+    };
+
+    await purgeExpiredBookingMessages(bookingContext, actorUserId);
+
+    if (!isRetentionExpired(row.bookingCompletedAt)) {
+      activeRows.push(row);
+    }
+  }
+
+  if (activeRows.length === 0) {
+    return { items: [], total: 0 };
+  }
+
+  const participantIds = Array.from(
+    new Set(
+      activeRows.map((row) =>
+        row.driverUserId === actorUserId ? row.passengerUserId : row.driverUserId,
+      ),
+    ),
+  );
+
+  const participantRows = await db
+    .select({
+      id: users.id,
+      fullName: users.fullName,
+    })
+    .from(users)
+    .where(inArray(users.id, participantIds));
+
+  const participantsById = new Map(participantRows.map((user) => [user.id, user]));
+  const threadIds = activeRows.map((row) => row.threadId);
+  const threadsById = new Map(activeRows.map((row) => [row.threadId, row]));
+  const messageRows = await db
+    .select({
+      id: chatMessages.id,
+      threadId: chatMessages.threadId,
+      senderUserId: chatMessages.senderUserId,
+      messageType: chatMessages.messageType,
+      encryptedContent: chatMessages.encryptedContent,
+      iv: chatMessages.iv,
+      authTag: chatMessages.authTag,
+      keyVersion: chatMessages.keyVersion,
+      createdAt: chatMessages.createdAt,
+    })
+    .from(chatMessages)
+    .where(and(inArray(chatMessages.threadId, threadIds), isNull(chatMessages.deletedAt)))
+    .orderBy(desc(chatMessages.createdAt));
+
+  const latestMessagesByThreadId = new Map<string, ChatMessage>();
+
+  for (const row of messageRows) {
+    if (latestMessagesByThreadId.has(row.threadId)) {
+      continue;
+    }
+
+    const thread = threadsById.get(row.threadId);
+
+    if (!thread) {
+      continue;
+    }
+
+    latestMessagesByThreadId.set(
+      row.threadId,
+      await decodeMessage({
+        id: row.id,
+        bookingId: thread.bookingId,
+        senderUserId: row.senderUserId,
+        messageType: row.messageType,
+        encryptedContent: row.encryptedContent,
+        iv: row.iv,
+        authTag: row.authTag,
+        keyVersion: row.keyVersion,
+        createdAt: row.createdAt,
+        attachment: null,
+      }),
+    );
+  }
+
+  const items = activeRows
+    .map((row) => {
+      const participantId =
+        row.driverUserId === actorUserId ? row.passengerUserId : row.driverUserId;
+      const participant = participantsById.get(participantId);
+      const lastMessage = latestMessagesByThreadId.get(row.threadId);
+
+      return {
+        id: row.threadId,
+        bookingId: row.bookingId,
+        participantId,
+        participantName: participant?.fullName ?? 'Usuario',
+        participantInitials: getInitials(participant?.fullName ?? 'Usuario'),
+        originCity: row.originCity,
+        destinationCity: row.destinationCity,
+        departureAt: row.departureAt.toISOString(),
+        lastMessage:
+          lastMessage?.text ??
+          (lastMessage?.attachment ? 'Imagen adjunta' : 'No hay mensajes en esta conversación.'),
+        lastMessageAt: lastMessage?.createdAt ?? null,
+        unread: false,
+      };
+    })
+    .sort((left, right) => {
+      const leftThread = threadsById.get(left.id);
+      const rightThread = threadsById.get(right.id);
+      const leftTime = left.lastMessageAt
+        ? Date.parse(left.lastMessageAt)
+        : (leftThread?.threadCreatedAt.getTime() ?? 0);
+      const rightTime = right.lastMessageAt
+        ? Date.parse(right.lastMessageAt)
+        : (rightThread?.threadCreatedAt.getTime() ?? 0);
+
+      return rightTime - leftTime;
+    });
+
+  return {
+    items,
+    total: items.length,
+  };
 }
 
 export async function createChatMessage(input: {
@@ -407,6 +610,20 @@ export async function createChatMessage(input: {
   });
 }
 
+export async function createChatMessageInThread(input: {
+  threadId: string;
+  actorUserId: string;
+  payload: ChatSendMessageInput;
+}): Promise<ChatMessage> {
+  const threadContext = await requireParticipantThreadContext(input.threadId, input.actorUserId);
+
+  return createChatMessage({
+    bookingId: threadContext.bookingId,
+    actorUserId: input.actorUserId,
+    payload: input.payload,
+  });
+}
+
 export async function listChatMessages(input: {
   bookingId: string;
   actorUserId: string;
@@ -491,6 +708,31 @@ export async function listChatMessages(input: {
     items: ordered,
     total: ordered.length,
     nextCursor,
+  };
+}
+
+export async function listChatMessagesForThread(input: {
+  threadId: string;
+  actorUserId: string;
+  limit: number;
+  before?: string;
+}): Promise<ChatThreadMessagesResponse> {
+  const threadContext = await requireParticipantThreadContext(input.threadId, input.actorUserId);
+  const response = await listChatMessages({
+    bookingId: threadContext.bookingId,
+    actorUserId: input.actorUserId,
+    limit: input.limit,
+    before: input.before,
+  });
+
+  return {
+    items: response.items.map((message) => ({
+      ...message,
+      threadId: input.threadId,
+      fromMe: message.senderUserId === input.actorUserId,
+    })),
+    total: response.total,
+    nextCursor: response.nextCursor,
   };
 }
 

@@ -13,10 +13,13 @@ import { broadcastBookingChatEvent } from '../ws/register';
 import {
   ChatServiceError,
   createChatMessage,
+  createChatMessageInThread,
   decryptMessageForAdmin,
   exportBookingChatForLegal,
   issueBookingAttachmentUploadTicket,
   listChatMessages,
+  listChatMessagesForThread,
+  listChatThreadsForUser,
 } from './service';
 
 async function resolveSessionUserId(request: Request): Promise<string | null> {
@@ -38,8 +41,6 @@ function toHttpError(status: (code: number, value: unknown) => unknown, error: u
   });
 }
 
-import { demoThreads, demoMessages } from '../../fixtures/demo-data';
-
 export const chatRoutes = new Elysia({ prefix: '/chat' })
   .get('/threads', async ({ request, status }) => {
     const userId = await resolveSessionUserId(request);
@@ -48,23 +49,51 @@ export const chatRoutes = new Elysia({ prefix: '/chat' })
       return status(401, { message: 'Unauthorized' });
     }
 
-    return { items: demoThreads, total: demoThreads.length };
+    try {
+      return await listChatThreadsForUser(userId);
+    } catch (error) {
+      captureApiException(error, userId, {
+        route: '/chat/threads',
+      });
+      return toHttpError(status, error);
+    }
   })
   .get(
     '/threads/:threadId/messages',
-    async ({ params, request, status }) => {
+    async ({ params, query, request, status }) => {
       const userId = await resolveSessionUserId(request);
 
       if (!userId) {
         return status(401, { message: 'Unauthorized' });
       }
 
-      const messages = demoMessages.get(params.threadId) ?? [];
-      return { items: messages, total: messages.length };
+      try {
+        const parsedQuery = chatHistoryQuerySchema.parse({
+          limit: query.limit ? Number(query.limit) : 30,
+          before: query.before,
+        });
+
+        return await listChatMessagesForThread({
+          threadId: params.threadId,
+          actorUserId: userId,
+          limit: parsedQuery.limit,
+          before: parsedQuery.before,
+        });
+      } catch (error) {
+        captureApiException(error, userId, {
+          route: '/chat/threads/:threadId/messages',
+          threadId: params.threadId,
+        });
+        return toHttpError(status, error);
+      }
     },
     {
       params: t.Object({
-        threadId: t.String({ minLength: 1 }),
+        threadId: t.String({ format: 'uuid' }),
+      }),
+      query: t.Object({
+        limit: t.Optional(t.String()),
+        before: t.Optional(t.String()),
       }),
     },
   )
@@ -77,25 +106,63 @@ export const chatRoutes = new Elysia({ prefix: '/chat' })
         return status(401, { message: 'Unauthorized' });
       }
 
-      const message = {
-        id: `msg-${Date.now()}`,
-        threadId: params.threadId,
-        text: body.text,
-        fromMe: true,
-        time: new Date().toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' }),
-      };
+      try {
+        const payload = chatSendMessageSchema.parse(body);
+        const message = await createChatMessageInThread({
+          threadId: params.threadId,
+          actorUserId: userId,
+          payload,
+        });
 
-      const existing = demoMessages.get(params.threadId) ?? [];
-      demoMessages.set(params.threadId, [...existing, message]);
+        broadcastBookingChatEvent(message.bookingId, {
+          event: 'chat:message',
+          item: message,
+        });
 
-      return { item: message };
+        captureApiEvent({
+          distinctId: userId,
+          event: 'chat message sent',
+          properties: {
+            bookingId: message.bookingId,
+            messageType: message.messageType,
+          },
+        });
+
+        return {
+          item: {
+            ...message,
+            threadId: params.threadId,
+            fromMe: true,
+          },
+        };
+      } catch (error) {
+        captureApiException(error, userId, {
+          route: '/chat/threads/:threadId/messages',
+          threadId: params.threadId,
+        });
+        return toHttpError(status, error);
+      }
     },
     {
       params: t.Object({
-        threadId: t.String({ minLength: 1 }),
+        threadId: t.String({ format: 'uuid' }),
       }),
       body: t.Object({
-        text: t.String({ minLength: 1, maxLength: 4000 }),
+        clientMessageId: t.String({ format: 'uuid' }),
+        messageType: t.Union([t.Literal('text'), t.Literal('image')]),
+        text: t.Optional(t.String({ minLength: 1, maxLength: 4000 })),
+        attachment: t.Optional(
+          t.Object({
+            objectKey: t.String({ minLength: 1 }),
+            mimeType: t.Union([
+              t.Literal('image/jpeg'),
+              t.Literal('image/png'),
+              t.Literal('image/webp'),
+            ]),
+            sizeBytes: t.Number({ minimum: 1, maximum: 5 * 1024 * 1024 }),
+            sha256: t.String({ minLength: 64, maxLength: 64 }),
+          }),
+        ),
       }),
     },
   )

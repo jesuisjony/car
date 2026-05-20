@@ -3,7 +3,23 @@ import { ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useThreads } from '../../src/lib/chat';
-import { useTrip } from '../../src/lib/trips';
+
+function formatTripDate(value: string | undefined): string {
+  if (!value) {
+    return '—';
+  }
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) {
+    return '—';
+  }
+
+  return new Intl.DateTimeFormat('es-AR', {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  }).format(date);
+}
 
 export default function MessagesTripContextScreen(): JSX.Element {
   const router = useRouter();
@@ -12,8 +28,6 @@ export default function MessagesTripContextScreen(): JSX.Element {
 
   const { data: threadsData } = useThreads();
   const thread = threadsData?.items.find((t) => t.id === threadId);
-  const { data: tripData } = useTrip(thread?.tripId ?? '');
-  const trip = tripData?.trip;
 
   return (
     <ScrollView
@@ -60,7 +74,7 @@ export default function MessagesTripContextScreen(): JSX.Element {
             className="text-base font-extrabold text-primary-600"
             style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
           >
-            {trip?.origin ?? '—'}
+            {thread?.originCity ?? '—'}
           </Text>
         </View>
         <View className="flex-row items-center justify-between">
@@ -74,7 +88,7 @@ export default function MessagesTripContextScreen(): JSX.Element {
             className="text-base font-extrabold text-primary-600"
             style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
           >
-            {trip?.destination ?? '—'}
+            {thread?.destinationCity ?? '—'}
           </Text>
         </View>
         <View className="flex-row items-center justify-between">
@@ -88,7 +102,7 @@ export default function MessagesTripContextScreen(): JSX.Element {
             className="text-base font-extrabold text-primary-600"
             style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
           >
-            {trip?.date ?? '—'} · {trip?.departureTime ?? '—'}
+            {formatTripDate(thread?.departureAt)}
           </Text>
         </View>
         <View className="flex-row items-center justify-between">
@@ -96,13 +110,13 @@ export default function MessagesTripContextScreen(): JSX.Element {
             className="text-sm font-bold text-gray-600"
             style={{ fontFamily: 'PlusJakartaSans-Bold' }}
           >
-            Precio
+            Conversación
           </Text>
           <Text
             className="text-base font-extrabold text-primary-600"
             style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
           >
-            {trip?.currency} {trip?.price?.toLocaleString('es-AR') ?? '—'}
+            {thread?.participantName ?? '—'}
           </Text>
         </View>
       </View>

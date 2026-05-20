@@ -12,6 +12,23 @@ type MessageThreadRowProps = {
   onPress: () => void;
 };
 
+function formatThreadTime(value: string | null): string {
+  if (!value) {
+    return '';
+  }
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) {
+    return '';
+  }
+
+  return new Intl.DateTimeFormat('es-AR', {
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(date);
+}
+
 function MessageThreadRow({ thread, isLast, onPress }: MessageThreadRowProps): JSX.Element {
   return (
     <Pressable
@@ -62,7 +79,7 @@ function MessageThreadRow({ thread, isLast, onPress }: MessageThreadRowProps): J
               numberOfLines={1}
               style={{ fontFamily: 'PlusJakartaSans-SemiBold' }}
             >
-              {thread.lastMessageTime}
+              {formatThreadTime(thread.lastMessageAt)}
             </Text>
             {thread.unread ? <View className="size-2.5 rounded-full bg-gray-500" /> : null}
           </View>
