@@ -54,6 +54,31 @@ describe('auth routes', () => {
     expect(response.status).toBe(401);
   });
 
+  it('exposes supported phone countries for auth screens', async () => {
+    const app = await createApiApp({ bootstrapDatabase: false });
+
+    const response = await app.handle(new Request('http://localhost/auth/phone/countries'));
+    const payload = (await response.json()) as {
+      defaultCountry: string;
+      countries: Array<{
+        code: string;
+        dialCode: string;
+        example: string;
+        label: string;
+      }>;
+    };
+
+    expect(response.status).toBe(200);
+    expect(payload.defaultCountry).toBe('AR');
+    expect(payload.countries.length).toBeGreaterThan(200);
+    expect(payload.countries[0]).toMatchObject({
+      code: 'AR',
+      dialCode: '+54',
+      label: 'Argentina',
+    });
+    expect(payload.countries.some((country) => country.code === 'US')).toBe(true);
+  });
+
   it('requires authentication for verifying email verification OTP', async () => {
     const app = await createApiApp({ bootstrapDatabase: false });
 
