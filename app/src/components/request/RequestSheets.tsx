@@ -41,7 +41,7 @@ type IdleLocation = {
   emphasized?: boolean;
 };
 
-function CitySearchSheet({
+export function CitySearchSheet({
   initialQuery,
   placeholder,
   autoFocus = false,

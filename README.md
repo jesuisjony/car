@@ -76,6 +76,9 @@ bun install
 cp .env.example .env
 ```
 
+The initial admin backoffice scaffold is now feature-flagged. Keep `ADMIN_ENABLED=false`
+until the admin host, cookies, and first admin user are configured.
+
 ### 4. Verify local infrastructure
 
 Ensure your local PostgreSQL and Redis services are running, then validate readiness:
@@ -373,9 +376,12 @@ marketing deployment independent and avoids route conflicts when the app goes li
 - `PORT` (injected by Railway; API falls back to this value when present)
 - `DATABASE_URL`
 - `DATABASE_POOL_MAX` (default `5`; total database connections scale with API replicas)
+- `ADMIN_ENABLED`, `ADMIN_BASE_URL`, `ADMIN_ROOT_PATH`, `ADMIN_ALLOWED_ROLES`
 - `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `BETTER_AUTH_BASE_PATH`, `BETTER_AUTH_TRUSTED_ORIGINS`
 - `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`
 - `JWT_ACCESS_EXPIRES_IN`, `JWT_REFRESH_EXPIRES_IN`
+
+Keep `ADMIN_ENABLED=false` until the admin host, cookie scope, and first backoffice role assignments are configured.
 
 ### Authentication providers
 
