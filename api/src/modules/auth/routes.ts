@@ -137,6 +137,7 @@ const profileUpdateSchema = z
     dni: z.string().min(7).max(12).optional(),
     phoneNumber: z.string().trim().optional(),
     phoneCountry: phoneCountrySchema.optional(),
+    bio: z.string().max(500).optional(),
   })
   .superRefine(({ phoneNumber, phoneCountry }, context) => {
     const normalizedInput = phoneNumber?.trim();
@@ -304,6 +305,10 @@ export const authRoutes = new Elysia({ prefix: '/auth' })
         updateData.dni = parsed.dni;
       }
 
+      if (parsed.bio !== undefined) {
+        updateData.bio = parsed.bio;
+      }
+
       if (parsed.phoneNumber !== undefined) {
         const trimmedPhone = parsed.phoneNumber.trim();
 
@@ -368,6 +373,7 @@ export const authRoutes = new Elysia({ prefix: '/auth' })
         dni: t.Optional(t.String({ minLength: 7, maxLength: 12 })),
         phoneCountry: t.Optional(t.String({ minLength: 2, maxLength: 2 })),
         phoneNumber: t.Optional(t.String()),
+        bio: t.Optional(t.String({ maxLength: 500 })),
       }),
     },
   )

@@ -1,41 +1,76 @@
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Alert,
+  Pressable,
+  ScrollView,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useQueryClient } from '@tanstack/react-query';
 
 import { useCurrentUser } from '../../src/lib/user';
+import { updateAuthenticatedProfile } from '../../src/lib/auth';
 
 export default function ProfileEditScreen(): JSX.Element {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const queryClient = useQueryClient();
   const { data: userData } = useCurrentUser();
   const user = userData?.user;
 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
+  const [bio, setBio] = useState('');
+  const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
     if (user) {
-      setName(user.name);
-      setEmail(user.email);
+      setName(user.name ?? '');
+      setEmail(user.email ?? '');
+      setBio(user.bio ?? '');
     }
   }, [user]);
+
+  const handleSave = async (): Promise<void> => {
+    if (isSaving) return;
+
+    setIsSaving(true);
+    try {
+      await updateAuthenticatedProfile({
+        fullName: name,
+        bio: bio.trim() || undefined,
+      });
+      await queryClient.invalidateQueries({ queryKey: ['users', 'me'] });
+      router.back();
+    } catch (error) {
+      Alert.alert(
+        'Error',
+        error instanceof Error ? error.message : 'No pudimos guardar los cambios.',
+      );
+    } finally {
+      setIsSaving(false);
+    }
+  };
 
   return (
     <View
       className="flex-1 bg-cream-50 px-6"
       style={{ paddingTop: insets.top + 24, paddingBottom: Math.max(insets.bottom, 16) + 24 }}
     >
-      <View style={{ gap: 24 }}>
-        <Text
-          className="text-[22px] text-primary-600"
-          style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
-          onPress={() => router.back()}
-        >
-          ‹
-        </Text>
-
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: 24 }}>
         <View style={{ gap: 8 }}>
+          <Text
+            className="text-[22px] text-primary-600"
+            style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
+            onPress={() => router.back()}
+          >
+            ‹
+          </Text>
+
           <Text
             className="text-3xl font-black text-primary-600"
             style={{
@@ -63,6 +98,7 @@ export default function ProfileEditScreen(): JSX.Element {
               style={{ fontFamily: 'PlusJakartaSans-Bold' }}
             />
           </View>
+
           <View style={{ gap: 4 }}>
             <Text
               className="text-sm font-bold text-gray-600"
@@ -73,26 +109,55 @@ export default function ProfileEditScreen(): JSX.Element {
             <TextInput
               value={email}
               onChangeText={setEmail}
+              editable={false}
               keyboardType="email-address"
-              className="h-[52px] rounded-xl border border-gray-200 bg-white px-4 text-base font-bold text-primary-600"
+              className="h-[52px] rounded-xl border border-gray-200 bg-gray-100 px-4 text-base font-bold text-gray-500"
               style={{ fontFamily: 'PlusJakartaSans-Bold' }}
+            />
+            <Text className="text-xs font-medium text-gray-500">
+              Cambiar el email requiere verificación. Hacelo desde el perfil.
+            </Text>
+          </View>
+
+          <View style={{ gap: 4 }}>
+            <Text
+              className="text-sm font-bold text-gray-600"
+              style={{ fontFamily: 'PlusJakartaSans-Bold' }}
+            >
+              Bio
+            </Text>
+            <TextInput
+              value={bio}
+              onChangeText={setBio}
+              multiline
+              numberOfLines={4}
+              textAlignVertical="top"
+              placeholder="Contá cómo coordinás tus viajes..."
+              placeholderTextColor="#9CA3AF"
+              className="min-h-[100px] rounded-xl border border-gray-200 bg-white px-4 py-3 text-base font-bold text-primary-600"
+              style={{ fontFamily: 'PlusJakartaSans-Bold', lineHeight: 22 }}
             />
           </View>
         </View>
-      </View>
-
-      <View className="flex-1" />
+      </ScrollView>
 
       <Pressable
-        onPress={() => router.back()}
-        className="h-[54px] items-center justify-center rounded-2xl bg-primary-600"
+        onPress={() => {
+          void handleSave();
+        }}
+        disabled={isSaving}
+        className={`h-[54px] items-center justify-center rounded-2xl ${isSaving ? 'bg-gray-400' : 'bg-primary-600'}`}
       >
-        <Text
-          className="text-base font-extrabold text-white"
-          style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
-        >
-          Guardar cambios
-        </Text>
+        {isSaving ? (
+          <ActivityIndicator color="#ffffff" />
+        ) : (
+          <Text
+            className="text-base font-extrabold text-white"
+            style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
+          >
+            Guardar cambios
+          </Text>
+        )}
       </Pressable>
     </View>
   );

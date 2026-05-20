@@ -1,10 +1,23 @@
 import { useRouter } from 'expo-router';
-import { Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PrimaryButton, SecondaryButton } from '@car/ui';
 
 import { useActiveTrip } from '../../src/lib/trips';
+
+function BackArrow({ onPress }: { onPress: () => void }): JSX.Element {
+  return (
+    <Pressable accessibilityRole="button" onPress={onPress} className="h-10 w-10 justify-center">
+      <Text
+        className="text-[28px] text-primary-600"
+        style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
+      >
+        ‹
+      </Text>
+    </Pressable>
+  );
+}
 
 export default function TripInProgressScreen(): JSX.Element {
   const router = useRouter();
@@ -17,6 +30,8 @@ export default function TripInProgressScreen(): JSX.Element {
       className="flex-1 bg-cream-50 px-6"
       style={{ paddingTop: insets.top + 24, paddingBottom: Math.max(insets.bottom, 16) + 24 }}
     >
+      <BackArrow onPress={() => router.back()} />
+
       <View className="flex-1 items-center justify-center" style={{ gap: 24 }}>
         <View className="flex size-24 items-center justify-center rounded-full bg-primary-100">
           <Text

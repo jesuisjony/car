@@ -904,6 +904,54 @@ export const demoDriverUpcoming = [
   },
 ];
 
+export const demoDriverCompleted = [
+  {
+    id: 'trip-111',
+    origin: 'Palermo',
+    destination: 'Pinamar',
+    departureTime: '07:40',
+    arrivalTime: '12:25',
+    duration: '4h 45m',
+    price: 75000,
+    currency: 'ARS',
+    seats: 4,
+    availableSeats: 0,
+    date: 'Lunes 18 de mayo',
+    conditions: ['No fumar', 'Una valija mediana'],
+    status: 'completed',
+  },
+  {
+    id: 'trip-112',
+    origin: 'Recoleta',
+    destination: 'La Plata',
+    departureTime: '18:10',
+    arrivalTime: '19:20',
+    duration: '1h 10m',
+    price: 42000,
+    currency: 'ARS',
+    seats: 3,
+    availableSeats: 0,
+    date: 'Viernes 15 de mayo',
+    conditions: ['Aire acondicionado'],
+    status: 'completed',
+  },
+  {
+    id: 'trip-113',
+    origin: 'Retiro',
+    destination: 'Santa Fe',
+    departureTime: '06:20',
+    arrivalTime: '11:40',
+    duration: '5h 20m',
+    price: 136000,
+    currency: 'ARS',
+    seats: 4,
+    availableSeats: 0,
+    date: 'Martes 12 de mayo',
+    conditions: ['No fumar', 'Parada corta en Rosario'],
+    status: 'completed',
+  },
+];
+
 // ─── Chat ───────────────────────────────────────────────────
 
 export const demoThreads = [

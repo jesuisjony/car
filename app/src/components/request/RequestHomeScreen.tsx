@@ -10,10 +10,11 @@ import {
   triggerDiditIdentityVerification,
 } from '../../lib/identityVerification';
 import { useTripsHistory, useTripsUpcoming } from '../../lib/trips';
-import { useCurrentUser } from '../../lib/user';
+import { getFirstName, useCurrentUser } from '../../lib/user';
 import { getDiditKycStatus } from '../../lib/verification';
 import { useFlowProgressStore } from '../../store/flowProgress';
 import { useRequestFormStore } from '../../store/requestForm';
+import { TopGlassScrollOverlay, topGlassChromeHeight } from '../GlassChrome';
 import {
   RequestBottomNav,
   RequestBottomSheet,
@@ -60,6 +61,10 @@ export function RequestHomeScreen({
   }, [origin, setOrigin]);
 
   const user = userData?.user;
+  const greetingName =
+    getFirstName(user?.name) ??
+    getFirstName(sessionUser?.fullName) ??
+    getFirstName(sessionUser?.name);
   const diditStatus = diditStatusQuery.data?.localStatus ?? null;
   const diditIncomplete =
     Boolean(sessionUserId && incompleteDiditUserIds.includes(sessionUserId)) ||
@@ -135,17 +140,19 @@ export function RequestHomeScreen({
       <ScrollView
         style={{ flex: 1 }}
         contentContainerStyle={{
-          paddingTop: insets.top + 24,
+          paddingTop: insets.top + topGlassChromeHeight + 12,
           paddingHorizontal: 24,
           gap: 16,
-          paddingBottom: showBottomNav ? 24 : Math.max(insets.bottom, 16) + 32,
+          paddingBottom: showBottomNav
+            ? Math.max(insets.bottom, 16) + 112
+            : Math.max(insets.bottom, 16) + 32,
         }}
       >
         <RequestHomeContent
           origin={origin || DEFAULT_ORIGIN}
           destination={destination}
           dateLabel={date || 'Hoy'}
-          userName={user?.name?.split(' ')[0] ?? 'Viajero'}
+          userName={greetingName ?? 'Viajero'}
           userInitials={user?.initials ?? '—'}
           belowSearchContent={
             !isPending && !isAuthenticated ? (
@@ -177,6 +184,8 @@ export function RequestHomeScreen({
           onOfferPress={() => router.push('/offer')}
         />
       </ScrollView>
+
+      <TopGlassScrollOverlay />
 
       {showBottomNav ? <RequestBottomNav /> : null}
 

@@ -254,7 +254,7 @@ export function RouteMap({ origin, destination, routeCoordinates }: RouteMapProp
       return;
     }
 
-    mapRef.current?.fitToCoordinates(coordinates, {
+    mapRef.current?.fitToCoordinates?.(coordinates, {
       edgePadding: {
         top: 32,
         right: 32,
@@ -292,7 +292,7 @@ export function RouteMap({ origin, destination, routeCoordinates }: RouteMapProp
       pitchEnabled={false}
       toolbarEnabled={false}
       onMapReady={() => {
-        mapRef.current?.fitToCoordinates(coordinates, {
+        mapRef.current?.fitToCoordinates?.(coordinates, {
           edgePadding: {
             top: 32,
             right: 32,

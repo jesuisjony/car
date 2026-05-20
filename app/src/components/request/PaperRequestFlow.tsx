@@ -29,7 +29,7 @@ import {
 } from '@car/ui';
 
 import { useAuthSession } from '../../lib/auth';
-import { triggerSelectionHaptic, useBottomSheetAppearHaptic } from '../../lib/haptics';
+import { triggerNavItemHaptic, useBottomSheetAppearHaptic } from '../../lib/haptics';
 import {
   floatingBottomSheetContainerStyle,
   floatingBottomSheetMetrics,
@@ -668,7 +668,7 @@ export function RequestBottomNav(): JSX.Element {
     activePrefixes: string[];
     requiresAuth?: boolean;
   }> = [
-    { label: 'Inicio', iconName: 'home', href: '/', activePrefixes: ['/', '/request'] },
+    { label: 'Inicio', iconName: 'home', href: '/', activePrefixes: ['/', '/request', '/offer'] },
     {
       label: 'Viajes',
       iconName: 'car',
@@ -698,12 +698,12 @@ export function RequestBottomNav(): JSX.Element {
       style={[styles.bottomNavShell, { paddingBottom: Math.max(insets.bottom, 14) }]}
     >
       <View style={styles.bottomNav}>
-        <BlurView intensity={62} tint="light" style={StyleSheet.absoluteFill} />
+        <BlurView intensity={24} tint="default" style={StyleSheet.absoluteFill} />
         <View pointerEvents="none" style={styles.bottomNavSheen} />
         {items.map((item) => {
           const active =
             item.href === '/'
-              ? pathname === '/' || pathname.startsWith('/request')
+              ? pathname === '/' || pathname.startsWith('/request') || pathname.startsWith('/offer')
               : item.activePrefixes.some((prefix) => pathname.startsWith(prefix));
 
           return (
@@ -711,8 +711,8 @@ export function RequestBottomNav(): JSX.Element {
               key={item.label}
               accessibilityRole="button"
               accessibilityState={active ? { selected: true } : undefined}
+              onPressIn={triggerNavItemHaptic}
               onPress={() => {
-                triggerSelectionHaptic();
                 if (item.requiresAuth && !isAuthenticated) {
                   router.push({
                     pathname: '/(auth)/sign-up',
@@ -1052,6 +1052,11 @@ const styles = StyleSheet.create({
     color: requestColors.primary,
   },
   bottomNavShell: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    zIndex: 30,
     paddingHorizontal: 14,
     paddingTop: 8,
     backgroundColor: 'transparent',
@@ -1066,14 +1071,14 @@ const styles = StyleSheet.create({
     paddingTop: 8,
     paddingBottom: 8,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.82)',
+    borderColor: 'rgba(255, 255, 255, 0.34)',
     borderRadius: 28,
-    backgroundColor: 'rgba(255, 255, 255, 0.24)',
+    backgroundColor: 'rgba(255, 255, 255, 0.01)',
     shadowColor: '#111111',
     shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.08,
-    shadowRadius: 24,
-    elevation: 14,
+    shadowOpacity: 0.05,
+    shadowRadius: 18,
+    elevation: 8,
   },
   bottomNavSheen: {
     position: 'absolute',
@@ -1082,7 +1087,7 @@ const styles = StyleSheet.create({
     right: 18,
     height: 24,
     borderRadius: 999,
-    backgroundColor: 'rgba(255, 255, 255, 0.28)',
+    backgroundColor: 'rgba(255, 255, 255, 0.04)',
   },
   navItem: {
     height: 52,
@@ -1093,8 +1098,8 @@ const styles = StyleSheet.create({
   },
   navItemActive: {
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.92)',
-    backgroundColor: 'rgba(236, 243, 158, 0.54)',
+    borderColor: 'rgba(255, 255, 255, 0.5)',
+    backgroundColor: 'rgba(236, 243, 158, 0.24)',
   },
   navLabel: {
     color: requestColors.secondary,

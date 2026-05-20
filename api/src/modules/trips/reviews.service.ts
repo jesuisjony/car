@@ -1,4 +1,4 @@
-import { and, eq, ne, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, ne, sql } from 'drizzle-orm';
 
 import type {
   SubmitTripReviewInput,
@@ -9,7 +9,7 @@ import type {
 } from '@car/shared';
 
 import { db } from '../../lib/db';
-import { tripParticipants, tripReviews, userRatingStats } from '../../db/schema';
+import { tripParticipants, tripReviews, userRatingStats, users } from '../../db/schema';
 
 const TRIP_REVIEW_EDIT_WINDOW_HOURS = 72;
 
@@ -49,6 +49,18 @@ type RatingStatsRow = {
   averageScore: number;
   ratingsCount: number;
   commentsCount: number;
+};
+
+export type UserReviewPreview = {
+  id: string;
+  authorUserId: string;
+  authorName: string;
+  authorInitials: string;
+  authorRole: TripParticipantRole;
+  subjectRole: TripParticipantRole;
+  score: number;
+  comment: string | null;
+  createdAt: string;
 };
 
 export class TripReviewsServiceError extends Error {
@@ -399,4 +411,68 @@ export async function getUserRatingSummary(userId: string): Promise<UserRatingSu
     },
     byRole,
   };
+}
+
+function getInitials(name: string): string {
+  return name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? '')
+    .join('');
+}
+
+export async function getLatestUserReviews(
+  userId: string,
+  limit = 3,
+): Promise<UserReviewPreview[]> {
+  const rows = await db
+    .select({
+      id: tripReviews.id,
+      authorUserId: tripReviews.authorUserId,
+      authorRole: tripReviews.authorRole,
+      subjectRole: tripReviews.subjectRole,
+      score: tripReviews.score,
+      comment: tripReviews.comment,
+      createdAt: tripReviews.createdAt,
+    })
+    .from(tripReviews)
+    .where(
+      and(
+        eq(tripReviews.subjectUserId, userId),
+        eq(tripReviews.visibilityStatus, 'public'),
+        ne(tripReviews.moderationStatus, 'removed'),
+      ),
+    )
+    .orderBy(desc(tripReviews.createdAt))
+    .limit(limit);
+
+  const authorIds = Array.from(new Set(rows.map((row) => row.authorUserId)));
+  const authorRows =
+    authorIds.length > 0
+      ? await db
+          .select({
+            id: users.id,
+            fullName: users.fullName,
+          })
+          .from(users)
+          .where(inArray(users.id, authorIds))
+      : [];
+  const authorsById = new Map(authorRows.map((author) => [author.id, author.fullName]));
+
+  return rows.map((row) => {
+    const authorName = authorsById.get(row.authorUserId) ?? 'Usuario';
+
+    return {
+      id: row.id,
+      authorUserId: row.authorUserId,
+      authorName,
+      authorInitials: getInitials(authorName),
+      authorRole: row.authorRole,
+      subjectRole: row.subjectRole,
+      score: row.score,
+      comment: row.comment,
+      createdAt: row.createdAt.toISOString(),
+    };
+  });
 }

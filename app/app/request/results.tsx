@@ -1,9 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
-import type { LuggageCapacity } from '@car/shared';
-import { Icon, type IconName } from '@car/ui';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { apiRequest } from '../../src/lib/api';
 import { RouteMap } from '../../src/components/RouteMap';
@@ -15,6 +13,7 @@ import {
   SelectionChip,
   requestColors,
 } from '../../src/components/request/PaperRequestFlow';
+import { TripResultRow } from '../../src/components/TripResultRow';
 
 type RideResult = {
   id: string;
@@ -25,7 +24,11 @@ type RideResult = {
   routeCoordinates?: Array<{ latitude: number; longitude: number }>;
   departureAt: string;
   seatPriceArsCents: number;
-  luggageCapacity: LuggageCapacity;
+  luggageCapacity: {
+    small: number;
+    medium: number;
+    large: number;
+  };
   driverId?: string;
   driverInitials?: string;
   driverName?: string;
@@ -34,57 +37,7 @@ type RideResult = {
   duration?: string;
 };
 
-type LuggageCapacityRow = {
-  iconName: Extract<IconName, 'backpack' | 'briefcase' | 'luggage'>;
-  label: string;
-  value: string;
-};
-
 type ResultsFilter = 'best' | 'price' | 'departure';
-
-function getLuggageCapacityRows(luggageCapacity: LuggageCapacity): LuggageCapacityRow[] {
-  const rows: LuggageCapacityRow[] = [];
-
-  if (luggageCapacity.small > 0) {
-    rows.push({ iconName: 'backpack', label: 'Chico', value: `${luggageCapacity.small}` });
-  }
-
-  if (luggageCapacity.medium > 0) {
-    rows.push({ iconName: 'briefcase', label: 'Mediano', value: `${luggageCapacity.medium}` });
-  }
-
-  if (luggageCapacity.large > 0) {
-    rows.push({ iconName: 'luggage', label: 'Grande', value: `${luggageCapacity.large}` });
-  }
-
-  return rows.length > 0 ? rows : [{ iconName: 'backpack', label: 'Sin equipaje', value: '0' }];
-}
-
-function formatLuggageCapacitySummary(rows: LuggageCapacityRow[]): string {
-  if (rows.length === 1 && rows[0]?.value === '0') {
-    return rows[0].label;
-  }
-
-  return rows.map((row) => `${row.label} × ${row.value}`).join(' · ');
-}
-
-function formatRideClockTime(value: string): string {
-  const date = new Date(value);
-
-  if (Number.isNaN(date.getTime())) {
-    return '--:--';
-  }
-
-  return `${date.getHours().toString().padStart(2, '0')}:${date
-    .getMinutes()
-    .toString()
-    .padStart(2, '0')}`;
-}
-
-function getDurationMinutes(duration: string | undefined): number {
-  const parsed = Number.parseInt(duration ?? '', 10);
-  return Number.isFinite(parsed) && parsed > 0 ? parsed : 20;
-}
 
 function getDepartureTimestamp(departureAt: string): number {
   const timestamp = new Date(departureAt).getTime();
@@ -261,138 +214,6 @@ function NoTripResultsState({
   );
 }
 
-function getDriverFirstName(driverName: string | undefined): string {
-  const firstName = driverName?.trim().split(/\s+/)[0];
-
-  return firstName && firstName.length > 0 ? firstName : 'Conductor';
-}
-
-function TripResultRow({
-  ride,
-  highlighted,
-  selected,
-  onPress,
-  onDriverPress,
-}: {
-  ride: RideResult;
-  highlighted: boolean;
-  selected: boolean;
-  onPress: () => void;
-  onDriverPress: () => void;
-}): JSX.Element {
-  const { width } = useWindowDimensions();
-  const departure = new Date(ride.departureAt);
-  const durationMinutes = getDurationMinutes(ride.duration);
-  const departureTime = formatRideClockTime(ride.departureAt);
-  const luggageRows = getLuggageCapacityRows(ride.luggageCapacity);
-  const luggageSummary = formatLuggageCapacitySummary(luggageRows);
-  const showsInlineLuggage = width < 640;
-  const arrivalTime = formatRideClockTime(
-    Number.isNaN(departure.getTime())
-      ? ride.departureAt
-      : new Date(departure.getTime() + durationMinutes * 60000).toISOString(),
-  );
-
-  return (
-    <Pressable
-      onPress={onPress}
-      style={[styles.resultCard, highlighted ? styles.resultCardHighlighted : null]}
-    >
-      <View
-        style={[styles.selectionIndicator, selected ? styles.selectionIndicatorSelected : null]}
-      >
-        {selected ? <View style={styles.selectionIndicatorDot} /> : null}
-      </View>
-
-      <View style={styles.resultTop}>
-        <View style={styles.timeColumn}>
-          <Text style={styles.timeText}>{departureTime}</Text>
-          <Text style={styles.durationText}>{durationMinutes}m</Text>
-          <Text style={styles.timeText}>{arrivalTime}</Text>
-        </View>
-        <View style={styles.routeRail}>
-          <View style={styles.routeDot} />
-          <View style={styles.routeStem} />
-          <View style={styles.routeDot} />
-        </View>
-        <View style={styles.routeColumn}>
-          <Text style={styles.routeCity} numberOfLines={1}>
-            {ride.originCity}
-          </Text>
-          <Text style={styles.routeCity} numberOfLines={1}>
-            {ride.destinationCity}
-          </Text>
-        </View>
-      </View>
-
-      <View style={styles.priceRow}>
-        <View style={styles.pricePill}>
-          <Text style={styles.pricePillText} numberOfLines={1}>
-            ARS {(ride.seatPriceArsCents / 100).toLocaleString('es-AR')}
-          </Text>
-        </View>
-      </View>
-      <Pressable
-        accessibilityRole={ride.driverId ? 'button' : undefined}
-        disabled={!ride.driverId}
-        onPress={(event) => {
-          event.stopPropagation();
-          onDriverPress();
-        }}
-        style={styles.driverRow}
-      >
-        <View style={styles.driverAvatar}>
-          <Text style={styles.driverAvatarText}>{ride.driverInitials ?? 'C'}</Text>
-        </View>
-        <Text style={styles.driverName} numberOfLines={1}>
-          {getDriverFirstName(ride.driverName)}
-        </Text>
-        <View style={styles.driverMetaPill}>
-          <Icon name="star" size={13} color={requestColors.primary} strokeWidth={2.4} />
-          <Text style={styles.driverMetaText}>{(ride.driverRating ?? 4.8).toFixed(1)}</Text>
-        </View>
-        <View style={styles.driverMetaPill}>
-          <Icon name="user" size={13} color={requestColors.primary} strokeWidth={2.4} />
-          <Text style={styles.driverMetaText}>{ride.availableSeats ?? 2}</Text>
-        </View>
-      </Pressable>
-      {showsInlineLuggage ? (
-        <View style={styles.luggageInlineRow}>
-          <View style={styles.luggageIconSlot}>
-            <Icon name="luggage" size={15} color={requestColors.primary} strokeWidth={2.2} />
-          </View>
-          <Text style={styles.luggageSummaryText} numberOfLines={1}>
-            {luggageSummary}
-          </Text>
-        </View>
-      ) : (
-        <View style={styles.luggageList}>
-          {luggageRows.map((row) => (
-            <View key={row.label} style={styles.luggageRow}>
-              <View style={styles.luggageLabelGroup}>
-                <View style={styles.luggageIconSlot}>
-                  <Icon
-                    name={row.iconName}
-                    size={15}
-                    color={requestColors.primary}
-                    strokeWidth={2.2}
-                  />
-                </View>
-                <Text style={styles.luggageLabel} numberOfLines={1}>
-                  {row.label}
-                </Text>
-              </View>
-              <Text style={styles.luggageValue} numberOfLines={1}>
-                × {row.value}
-              </Text>
-            </View>
-          ))}
-        </View>
-      )}
-    </Pressable>
-  );
-}
-
 const styles = StyleSheet.create({
   titleGroup: {
     gap: 6,
@@ -422,33 +243,6 @@ const styles = StyleSheet.create({
     borderRadius: 22,
     backgroundColor: requestColors.muted,
   },
-  mapLine: {
-    position: 'absolute',
-    left: 42,
-    right: 42,
-    top: 58,
-    height: 3,
-    borderRadius: 999,
-    backgroundColor: requestColors.surface,
-    transform: [{ rotate: '-7deg' }],
-  },
-  mapPin: {
-    position: 'absolute',
-    top: 49,
-    width: 20,
-    height: 20,
-    borderWidth: 4,
-    borderColor: requestColors.surface,
-    borderRadius: 999,
-  },
-  mapStartPin: {
-    left: 58,
-    backgroundColor: requestColors.action,
-  },
-  mapEndPin: {
-    right: 58,
-    backgroundColor: requestColors.accent,
-  },
   listHeader: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -462,28 +256,6 @@ const styles = StyleSheet.create({
   },
   resultsList: {
     gap: 12,
-  },
-  selectionIndicator: {
-    position: 'absolute',
-    top: 14,
-    right: 14,
-    width: 22,
-    height: 22,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1.5,
-    borderColor: requestColors.action,
-    borderRadius: 999,
-    backgroundColor: requestColors.surface,
-  },
-  selectionIndicatorSelected: {
-    backgroundColor: requestColors.action,
-  },
-  selectionIndicatorDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 999,
-    backgroundColor: requestColors.surface,
   },
   emptyState: {
     flex: 1,
@@ -570,233 +342,5 @@ const styles = StyleSheet.create({
     fontSize: 15,
     lineHeight: 20,
     fontWeight: '900',
-  },
-  resultCard: {
-    position: 'relative',
-    gap: 12,
-    padding: 16,
-    borderWidth: 1,
-    borderColor: requestColors.border,
-    borderRadius: 20,
-    backgroundColor: requestColors.surface,
-    shadowColor: requestColors.action,
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.04,
-    shadowRadius: 18,
-    elevation: 2,
-  },
-  resultCardHighlighted: {
-    borderColor: requestColors.action,
-  },
-  resultTop: {
-    flexDirection: 'row',
-    alignItems: 'stretch',
-    gap: 10,
-  },
-  timeColumn: {
-    width: 64,
-    alignItems: 'flex-end',
-    flexShrink: 0,
-    gap: 2,
-  },
-  timeText: {
-    width: 62,
-    paddingRight: 2,
-    color: requestColors.primary,
-    textAlign: 'right',
-    fontSize: 16,
-    lineHeight: 22,
-    fontWeight: '900',
-    fontVariant: ['tabular-nums'],
-  },
-  durationText: {
-    width: 62,
-    paddingRight: 2,
-    color: requestColors.tertiary,
-    textAlign: 'right',
-    fontSize: 11,
-    lineHeight: 16,
-    fontWeight: '800',
-    fontVariant: ['tabular-nums'],
-  },
-  routeRail: {
-    width: 16,
-    alignItems: 'center',
-    paddingTop: 4,
-    flexShrink: 0,
-  },
-  routeDot: {
-    width: 11,
-    height: 11,
-    borderWidth: 3,
-    borderColor: requestColors.action,
-    borderRadius: 999,
-    backgroundColor: requestColors.surface,
-  },
-  routeStem: {
-    width: 2,
-    height: 42,
-    backgroundColor: requestColors.action,
-  },
-  routeColumn: {
-    flex: 1,
-    justifyContent: 'space-between',
-    height: 70,
-    minWidth: 0,
-  },
-  routeCity: {
-    color: requestColors.primary,
-    fontSize: 16,
-    lineHeight: 20,
-    fontWeight: '900',
-  },
-  priceRow: {
-    flexDirection: 'row',
-    justifyContent: 'flex-start',
-  },
-  pricePill: {
-    alignSelf: 'flex-start',
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 999,
-    backgroundColor: requestColors.primary,
-  },
-  pricePillText: {
-    color: requestColors.surface,
-    fontSize: 16,
-    lineHeight: 20,
-    fontWeight: '900',
-  },
-  driverRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  driverAvatar: {
-    width: 30,
-    height: 30,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: requestColors.border,
-    borderRadius: 999,
-    backgroundColor: requestColors.subtle,
-    flexShrink: 0,
-  },
-  driverAvatarText: {
-    color: requestColors.primary,
-    fontSize: 11,
-    lineHeight: 14,
-    fontWeight: '900',
-  },
-  driverName: {
-    flex: 1,
-    minWidth: 0,
-    color: requestColors.primary,
-    fontSize: 15,
-    lineHeight: 19,
-    fontWeight: '900',
-  },
-  driverMetaPill: {
-    minWidth: 48,
-    height: 28,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 4,
-    paddingHorizontal: 7,
-    borderRadius: 999,
-    backgroundColor: requestColors.muted,
-    flexShrink: 0,
-  },
-  driverMetaText: {
-    color: requestColors.primary,
-    fontSize: 12,
-    lineHeight: 14,
-    fontWeight: '900',
-  },
-  luggageList: {
-    gap: 6,
-    paddingTop: 2,
-  },
-  luggageInlineRow: {
-    minHeight: 24,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    paddingTop: 2,
-  },
-  luggageRow: {
-    minHeight: 24,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 12,
-  },
-  luggageLabelGroup: {
-    flex: 1,
-    minWidth: 0,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  luggageIconSlot: {
-    width: 24,
-    height: 24,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: requestColors.border,
-    borderRadius: 9,
-    backgroundColor: requestColors.subtle,
-    flexShrink: 0,
-  },
-  luggageLabel: {
-    flex: 1,
-    minWidth: 0,
-    color: requestColors.secondary,
-    fontSize: 13,
-    lineHeight: 18,
-    fontWeight: '700',
-  },
-  luggageValue: {
-    color: requestColors.primary,
-    textAlign: 'right',
-    fontSize: 13,
-    lineHeight: 18,
-    fontWeight: '900',
-    flexShrink: 0,
-  },
-  luggageSummaryText: {
-    flex: 1,
-    minWidth: 0,
-    color: requestColors.secondary,
-    fontSize: 13,
-    lineHeight: 18,
-    fontWeight: '700',
-  },
-  badge: {
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 999,
-    backgroundColor: requestColors.accent,
-  },
-  badgeText: {
-    color: requestColors.primary,
-    fontSize: 12,
-    lineHeight: 14,
-    fontWeight: '900',
-  },
-  badgeMuted: {
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 999,
-    backgroundColor: requestColors.muted,
-  },
-  badgeMutedText: {
-    color: requestColors.secondary,
-    fontSize: 12,
-    lineHeight: 14,
-    fontWeight: '800',
   },
 });

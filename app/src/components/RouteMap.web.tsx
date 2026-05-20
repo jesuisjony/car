@@ -211,8 +211,10 @@ function applyRouteData(
   const longitudes = coordinates.map((point) => point.longitude);
   const latitudes = coordinates.map((point) => point.latitude);
   map.fitBounds(
-    [Math.min(...longitudes), Math.min(...latitudes)],
-    [Math.max(...longitudes), Math.max(...latitudes)],
+    [
+      [Math.min(...longitudes), Math.min(...latitudes)],
+      [Math.max(...longitudes), Math.max(...latitudes)],
+    ],
     {
       padding: 32,
       duration: 0,

@@ -3,6 +3,7 @@ import { Text, View } from 'react-native';
 
 import {
   OfferButton,
+  OfferHeader,
   OfferScreen,
   OfferTitleBlock,
   offerColors,
@@ -20,6 +21,8 @@ export default function OfferStartTripScreen(): JSX.Element {
         </OfferButton>
       }
     >
+      <OfferHeader onBackPress={() => router.back()} />
+
       <View style={{ alignItems: 'center', gap: 24 }}>
         <View
           style={{

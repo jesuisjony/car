@@ -195,33 +195,42 @@ export const ridesRoutes = new Elysia({ prefix: '/rides' })
             luggageSmallCount: number;
             luggageMediumCount: number;
             luggageLargeCount: number;
+            availableSeats: number;
             distanceMeters: number;
             destinationLatitude: number;
             destinationLongitude: number;
             originLatitude: number;
             originLongitude: number;
+            driverId: string;
+            driverName: string;
+            driverInitials: string;
           }>
         >`
           SELECT
-            id::text AS id,
-            origin_city AS "originCity",
-            destination_city AS "destinationCity",
-            departure_at::text AS "departureAt",
-            seat_price_ars_cents AS "seatPriceArsCents",
-            luggage_small_count AS "luggageSmallCount",
-            luggage_medium_count AS "luggageMediumCount",
-            luggage_large_count AS "luggageLargeCount",
+            r.id::text AS id,
+            r.origin_city AS "originCity",
+            r.destination_city AS "destinationCity",
+            r.departure_at::text AS "departureAt",
+            r.seat_price_ars_cents AS "seatPriceArsCents",
+            r.luggage_small_count AS "luggageSmallCount",
+            r.luggage_medium_count AS "luggageMediumCount",
+            r.luggage_large_count AS "luggageLargeCount",
+            r.available_seats AS "availableSeats",
             ST_Distance(
-              origin_geom,
+              r.origin_geom,
               ST_SetSRID(ST_MakePoint(${longitude}, ${latitude}), 4326)::geography
             )::int AS "distanceMeters",
-            ST_Y(destination_geom::geometry) AS "destinationLatitude",
-            ST_X(destination_geom::geometry) AS "destinationLongitude",
-            ST_Y(origin_geom::geometry) AS "originLatitude",
-            ST_X(origin_geom::geometry) AS "originLongitude"
-          FROM rides
+            ST_Y(r.destination_geom::geometry) AS "destinationLatitude",
+            ST_X(r.destination_geom::geometry) AS "destinationLongitude",
+            ST_Y(r.origin_geom::geometry) AS "originLatitude",
+            ST_X(r.origin_geom::geometry) AS "originLongitude",
+            u.id::text AS "driverId",
+            u.full_name AS "driverName",
+            LEFT(u.full_name, 2) AS "driverInitials"
+          FROM rides r
+          LEFT JOIN users u ON u.id = r.driver_user_id
           WHERE ST_DWithin(
-            origin_geom,
+            r.origin_geom,
             ST_SetSRID(ST_MakePoint(${longitude}, ${latitude}), 4326)::geography,
             ${radiusMeters}
           )
@@ -260,6 +269,7 @@ export const ridesRoutes = new Elysia({ prefix: '/rides' })
               large: ride.luggageLargeCount,
             },
             distanceMeters: ride.distanceMeters,
+            availableSeats: ride.availableSeats,
             destinationCoords: {
               latitude: Number(ride.destinationLatitude),
               longitude: Number(ride.destinationLongitude),
@@ -268,6 +278,9 @@ export const ridesRoutes = new Elysia({ prefix: '/rides' })
               latitude: Number(ride.originLatitude),
               longitude: Number(ride.originLongitude),
             },
+            driverId: ride.driverId,
+            driverName: ride.driverName,
+            driverInitials: ride.driverInitials?.toUpperCase(),
           })),
           total: rides.length,
         };

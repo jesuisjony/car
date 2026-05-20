@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import type { DriverDashboardResponse } from '@car/shared';
 
 import { apiRequest } from './api';
 
@@ -32,9 +33,23 @@ export function useDriverStats() {
   });
 }
 
+export function useDriverDashboard() {
+  return useQuery<DriverDashboardResponse>({
+    queryKey: ['driver', 'dashboard'],
+    queryFn: () => apiRequest('/driver/dashboard'),
+  });
+}
+
 export function useDriverUpcoming() {
   return useQuery<{ items: DriverTripItem[]; total: number }>({
     queryKey: ['driver', 'upcoming'],
     queryFn: () => apiRequest('/driver/upcoming'),
+  });
+}
+
+export function useDriverCompleted() {
+  return useQuery<{ items: DriverTripItem[]; total: number }>({
+    queryKey: ['driver', 'completed'],
+    queryFn: () => apiRequest('/driver/completed'),
   });
 }

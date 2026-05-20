@@ -1,10 +1,10 @@
-import { BlurView } from 'expo-blur';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '@car/ui';
 
-import { triggerSelectionHaptic } from '../lib/haptics';
+import { triggerNavItemHaptic } from '../lib/haptics';
+import { GlassSurface } from './GlassChrome';
 
 type TabConfig = {
   name: string;
@@ -65,24 +65,20 @@ export function TabBar(props: TabBarProps): JSX.Element {
     <View
       className="px-4 pt-2"
       style={{
+        position: 'absolute',
+        left: 0,
+        right: 0,
+        bottom: 0,
         paddingBottom: Math.max(insets.bottom, 8),
-        overflow: 'hidden',
-        backgroundColor: 'rgba(255, 255, 255, 0.34)',
-        borderTopWidth: 1,
-        borderTopColor: 'rgba(255, 255, 255, 0.6)',
-        shadowColor: '#111111',
-        shadowOffset: { width: 0, height: -10 },
-        shadowOpacity: 0.08,
-        shadowRadius: 24,
-        elevation: 14,
+        backgroundColor: 'transparent',
       }}
     >
-      <BlurView intensity={34} tint="light" style={StyleSheet.absoluteFill} />
-      <View
+      <GlassSurface
         className="h-16 flex-row items-center justify-around overflow-hidden rounded-3xl border border-white/70"
-        style={{ backgroundColor: 'rgba(255, 255, 255, 0.28)' }}
+        intensity={50}
+        overlayColor="rgba(255, 255, 255, 0.04)"
+        style={styles.tabPill}
       >
-        <BlurView intensity={46} tint="light" style={StyleSheet.absoluteFill} />
         {state.routes.map((route, index) => {
           const tab = tabs.find((t) => t.name === route.name);
           if (!tab) return null;
@@ -91,8 +87,6 @@ export function TabBar(props: TabBarProps): JSX.Element {
           const options = descriptors[route.key]?.options ?? {};
 
           const onPress = (): void => {
-            triggerSelectionHaptic();
-
             const event = navigation.emit({
               type: 'tabPress',
               target: route.key,
@@ -118,10 +112,11 @@ export function TabBar(props: TabBarProps): JSX.Element {
               accessibilityState={isFocused ? { selected: true } : {}}
               accessibilityLabel={options.tabBarAccessibilityLabel}
               testID={options.tabBarButtonTestID}
+              onPressIn={triggerNavItemHaptic}
               onPress={onPress}
               onLongPress={onLongPress}
               className={`h-13 flex-1 items-center justify-center gap-1 rounded-2xl ${
-                isFocused ? 'bg-white/90' : 'bg-transparent'
+                isFocused ? 'bg-white/60' : 'bg-transparent'
               }`}
               style={
                 isFocused
@@ -152,7 +147,17 @@ export function TabBar(props: TabBarProps): JSX.Element {
             </Pressable>
           );
         })}
-      </View>
+      </GlassSurface>
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  tabPill: {
+    shadowColor: '#111111',
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.08,
+    shadowRadius: 24,
+    elevation: 14,
+  },
+});

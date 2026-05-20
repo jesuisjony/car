@@ -121,6 +121,7 @@ export async function updateAuthenticatedProfile(input: {
   fullName?: string;
   phoneCountry?: SupportedPhoneCountry;
   phoneNumber?: string;
+  bio?: string;
 }): Promise<void> {
   await apiRequest('/auth/profile', {
     method: 'PATCH',
@@ -128,6 +129,7 @@ export async function updateAuthenticatedProfile(input: {
       fullName: input.fullName,
       phoneCountry: input.phoneCountry ?? DEFAULT_PHONE_COUNTRY,
       phoneNumber: input.phoneNumber,
+      bio: input.bio,
     }),
   });
 }

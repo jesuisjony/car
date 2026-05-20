@@ -1,4 +1,8 @@
-import type { KycSessionCreateResponse, LocalKycStatus } from '@car/shared';
+import type {
+  KycSessionCreateResponse,
+  LocalKycStatus,
+  VerificationStartResponse,
+} from '@car/shared';
 
 import { apiRequest } from './api';
 
@@ -14,6 +18,26 @@ export async function createDiditKycSession(input: {
       userId: input.userId,
       consentAccepted: true,
       consentVersion: input.consentVersion,
+      callbackUrl: input.callbackUrl,
+      language: input.language,
+    }),
+  });
+}
+
+export async function startDiditVerificationSession(input: {
+  userId: string;
+  consentVersion: string;
+  hasArgentineDriversLicense: boolean;
+  callbackUrl?: string;
+  language?: string;
+}): Promise<VerificationStartResponse> {
+  return await apiRequest<VerificationStartResponse>('/verification/start', {
+    method: 'POST',
+    body: JSON.stringify({
+      userId: input.userId,
+      consentAccepted: true,
+      consentVersion: input.consentVersion,
+      hasArgentineDriversLicense: input.hasArgentineDriversLicense,
       callbackUrl: input.callbackUrl,
       language: input.language,
     }),

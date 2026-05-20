@@ -9,6 +9,14 @@ export function triggerSelectionHaptic(): void {
   Vibration.vibrate(10);
 }
 
+export function triggerNavItemHaptic(): void {
+  if (Platform.OS === 'web') {
+    return;
+  }
+
+  Vibration.vibrate(6);
+}
+
 export function triggerBottomSheetAppearHaptic(): void {
   triggerSelectionHaptic();
 }

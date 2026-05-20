@@ -25,10 +25,11 @@ export type Wallet = {
   transactions: TransactionItem[];
 };
 
-export function useWallet() {
+export function useWallet(options?: { enabled?: boolean }) {
   return useQuery<{ wallet: Wallet }>({
     queryKey: ['payments', 'wallet'],
     queryFn: () => apiRequest('/payments/wallet'),
+    enabled: options?.enabled,
   });
 }
 
