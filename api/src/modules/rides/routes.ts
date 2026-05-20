@@ -105,6 +105,69 @@ function matchesRideCityFilter(city: string, query: string | undefined): boolean
   return normalizeSearchText(city).includes(normalizedQuery);
 }
 
+function calculateDistanceMeters(
+  from: { latitude: number; longitude: number },
+  to: { latitude: number; longitude: number },
+): number {
+  const earthRadiusMeters = 6_371_000;
+  const latitudeDeltaRadians = ((to.latitude - from.latitude) * Math.PI) / 180;
+  const longitudeDeltaRadians = ((to.longitude - from.longitude) * Math.PI) / 180;
+  const fromLatitudeRadians = (from.latitude * Math.PI) / 180;
+  const toLatitudeRadians = (to.latitude * Math.PI) / 180;
+
+  const a =
+    Math.sin(latitudeDeltaRadians / 2) * Math.sin(latitudeDeltaRadians / 2) +
+    Math.cos(fromLatitudeRadians) *
+      Math.cos(toLatitudeRadians) *
+      Math.sin(longitudeDeltaRadians / 2) *
+      Math.sin(longitudeDeltaRadians / 2);
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+
+  return Math.round(earthRadiusMeters * c);
+}
+
+function buildNearbyRideItemsFromDemo(input: {
+  latitude: number;
+  longitude: number;
+  radiusMeters: number;
+  limit: number;
+}) {
+  const searchOrigin = {
+    latitude: input.latitude,
+    longitude: input.longitude,
+  };
+
+  return demoRides
+    .map((ride) => {
+      const originCoords =
+        ride.originCoords ??
+        createDemoRideMapGeometry(ride.originCity, ride.destinationCity).originCoords;
+      const destinationCoords =
+        ride.destinationCoords ??
+        createDemoRideMapGeometry(ride.originCity, ride.destinationCity).destinationCoords;
+      const distanceMeters = calculateDistanceMeters(searchOrigin, originCoords);
+
+      return {
+        id: ride.id,
+        originCity: ride.originCity,
+        destinationCity: ride.destinationCity,
+        departureAt: ride.departureAt,
+        seatPriceArsCents: ride.seatPriceArsCents,
+        luggageCapacity: ride.luggageCapacity,
+        distanceMeters,
+        availableSeats: ride.availableSeats,
+        destinationCoords,
+        originCoords,
+        driverId: ride.driverId,
+        driverName: ride.driverName,
+        driverInitials: ride.driverInitials?.toUpperCase(),
+      };
+    })
+    .filter((ride) => ride.distanceMeters <= input.radiusMeters)
+    .sort((left, right) => left.distanceMeters - right.distanceMeters)
+    .slice(0, input.limit);
+}
+
 export const ridesRoutes = new Elysia({ prefix: '/rides' })
   .get(
     '/',
@@ -172,6 +235,7 @@ export const ridesRoutes = new Elysia({ prefix: '/rides' })
       const longitude = Number(query.longitude);
       const radiusMeters = Number(query.radiusMeters);
       const limit = Number(query.limit);
+      const maxResults = Number.isNaN(limit) || limit <= 0 ? 25 : Math.min(limit, 100);
 
       if (
         Number.isNaN(latitude) ||
@@ -183,6 +247,20 @@ export const ridesRoutes = new Elysia({ prefix: '/rides' })
           message: 'Invalid geospatial query params',
         });
       }
+
+      const buildDemoFallbackPayload = () => {
+        const items = buildNearbyRideItemsFromDemo({
+          latitude,
+          longitude,
+          radiusMeters,
+          limit: maxResults,
+        });
+
+        return {
+          items,
+          total: items.length,
+        };
+      };
 
       try {
         const rides = await sql<
@@ -235,8 +313,37 @@ export const ridesRoutes = new Elysia({ prefix: '/rides' })
             ${radiusMeters}
           )
           ORDER BY "distanceMeters" ASC
-          LIMIT ${Number.isNaN(limit) || limit <= 0 ? 25 : Math.min(limit, 100)}
+          LIMIT ${maxResults}
         `;
+
+        const items =
+          rides.length > 0
+            ? rides.map((ride) => ({
+                id: ride.id,
+                originCity: ride.originCity,
+                destinationCity: ride.destinationCity,
+                departureAt: ride.departureAt,
+                seatPriceArsCents: ride.seatPriceArsCents,
+                luggageCapacity: {
+                  small: ride.luggageSmallCount,
+                  medium: ride.luggageMediumCount,
+                  large: ride.luggageLargeCount,
+                },
+                distanceMeters: ride.distanceMeters,
+                availableSeats: ride.availableSeats,
+                destinationCoords: {
+                  latitude: Number(ride.destinationLatitude),
+                  longitude: Number(ride.destinationLongitude),
+                },
+                originCoords: {
+                  latitude: Number(ride.originLatitude),
+                  longitude: Number(ride.originLongitude),
+                },
+                driverId: ride.driverId,
+                driverName: ride.driverName,
+                driverInitials: ride.driverInitials?.toUpperCase(),
+              }))
+            : buildDemoFallbackPayload().items;
 
         const shouldCaptureSearchInsights = await getApiBooleanFeatureFlag(
           'enableRidesNearbyInsights',
@@ -249,7 +356,7 @@ export const ridesRoutes = new Elysia({ prefix: '/rides' })
             event: 'rides searched',
             properties: {
               radiusMeters,
-              resultCount: rides.length,
+              resultCount: items.length,
               hasLimit: !Number.isNaN(limit) && limit > 0,
             },
             sendFeatureFlags: true,
@@ -257,32 +364,8 @@ export const ridesRoutes = new Elysia({ prefix: '/rides' })
         }
 
         return {
-          items: rides.map((ride) => ({
-            id: ride.id,
-            originCity: ride.originCity,
-            destinationCity: ride.destinationCity,
-            departureAt: ride.departureAt,
-            seatPriceArsCents: ride.seatPriceArsCents,
-            luggageCapacity: {
-              small: ride.luggageSmallCount,
-              medium: ride.luggageMediumCount,
-              large: ride.luggageLargeCount,
-            },
-            distanceMeters: ride.distanceMeters,
-            availableSeats: ride.availableSeats,
-            destinationCoords: {
-              latitude: Number(ride.destinationLatitude),
-              longitude: Number(ride.destinationLongitude),
-            },
-            originCoords: {
-              latitude: Number(ride.originLatitude),
-              longitude: Number(ride.originLongitude),
-            },
-            driverId: ride.driverId,
-            driverName: ride.driverName,
-            driverInitials: ride.driverInitials?.toUpperCase(),
-          })),
-          total: rides.length,
+          items,
+          total: items.length,
         };
       } catch (error) {
         captureApiException(
@@ -294,9 +377,7 @@ export const ridesRoutes = new Elysia({ prefix: '/rides' })
           analyticsContext.sessionId,
         );
 
-        return status(500, {
-          message: 'Could not execute nearby rides query',
-        });
+        return buildDemoFallbackPayload();
       }
     },
     {

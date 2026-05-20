@@ -193,12 +193,19 @@ function LuggageCounterRow({
         >
           <Text className="text-2xl font-bold text-primary-600">−</Text>
         </Pressable>
-        <Text
-          className="min-w-8 text-center text-[26px] font-black text-primary-600"
-          style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
-        >
-          {value}
-        </Text>
+        <View className="h-11 min-w-11 items-center justify-center rounded-2xl border border-gray-200 bg-cream-100 px-3">
+          <Text
+            className="text-center text-xl font-black text-primary-600"
+            style={{
+              fontFamily: 'PlusJakartaSans-Black',
+              fontVariationSettings: "'wght' 900",
+              lineHeight: 24,
+              includeFontPadding: false,
+            }}
+          >
+            {value}
+          </Text>
+        </View>
         <Pressable
           onPress={onIncrease}
           className="flex size-11 items-center justify-center rounded-2xl border border-gray-200 bg-white"

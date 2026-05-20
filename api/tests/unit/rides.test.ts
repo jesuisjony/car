@@ -53,6 +53,32 @@ describe('rides routes', () => {
     });
   });
 
+  it('falls back to Buenos Aires demo rides for nearby search when the database is unavailable', async () => {
+    const app = await createApiApp({ bootstrapDatabase: false });
+
+    const response = await app.handle(
+      new Request(
+        'http://localhost/rides/nearby?latitude=-34.6037&longitude=-58.3816&radiusMeters=50000&limit=10',
+      ),
+    );
+
+    expect(response.status).toBe(200);
+
+    const body = (await response.json()) as {
+      items: Array<{
+        originCity: string;
+        destinationCity: string;
+        distanceMeters: number;
+      }>;
+      total: number;
+    };
+
+    expect(body.total).toBeGreaterThan(0);
+    expect(body.items[0]?.originCity).toBe('Buenos Aires');
+    expect(body.items[0]?.destinationCity).toBeTruthy();
+    expect(body.items[0]?.distanceMeters).toBeGreaterThanOrEqual(0);
+  });
+
   it('requires authentication to publish rides', async () => {
     const app = await createApiApp({ bootstrapDatabase: false });
 

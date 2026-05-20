@@ -120,6 +120,20 @@
       "when": 1700000000016,
       "tag": "0016_driver_preferences_luggage",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1700000000017,
+      "tag": "0017_cities_feature_code",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1700000000018,
+      "tag": "0018_user_bio",
+      "breakpoints": true
     }
   ]
 }
