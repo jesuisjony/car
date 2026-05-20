@@ -1,5 +1,6 @@
 import { Elysia, t } from 'elysia';
-import { and, count, desc, eq } from 'drizzle-orm';
+import { and, desc, eq, sql } from 'drizzle-orm';
+import type { UserRatingSummary } from '@car/shared';
 
 import {
   demoDriverPreferences,
@@ -13,6 +14,7 @@ import {
   driverDocuments,
   driverPreferences as driverPreferencesTable,
   tripParticipants,
+  userVerifications,
   users,
 } from '../../db/schema';
 import { db } from '../../lib/db';
@@ -22,6 +24,9 @@ import { getLatestUserReviews, getUserRatingSummary } from '../trips/reviews.ser
 type SessionUser = {
   id: string;
   email: string | null;
+  emailVerified: boolean;
+  phoneNumber: string | null;
+  phoneNumberVerified: boolean;
 };
 
 async function resolveSessionUser(request: Request): Promise<SessionUser | null> {
@@ -34,6 +39,9 @@ async function resolveSessionUser(request: Request): Promise<SessionUser | null>
   return {
     id: session.user.id,
     email: session.user.email ?? null,
+    emailVerified: Boolean(session.user.emailVerified),
+    phoneNumber: session.user.phoneNumber ?? null,
+    phoneNumberVerified: Boolean(session.user.phoneNumberVerified),
   };
 }
 
@@ -44,6 +52,8 @@ type VerificationItem = {
   label: string;
   done: boolean;
 };
+
+type UserPayload = NonNullable<Awaited<ReturnType<typeof buildUserPayload>>>;
 
 const luggageCapacityType = t.Object({
   small: t.Number({ minimum: 0, maximum: 20 }),
@@ -130,34 +140,36 @@ async function getPersistedDriverPreferences(userId: string) {
   };
 }
 
-async function getCompletedTripCount(userId: string): Promise<number> {
+async function getCompletedTripRoleCounts(userId: string): Promise<{
+  tripCount: number;
+  driverTripCount: number;
+  passengerTripCount: number;
+}> {
   const rows = await db
-    .select({ value: count() })
+    .select({
+      tripCount: sql<number>`COUNT(*)::int`,
+      driverTripCount: sql<number>`COUNT(*) FILTER (WHERE ${tripParticipants.role} = 'driver')::int`,
+      passengerTripCount: sql<number>`COUNT(*) FILTER (WHERE ${tripParticipants.role} = 'passenger')::int`,
+    })
     .from(tripParticipants)
     .where(and(eq(tripParticipants.userId, userId), eq(tripParticipants.status, 'completed')));
 
-  return Number(rows[0]?.value ?? 0);
+  return {
+    tripCount: Number(rows[0]?.tripCount ?? 0),
+    driverTripCount: Number(rows[0]?.driverTripCount ?? 0),
+    passengerTripCount: Number(rows[0]?.passengerTripCount ?? 0),
+  };
 }
 
-async function getCompletedRoleCount(
+async function buildPersistedUserPayloadData(
   userId: string,
-  role: 'driver' | 'passenger',
-): Promise<number> {
-  const rows = await db
-    .select({ value: count() })
-    .from(tripParticipants)
-    .where(
-      and(
-        eq(tripParticipants.userId, userId),
-        eq(tripParticipants.role, role),
-        eq(tripParticipants.status, 'completed'),
-      ),
-    );
-
-  return Number(rows[0]?.value ?? 0);
-}
-
-async function buildPersistedUserPayload(userId: string) {
+  fallback?: {
+    email?: string | null;
+    emailVerified?: boolean;
+    phoneNumber?: string | null;
+    phoneNumberVerified?: boolean;
+  },
+) {
   const rows = await db
     .select({
       id: users.id,
@@ -179,14 +191,12 @@ async function buildPersistedUserPayload(userId: string) {
     return null;
   }
 
-  const [preferences, tripCount, driverTripCount, passengerTripCount, ratingSummary] =
-    await Promise.all([
-      getPersistedDriverPreferences(userId),
-      getCompletedTripCount(userId),
-      getCompletedRoleCount(userId, 'driver'),
-      getCompletedRoleCount(userId, 'passenger'),
-      getUserRatingSummary(userId),
-    ]);
+  const [preferences, completedTripCounts, ratingSummary] = await Promise.all([
+    getPersistedDriverPreferences(userId),
+    getCompletedTripRoleCounts(userId),
+    getUserRatingSummary(userId),
+  ]);
+  const { tripCount, driverTripCount, passengerTripCount } = completedTripCounts;
 
   const hasDriverProfile =
     Boolean(preferences) ||
@@ -197,25 +207,34 @@ async function buildPersistedUserPayload(userId: string) {
     hasDriverProfile && passengerTripCount > 0 ? 'both' : hasDriverProfile ? 'driver' : 'passenger';
 
   return {
-    id: user.id,
-    name: user.fullName,
-    email: user.email,
-    emailVerified: user.emailVerified,
-    phone: user.phoneNumber,
-    initials: getInitials(user.fullName),
-    location: null,
-    rating: ratingSummary.overall.averageScore,
-    tripCount,
-    bio: user.bio,
-    role,
-    vehicle: null,
-    driverPreferences: preferences,
+    user: {
+      id: user.id,
+      name: user.fullName,
+      email: user.email || fallback?.email || '',
+      emailVerified: user.emailVerified || Boolean(fallback?.emailVerified),
+      phone: user.phoneNumber ?? fallback?.phoneNumber ?? null,
+      initials: getInitials(user.fullName),
+      location: null,
+      rating: ratingSummary.overall.averageScore,
+      tripCount,
+      bio: user.bio,
+      role,
+      vehicle: null,
+      driverPreferences: preferences,
+    },
+    ratingSummary,
   };
 }
 
-async function buildUserPayload(input: { userId: string; email?: string | null }) {
+async function buildUserPayloadData(input: {
+  userId: string;
+  email?: string | null;
+  emailVerified?: boolean;
+  phoneNumber?: string | null;
+  phoneNumberVerified?: boolean;
+}) {
   if (isUuid(input.userId)) {
-    const persistedUser = await buildPersistedUserPayload(input.userId);
+    const persistedUser = await buildPersistedUserPayloadData(input.userId, input);
 
     if (persistedUser) {
       return persistedUser;
@@ -232,12 +251,21 @@ async function buildUserPayload(input: { userId: string; email?: string | null }
   const driverPreferencesKey = resolveDriverPreferencesKey(input.userId, resolvedEmail);
 
   return {
-    ...demoUser,
-    id: input.userId,
-    email: resolvedEmail ?? demoUser.email,
-    emailVerified: true,
-    driverPreferences: driverPreferencesByUserId.get(driverPreferencesKey) ?? null,
+    user: {
+      ...demoUser,
+      id: input.userId,
+      email: resolvedEmail ?? demoUser.email,
+      emailVerified: true,
+      driverPreferences: driverPreferencesByUserId.get(driverPreferencesKey) ?? null,
+    },
+    ratingSummary: null,
   };
+}
+
+async function buildUserPayload(input: { userId: string; email?: string | null }) {
+  const payloadData = await buildUserPayloadData(input);
+
+  return payloadData?.user ?? null;
 }
 
 function buildFallbackVerificationItems(input: {
@@ -276,7 +304,13 @@ function buildFallbackVerificationItems(input: {
   ];
 }
 
-async function buildPersistedVerificationItems(userId: string): Promise<VerificationItem[] | null> {
+async function buildPersistedVerificationItems(
+  userId: string,
+  fallback?: {
+    phoneNumber?: string | null;
+    phoneNumberVerified?: boolean;
+  },
+): Promise<VerificationItem[] | null> {
   const rows = await db
     .select({
       phoneNumber: users.phoneNumber,
@@ -300,10 +334,22 @@ async function buildPersistedVerificationItems(userId: string): Promise<Verifica
     .where(eq(driverDocuments.userId, userId))
     .orderBy(desc(driverDocuments.createdAt))
     .limit(1);
+  const latestBackgroundCheck = await db
+    .select({ status: userVerifications.status })
+    .from(userVerifications)
+    .where(
+      and(
+        eq(userVerifications.userId, userId),
+        eq(userVerifications.purpose, 'driver_background_check'),
+      ),
+    )
+    .orderBy(desc(userVerifications.createdAt))
+    .limit(1);
   const latestDriverDocumentStatus = latestDriverDocument[0]?.status ?? null;
   const driverLicenseDone =
     user.verificationLevel === 'driver_license_verified' ||
     latestDriverDocumentStatus === 'approved';
+  const backgroundCheckDone = latestBackgroundCheck[0]?.status === 'approved';
   const identityDone =
     user.verificationStatus === 'dni_verified' ||
     user.verificationLevel === 'identity_verified' ||
@@ -311,11 +357,72 @@ async function buildPersistedVerificationItems(userId: string): Promise<Verifica
 
   return [
     { label: 'Identidad validada', done: identityDone },
-    { label: 'Teléfono verificado', done: user.phoneNumberVerified },
+    {
+      label: 'Teléfono verificado',
+      done:
+        user.phoneNumberVerified ||
+        Boolean(fallback?.phoneNumberVerified) ||
+        Boolean(fallback?.phoneNumber),
+    },
     { label: 'Licencia de conducir', done: driverLicenseDone },
     { label: 'Vehículo verificado', done: false },
-    { label: 'Antecedentes penales', done: false },
+    { label: 'Antecedentes penales', done: backgroundCheckDone },
   ];
+}
+
+async function buildVerificationItemsForUserPayload(
+  user: UserPayload,
+  sessionUser: Pick<SessionUser, 'email' | 'phoneNumber' | 'phoneNumberVerified'> | null,
+): Promise<VerificationItem[]> {
+  if (isUuid(user.id)) {
+    const persistedVerifications = await buildPersistedVerificationItems(user.id, {
+      phoneNumber: sessionUser?.phoneNumber,
+      phoneNumberVerified: sessionUser?.phoneNumberVerified,
+    });
+
+    if (persistedVerifications) {
+      return persistedVerifications;
+    }
+  }
+
+  const resolvedEmail = sessionUser?.email ?? user.email;
+  const demoUser = usersById.get(user.id) ?? resolveDemoProfileByEmail(resolvedEmail) ?? user;
+  const verifications = usersById.has(demoUser.id) ? demoVerifications.get(demoUser.id) : null;
+
+  return verifications ?? buildFallbackVerificationItems({ user: demoUser, email: resolvedEmail });
+}
+
+async function buildUserProfileDetails(
+  user: UserPayload,
+  sessionUser: Pick<SessionUser, 'email' | 'phoneNumber' | 'phoneNumberVerified'> | null,
+  reviewLimit = 3,
+  existingRatingSummary: UserRatingSummary | null = null,
+) {
+  const emptyRatingSummary = {
+    userId: user.id,
+    overall: {
+      averageScore: 0,
+      ratingsCount: 0,
+      commentsCount: 0,
+    },
+    byRole: [],
+  };
+
+  const [verifications, ratingSummary, reviews] = await Promise.all([
+    buildVerificationItemsForUserPayload(user, sessionUser),
+    existingRatingSummary
+      ? Promise.resolve(existingRatingSummary)
+      : isUuid(user.id)
+        ? getUserRatingSummary(user.id)
+        : Promise.resolve(emptyRatingSummary),
+    isUuid(user.id) ? getLatestUserReviews(user.id, reviewLimit) : Promise.resolve([]),
+  ]);
+
+  return {
+    verifications,
+    ratingSummary,
+    reviews,
+  };
 }
 
 export const usersRoutes = new Elysia({ prefix: '/users' })
@@ -326,16 +433,26 @@ export const usersRoutes = new Elysia({ prefix: '/users' })
       return status(401, { message: 'Unauthorized' });
     }
 
-    const user = await buildUserPayload({
+    const payloadData = await buildUserPayloadData({
       userId: sessionUser.id,
       email: sessionUser.email,
+      emailVerified: sessionUser.emailVerified,
+      phoneNumber: sessionUser.phoneNumber,
+      phoneNumberVerified: sessionUser.phoneNumberVerified,
     });
 
-    if (!user) {
+    if (!payloadData) {
       return status(404, { message: 'User not found' });
     }
 
-    return { user };
+    const details = await buildUserProfileDetails(
+      payloadData.user,
+      sessionUser,
+      3,
+      payloadData.ratingSummary,
+    );
+
+    return { user: payloadData.user, ...details };
   })
   .patch(
     '/me/driver-preferences',

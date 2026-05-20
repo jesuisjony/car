@@ -673,6 +673,7 @@ export const authRoutes = new Elysia({ prefix: '/auth' })
 
         return {
           success: true,
+          email: body.email,
           emailVerified: true,
         };
       } catch (error) {

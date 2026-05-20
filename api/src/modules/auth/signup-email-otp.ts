@@ -129,6 +129,7 @@ export async function confirmSignupEmailOtp({
   await db
     .update(users)
     .set({
+      email,
       emailVerified: true,
       verificationStatus:
         user?.verificationStatus === 'unverified' ? 'email_verified' : user?.verificationStatus,
