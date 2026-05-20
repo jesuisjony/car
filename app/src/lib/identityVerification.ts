@@ -14,6 +14,16 @@ export function isIdentityVerified(status: string | null | undefined): boolean {
   );
 }
 
+export async function resumeDiditIdentityVerification(
+  verificationUrl: string,
+): Promise<DiditSdkLaunchResult> {
+  return await startDiditVerification({
+    sessionToken: '',
+    verificationUrl,
+    languageCode: 'es',
+  });
+}
+
 export async function triggerDiditIdentityVerification(
   userId: string,
 ): Promise<DiditSdkLaunchResult> {

@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import type { LuggageCapacity, UserRatingSummary, TripParticipantRole } from '@car/shared';
 
 import { apiRequest } from './api';
+import { queryClient, queryStaleTimes } from './queryClient';
 
 export type DriverPreferences = {
   defaultLuggageCapacity: LuggageCapacity;
@@ -64,11 +65,14 @@ export function getVisibleVerificationItems(
   return verifications && verifications.length > 0 ? verifications : defaultVerificationItems;
 }
 
+const currentUserQueryKey = ['users', 'me'] as const;
+
 export function useCurrentUser(options?: { enabled?: boolean }) {
   return useQuery<{ user: UserProfile }>({
-    queryKey: ['users', 'me'],
+    queryKey: currentUserQueryKey,
     queryFn: () => apiRequest('/users/me'),
     enabled: options?.enabled,
+    staleTime: queryStaleTimes.userProfile,
   });
 }
 
@@ -77,6 +81,7 @@ export function useUser(userId: string) {
     queryKey: ['users', userId],
     queryFn: () => apiRequest(`/users/${userId}`),
     enabled: Boolean(userId),
+    staleTime: queryStaleTimes.userProfile,
   });
 }
 
@@ -85,6 +90,7 @@ export function useUserVerifications(userId: string) {
     queryKey: ['users', userId, 'verifications'],
     queryFn: () => apiRequest(`/users/${userId}/verifications`),
     enabled: Boolean(userId),
+    staleTime: queryStaleTimes.userDetails,
   });
 }
 
@@ -93,6 +99,7 @@ export function useUserRatingSummary(userId: string) {
     queryKey: ['users', userId, 'rating-summary'],
     queryFn: () => apiRequest(`/users/${userId}/rating-summary`),
     enabled: Boolean(userId),
+    staleTime: queryStaleTimes.userDetails,
   });
 }
 
@@ -101,5 +108,40 @@ export function useUserReviews(userId: string, limit = 3) {
     queryKey: ['users', userId, 'reviews', limit],
     queryFn: () => apiRequest(`/users/${userId}/reviews?limit=${limit}`),
     enabled: Boolean(userId),
+    staleTime: queryStaleTimes.userDetails,
   });
+}
+
+export async function prefetchUserProfileDetails(userId: string, reviewLimit = 3): Promise<void> {
+  await Promise.all([
+    queryClient.prefetchQuery({
+      queryKey: ['users', userId, 'verifications'],
+      queryFn: () => apiRequest(`/users/${userId}/verifications`),
+      staleTime: queryStaleTimes.userDetails,
+    }),
+    queryClient.prefetchQuery({
+      queryKey: ['users', userId, 'rating-summary'],
+      queryFn: () => apiRequest(`/users/${userId}/rating-summary`),
+      staleTime: queryStaleTimes.userDetails,
+    }),
+    queryClient.prefetchQuery({
+      queryKey: ['users', userId, 'reviews', reviewLimit],
+      queryFn: () => apiRequest(`/users/${userId}/reviews?limit=${reviewLimit}`),
+      staleTime: queryStaleTimes.userDetails,
+    }),
+  ]);
+}
+
+export async function prefetchCurrentUser(): Promise<void> {
+  await queryClient.prefetchQuery({
+    queryKey: currentUserQueryKey,
+    queryFn: () => apiRequest('/users/me'),
+    staleTime: queryStaleTimes.userProfile,
+  });
+
+  const cached = queryClient.getQueryData<{ user: UserProfile }>(currentUserQueryKey);
+
+  if (cached?.user.id) {
+    await prefetchUserProfileDetails(cached.user.id);
+  }
 }

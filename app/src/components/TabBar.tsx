@@ -63,6 +63,7 @@ export function TabBar(props: TabBarProps): JSX.Element {
 
   return (
     <View
+      pointerEvents="box-none"
       className="px-4 pt-2"
       style={{
         position: 'absolute',

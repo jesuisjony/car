@@ -1,6 +1,6 @@
 import { BlurView } from 'expo-blur';
 import type { PropsWithChildren } from 'react';
-import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 type GlassSurfaceProps = PropsWithChildren<{
@@ -31,21 +31,42 @@ export function GlassSurface({
 
 type TopGlassScrollOverlayProps = {
   height?: number;
+  title?: string;
+  titleTestID?: string;
 };
 
 export const topGlassChromeHeight = 44;
 
+export function topGlassScrollPaddingTop(insetsTop: number): number {
+  return insetsTop + topGlassChromeHeight + 12;
+}
+
 export function TopGlassScrollOverlay({
-  height = topGlassChromeHeight,
+  height,
+  title,
+  titleTestID,
 }: TopGlassScrollOverlayProps): JSX.Element {
   const insets = useSafeAreaInsets();
+  const chromeHeight = height ?? topGlassChromeHeight;
 
   return (
-    <View pointerEvents="none" style={[styles.topOverlay, { height: insets.top + height }]}>
+    <View pointerEvents="none" style={[styles.topOverlay, { height: insets.top + chromeHeight }]}>
       <BlurView intensity={34} tint="light" style={StyleSheet.absoluteFill} />
       <View style={styles.topTint} />
       <View style={styles.topSheen} />
       <View style={styles.topBorder} />
+      {title ? (
+        <View style={[styles.topTitleRow, { height: chromeHeight }]}>
+          <Text
+            testID={titleTestID}
+            numberOfLines={1}
+            className="text-center text-[17px] font-bold text-primary-600"
+            style={styles.topTitle}
+          >
+            {title}
+          </Text>
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -81,5 +102,20 @@ const styles = StyleSheet.create({
     bottom: 0,
     height: StyleSheet.hairlineWidth,
     backgroundColor: 'rgba(255, 255, 255, 0.52)',
+  },
+  topTitleRow: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 20,
+  },
+  topTitle: {
+    fontFamily: 'PlusJakartaSans-Bold',
+    fontWeight: '700',
+    lineHeight: 22,
+    textAlign: 'center',
   },
 });
