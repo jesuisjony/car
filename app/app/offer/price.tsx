@@ -1,28 +1,74 @@
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Animated, Pressable, StyleSheet, Text, TextInput } from 'react-native';
 
 import {
   OfferButton,
-  OfferInput,
   OfferHeader,
   OfferProgressBar,
   OfferScreen,
   OfferTitleBlock,
   offerColors,
 } from '../../src/components/offer/PaperOfferFlow';
+import { formatLocalizedPriceInput, sanitizeLocalizedPriceInput } from '../../src/lib/priceFormat';
+import { useOfferFormStore } from '../../src/store/offerForm';
 
 export default function OfferPriceScreen(): JSX.Element {
   const router = useRouter();
-  const [price, setPrice] = useState('');
+  const storedPrice = useOfferFormStore((state) => state.price);
+  const setStoredPrice = useOfferFormStore((state) => state.setPrice);
+  const [price, setPrice] = useState(storedPrice);
+  const inputRef = useRef<TextInput>(null);
+  const numberScale = useRef(new Animated.Value(1)).current;
+  const numberTranslateY = useRef(new Animated.Value(0)).current;
+  const formattedPrice = formatLocalizedPriceInput(price);
+
+  useEffect(() => {
+    Animated.parallel([
+      Animated.sequence([
+        Animated.timing(numberScale, {
+          toValue: 1.04,
+          duration: 70,
+          useNativeDriver: true,
+        }),
+        Animated.spring(numberScale, {
+          toValue: 1,
+          damping: 10,
+          stiffness: 260,
+          mass: 0.6,
+          useNativeDriver: true,
+        }),
+      ]),
+      Animated.sequence([
+        Animated.timing(numberTranslateY, {
+          toValue: -4,
+          duration: 70,
+          useNativeDriver: true,
+        }),
+        Animated.spring(numberTranslateY, {
+          toValue: 0,
+          damping: 11,
+          stiffness: 240,
+          mass: 0.6,
+          useNativeDriver: true,
+        }),
+      ]),
+    ]).start();
+  }, [numberScale, numberTranslateY, price]);
+
+  const handlePriceChange = (value: string): void => {
+    setPrice(sanitizeLocalizedPriceInput(value));
+  };
+
+  const handleContinue = (): void => {
+    setStoredPrice(price);
+    router.push('/offer/baggage');
+  };
 
   return (
     <OfferScreen
       footer={
-        <OfferButton
-          disabled={price.trim().length === 0}
-          onPress={() => router.push('/offer/baggage')}
-        >
+        <OfferButton disabled={price.trim().length === 0} onPress={handleContinue}>
           Continuar
         </OfferButton>
       }
@@ -34,26 +80,75 @@ export default function OfferPriceScreen(): JSX.Element {
         subtitle="El precio es por pasajero. Te recomendamos algo justo para el trayecto."
       />
 
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-        <Text
-          style={{
-            color: offerColors.primary,
-            fontFamily: 'PlusJakartaSans-Black',
-            fontSize: 17,
-            lineHeight: 22,
-          }}
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => inputRef.current?.focus()}
+        style={styles.amountSurface}
+      >
+        <Text style={styles.currencyLabel}>ARS</Text>
+        <Animated.Text
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.5}
+          style={[
+            styles.amountValue,
+            {
+              transform: [{ scale: numberScale }, { translateY: numberTranslateY }],
+            },
+          ]}
         >
-          ARS
-        </Text>
-        <View style={{ flex: 1 }}>
-          <OfferInput
-            value={price}
-            onChangeText={setPrice}
-            keyboardType="number-pad"
-            placeholder="0"
-          />
-        </View>
-      </View>
+          {formattedPrice}
+        </Animated.Text>
+        <TextInput
+          ref={inputRef}
+          value={price ? formattedPrice : ''}
+          onChangeText={handlePriceChange}
+          keyboardType="decimal-pad"
+          inputMode="decimal"
+          maxLength={16}
+          autoFocus
+          caretHidden
+          contextMenuHidden
+          style={styles.hiddenInput}
+        />
+      </Pressable>
     </OfferScreen>
   );
 }
+
+const styles = StyleSheet.create({
+  amountSurface: {
+    minHeight: 190,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: offerColors.border,
+    backgroundColor: offerColors.surface,
+    paddingHorizontal: 22,
+    paddingVertical: 24,
+  },
+  currencyLabel: {
+    color: offerColors.secondary,
+    fontFamily: 'PlusJakartaSans-Black',
+    fontSize: 14,
+    fontWeight: '900',
+    letterSpacing: 1.3,
+    lineHeight: 18,
+  },
+  amountValue: {
+    maxWidth: '100%',
+    color: offerColors.primary,
+    fontFamily: 'PlusJakartaSans-Black',
+    fontSize: 76,
+    fontWeight: '900',
+    lineHeight: 86,
+    textAlign: 'center',
+  },
+  hiddenInput: {
+    position: 'absolute',
+    width: 1,
+    height: 1,
+    opacity: 0,
+  },
+});

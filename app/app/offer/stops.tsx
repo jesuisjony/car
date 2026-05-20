@@ -7,6 +7,7 @@ import { Icon } from '@car/ui';
 import {
   OfferButton,
   OfferCard,
+  OfferField,
   OfferHeader,
   OfferProgressBar,
   OfferScreen,
@@ -58,17 +59,12 @@ export default function OfferStopsScreen(): JSX.Element {
           </OfferCard>
         ))}
 
-        <Pressable
-          accessibilityRole="button"
+        <OfferField
+          label="Ciudad de parada"
+          placeholder="Agregar parada"
+          iconName="search"
           onPress={() => setIsCitySheetOpen(true)}
-          style={styles.cityField}
-        >
-          <View style={styles.cityFieldCopy}>
-            <Text style={styles.cityFieldLabel}>CIUDAD DE PARADA</Text>
-            <Text style={styles.cityFieldValue}>Agregar parada</Text>
-          </View>
-          <Icon name="search" size={20} color={offerColors.secondary} strokeWidth={2.4} />
-        </Pressable>
+        />
       </View>
 
       {isCitySheetOpen ? (
@@ -138,34 +134,5 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: offerColors.border,
     backgroundColor: offerColors.subtle,
-  },
-  cityField: {
-    minHeight: 74,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 12,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: offerColors.border,
-    backgroundColor: offerColors.surface,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-  },
-  cityFieldCopy: {
-    flex: 1,
-    gap: 3,
-  },
-  cityFieldLabel: {
-    color: offerColors.tertiary,
-    fontFamily: 'PlusJakartaSans-Bold',
-    fontSize: 11,
-    lineHeight: 14,
-  },
-  cityFieldValue: {
-    color: offerColors.primary,
-    fontFamily: 'PlusJakartaSans-Bold',
-    fontSize: 19,
-    lineHeight: 24,
   },
 });

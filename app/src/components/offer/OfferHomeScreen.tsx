@@ -34,6 +34,24 @@ function formatCurrency(currency: string | undefined, value: number | undefined)
   return `${currency ?? 'ARS'} ${(value ?? 0).toLocaleString('es-AR')}`;
 }
 
+function formatShortDate(value: Date): string {
+  return `${value.getDate().toString().padStart(2, '0')}/${(value.getMonth() + 1)
+    .toString()
+    .padStart(2, '0')}/${value.getFullYear().toString().slice(-2)}`;
+}
+
+function formatHomeDateLabel(value: string): string {
+  if (
+    !value.trim() ||
+    value === formatShortDate(new Date()) ||
+    value.toLowerCase().startsWith('hoy')
+  ) {
+    return 'Hoy';
+  }
+
+  return value;
+}
+
 export function OfferHomeScreen(): JSX.Element {
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -44,6 +62,7 @@ export function OfferHomeScreen(): JSX.Element {
   const { origin, destination, date, seats, setOrigin, setDestination, setDate } =
     useOfferFormStore();
   const [activeSheet, setActiveSheet] = useState<OfferSheet>(null);
+  const [shouldContinueAfterDestination, setShouldContinueAfterDestination] = useState(false);
   const [isStartingVerification, setIsStartingVerification] = useState(false);
   const sessionUserId = sessionUser?.id ?? userData?.user?.id ?? '';
 
@@ -78,11 +97,19 @@ export function OfferHomeScreen(): JSX.Element {
 
   const completedTrips = dashboard?.trips.completed ?? [];
 
-  const handleCloseSheet = (): void => setActiveSheet(null);
+  const handleCloseSheet = (): void => {
+    setActiveSheet(null);
+    setShouldContinueAfterDestination(false);
+  };
 
   const handleDestinationSelect = (value: string): void => {
     setDestination(value);
     handleCloseSheet();
+
+    if (shouldContinueAfterDestination) {
+      setShouldContinueAfterDestination(false);
+      router.push('/offer/stops');
+    }
   };
 
   const handleDriverAction = async (): Promise<void> => {
@@ -147,7 +174,8 @@ export function OfferHomeScreen(): JSX.Element {
     }
 
     if (!destination.trim()) {
-      router.push('/offer/destination');
+      setShouldContinueAfterDestination(true);
+      setActiveSheet('destination');
       return;
     }
 
@@ -253,11 +281,14 @@ export function OfferHomeScreen(): JSX.Element {
           destination={destination}
           originLabel="CIUDAD DE ORIGEN"
           destinationLabel="CIUDAD DE DESTINO"
-          dateLabel={date || 'Hoy'}
+          dateLabel={formatHomeDateLabel(date)}
           seatsLabel={`${seats} asientos`}
           actionLabel="Publicar viaje"
           onOriginPress={() => setActiveSheet('origin')}
-          onDestinationPress={() => setActiveSheet('destination')}
+          onDestinationPress={() => {
+            setShouldContinueAfterDestination(false);
+            setActiveSheet('destination');
+          }}
           onDatePress={() => setActiveSheet('date')}
           onSeatsPress={() =>
             router.push({
