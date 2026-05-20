@@ -99,7 +99,7 @@ async function requireAdminRole(actorUserId: string): Promise<void> {
   const role = await db
     .select({ id: userRoles.id })
     .from(userRoles)
-    .where(and(eq(userRoles.userId, actorUserId), eq(userRoles.role, 'admin')))
+    .where(and(eq(userRoles.userId, actorUserId), inArray(userRoles.role, ['superadmin', 'admin'])))
     .limit(1);
 
   if (!role[0]) {

@@ -198,7 +198,7 @@ export const carCatalogSourceEnum = pgEnum('car_catalog_source', ['api_ninjas'])
 
 export const chatMessageTypeEnum = pgEnum('chat_message_type', ['text', 'image']);
 
-export const userRoleEnum = pgEnum('user_role', ['admin']);
+export const userRoleEnum = pgEnum('user_role', ['superadmin', 'admin', 'moderator']);
 
 export const chatAuditEventTypeEnum = pgEnum('chat_audit_event_type', [
   'message_sent',
@@ -632,6 +632,72 @@ export const userRoles = pgTable(
   },
   (table) => ({
     userRoleUnique: uniqueIndex('user_roles_user_id_role_unique').on(table.userId, table.role),
+  }),
+);
+
+export const adminAuditLogs = pgTable(
+  'admin_audit_logs',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    actorUserId: uuid('actor_user_id').references(() => users.id, { onDelete: 'set null' }),
+    actorRole: userRoleEnum('actor_role'),
+    targetUserId: uuid('target_user_id').references(() => users.id, { onDelete: 'set null' }),
+    resourceType: varchar('resource_type', { length: 64 }).notNull(),
+    resourceId: varchar('resource_id', { length: 120 }),
+    action: varchar('action', { length: 64 }).notNull(),
+    reason: text('reason'),
+    requestId: varchar('request_id', { length: 120 }),
+    ipAddress: varchar('ip_address', { length: 120 }),
+    userAgent: text('user_agent'),
+    metadata: jsonb('metadata').notNull().default({}),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => ({
+    actorCreatedAtIdx: index('admin_audit_logs_actor_created_at_idx').on(
+      table.actorUserId,
+      table.createdAt,
+    ),
+    targetUserCreatedAtIdx: index('admin_audit_logs_target_user_created_at_idx').on(
+      table.targetUserId,
+      table.createdAt,
+    ),
+    resourceCreatedAtIdx: index('admin_audit_logs_resource_created_at_idx').on(
+      table.resourceType,
+      table.resourceId,
+      table.createdAt,
+    ),
+    actionCreatedAtIdx: index('admin_audit_logs_action_created_at_idx').on(
+      table.action,
+      table.createdAt,
+    ),
+  }),
+);
+
+export const adminNotes = pgTable(
+  'admin_notes',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    authorUserId: uuid('author_user_id').references(() => users.id, { onDelete: 'set null' }),
+    resourceType: varchar('resource_type', { length: 64 }),
+    resourceId: varchar('resource_id', { length: 120 }),
+    note: text('note').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => ({
+    userCreatedAtIdx: index('admin_notes_user_created_at_idx').on(table.userId, table.createdAt),
+    authorCreatedAtIdx: index('admin_notes_author_created_at_idx').on(
+      table.authorUserId,
+      table.createdAt,
+    ),
+    resourceCreatedAtIdx: index('admin_notes_resource_created_at_idx').on(
+      table.resourceType,
+      table.resourceId,
+      table.createdAt,
+    ),
   }),
 );
 
