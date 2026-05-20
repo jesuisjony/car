@@ -30,12 +30,13 @@
     "clean:all": "bun run clean && rm -rf $TMPDIR/metro-* $TMPDIR/haste-map-* $TMPDIR/react-* && watchman watch-del-all 2>/dev/null || true"
   },
   "dependencies": {
-    "@didit-protocol/sdk-react-native": "latest",
     "@better-auth/expo": "latest",
     "@car/integrations-ar": "workspace:*",
     "@car/shared": "workspace:*",
     "@car/ui": "workspace:*",
+    "@didit-protocol/sdk-react-native": "latest",
     "@hookform/resolvers": "^3.9.1",
+    "@react-native-community/datetimepicker": "8.6.0",
     "@tanstack/react-query": "^5.66.0",
     "better-auth": "latest",
     "expo": "55.0.23",
