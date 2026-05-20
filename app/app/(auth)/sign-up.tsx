@@ -1,13 +1,14 @@
-import { Link, useRouter } from 'expo-router';
+import { Link, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import {
+  AuthAppleIcon,
   AuthButton,
   AuthDivider,
   AuthErrorMessage,
+  AuthGoogleIcon,
   AuthMiniMark,
-  AuthNotice,
   AuthScreen,
   AuthTitleBlock,
   PaperAuthHeader,
@@ -15,9 +16,14 @@ import {
 } from '../../src/components/auth/PaperAuthFlow';
 import { captureAnalyticsEvent } from '../../src/lib/analytics';
 import { startSocialSignIn } from '../../src/lib/auth';
+import { getAuthEntryIntent, getAuthRedirectParam } from '../../src/lib/authRedirect';
 
 export default function SignUpScreen(): JSX.Element {
   const router = useRouter();
+  const params = useLocalSearchParams<{ intent?: string; next?: string }>();
+  const intent = getAuthEntryIntent(params.intent);
+  const next = getAuthRedirectParam(params.next);
+  const authParams = intent ? { intent, next } : next ? { next } : undefined;
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [providerSubmitting, setProviderSubmitting] = useState<'apple' | 'google' | null>(null);
 
@@ -25,9 +31,22 @@ export default function SignUpScreen(): JSX.Element {
     setErrorMessage(null);
     setProviderSubmitting(provider);
     try {
-      await startSocialSignIn(provider);
+      const callbackParams = new URLSearchParams({ mode: 'social' });
+
+      if (intent) {
+        callbackParams.set('intent', intent);
+      }
+
+      if (next) {
+        callbackParams.set('next', next);
+      }
+
+      await startSocialSignIn(provider, `/sign-up-phone?${callbackParams.toString()}`);
       captureAnalyticsEvent('social signup started', { source: 'entry_account_sign_up', provider });
-      router.replace('/(root)/(tabs)');
+      router.replace({
+        pathname: '/(auth)/sign-up-phone',
+        params: { intent, mode: 'social', next },
+      });
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : 'No pudimos iniciar este proveedor');
     } finally {
@@ -38,14 +57,22 @@ export default function SignUpScreen(): JSX.Element {
   return (
     <AuthScreen
       footer={
-        <AuthNotice>Tu perfil, pagos e identidad quedan protegidos mientras viajás.</AuthNotice>
+        <View style={styles.footerStack}>
+          <Link href={{ pathname: '/(auth)/sign-in', params: authParams }} asChild>
+            <Text style={styles.footerLink}>¿Ya tenés cuenta? Iniciar sesión</Text>
+          </Link>
+        </View>
       }
     >
       <PaperAuthHeader onBackPress={() => router.back()} />
 
       <AuthTitleBlock
-        title="Creá tu cuenta"
-        subtitle="Elegí cómo querés empezar. Después vamos paso a paso con tus datos."
+        title={intent === 'verification' ? 'Creá tu cuenta para verificarte' : 'Creá tu cuenta'}
+        subtitle={
+          intent === 'verification'
+            ? 'Después de crearla, continuamos con la verificación de identidad.'
+            : 'Elegí cómo querés empezar. Después vamos paso a paso con tus datos.'
+        }
       />
 
       <View style={styles.buttonStack}>
@@ -54,7 +81,7 @@ export default function SignUpScreen(): JSX.Element {
             void handleSocialStart('apple');
           }}
           disabled={providerSubmitting !== null}
-          leading={<Text style={styles.primaryIcon}>A</Text>}
+          leading={<AuthAppleIcon inverted />}
         >
           {providerSubmitting === 'apple' ? 'Abriendo Apple...' : 'Crear con Apple'}
         </AuthButton>
@@ -65,7 +92,7 @@ export default function SignUpScreen(): JSX.Element {
             void handleSocialStart('google');
           }}
           disabled={providerSubmitting !== null}
-          leading={<AuthMiniMark label="G" />}
+          leading={<AuthGoogleIcon />}
         >
           {providerSubmitting === 'google' ? 'Abriendo Google...' : 'Crear con Google'}
         </AuthButton>
@@ -73,8 +100,10 @@ export default function SignUpScreen(): JSX.Element {
 
       <AuthDivider />
 
-      <Link href="/(auth)/sign-up-name" asChild>
-        <AuthButton variant="secondary">Crear con email</AuthButton>
+      <Link href={{ pathname: '/(auth)/sign-up-name', params: authParams }} asChild>
+        <AuthButton variant="secondary" leading={<AuthMiniMark label="@" />}>
+          Crear con email
+        </AuthButton>
       </Link>
 
       {errorMessage ? <AuthErrorMessage>{errorMessage}</AuthErrorMessage> : null}
@@ -86,10 +115,14 @@ const styles = StyleSheet.create({
   buttonStack: {
     gap: 12,
   },
-  primaryIcon: {
-    color: authColors.surface,
-    fontSize: 18,
-    lineHeight: 22,
-    fontWeight: '900',
+  footerStack: {
+    gap: 14,
+  },
+  footerLink: {
+    color: authColors.secondary,
+    textAlign: 'center',
+    fontSize: 14,
+    lineHeight: 20,
+    fontWeight: '800',
   },
 });

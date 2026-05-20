@@ -2,7 +2,11 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { normalizePhoneNumberForCountry, type SupportedPhoneCountry } from '@car/shared';
+import {
+  DEFAULT_PHONE_COUNTRY,
+  normalizePhoneNumberForCountry,
+  type SupportedPhoneCountry,
+} from '@car/shared';
 
 import {
   AuthButton,
@@ -14,7 +18,13 @@ import {
   PaperAuthHeader,
   authColors,
 } from '../../src/components/auth/PaperAuthFlow';
-import { verifyPhoneOtp } from '../../src/lib/auth';
+import { useAuthSession, verifyPhoneOtp } from '../../src/lib/auth';
+import {
+  getAuthEntryIntent,
+  getAuthRedirectHref,
+  getAuthRedirectParam,
+} from '../../src/lib/authRedirect';
+import { triggerDiditIdentityVerification } from '../../src/lib/identityVerification';
 
 const RESEND_SECONDS = 30;
 
@@ -23,7 +33,10 @@ export default function SignUpCodeScreen(): JSX.Element {
   const params = useLocalSearchParams<{
     fullName?: string;
     email?: string;
+    emailVerificationToken?: string;
+    intent?: string;
     mode?: string;
+    next?: string;
     phoneCountry?: string;
     phoneNumber?: string;
   }>();
@@ -31,8 +44,14 @@ export default function SignUpCodeScreen(): JSX.Element {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [resendTimer, setResendTimer] = useState(RESEND_SECONDS);
+  const { user: sessionUser } = useAuthSession();
 
   const mode = params.mode === 'social' ? 'social' : 'email';
+  const intent = getAuthEntryIntent(params.intent);
+  const next = getAuthRedirectParam(params.next);
+  const redirectHref = getAuthRedirectHref(params.next);
+  const currentStep = mode === 'social' ? 4 : 5;
+  const totalSteps = mode === 'social' ? 5 : 6;
   const maskedPhone = params.phoneNumber
     ? `${params.phoneNumber.slice(0, 4)}${'*'.repeat(Math.max(0, params.phoneNumber.length - 6))}${params.phoneNumber.slice(-2)}`
     : '';
@@ -46,7 +65,8 @@ export default function SignUpCodeScreen(): JSX.Element {
   const handleContinue = async (): Promise<void> => {
     setErrorMessage(null);
     setIsSubmitting(true);
-    const country = (params.phoneCountry as SupportedPhoneCountry | undefined) ?? 'AR';
+    const country =
+      (params.phoneCountry as SupportedPhoneCountry | undefined) ?? DEFAULT_PHONE_COUNTRY;
     const normalizedPhone = normalizePhoneNumberForCountry(params.phoneNumber ?? '', country);
 
     if (!normalizedPhone && !__DEV__) {
@@ -68,7 +88,14 @@ export default function SignUpCodeScreen(): JSX.Element {
     }
 
     if (mode === 'social') {
-      router.replace('/(root)/(tabs)');
+      if (sessionUser?.id) {
+        try {
+          await triggerDiditIdentityVerification(sessionUser.id);
+        } catch {
+          // The request and offer banners keep verification resumable.
+        }
+      }
+      router.replace(redirectHref);
       return;
     }
 
@@ -77,6 +104,9 @@ export default function SignUpCodeScreen(): JSX.Element {
       params: {
         fullName: params.fullName,
         email: params.email,
+        emailVerificationToken: params.emailVerificationToken,
+        intent,
+        next,
         phoneCountry: params.phoneCountry,
         phoneNumber: params.phoneNumber,
       },
@@ -110,14 +140,21 @@ export default function SignUpCodeScreen(): JSX.Element {
         </View>
       }
     >
-      <PaperAuthHeader stepText="Paso 4 de 5" onBackPress={() => router.back()} />
-      <AuthProgressBar step={4} total={5} />
+      <PaperAuthHeader
+        stepText={`Paso ${currentStep} de ${totalSteps}`}
+        onBackPress={() => router.back()}
+      />
+      <AuthProgressBar step={currentStep} total={totalSteps} />
 
       <View style={{ gap: 24 }}>
         <AuthTitleBlock
           compact
           title="Ingresá el código"
-          subtitle={`Enviamos un SMS a +54 9 ${maskedPhone || 'tu teléfono'}.`}
+          subtitle={
+            intent === 'verification'
+              ? `Confirmá el SMS a +54 9 ${maskedPhone || 'tu teléfono'} para seguir con KYC.`
+              : `Enviamos un SMS a +54 9 ${maskedPhone || 'tu teléfono'}.`
+          }
         />
 
         <AuthCodeInput value={code} onChangeText={setCode} />

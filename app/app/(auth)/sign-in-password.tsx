@@ -12,11 +12,13 @@ import {
 } from '../../src/components/auth/PaperAuthFlow';
 import { captureAnalyticsEvent, identifyAnalyticsUser } from '../../src/lib/analytics';
 import { signInWithEmail } from '../../src/lib/auth';
+import { getAuthRedirectHref } from '../../src/lib/authRedirect';
 
 export default function SignInPasswordScreen(): JSX.Element {
   const router = useRouter();
-  const params = useLocalSearchParams<{ email?: string }>();
+  const params = useLocalSearchParams<{ email?: string; next?: string }>();
   const email = params.email ?? '';
+  const redirectHref = getAuthRedirectHref(params.next);
   const [password, setPassword] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -35,7 +37,7 @@ export default function SignInPasswordScreen(): JSX.Element {
       captureAnalyticsEvent('entry account sign in completed', {
         source: 'sign_in_password_screen',
       });
-      router.replace('/(root)/(tabs)');
+      router.replace(redirectHref);
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : 'No pudimos iniciar sesión');
     } finally {

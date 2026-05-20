@@ -29,6 +29,7 @@ type AuthSessionResponse = {
   user: {
     id: string;
     email: string;
+    emailVerified?: boolean | null;
     name?: string | null;
     fullName?: string | null;
     phoneNumber?: string | null;
@@ -44,6 +45,17 @@ type AuthActionResult = {
   error: {
     message?: string;
   } | null;
+};
+
+type OtpSendResponse = {
+  success: boolean;
+  alreadyVerified?: boolean;
+  devCode?: string;
+};
+
+type SignupEmailOtpVerifyResponse = {
+  success: boolean;
+  token: string;
 };
 
 function getErrorMessage(error: unknown, fallback: string): string {
@@ -68,6 +80,12 @@ function toLoginResponse(session: AuthSessionResponse): LoginResponse {
       id: session.session.id,
     },
   };
+}
+
+function logDevOtp(label: string, code: string | undefined): void {
+  if (__DEV__ && code) {
+    console.log(`[dev otp] ${label}: ${code}`);
+  }
 }
 
 async function requireSession(): Promise<AuthSessionResponse> {
@@ -95,7 +113,15 @@ async function assertAuthAction(result: AuthActionResult, fallbackMessage: strin
   }
 }
 
-async function updateProfileAfterSignUp(input: SignUpInput): Promise<void> {
+type EmailSignUpInput = SignUpInput & {
+  emailVerificationToken?: string;
+};
+
+export async function updateAuthenticatedProfile(input: {
+  fullName?: string;
+  phoneCountry?: SupportedPhoneCountry;
+  phoneNumber?: string;
+}): Promise<void> {
   await apiRequest('/auth/profile', {
     method: 'PATCH',
     body: JSON.stringify({
@@ -106,13 +132,18 @@ async function updateProfileAfterSignUp(input: SignUpInput): Promise<void> {
   });
 }
 
+async function updateProfileAfterSignUp(input: SignUpInput): Promise<void> {
+  await updateAuthenticatedProfile(input);
+}
+
 export function useAuthSession() {
   const session = authClient.useSession();
+  const user = session.data?.user as AuthSessionResponse['user'] | undefined;
 
   return {
     ...session,
     isAuthenticated: Boolean(session.data?.session?.id),
-    user: session.data?.user ?? null,
+    user: user ?? null,
   };
 }
 
@@ -134,7 +165,7 @@ export async function signInWithEmail(input: SignInInput): Promise<LoginResponse
   }
 }
 
-export async function signUpWithEmail(input: SignUpInput): Promise<LoginResponse> {
+export async function signUpWithEmail(input: EmailSignUpInput): Promise<LoginResponse> {
   try {
     await assertAuthAction(
       await authClient.signUp.email({
@@ -147,6 +178,10 @@ export async function signUpWithEmail(input: SignUpInput): Promise<LoginResponse
 
     await updateProfileAfterSignUp(input);
 
+    if (input.emailVerificationToken) {
+      await confirmSignupEmailVerification(input.email, input.emailVerificationToken);
+    }
+
     const session = await requireSession();
     identifySessionUser(session, 'email_password');
     return toLoginResponse(session);
@@ -157,6 +192,7 @@ export async function signUpWithEmail(input: SignUpInput): Promise<LoginResponse
 
 export async function startSocialSignIn(
   provider: Extract<AuthProvider, 'google' | 'apple' | 'telegram'>,
+  callbackURL = '/',
 ): Promise<void> {
   if (provider === 'telegram') {
     throw new Error('Telegram sign-in has not been migrated to the Better Auth client yet');
@@ -165,7 +201,7 @@ export async function startSocialSignIn(
   await assertAuthAction(
     await authClient.signIn.social({
       provider,
-      callbackURL: '/',
+      callbackURL,
     }),
     `Could not start ${provider} sign-in`,
   );
@@ -192,7 +228,7 @@ export async function sendPhoneOtp(
   channel: PhoneOtpChannel,
   phoneCountry: SupportedPhoneCountry = DEFAULT_PHONE_COUNTRY,
 ): Promise<void> {
-  await apiRequest('/auth/phone/send-otp', {
+  const response = await apiRequest<OtpSendResponse>('/auth/phone/send-otp', {
     method: 'POST',
     body: JSON.stringify({
       phoneNumber,
@@ -200,6 +236,8 @@ export async function sendPhoneOtp(
       channel,
     }),
   });
+
+  logDevOtp(`Phone OTP for ${phoneNumber}`, response.devCode);
 }
 
 export async function verifyPhoneOtp(phoneNumber: string, code: string): Promise<void> {
@@ -208,6 +246,60 @@ export async function verifyPhoneOtp(phoneNumber: string, code: string): Promise
     body: JSON.stringify({
       phoneNumber,
       code,
+    }),
+  });
+}
+
+export async function sendEmailVerificationOtp(): Promise<OtpSendResponse> {
+  const response = await apiRequest<OtpSendResponse>('/auth/email/send-otp', {
+    method: 'POST',
+  });
+
+  logDevOtp('Email OTP', response.devCode);
+
+  return response;
+}
+
+export async function verifyEmailVerificationOtp(code: string): Promise<void> {
+  await apiRequest('/auth/email/verify-otp', {
+    method: 'POST',
+    body: JSON.stringify({
+      code,
+    }),
+  });
+}
+
+export async function sendSignupEmailOtp(email: string): Promise<OtpSendResponse> {
+  const response = await apiRequest<OtpSendResponse>('/auth/signup/email/send-otp', {
+    method: 'POST',
+    body: JSON.stringify({
+      email,
+    }),
+  });
+
+  logDevOtp(`Signup email OTP for ${email}`, response.devCode);
+
+  return response;
+}
+
+export async function verifySignupEmailOtp(email: string, code: string): Promise<string> {
+  const response = await apiRequest<SignupEmailOtpVerifyResponse>('/auth/signup/email/verify-otp', {
+    method: 'POST',
+    body: JSON.stringify({
+      email,
+      code,
+    }),
+  });
+
+  return response.token;
+}
+
+async function confirmSignupEmailVerification(email: string, token: string): Promise<void> {
+  await apiRequest('/auth/signup/email/confirm-verified', {
+    method: 'POST',
+    body: JSON.stringify({
+      email,
+      token,
     }),
   });
 }

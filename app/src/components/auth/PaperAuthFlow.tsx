@@ -3,8 +3,13 @@ import { useRef } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import type { KeyboardTypeOptions, TextInputProps } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, { Path } from 'react-native-svg';
 
 import { Icon } from '@car/ui';
+
+function digitsOnly(value: string): string {
+  return value.replace(/\D/g, '');
+}
 
 export const authColors = {
   app: '#F8F6F0',
@@ -105,6 +110,7 @@ type AuthButtonProps = PropsWithChildren<{
   disabled?: boolean;
   variant?: 'primary' | 'secondary';
   leading?: ReactNode;
+  testID?: string;
 }>;
 
 export function AuthButton({
@@ -113,11 +119,13 @@ export function AuthButton({
   disabled,
   variant = 'primary',
   leading,
+  testID,
 }: AuthButtonProps): JSX.Element {
   const isSecondary = variant === 'secondary';
 
   return (
     <Pressable
+      testID={testID}
       onPress={onPress}
       disabled={disabled}
       accessibilityRole="button"
@@ -154,6 +162,7 @@ type AuthInputProps = {
   autoCapitalize?: TextInputProps['autoCapitalize'];
   maxLength?: number;
   textAlign?: TextInputProps['textAlign'];
+  testID?: string;
 };
 
 export function AuthInput({
@@ -165,9 +174,11 @@ export function AuthInput({
   autoCapitalize,
   maxLength,
   textAlign,
+  testID,
 }: AuthInputProps): JSX.Element {
   return (
     <TextInput
+      testID={testID}
       value={value}
       onChangeText={onChangeText}
       autoCapitalize={autoCapitalize}
@@ -213,8 +224,11 @@ export function AuthCodeInput({
         ref={inputRef}
         testID={testID}
         value={value}
-        onChangeText={onChangeText}
+        onChangeText={(nextValue) => {
+          onChangeText(digitsOnly(nextValue).slice(0, length));
+        }}
         keyboardType="number-pad"
+        inputMode="numeric"
         maxLength={length}
         style={styles.hiddenCodeInput}
         caretHidden
@@ -247,6 +261,50 @@ export function AuthMiniMark({ label }: { label: string }): JSX.Element {
   return (
     <View style={styles.miniMark}>
       <Text style={styles.miniMarkText}>{label}</Text>
+    </View>
+  );
+}
+
+export function AuthAppleIcon({ inverted = false }: { inverted?: boolean }): JSX.Element {
+  const color = inverted ? authColors.surface : authColors.primary;
+
+  return (
+    <View style={styles.providerIcon}>
+      <Svg width={18} height={18} viewBox="0 0 24 24" fill="none">
+        <Path
+          fill={color}
+          d="M16.365 12.445c-.02-2.242 1.833-3.318 1.918-3.371-1.046-1.529-2.674-1.74-3.254-1.764-1.386-.14-2.707.816-3.41.816-.703 0-1.79-.796-2.942-.775-1.512.022-2.908.88-3.685 2.232-1.57 2.721-.401 6.752 1.129 8.963.748 1.081 1.639 2.295 2.809 2.251 1.126-.044 1.55-.729 2.91-.729 1.36 0 1.742.729 2.932.707 1.215-.021 1.983-1.1 2.725-2.185.86-1.258 1.214-2.476 1.235-2.539-.027-.008-2.367-.908-2.387-3.606Z"
+        />
+        <Path
+          fill={color}
+          d="M14.122 5.848c.621-.753 1.041-1.8.927-2.848-.895.036-1.978.597-2.62 1.349-.575.666-1.079 1.731-.942 2.752.998.078 2.014-.51 2.635-1.253Z"
+        />
+      </Svg>
+    </View>
+  );
+}
+
+export function AuthGoogleIcon(): JSX.Element {
+  return (
+    <View style={styles.providerIcon}>
+      <Svg width={18} height={18} viewBox="0 0 24 24" fill="none">
+        <Path
+          fill="#4285F4"
+          d="M21.805 12.23c0-.71-.064-1.392-.183-2.046H12v3.874h5.498a4.703 4.703 0 0 1-2.041 3.085v2.56h3.3c1.932-1.78 3.048-4.404 3.048-7.473Z"
+        />
+        <Path
+          fill="#34A853"
+          d="M12 22.2c2.76 0 5.072-.915 6.763-2.496l-3.3-2.56c-.915.614-2.085.977-3.463.977-2.66 0-4.915-1.795-5.72-4.207H2.869v2.64A10.2 10.2 0 0 0 12 22.2Z"
+        />
+        <Path
+          fill="#FBBC04"
+          d="M6.28 13.914A6.13 6.13 0 0 1 5.96 12c0-.664.114-1.31.32-1.914v-2.64H2.869A10.2 10.2 0 0 0 1.8 12c0 1.632.39 3.178 1.069 4.554l3.411-2.64Z"
+        />
+        <Path
+          fill="#EA4335"
+          d="M12 5.879c1.502 0 2.85.517 3.912 1.531l2.934-2.934C17.067 2.82 14.754 1.8 12 1.8A10.2 10.2 0 0 0 2.869 7.446l3.411 2.64C7.085 7.674 9.34 5.88 12 5.88Z"
+        />
+      </Svg>
     </View>
   );
 }
@@ -443,6 +501,12 @@ const styles = StyleSheet.create({
     borderColor: authColors.border,
     borderRadius: 999,
     backgroundColor: authColors.subtle,
+  },
+  providerIcon: {
+    width: 28,
+    height: 28,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   miniMarkText: {
     color: authColors.primary,

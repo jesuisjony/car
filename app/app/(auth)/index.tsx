@@ -1,4 +1,4 @@
-import { Link } from 'expo-router';
+import { Link, useLocalSearchParams } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 
 import {
@@ -8,17 +8,23 @@ import {
   AuthTitleBlock,
   authColors,
 } from '../../src/components/auth/PaperAuthFlow';
+import { getAuthEntryIntent, getAuthRedirectParam } from '../../src/lib/authRedirect';
 
 export default function AuthWelcomeScreen(): JSX.Element {
+  const params = useLocalSearchParams<{ intent?: string; next?: string }>();
+  const intent = getAuthEntryIntent(params.intent);
+  const next = getAuthRedirectParam(params.next);
+  const authParams = intent ? { intent, next } : next ? { next } : undefined;
+
   return (
     <AuthScreen
       footer={
         <View style={styles.actions}>
-          <Link href="/(auth)/sign-up" asChild>
+          <Link href={{ pathname: '/(auth)/sign-up', params: authParams }} asChild>
             <AuthButton>Crear cuenta</AuthButton>
           </Link>
 
-          <Link href="/(auth)/sign-in" asChild>
+          <Link href={{ pathname: '/(auth)/sign-in', params: authParams }} asChild>
             <AuthButton variant="secondary">Ya tengo cuenta</AuthButton>
           </Link>
         </View>
@@ -27,13 +33,25 @@ export default function AuthWelcomeScreen(): JSX.Element {
       <View style={styles.hero}>
         <AuthLogoMark />
         <AuthTitleBlock
-          title="Compartí el viaje."
-          subtitle="Movete por Buenos Aires y alrededores compartiendo gastos con personas verificadas."
+          title={intent === 'verification' ? 'Antes de verificarte.' : 'Compartí el viaje.'}
+          subtitle={
+            intent === 'verification'
+              ? 'Necesitamos que inicies sesión o crees tu cuenta antes de continuar con la verificación.'
+              : 'Movete por Buenos Aires y alrededores compartiendo gastos con personas verificadas.'
+          }
         />
         <View style={styles.routeCard}>
-          <Text style={styles.routeLabel}>RUTA FRECUENTE</Text>
-          <Text style={styles.routeTitle}>Buenos Aires → Pinamar</Text>
-          <Text style={styles.routeMeta}>Hoy · 18:45 · desde ARS 2.500</Text>
+          <Text style={styles.routeLabel}>
+            {intent === 'verification' ? 'VERIFICACIÓN DE IDENTIDAD' : 'RUTA FRECUENTE'}
+          </Text>
+          <Text style={styles.routeTitle}>
+            {intent === 'verification' ? 'Cuenta primero, KYC después' : 'Buenos Aires → Pinamar'}
+          </Text>
+          <Text style={styles.routeMeta}>
+            {intent === 'verification'
+              ? 'Guardamos tu avance y te llevamos al siguiente paso.'
+              : 'Hoy · 18:45 · desde ARS 2.500'}
+          </Text>
         </View>
       </View>
     </AuthScreen>

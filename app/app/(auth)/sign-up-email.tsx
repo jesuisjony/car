@@ -4,40 +4,72 @@ import { View } from 'react-native';
 
 import {
   AuthButton,
+  AuthErrorMessage,
   AuthInput,
   AuthProgressBar,
   AuthScreen,
   AuthTitleBlock,
   PaperAuthHeader,
 } from '../../src/components/auth/PaperAuthFlow';
+import { sendSignupEmailOtp } from '../../src/lib/auth';
+import { getAuthEntryIntent, getAuthRedirectParam } from '../../src/lib/authRedirect';
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function SignUpEmailScreen(): JSX.Element {
   const router = useRouter();
-  const params = useLocalSearchParams<{ fullName?: string }>();
+  const params = useLocalSearchParams<{ fullName?: string; intent?: string; next?: string }>();
   const fullName = params.fullName ?? '';
+  const intent = getAuthEntryIntent(params.intent);
+  const next = getAuthRedirectParam(params.next);
   const [email, setEmail] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const normalizedEmail = email.trim();
+  const isEmailValid = EMAIL_PATTERN.test(normalizedEmail);
+
+  const handleContinue = async (): Promise<void> => {
+    setErrorMessage(null);
+    setIsSubmitting(true);
+
+    try {
+      await sendSignupEmailOtp(normalizedEmail);
+      router.push({
+        pathname: '/(auth)/sign-up-email-code',
+        params: { fullName, email: normalizedEmail, intent, next, phase: 'pre' },
+      });
+    } catch (error) {
+      setErrorMessage(error instanceof Error ? error.message : 'No pudimos enviar el código');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
 
   return (
     <AuthScreen
       footer={
         <AuthButton
-          disabled={!email.includes('@')}
+          disabled={!isEmailValid || isSubmitting}
           onPress={() => {
-            router.push({ pathname: '/(auth)/sign-up-phone', params: { fullName, email } });
+            void handleContinue();
           }}
         >
-          Continuar
+          {isSubmitting ? 'Enviando código...' : 'Continuar'}
         </AuthButton>
       }
     >
-      <PaperAuthHeader stepText="Paso 2 de 5" onBackPress={() => router.back()} />
-      <AuthProgressBar step={2} total={5} />
+      <PaperAuthHeader stepText="Paso 2 de 6" onBackPress={() => router.back()} />
+      <AuthProgressBar step={2} total={6} />
 
       <View style={{ gap: 24 }}>
         <AuthTitleBlock
           compact
           title="¿Cuál es tu email?"
-          subtitle="Lo usamos para confirmaciones de reservas y recibos."
+          subtitle={
+            intent === 'verification'
+              ? 'Lo usamos para guardar tu verificación y avisarte el resultado.'
+              : 'Lo usamos para confirmaciones de reservas y recibos.'
+          }
         />
 
         <AuthInput
@@ -47,6 +79,8 @@ export default function SignUpEmailScreen(): JSX.Element {
           keyboardType="email-address"
           placeholder="tu@email.com"
         />
+
+        {errorMessage ? <AuthErrorMessage>{errorMessage}</AuthErrorMessage> : null}
       </View>
     </AuthScreen>
   );
