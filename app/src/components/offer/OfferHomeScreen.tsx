@@ -9,6 +9,7 @@ import { useAuthSession } from '../../lib/auth';
 import { useDriverDashboard } from '../../lib/driver';
 import {
   resumeDiditIdentityVerification,
+  triggerDiditDriverBackgroundCheckVerification,
   triggerDiditDriverLicenseVerification,
   triggerDiditIdentityVerification,
 } from '../../lib/identityVerification';
@@ -60,7 +61,6 @@ export function OfferHomeScreen(): JSX.Element {
   const dashboard = dashboardData ?? null;
   const nextAction = dashboard?.profile.nextAction ?? 'create_driver_profile';
   const diditIncomplete = Boolean(sessionUserId && incompleteDiditUserIds.includes(sessionUserId));
-  const canCreateTrips = Boolean(dashboard?.profile.canCreateTrips);
 
   const upcomingTrips = useMemo(
     () =>
@@ -125,6 +125,11 @@ export function OfferHomeScreen(): JSX.Element {
       return;
     }
 
+    if (nextAction === 'start_background_check') {
+      await runVerification(() => triggerDiditDriverBackgroundCheckVerification(sessionUserId));
+      return;
+    }
+
     if (nextAction === 'start_vehicle_onboarding') {
       router.push('/offer/vehicle-brand');
       return;
@@ -136,18 +141,13 @@ export function OfferHomeScreen(): JSX.Element {
   };
 
   const handleOfferPress = (): void => {
-    if (!canCreateTrips) {
-      void handleDriverAction();
-      return;
-    }
-
     if (!origin.trim()) {
-      setActiveSheet('origin');
+      router.push('/offer/origin');
       return;
     }
 
     if (!destination.trim()) {
-      setActiveSheet('destination');
+      router.push('/offer/destination');
       return;
     }
 
@@ -179,7 +179,7 @@ export function OfferHomeScreen(): JSX.Element {
           title={dashboard?.profile.statusLabel ?? 'Verificación pendiente'}
           description={
             dashboard?.profile.statusDescription ??
-            'Para ser conductor necesitamos verificar más información.'
+            'Sube tus documentos como conductor, así revisamos tu licencia y antecedentes antes de publicar.'
           }
           onPress={() => {
             void handleDriverAction();
@@ -251,7 +251,7 @@ export function OfferHomeScreen(): JSX.Element {
         <SearchCard
           origin={origin || DEFAULT_ORIGIN}
           destination={destination}
-          originLabel="CIUDAD DE SALIDA"
+          originLabel="CIUDAD DE ORIGEN"
           destinationLabel="CIUDAD DE DESTINO"
           dateLabel={date || 'Hoy'}
           seatsLabel={`${seats} asientos`}
@@ -259,7 +259,12 @@ export function OfferHomeScreen(): JSX.Element {
           onOriginPress={() => setActiveSheet('origin')}
           onDestinationPress={() => setActiveSheet('destination')}
           onDatePress={() => setActiveSheet('date')}
-          onSeatsPress={() => router.push('/offer/seats')}
+          onSeatsPress={() =>
+            router.push({
+              pathname: '/offer/seats',
+              params: { returnTo: 'offer-home' },
+            })
+          }
           onSearchPress={handleOfferPress}
         />
 
@@ -304,7 +309,7 @@ export function OfferHomeScreen(): JSX.Element {
       <RequestBottomNav />
 
       {activeSheet === 'origin' && (
-        <RequestBottomSheet title="Ciudad de salida" onClosePress={handleCloseSheet}>
+        <RequestBottomSheet title="Ciudad de origen" onClosePress={handleCloseSheet}>
           <OriginSheet
             onSelect={(value) => {
               setOrigin(value);

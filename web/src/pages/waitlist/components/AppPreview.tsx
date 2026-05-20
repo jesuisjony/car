@@ -18,7 +18,7 @@ export function AppPreview(): JSX.Element {
           <div className="flex flex-1 flex-col">
             <div className="flex flex-col justify-center py-1">
               <span className="text-[11px] font-extrabold leading-[14px] text-[#8A8A8A]">
-                CIUDAD DE SALIDA
+                CIUDAD DE ORIGEN
               </span>
               <span className="text-xl font-extrabold leading-6 text-[#1C1C1C]">Buenos Aires</span>
             </div>

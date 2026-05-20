@@ -9,18 +9,23 @@ import {
   OfferScreen,
   OfferTitleBlock,
 } from '../../src/components/offer/PaperOfferFlow';
+import { useOfferFormStore } from '../../src/store/offerForm';
 
 export default function OfferDestinationScreen(): JSX.Element {
   const router = useRouter();
-  const [destination, setDestination] = useState('');
+  const storedDestination = useOfferFormStore((state) => state.destination);
+  const setStoredDestination = useOfferFormStore((state) => state.setDestination);
+  const [destination, setDestination] = useState(storedDestination);
+
+  const handleContinue = (): void => {
+    setStoredDestination(destination.trim());
+    router.push('/offer/stops');
+  };
 
   return (
     <OfferScreen
       footer={
-        <OfferButton
-          disabled={destination.trim().length < 3}
-          onPress={() => router.push('/offer/stops')}
-        >
+        <OfferButton disabled={destination.trim().length < 3} onPress={handleContinue}>
           Continuar
         </OfferButton>
       }

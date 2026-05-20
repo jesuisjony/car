@@ -9,18 +9,23 @@ import {
   OfferScreen,
   OfferTitleBlock,
 } from '../../src/components/offer/PaperOfferFlow';
+import { useOfferFormStore } from '../../src/store/offerForm';
 
 export default function OfferOriginScreen(): JSX.Element {
   const router = useRouter();
-  const [origin, setOrigin] = useState('');
+  const storedOrigin = useOfferFormStore((state) => state.origin);
+  const setStoredOrigin = useOfferFormStore((state) => state.setOrigin);
+  const [origin, setOrigin] = useState(storedOrigin);
+
+  const handleContinue = (): void => {
+    setStoredOrigin(origin.trim());
+    router.push('/offer/destination');
+  };
 
   return (
     <OfferScreen
       footer={
-        <OfferButton
-          disabled={origin.trim().length < 3}
-          onPress={() => router.push('/offer/destination')}
-        >
+        <OfferButton disabled={origin.trim().length < 3} onPress={handleContinue}>
           Continuar
         </OfferButton>
       }

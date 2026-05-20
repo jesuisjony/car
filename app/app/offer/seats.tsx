@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
@@ -11,15 +11,24 @@ import {
   OfferTitleBlock,
   offerColors,
 } from '../../src/components/offer/PaperOfferFlow';
+import { useOfferFormStore } from '../../src/store/offerForm';
 
 export default function OfferSeatsScreen(): JSX.Element {
   const router = useRouter();
-  const [seats, setSeats] = useState(2);
+  const params = useLocalSearchParams<{ returnTo?: string }>();
+  const storedSeats = useOfferFormStore((state) => state.seats);
+  const setStoredSeats = useOfferFormStore((state) => state.setSeats);
+  const [seats, setSeats] = useState(storedSeats);
+  const shouldReturnToHome = params.returnTo === 'offer-home';
+  const nextRoute = shouldReturnToHome ? '/offer' : '/offer/price';
+
+  const handleContinue = (): void => {
+    setStoredSeats(seats);
+    router.push(nextRoute);
+  };
 
   return (
-    <OfferScreen
-      footer={<OfferButton onPress={() => router.push('/offer/price')}>Continuar</OfferButton>}
-    >
+    <OfferScreen footer={<OfferButton onPress={handleContinue}>Continuar</OfferButton>}>
       <OfferHeader stepText="Paso 5 de 9" onBackPress={() => router.back()} />
       <OfferProgressBar step={5} total={9} />
       <OfferTitleBlock

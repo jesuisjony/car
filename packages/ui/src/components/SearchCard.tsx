@@ -12,6 +12,7 @@ type SearchCardProps = {
   dateLabel?: string;
   seatsLabel?: string;
   actionLabel?: string;
+  actionDisabled?: boolean;
   statusLabel?: string;
   onSearchPress?: () => void;
   onDatePress?: () => void;
@@ -23,11 +24,12 @@ type SearchCardProps = {
 export function SearchCard({
   origin,
   destination,
-  originLabel = 'CIUDAD DE SALIDA',
+  originLabel = 'CIUDAD DE ORIGEN',
   destinationLabel = 'CIUDAD DE DESTINO',
   dateLabel = 'Hoy',
   seatsLabel = '1 asiento',
   actionLabel = 'Buscar viajes',
+  actionDisabled = false,
   onSearchPress,
   onDatePress,
   onSeatsPress,
@@ -83,7 +85,7 @@ export function SearchCard({
 
       {/* CTA */}
       <View className="mt-2">
-        <PrimaryButton size="lg" onPress={onSearchPress}>
+        <PrimaryButton size="lg" onPress={onSearchPress} disabled={actionDisabled}>
           {actionLabel}
         </PrimaryButton>
       </View>
