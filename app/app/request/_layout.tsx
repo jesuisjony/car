@@ -10,5 +10,5 @@ export default function RequestLayout(): JSX.Element {
     setPreferredExperience('request');
   }, [setPreferredExperience]);
 
-  return <Stack screenOptions={{ headerShown: false }} />;
+  return <Stack screenOptions={{ animation: 'slide_from_right', headerShown: false }} />;
 }

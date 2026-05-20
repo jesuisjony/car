@@ -1,3 +1,4 @@
+import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -8,11 +9,22 @@ import {
   PrimaryButton,
   RequestHeader,
   RequestScreen,
+  SectionLabel,
+  TripSummaryCard,
   requestColors,
 } from '../../src/components/request/PaperRequestFlow';
-import { useAuthSession } from '../../src/lib/auth';
+import { apiRequest } from '../../src/lib/api';
 import type { BaggageOption } from '../../src/store/requestForm';
 import { useRequestFormStore } from '../../src/store/requestForm';
+
+type SelectedRideSummary = {
+  id: string;
+  originCity: string;
+  destinationCity: string;
+  departureAt: string;
+  seatPriceArsCents: number;
+  driverName?: string;
+};
 
 type BaggageItem = {
   id: BaggageOption;
@@ -24,84 +36,141 @@ type BaggageItem = {
 const baggageItems: BaggageItem[] = [
   {
     id: 'backpack',
-    title: 'Mochila',
-    subtitle: 'Equipaje liviano y compacto',
-    iconName: 'package',
+    title: 'Solo mochila',
+    subtitle: 'Va con vos o debajo del asiento.',
+    iconName: 'backpack',
   },
   {
     id: 'carry-on',
-    title: 'Carry-on',
-    subtitle: 'Valija de cabina',
+    title: 'Valija de cabina',
+    subtitle: 'Tamaño chico o carry-on estándar.',
     iconName: 'briefcase',
   },
   {
     id: 'large-suitcase',
     title: 'Valija grande',
-    subtitle: 'Sujeto a disponibilidad del baúl',
-    iconName: 'package',
+    subtitle: 'Requiere espacio completo en el baúl.',
+    iconName: 'luggage',
   },
 ];
 
 export default function RequestBaggageScreen(): JSX.Element {
   const router = useRouter();
-  const { isAuthenticated } = useAuthSession();
-  const { baggage, setBaggage } = useRequestFormStore();
-  const [selectedBaggage, setSelectedBaggage] = useState<BaggageOption>(baggage);
+
+  const { baggage, date, origin, destination, selectedTripId, setBaggage } = useRequestFormStore();
+  const { data } = useQuery({
+    queryKey: ['rides', selectedTripId, 'summary'],
+    queryFn: () =>
+      apiRequest<{
+        ride: SelectedRideSummary;
+      }>(`/rides/${selectedTripId}`),
+    enabled: Boolean(selectedTripId),
+  });
+  const [selectedBaggage, setSelectedBaggage] = useState<BaggageOption[]>(baggage);
+  const ride = data?.ride;
+
+  const backToTripDetail = (): void => {
+    router.back();
+  };
 
   const continueFlow = (): void => {
     setBaggage(selectedBaggage);
-    router.push(isAuthenticated ? '/request/payment-method' : '/(auth)');
+    router.push('/request/payment-method');
   };
+
+  const toggleBaggage = (baggageId: BaggageOption): void => {
+    setSelectedBaggage((current) =>
+      current.includes(baggageId)
+        ? current.filter((item) => item !== baggageId)
+        : [...current, baggageId],
+    );
+  };
+
+  const departureDate = ride ? new Date(ride.departureAt) : null;
+  const tripOrigin = ride?.originCity ?? (origin || 'Buenos Aires');
+  const tripDestination = ride?.destinationCity ?? (destination || 'Pinamar');
+  const tripDate =
+    departureDate?.toLocaleDateString('es-AR', {
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
+    }) ??
+    date ??
+    'Hoy';
+  const tripTime =
+    departureDate?.toLocaleTimeString('es-AR', {
+      hour: '2-digit',
+      minute: '2-digit',
+    }) ?? '—';
+  const tripDriverName = ride?.driverName ?? 'Conductor';
+  const tripPrice =
+    ride != null ? `ARS ${(ride.seatPriceArsCents / 100).toLocaleString('es-AR')}` : '—';
 
   return (
     <RequestScreen>
-      <RequestHeader title="Equipaje" onBackPress={() => router.push('/request/results')} />
+      <RequestHeader title="Equipaje" onBackPress={backToTripDetail} />
 
       <View style={styles.titleGroup}>
         <Text style={styles.eyebrow}>EQUIPAJE</Text>
-        <Text style={styles.title}>Confirmá tu equipaje</Text>
+        <Text style={styles.title}>¿Qué llevás en este viaje?</Text>
         <Text style={styles.description}>
-          El conductor confirma el espacio disponible antes de aceptar la solicitud.
+          Elegí el espacio que necesitás antes de pasar al pago. Así evitamos solicitudes que no
+          entren en el auto.
+        </Text>
+      </View>
+
+      <TripSummaryCard
+        origin={tripOrigin}
+        destination={tripDestination}
+        date={tripDate}
+        time={tripTime}
+        driverName={tripDriverName}
+        price={tripPrice}
+      />
+
+      <View style={styles.sectionHeader}>
+        <SectionLabel>SELECCIONAR EQUIPAJE</SectionLabel>
+        <Text style={styles.sectionMeta}>
+          {selectedBaggage.length === 0
+            ? 'Podés elegir varias'
+            : `${selectedBaggage.length} seleccionado${selectedBaggage.length === 1 ? '' : 's'}`}
         </Text>
       </View>
 
       <View style={styles.card}>
         {baggageItems.map((item) => {
-          const selected = item.id === selectedBaggage;
+          const selected = selectedBaggage.includes(item.id);
 
           return (
             <Pressable
               key={item.id}
-              onPress={() => setSelectedBaggage(item.id)}
+              onPress={() => toggleBaggage(item.id)}
               style={[styles.row, selected ? styles.rowSelected : null]}
             >
               <View style={styles.iconBox}>
-                <Icon name={item.iconName} size={20} color={requestColors.primary} />
+                <Icon
+                  name={item.iconName}
+                  size={20}
+                  color={requestColors.primary}
+                  strokeWidth={2.2}
+                />
               </View>
               <View style={styles.rowTextGroup}>
                 <Text style={styles.rowTitle}>{item.title}</Text>
                 <Text style={styles.rowSubtitle}>{item.subtitle}</Text>
               </View>
-              <View style={styles.counter}>
-                <Text style={styles.counterText}>{selected ? '1' : '0'}</Text>
+              <View style={[styles.selectionMark, selected ? styles.selectionMarkActive : null]}>
+                {selected ? <View style={styles.selectionTick} /> : null}
               </View>
             </Pressable>
           );
         })}
       </View>
 
-      <View style={styles.toggleCard}>
-        <View>
-          <Text style={styles.toggleTitle}>Compartir baúl</Text>
-          <Text style={styles.toggleSubtitle}>Acepto coordinar el espacio con el conductor.</Text>
-        </View>
-        <View style={styles.toggle} />
-      </View>
-
       <View style={styles.spacer} />
 
       <PrimaryButton size="lg" onPress={continueFlow}>
-        {isAuthenticated ? 'Continuar al pago' : 'Crear cuenta para continuar'}
+        Continuar al pago
       </PrimaryButton>
       <Text style={styles.footerNote}>Todavía no se te cobra.</Text>
     </RequestScreen>
@@ -113,7 +182,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   eyebrow: {
-    color: requestColors.primary,
+    color: requestColors.tertiary,
     fontSize: 12,
     lineHeight: 16,
     fontWeight: '900',
@@ -121,15 +190,27 @@ const styles = StyleSheet.create({
   },
   title: {
     color: requestColors.primary,
-    fontSize: 29,
-    lineHeight: 35,
+    fontSize: 30,
+    lineHeight: 36,
     fontWeight: '900',
   },
   description: {
     color: requestColors.secondary,
     fontSize: 15,
     lineHeight: 22,
-    fontWeight: '500',
+    fontWeight: '700',
+  },
+  sectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+  },
+  sectionMeta: {
+    color: requestColors.tertiary,
+    fontSize: 12,
+    lineHeight: 16,
+    fontWeight: '800',
   },
   card: {
     gap: 10,
@@ -151,7 +232,7 @@ const styles = StyleSheet.create({
     backgroundColor: requestColors.surface,
   },
   rowSelected: {
-    borderColor: requestColors.accentBorder,
+    borderColor: requestColors.action,
     backgroundColor: requestColors.subtle,
   },
   iconBox: {
@@ -180,47 +261,28 @@ const styles = StyleSheet.create({
     lineHeight: 18,
     fontWeight: '600',
   },
-  counter: {
-    minWidth: 30,
+  selectionMark: {
+    width: 28,
+    height: 28,
     alignItems: 'center',
-  },
-  counterText: {
-    color: requestColors.primary,
-    fontSize: 18,
-    lineHeight: 22,
-    fontWeight: '900',
-  },
-  toggleCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 16,
-    padding: 16,
+    justifyContent: 'center',
     borderWidth: 1,
-    borderColor: requestColors.border,
-    borderRadius: 18,
+    borderColor: requestColors.disabledBorder,
+    borderRadius: 8,
     backgroundColor: requestColors.surface,
   },
-  toggleTitle: {
-    color: requestColors.primary,
-    fontSize: 15,
-    lineHeight: 18,
-    fontWeight: '900',
+  selectionMarkActive: {
+    borderColor: requestColors.accentBorder,
+    backgroundColor: requestColors.accent,
   },
-  toggleSubtitle: {
-    marginTop: 4,
-    color: requestColors.secondary,
-    fontSize: 13,
-    lineHeight: 18,
-    fontWeight: '600',
-  },
-  toggle: {
-    width: 46,
-    height: 28,
-    borderWidth: 1,
-    borderColor: requestColors.border,
-    borderRadius: 999,
-    backgroundColor: requestColors.muted,
+  selectionTick: {
+    width: 8,
+    height: 14,
+    marginTop: -2,
+    borderRightWidth: 2.5,
+    borderBottomWidth: 2.5,
+    borderColor: requestColors.primary,
+    transform: [{ rotate: '45deg' }],
   },
   spacer: {
     flexGrow: 1,

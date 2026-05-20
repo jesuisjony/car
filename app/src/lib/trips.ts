@@ -24,17 +24,19 @@ export type TripItem = {
   baggage?: string;
 };
 
-export function useTripsHistory() {
+export function useTripsHistory(options?: { enabled?: boolean }) {
   return useQuery<{ items: TripItem[]; total: number }>({
     queryKey: ['trips', 'history'],
     queryFn: () => apiRequest('/trips/history'),
+    enabled: options?.enabled,
   });
 }
 
-export function useTripsUpcoming() {
+export function useTripsUpcoming(options?: { enabled?: boolean }) {
   return useQuery<{ items: TripItem[]; total: number }>({
     queryKey: ['trips', 'upcoming'],
     queryFn: () => apiRequest('/trips/upcoming'),
+    enabled: options?.enabled,
   });
 }
 

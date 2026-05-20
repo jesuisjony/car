@@ -23,7 +23,7 @@ export default function OfferLayout(): JSX.Element {
   }
 
   return (
-    <Stack screenOptions={{ headerShown: false }}>
+    <Stack screenOptions={{ animation: 'slide_from_right', headerShown: false }}>
       <Stack.Screen
         name="origin"
         options={{ presentation: 'transparentModal', animation: 'fade' }}

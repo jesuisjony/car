@@ -1,5 +1,19 @@
+import { usePathname, useRouter } from 'expo-router';
+import { BlurView } from 'expo-blur';
 import type { PropsWithChildren, ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useEffect, useMemo } from 'react';
+import {
+  Dimensions,
+  Keyboard,
+  PanResponder,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
@@ -13,6 +27,14 @@ import {
   UpcomingTripCard,
   UserGreeting,
 } from '@car/ui';
+
+import { useAuthSession } from '../../lib/auth';
+import { triggerSelectionHaptic, useBottomSheetAppearHaptic } from '../../lib/haptics';
+import {
+  floatingBottomSheetContainerStyle,
+  floatingBottomSheetMetrics,
+  getFloatingBottomSheetBottomGap,
+} from '../sheets/floatingBottomSheet';
 
 export const requestColors = {
   app: '#F8F6F0',
@@ -29,6 +51,10 @@ export const requestColors = {
   accentBorder: '#DDE884',
 };
 
+function getFinitePositiveNumber(value: number, fallback: number): number {
+  return Number.isFinite(value) && value >= 0 ? value : fallback;
+}
+
 type ScreenProps = PropsWithChildren<{
   scroll?: boolean;
   footer?: ReactNode;
@@ -42,6 +68,43 @@ export function RequestScreen({
   centered,
 }: ScreenProps): JSX.Element {
   const insets = useSafeAreaInsets();
+
+  if (footer) {
+    return (
+      <View style={styles.screen}>
+        {scroll ? (
+          <ScrollView
+            style={{ flex: 1 }}
+            contentContainerStyle={{
+              paddingTop: insets.top + 24,
+              paddingHorizontal: 24,
+              gap: 24,
+              paddingBottom: 24,
+            }}
+          >
+            {children}
+          </ScrollView>
+        ) : (
+          <View
+            style={[
+              {
+                flex: 1,
+                paddingTop: insets.top + 24,
+                paddingHorizontal: 24,
+                gap: 24,
+                paddingBottom: 24,
+              },
+              centered ? { alignItems: 'center', justifyContent: 'center' } : null,
+            ]}
+          >
+            {children}
+          </View>
+        )}
+        <View style={{ paddingBottom: Math.max(insets.bottom, 16) }}>{footer}</View>
+      </View>
+    );
+  }
+
   const contentStyle = {
     paddingTop: insets.top + 24,
     paddingBottom: Math.max(insets.bottom, 16) + 24,
@@ -60,7 +123,6 @@ export function RequestScreen({
         ]}
       >
         {children}
-        {footer}
       </View>
     );
   }
@@ -68,7 +130,6 @@ export function RequestScreen({
   return (
     <ScrollView style={styles.screen} contentContainerStyle={contentStyle}>
       {children}
-      {footer}
     </ScrollView>
   );
 }
@@ -106,11 +167,23 @@ type RequestHomeContentProps = {
   seatsLabel?: string;
   userName?: string;
   userInitials?: string;
+  belowSearchContent?: ReactNode;
+  recentRoutes?: Array<{ id: string; from: string; to: string; subtitle: string; price: string }>;
+  upcomingTrips?: Array<{
+    id: string;
+    title: string;
+    subtitle: string;
+    detail: string;
+    price: string;
+    status: string;
+    statusVariant: 'success' | 'info' | 'warning' | 'default';
+  }>;
   onOriginPress?: () => void;
   onDestinationPress?: () => void;
   onDatePress?: () => void;
   onSeatsPress?: () => void;
   onSearchPress?: () => void;
+  onOfferPress?: () => void;
 };
 
 export function RequestHomeContent({
@@ -120,11 +193,15 @@ export function RequestHomeContent({
   seatsLabel = '1 asiento',
   userName = 'Viajero',
   userInitials = '—',
+  belowSearchContent,
+  recentRoutes,
+  upcomingTrips,
   onOriginPress,
   onDestinationPress,
   onDatePress,
   onSeatsPress,
   onSearchPress,
+  onOfferPress,
 }: RequestHomeContentProps): JSX.Element {
   return (
     <View style={styles.homeContent}>
@@ -136,7 +213,11 @@ export function RequestHomeContent({
           { label: 'Ofrecer', value: 'offer' },
         ]}
         value="request"
-        onChange={() => undefined}
+        onChange={(value) => {
+          if (value === 'offer') {
+            onOfferPress?.();
+          }
+        }}
       />
 
       <SearchCard
@@ -151,39 +232,39 @@ export function RequestHomeContent({
         onSearchPress={onSearchPress}
       />
 
-      <RecentRoutesCard
-        routes={[
-          {
-            id: 'ba-sf',
-            from: 'Buenos Aires',
-            to: 'Santa Fe',
-            subtitle: 'Hoy · 2 opciones cerca',
-            price: 'ARS 3.200',
-          },
-          {
-            id: 'rosario-parana',
-            from: 'Rosario',
-            to: 'Paraná',
-            subtitle: 'Ruta frecuente',
-            price: 'ARS 2.000',
-          },
-        ]}
-      />
+      {belowSearchContent}
 
-      <UpcomingTripCard
-        trips={[
-          {
-            id: 'demo',
-            title: `Viaje a ${destination || 'Destino'}`,
-            subtitle: 'Hoy · 18:45',
-            detail: `${userName} · ${origin || 'Origen'} → ${destination || 'Destino'}`,
-            price: 'ARS 2.500',
-            status: 'CONFIRMADO',
-            statusVariant: 'success',
-          },
-        ]}
-      />
+      {recentRoutes && recentRoutes.length > 0 ? <RecentRoutesCard routes={recentRoutes} /> : null}
+
+      {upcomingTrips && upcomingTrips.length > 0 ? (
+        <UpcomingTripCard trips={upcomingTrips} />
+      ) : null}
     </View>
+  );
+}
+
+type VerificationPromptBannerProps = {
+  title: string;
+  description: string;
+  onPress?: () => void;
+};
+
+export function VerificationPromptBanner({
+  title,
+  description,
+  onPress,
+}: VerificationPromptBannerProps): JSX.Element {
+  return (
+    <Pressable accessibilityRole="button" onPress={onPress} style={styles.verificationBanner}>
+      <View style={styles.verificationBannerCopy}>
+        <Text style={styles.verificationBannerTitle}>{title}</Text>
+        <Text style={styles.verificationBannerDescription}>{description}</Text>
+      </View>
+
+      <View style={styles.verificationBannerButton}>
+        <Icon name="chevronRight" size={24} color={requestColors.surface} strokeWidth={2.7} />
+      </View>
+    </Pressable>
   );
 }
 
@@ -209,6 +290,8 @@ export function RequestBottomSheetState({
   onSearchPress,
   children,
 }: BottomSheetStateProps): JSX.Element {
+  useBottomSheetAppearHaptic();
+
   return (
     <View style={styles.overlayScreen}>
       <RequestHomeContent
@@ -219,8 +302,8 @@ export function RequestBottomSheetState({
         onDatePress={onDatePress}
         onSearchPress={onSearchPress}
       />
-      <View style={styles.scrim} />
-      <View style={styles.bottomSheet}>
+      <AnimatedScrim />
+      <AnimatedBottomSheet onClosePress={onClosePress}>
         <SheetHandle />
         <View style={styles.sheetHeader}>
           <Text style={styles.sheetTitle}>{title}</Text>
@@ -229,8 +312,151 @@ export function RequestBottomSheetState({
           </Pressable>
         </View>
         {children}
-      </View>
+      </AnimatedBottomSheet>
     </View>
+  );
+}
+
+export function RequestBottomSheet({
+  title,
+  onClosePress,
+  children,
+}: PropsWithChildren<{
+  title: string;
+  onClosePress?: () => void;
+}>): JSX.Element {
+  useBottomSheetAppearHaptic();
+
+  return (
+    <>
+      <AnimatedScrim onPress={onClosePress} />
+      <AnimatedBottomSheet onClosePress={onClosePress}>
+        <SheetHandle />
+        <View style={styles.sheetHeader}>
+          <Text style={styles.sheetTitle}>{title}</Text>
+          <Pressable onPress={onClosePress} accessibilityRole="button">
+            <Icon name="x" size={20} color={requestColors.secondary} strokeWidth={2.5} />
+          </Pressable>
+        </View>
+        {children}
+      </AnimatedBottomSheet>
+    </>
+  );
+}
+
+function AnimatedScrim({ onPress }: { onPress?: () => void }): JSX.Element {
+  const opacity = useSharedValue(0);
+  const animatedStyle = useAnimatedStyle(() => ({ opacity: opacity.value }));
+
+  useEffect(() => {
+    opacity.value = withTiming(1, { duration: 180 });
+  }, [opacity]);
+
+  return (
+    <Animated.View style={[styles.scrim, animatedStyle]}>
+      <Pressable style={StyleSheet.absoluteFill} onPress={onPress} />
+    </Animated.View>
+  );
+}
+
+function AnimatedBottomSheet({
+  children,
+  onClosePress,
+}: PropsWithChildren<{ onClosePress?: () => void }>): JSX.Element {
+  const insets = useSafeAreaInsets();
+  const screenHeight = getFinitePositiveNumber(Dimensions.get('window').height, 800);
+  const bottomInset = getFinitePositiveNumber(insets.bottom, 0);
+  const bottomGap = getFloatingBottomSheetBottomGap(bottomInset);
+  const progress = useSharedValue(0);
+  const keyboardOffset = useSharedValue(0);
+  const sheetMaxHeight = useSharedValue((screenHeight - bottomGap * 2) * 0.9);
+  const dragY = useSharedValue(0);
+  const panResponder = useMemo(
+    () =>
+      PanResponder.create({
+        onMoveShouldSetPanResponder: (_, gesture) =>
+          gesture.dy > 8 && Math.abs(gesture.dy) > Math.abs(gesture.dx),
+        onPanResponderMove: (_, gesture) => {
+          dragY.value = Math.max(0, gesture.dy);
+        },
+        onPanResponderRelease: (_, gesture) => {
+          if (gesture.dy > 84 || gesture.vy > 0.85) {
+            dragY.value = withTiming(36, { duration: 130 });
+            progress.value = withTiming(0, { duration: 130 });
+            setTimeout(() => onClosePress?.(), 130);
+            return;
+          }
+
+          dragY.value = withTiming(0, { duration: 160 });
+        },
+        onPanResponderTerminate: () => {
+          dragY.value = withTiming(0, { duration: 160 });
+        },
+      }),
+    [dragY, onClosePress, progress],
+  );
+
+  useEffect(() => {
+    sheetMaxHeight.value = (screenHeight - bottomGap * 2) * 0.9;
+    progress.value = withTiming(1, { duration: 240 });
+
+    const showKeyboard = (event: {
+      duration?: number;
+      endCoordinates: { height: number };
+    }): void => {
+      const duration = getFinitePositiveNumber(event.duration ?? 220, 220);
+      const keyboardHeight = getFinitePositiveNumber(event.endCoordinates.height, 0);
+      const offset = Math.max(0, keyboardHeight - bottomInset);
+      sheetMaxHeight.value = withTiming((screenHeight - offset - bottomGap * 2) * 0.9, {
+        duration,
+      });
+      keyboardOffset.value = withTiming(offset, { duration });
+    };
+    const hideKeyboard = (event?: { duration?: number }): void => {
+      const duration = getFinitePositiveNumber(event?.duration ?? 200, 200);
+      sheetMaxHeight.value = withTiming((screenHeight - bottomGap * 2) * 0.9, { duration });
+      keyboardOffset.value = withTiming(0, { duration });
+    };
+
+    const showSubscription = Keyboard.addListener('keyboardWillShow', showKeyboard);
+    const didShowSubscription = Keyboard.addListener('keyboardDidShow', showKeyboard);
+    const hideSubscription = Keyboard.addListener('keyboardWillHide', hideKeyboard);
+    const didHideSubscription = Keyboard.addListener('keyboardDidHide', hideKeyboard);
+
+    return () => {
+      showSubscription.remove();
+      didShowSubscription.remove();
+      hideSubscription.remove();
+      didHideSubscription.remove();
+    };
+  }, [bottomGap, bottomInset, keyboardOffset, progress, screenHeight, sheetMaxHeight]);
+
+  const animatedStyle = useAnimatedStyle(() => {
+    const rawBottom = keyboardOffset.value + bottomGap;
+    const rawMaxHeight = sheetMaxHeight.value;
+    const rawOpacity = progress.value;
+    const rawTranslateY = (1 - progress.value) * 28 + dragY.value;
+
+    const bottom = Number.isFinite(rawBottom) && rawBottom >= 0 ? rawBottom : 0;
+    const height =
+      Number.isFinite(rawMaxHeight) && rawMaxHeight >= 0
+        ? rawMaxHeight
+        : (screenHeight - bottomGap * 2) * 0.9;
+    const opacity = Number.isFinite(rawOpacity) ? rawOpacity : 1;
+    const translateY = Number.isFinite(rawTranslateY) ? rawTranslateY : 0;
+
+    return {
+      bottom,
+      height,
+      opacity,
+      transform: [{ translateY }],
+    };
+  });
+
+  return (
+    <Animated.View {...panResponder.panHandlers} style={[styles.bottomSheet, animatedStyle]}>
+      {children}
+    </Animated.View>
   );
 }
 
@@ -276,12 +502,14 @@ type SearchFieldProps = {
   value: string;
   onChangeText: (value: string) => void;
   placeholder: string;
+  autoFocus?: boolean;
 };
 
 export function SheetSearchField({
   value,
   onChangeText,
   placeholder,
+  autoFocus,
 }: SearchFieldProps): JSX.Element {
   return (
     <View style={styles.searchField}>
@@ -289,22 +517,14 @@ export function SheetSearchField({
       <TextInput
         value={value}
         onChangeText={onChangeText}
+        selectTextOnFocus
         placeholder={placeholder}
         placeholderTextColor={requestColors.tertiary}
         style={styles.searchInput}
+        autoFocus={autoFocus}
         autoCapitalize="words"
         autoCorrect={false}
       />
-    </View>
-  );
-}
-
-export function KeyboardPlaceholder(): JSX.Element {
-  return (
-    <View style={styles.keyboardPlaceholder}>
-      {[32, 32, 32, 64, 40, 40, 40, 52, 52, 128, 52].map((width, index) => (
-        <View key={`${width}-${index}`} style={[styles.keyCap, { width }]} />
-      ))}
     </View>
   );
 }
@@ -426,7 +646,10 @@ export function SelectionChip({ selected, onPress, children }: SelectionChipProp
       onPress={onPress}
       style={[styles.selectionChip, selected ? styles.selectedChip : null]}
     >
-      <Text style={[styles.selectionChipText, selected ? styles.selectedChipText : null]}>
+      <Text
+        style={[styles.selectionChipText, selected ? styles.selectedChipText : null]}
+        numberOfLines={1}
+      >
         {children}
       </Text>
     </Pressable>
@@ -434,28 +657,87 @@ export function SelectionChip({ selected, onPress, children }: SelectionChipProp
 }
 
 export function RequestBottomNav(): JSX.Element {
-  const items: Array<{ label: string; iconName: IconName }> = [
-    { label: 'Inicio', iconName: 'home' },
-    { label: 'Viajes', iconName: 'car' },
-    { label: 'Pagos', iconName: 'wallet' },
-    { label: 'Perfil', iconName: 'user' },
+  const router = useRouter();
+  const pathname = usePathname();
+  const { isAuthenticated } = useAuthSession();
+  const insets = useSafeAreaInsets();
+  const items: Array<{
+    label: string;
+    iconName: IconName;
+    href: string;
+    activePrefixes: string[];
+    requiresAuth?: boolean;
+  }> = [
+    { label: 'Inicio', iconName: 'home', href: '/', activePrefixes: ['/', '/request'] },
+    {
+      label: 'Viajes',
+      iconName: 'car',
+      href: '/trips/upcoming',
+      activePrefixes: ['/trips'],
+      requiresAuth: true,
+    },
+    {
+      label: 'Pagos',
+      iconName: 'wallet',
+      href: '/payments/wallet',
+      activePrefixes: ['/payments'],
+      requiresAuth: true,
+    },
+    {
+      label: 'Perfil',
+      iconName: 'user',
+      href: '/profile/settings',
+      activePrefixes: ['/profile'],
+      requiresAuth: true,
+    },
   ];
 
   return (
-    <View style={styles.bottomNav}>
-      {items.map((item, index) => (
-        <View key={item.label} style={[styles.navItem, index === 0 ? styles.navItemActive : null]}>
-          <Icon
-            name={item.iconName}
-            size={18}
-            color={index === 0 ? requestColors.primary : requestColors.secondary}
-            strokeWidth={2.25}
-          />
-          <Text style={[styles.navLabel, index === 0 ? styles.navLabelActive : null]}>
-            {item.label}
-          </Text>
-        </View>
-      ))}
+    <View
+      pointerEvents="box-none"
+      style={[styles.bottomNavShell, { paddingBottom: Math.max(insets.bottom, 14) }]}
+    >
+      <View style={styles.bottomNav}>
+        <BlurView intensity={62} tint="light" style={StyleSheet.absoluteFill} />
+        <View pointerEvents="none" style={styles.bottomNavSheen} />
+        {items.map((item) => {
+          const active =
+            item.href === '/'
+              ? pathname === '/' || pathname.startsWith('/request')
+              : item.activePrefixes.some((prefix) => pathname.startsWith(prefix));
+
+          return (
+            <Pressable
+              key={item.label}
+              accessibilityRole="button"
+              accessibilityState={active ? { selected: true } : undefined}
+              onPress={() => {
+                triggerSelectionHaptic();
+                if (item.requiresAuth && !isAuthenticated) {
+                  router.push({
+                    pathname: '/(auth)/sign-up',
+                    params: { next: item.href },
+                  });
+                  return;
+                }
+
+                router.push(item.href);
+              }}
+              style={[styles.navItem, active ? styles.navItemActive : null]}
+            >
+              <Icon
+                name={item.iconName}
+                size={18}
+                color={active ? requestColors.primary : requestColors.secondary}
+                strokeWidth={2.25}
+              />
+              <Text style={[styles.navLabel, active ? styles.navLabelActive : null]}>
+                {item.label}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
     </View>
   );
 }
@@ -464,6 +746,41 @@ const styles = StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: requestColors.app,
+  },
+  verificationBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    padding: 18,
+    borderWidth: 1,
+    borderColor: requestColors.accentBorder,
+    borderRadius: 22,
+    backgroundColor: requestColors.accent,
+  },
+  verificationBannerCopy: {
+    flex: 1,
+    gap: 6,
+  },
+  verificationBannerTitle: {
+    color: requestColors.primary,
+    fontFamily: 'PlusJakartaSans-Black',
+    fontSize: 21,
+    lineHeight: 26,
+  },
+  verificationBannerDescription: {
+    color: requestColors.secondary,
+    fontFamily: 'PlusJakartaSans-Bold',
+    fontSize: 14,
+    lineHeight: 20,
+  },
+  verificationBannerButton: {
+    width: 46,
+    height: 46,
+    flexShrink: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 999,
+    backgroundColor: requestColors.action,
   },
   header: {
     height: 44,
@@ -515,19 +832,18 @@ const styles = StyleSheet.create({
   },
   bottomSheet: {
     position: 'absolute',
-    left: 0,
-    right: 0,
+    left: floatingBottomSheetMetrics.horizontalInset,
+    right: floatingBottomSheetMetrics.horizontalInset,
     bottom: 0,
-    maxHeight: '70%',
     gap: 16,
-    paddingTop: 16,
-    paddingHorizontal: 24,
-    paddingBottom: 24,
-    borderTopLeftRadius: 26,
-    borderTopRightRadius: 26,
+    paddingTop: floatingBottomSheetMetrics.paddingTop,
+    paddingHorizontal: floatingBottomSheetMetrics.paddingHorizontal,
+    paddingBottom: floatingBottomSheetMetrics.paddingBottom,
+    borderRadius: floatingBottomSheetMetrics.cornerRadius,
     borderWidth: 1,
     borderColor: requestColors.border,
     backgroundColor: requestColors.surface,
+    ...floatingBottomSheetContainerStyle,
   },
   sheetHandle: {
     alignSelf: 'center',
@@ -601,21 +917,6 @@ const styles = StyleSheet.create({
     fontSize: 16,
     lineHeight: 20,
     fontWeight: '800',
-  },
-  keyboardPlaceholder: {
-    marginTop: 'auto',
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'center',
-    gap: 6,
-    paddingTop: 8,
-  },
-  keyCap: {
-    height: 28,
-    borderWidth: 1,
-    borderColor: requestColors.border,
-    borderRadius: 8,
-    backgroundColor: requestColors.muted,
   },
   paymentList: {
     overflow: 'hidden',
@@ -728,7 +1029,9 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   selectionChip: {
-    paddingHorizontal: 12,
+    minWidth: 94,
+    alignItems: 'center',
+    paddingHorizontal: 14,
     paddingVertical: 9,
     borderWidth: 1,
     borderColor: requestColors.border,
@@ -742,34 +1045,56 @@ const styles = StyleSheet.create({
   selectionChipText: {
     color: requestColors.primary,
     fontSize: 13,
-    lineHeight: 16,
+    lineHeight: 18,
     fontWeight: '900',
   },
   selectedChipText: {
     color: requestColors.primary,
   },
+  bottomNavShell: {
+    paddingHorizontal: 14,
+    paddingTop: 8,
+    backgroundColor: 'transparent',
+  },
   bottomNav: {
-    height: 66,
+    height: 72,
+    overflow: 'hidden',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-around',
-    marginHorizontal: -24,
-    paddingHorizontal: 16,
+    paddingHorizontal: 18,
     paddingTop: 8,
-    paddingBottom: 6,
-    borderTopWidth: 1,
-    borderTopColor: requestColors.border,
-    backgroundColor: requestColors.surface,
+    paddingBottom: 8,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.82)',
+    borderRadius: 28,
+    backgroundColor: 'rgba(255, 255, 255, 0.24)',
+    shadowColor: '#111111',
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.08,
+    shadowRadius: 24,
+    elevation: 14,
+  },
+  bottomNavSheen: {
+    position: 'absolute',
+    top: 0,
+    left: 18,
+    right: 18,
+    height: 24,
+    borderRadius: 999,
+    backgroundColor: 'rgba(255, 255, 255, 0.28)',
   },
   navItem: {
     height: 52,
-    minWidth: 54,
+    minWidth: 58,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: 16,
   },
   navItemActive: {
-    backgroundColor: requestColors.accent,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.92)',
+    backgroundColor: 'rgba(236, 243, 158, 0.54)',
   },
   navLabel: {
     color: requestColors.secondary,

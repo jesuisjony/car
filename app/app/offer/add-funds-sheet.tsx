@@ -14,11 +14,7 @@ export default function OfferAddFundsSheetScreen(): JSX.Element {
     <OfferBottomSheet
       title="Agregá saldo"
       description="Para publicar este viaje necesitás cubrir una tarifa de servicio con tarjeta."
-      footer={
-        <OfferButton onPress={() => router.push('/offer/payment-method-sheet')}>
-          Pagar con saldo
-        </OfferButton>
-      }
+      footer={<OfferButton onPress={() => router.back()}>Pagar con saldo</OfferButton>}
     >
       <OfferCard>
         <OfferTitleBlock title="ARS 1.200" subtitle="TARIFA DE SERVICIO" compact />

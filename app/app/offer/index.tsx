@@ -1,19 +1,61 @@
+import { useQuery } from '@tanstack/react-query';
+import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { VerificationPromptBanner } from '../../src/components/request/PaperRequestFlow';
 import { OfferCard, offerColors } from '../../src/components/offer/PaperOfferFlow';
+import { useAuthSession } from '../../src/lib/auth';
 import { useDriverStats, useDriverUpcoming } from '../../src/lib/driver';
+import {
+  isIdentityVerified,
+  triggerDiditIdentityVerification,
+} from '../../src/lib/identityVerification';
 import { useCurrentUser } from '../../src/lib/user';
+import { getDiditKycStatus } from '../../src/lib/verification';
+import { useFlowProgressStore } from '../../src/store/flowProgress';
 
 export default function OfferDashboardScreen(): JSX.Element {
   const insets = useSafeAreaInsets();
+  const [isStartingVerification, setIsStartingVerification] = useState(false);
+  const { user: sessionUser } = useAuthSession();
   const { data: userData } = useCurrentUser();
   const { data: statsData } = useDriverStats();
   const { data: upcomingData } = useDriverUpcoming();
+  const incompleteDiditUserIds = useFlowProgressStore((state) => state.incompleteDiditUserIds);
+  const sessionUserId = sessionUser?.id ?? null;
+  const diditStatusQuery = useQuery({
+    queryKey: ['verification', 'kyc-status', sessionUserId],
+    queryFn: () => getDiditKycStatus(sessionUserId ?? ''),
+    enabled: Boolean(sessionUserId),
+  });
 
   const user = userData?.user;
   const stats = statsData?.stats;
   const upcomingTrips = upcomingData?.items ?? [];
+  const diditStatus = diditStatusQuery.data?.localStatus ?? null;
+  const diditIncomplete =
+    Boolean(sessionUserId && incompleteDiditUserIds.includes(sessionUserId)) ||
+    diditStatus === 'abandoned';
+  const shouldVerifyIdentity =
+    Boolean(sessionUserId) &&
+    !isIdentityVerified(sessionUser?.verificationStatus) &&
+    diditStatus !== 'dni_verified' &&
+    diditStatus !== 'in_review';
+
+  const handleVerificationPress = async (): Promise<void> => {
+    if (!sessionUserId || isStartingVerification) {
+      return;
+    }
+
+    setIsStartingVerification(true);
+    try {
+      await triggerDiditIdentityVerification(sessionUserId);
+      await diditStatusQuery.refetch();
+    } finally {
+      setIsStartingVerification(false);
+    }
+  };
 
   return (
     <ScrollView
@@ -34,6 +76,20 @@ export default function OfferDashboardScreen(): JSX.Element {
           <Text style={styles.avatarText}>{user?.initials ?? 'CG'}</Text>
         </View>
       </View>
+
+      {shouldVerifyIdentity ? (
+        <VerificationPromptBanner
+          title={diditIncomplete ? 'Termina tu verificación' : 'Verifica tu identidad'}
+          description={
+            diditIncomplete
+              ? 'Te faltaron unos pasos por completar para que te verifiquemos'
+              : 'Sube tus documentos, de esta forma hacemos que los viajes sean seguros'
+          }
+          onPress={() => {
+            void handleVerificationPress();
+          }}
+        />
+      ) : null}
 
       <View style={styles.earningsCard}>
         <Text style={styles.earningsLabel}>GANASTE ESTA SEMANA</Text>

@@ -13,11 +13,7 @@ export default function OfferAddCardSheetScreen(): JSX.Element {
     <OfferBottomSheet
       title="Agregar tarjeta"
       description="Guardá una tarjeta para cubrir la tarifa de servicio."
-      footer={
-        <OfferButton onPress={() => router.push('/offer/payment-method-sheet')}>
-          Guardar y volver
-        </OfferButton>
-      }
+      footer={<OfferButton onPress={() => router.back()}>Guardar y volver</OfferButton>}
     >
       <OfferInput value="" onChangeText={() => undefined} placeholder="Número de tarjeta" />
       <OfferInput value="" onChangeText={() => undefined} placeholder="MM/AA" />

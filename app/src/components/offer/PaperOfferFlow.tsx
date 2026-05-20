@@ -5,6 +5,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '@car/ui';
 
+import { useBottomSheetAppearHaptic } from '../../lib/haptics';
+import {
+  floatingBottomSheetContainerStyle,
+  floatingBottomSheetMetrics,
+  getFloatingBottomSheetBottomGap,
+} from '../sheets/floatingBottomSheet';
+
 export const offerColors = {
   app: '#F8F6F0',
   surface: '#FFFFFF',
@@ -227,8 +234,13 @@ export function OfferBottomSheet({
   description?: string;
   footer?: ReactNode;
 }>): JSX.Element {
+  const insets = useSafeAreaInsets();
+  const bottomGap = getFloatingBottomSheetBottomGap(insets.bottom);
+
+  useBottomSheetAppearHaptic();
+
   return (
-    <View style={styles.sheetScreen}>
+    <View style={[styles.sheetScreen, { paddingBottom: bottomGap }]}>
       <View style={styles.scrim} />
       <View style={styles.bottomSheet}>
         <View style={styles.sheetHandle} />
@@ -444,6 +456,7 @@ const styles = StyleSheet.create({
   sheetScreen: {
     flex: 1,
     justifyContent: 'flex-end',
+    paddingHorizontal: floatingBottomSheetMetrics.horizontalInset,
     backgroundColor: offerColors.app,
   },
   scrim: {
@@ -451,13 +464,13 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(28, 28, 28, 0.38)',
   },
   bottomSheet: {
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
+    borderRadius: floatingBottomSheetMetrics.cornerRadius,
     backgroundColor: offerColors.surface,
-    paddingHorizontal: 24,
-    paddingTop: 16,
-    paddingBottom: 24,
+    paddingHorizontal: floatingBottomSheetMetrics.paddingHorizontal,
+    paddingTop: floatingBottomSheetMetrics.paddingTop,
+    paddingBottom: floatingBottomSheetMetrics.paddingBottom,
     gap: 16,
+    ...floatingBottomSheetContainerStyle,
   },
   sheetHandle: {
     alignSelf: 'center',
