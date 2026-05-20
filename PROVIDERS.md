@@ -111,6 +111,7 @@ Status in codebase: active KYC provider via session creation, status lookup, cal
    - `DIDIT_WORKFLOW_ID` (default fallback workflow)
    - `DIDIT_WORKFLOW_IDENTITY` (identity flow)
    - `DIDIT_WORKFLOW_DRIVER_LICENSE` (driver-license flow)
+   - `DIDIT_WORKFLOW_DRIVER_BACKGROUND_CHECK` (driver background-check flow)
    - `DIDIT_API_BASE_URL` (default already set)
    - `DIDIT_CALLBACK_URL`
    - `EXPO_PUBLIC_KYC_USER_ID` (test user UUID for app bootstrap)
@@ -149,7 +150,7 @@ Status in codebase: active KYC provider via session creation, status lookup, cal
 ### Server connection checklist (first implementation pass)
 
 1. Ensure `DIDIT_API_KEY` and `DIDIT_WEBHOOK_SECRET` are loaded by the API process.
-2. Ensure both workflow IDs are configured: `DIDIT_WORKFLOW_IDENTITY` and `DIDIT_WORKFLOW_DRIVER_LICENSE`.
+2. Ensure workflow IDs are configured: `DIDIT_WORKFLOW_IDENTITY`, `DIDIT_WORKFLOW_DRIVER_LICENSE`, and `DIDIT_WORKFLOW_DRIVER_BACKGROUND_CHECK`.
 3. Confirm webhook URL is reachable over public HTTPS in local mode when testing real webhooks.
 4. Send a Didit test webhook from the console and verify API responds `200`.
 5. Confirm webhook signatures are validated with `x-signature-v2` and `x-signature-simple` fallback.

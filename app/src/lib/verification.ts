@@ -1,4 +1,5 @@
 import type {
+  DriverBackgroundCheckStartResponse,
   KycSessionCreateResponse,
   LocalKycStatus,
   VerificationStartResponse,
@@ -42,6 +43,27 @@ export async function startDiditVerificationSession(input: {
       language: input.language,
     }),
   });
+}
+
+export async function startDiditDriverBackgroundCheckSession(input: {
+  userId: string;
+  consentVersion: string;
+  callbackUrl?: string;
+  language?: string;
+}): Promise<DriverBackgroundCheckStartResponse> {
+  return await apiRequest<DriverBackgroundCheckStartResponse>(
+    '/verification/driver-background/start',
+    {
+      method: 'POST',
+      body: JSON.stringify({
+        userId: input.userId,
+        consentAccepted: true,
+        consentVersion: input.consentVersion,
+        callbackUrl: input.callbackUrl,
+        language: input.language,
+      }),
+    },
+  );
 }
 
 export async function getDiditKycStatus(userId: string): Promise<{

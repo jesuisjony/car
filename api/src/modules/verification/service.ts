@@ -1,4 +1,4 @@
-import { desc, eq } from 'drizzle-orm';
+import { and, desc, eq } from 'drizzle-orm';
 
 import {
   createDiditSession,
@@ -13,12 +13,15 @@ import {
 } from '@car/integrations';
 import {
   canDriveResponseSchema,
+  driverBackgroundCheckStartRequestSchema,
   diditWebhookPayloadSchema,
   kycSessionCreateRequestSchema,
   manualDriverLicenseSubmissionSchema,
   verificationStartRequestSchema,
   type CanDriveResponse,
   type DiditSessionStatus,
+  type DriverBackgroundCheckStartRequest,
+  type DriverBackgroundCheckStartResponse,
   type DriverDocumentStatus,
   type ManualDriverLicenseSubmission,
   type KycSessionCreateRequest,
@@ -123,7 +126,11 @@ function toVerificationPurpose(hasArgentineDriversLicense: boolean): Verificatio
 }
 
 function purposeTargetLevel(purpose: VerificationPurpose): VerificationLevel {
-  return purpose === 'onboarding_identity' ? 'identity_verified' : 'driver_license_verified';
+  if (purpose === 'onboarding_driver_license' || purpose === 'driver_upgrade') {
+    return 'driver_license_verified';
+  }
+
+  return 'identity_verified';
 }
 
 function getLevelRank(level: VerificationLevel): number {
@@ -155,6 +162,10 @@ function normalizePurpose(value: unknown): VerificationPurpose {
     return value;
   }
 
+  if (value === 'driver_background_check') {
+    return value;
+  }
+
   if (value === 'driver_upgrade') {
     return value;
   }
@@ -168,6 +179,16 @@ function resolveWorkflowId(hasArgentineDriversLicense: boolean): string {
     defaultWorkflowId: env.DIDIT_WORKFLOW_ID,
     identityWorkflowId: env.DIDIT_WORKFLOW_IDENTITY,
     driverLicenseWorkflowId: env.DIDIT_WORKFLOW_DRIVER_LICENSE,
+  });
+}
+
+function resolveBackgroundCheckWorkflowId(): string {
+  return resolveDiditWorkflowId({
+    flow: 'background_check',
+    defaultWorkflowId: env.DIDIT_WORKFLOW_ID,
+    identityWorkflowId: env.DIDIT_WORKFLOW_IDENTITY,
+    driverLicenseWorkflowId: env.DIDIT_WORKFLOW_DRIVER_LICENSE,
+    backgroundCheckWorkflowId: env.DIDIT_WORKFLOW_DRIVER_BACKGROUND_CHECK,
   });
 }
 
@@ -261,7 +282,9 @@ async function persistNewVerification(
   const localStatus = mapDiditStatusToLocalStatus(diditSession.status);
   const outcome = mapDiditStatusToOutcome(diditSession.status);
   const optimisticLevel: VerificationLevel =
-    diditSession.status === 'Approved' ? 'identity_verified' : 'unverified';
+    diditSession.status === 'Approved' && purpose !== 'driver_background_check'
+      ? purposeTargetLevel(purpose)
+      : 'unverified';
 
   const insertedSession = await db
     .insert(verificationSessions)
@@ -385,6 +408,56 @@ export async function startVerification(
     level: persisted.level,
     purpose,
     canDrive: canDriveFromLevel(persisted.level),
+  };
+}
+
+export async function startDriverBackgroundCheck(
+  input: DriverBackgroundCheckStartRequest,
+): Promise<DriverBackgroundCheckStartResponse> {
+  const payload = driverBackgroundCheckStartRequestSchema.parse(input);
+  const user = await ensureUserExists(payload.userId);
+  const callbackUrl = payload.callbackUrl ?? env.DIDIT_CALLBACK_URL;
+  const purpose: VerificationPurpose = 'driver_background_check';
+  const workflowId = resolveBackgroundCheckWorkflowId();
+
+  const diditSession = await createDiditSession(buildDiditConfig(workflowId), {
+    userId: payload.userId,
+    callbackUrl,
+    language: payload.language,
+    metadata: {
+      consentVersion: payload.consentVersion,
+      purpose,
+      source: 'car-app',
+    },
+  });
+
+  const verificationPayload: VerificationStartRequest = {
+    userId: payload.userId,
+    consentAccepted: payload.consentAccepted,
+    consentVersion: payload.consentVersion,
+    hasArgentineDriversLicense: false,
+    callbackUrl,
+    language: payload.language,
+  };
+
+  const persisted = await persistNewVerification(
+    user,
+    verificationPayload,
+    purpose,
+    payload.consentVersion,
+    callbackUrl,
+    diditSession,
+  );
+
+  return {
+    provider: 'didit',
+    verificationId: persisted.verificationId,
+    sessionId: diditSession.sessionId,
+    sessionToken: diditSession.sessionToken,
+    verificationUrl: diditSession.verificationUrl,
+    providerStatus: diditSession.status,
+    localStatus: persisted.localStatus,
+    purpose,
   };
 }
 
@@ -534,6 +607,10 @@ function buildUpdatedLevel(input: {
     return maxVerificationLevel(input.currentLevel, 'identity_verified');
   }
 
+  if (input.purpose === 'driver_background_check') {
+    return input.currentLevel;
+  }
+
   if (isArgentineDriverLicenseDecision(input.decision)) {
     return maxVerificationLevel(input.currentLevel, 'driver_license_verified');
   }
@@ -681,12 +758,59 @@ export async function computeCanDrive(userId: string): Promise<CanDriveResponse>
     user[0].verificationLevel === 'driver_license_verified' &&
     user[0].driverLicenseIssuerCountry === 'AR'
   ) {
+    const latestBackgroundCheck = await db
+      .select({
+        status: userVerifications.status,
+      })
+      .from(userVerifications)
+      .where(
+        and(
+          eq(userVerifications.userId, userId),
+          eq(userVerifications.purpose, 'driver_background_check'),
+        ),
+      )
+      .orderBy(desc(userVerifications.createdAt))
+      .limit(1);
+
+    if (latestBackgroundCheck[0]?.status === 'approved') {
+      return canDriveResponseSchema.parse({
+        userId,
+        canDrive: true,
+        level: user[0].verificationLevel,
+        reasonCode: 'OK',
+        requiredAction: null,
+      });
+    }
+
+    if (latestBackgroundCheck[0]?.status === 'rejected') {
+      return canDriveResponseSchema.parse({
+        userId,
+        canDrive: false,
+        level: user[0].verificationLevel,
+        reasonCode: 'BACKGROUND_CHECK_REJECTED',
+        requiredAction: 'Complete a valid background check to publish trips.',
+      });
+    }
+
+    if (
+      latestBackgroundCheck[0]?.status === 'pending' ||
+      latestBackgroundCheck[0]?.status === 'requires_review'
+    ) {
+      return canDriveResponseSchema.parse({
+        userId,
+        canDrive: false,
+        level: user[0].verificationLevel,
+        reasonCode: 'BACKGROUND_CHECK_PENDING',
+        requiredAction: 'Wait until your background check is completed.',
+      });
+    }
+
     return canDriveResponseSchema.parse({
       userId,
-      canDrive: true,
+      canDrive: false,
       level: user[0].verificationLevel,
-      reasonCode: 'OK',
-      requiredAction: null,
+      reasonCode: 'BACKGROUND_CHECK_REQUIRED',
+      requiredAction: 'Complete a background check to publish trips.',
     });
   }
 
@@ -862,7 +986,11 @@ export async function processDiditWebhook(
       })
       .where(eq(userVerifications.id, linkedVerification[0].id));
 
-    if (purpose !== 'onboarding_identity' && outcome !== 'pending') {
+    if (
+      purpose !== 'onboarding_identity' &&
+      purpose !== 'driver_background_check' &&
+      outcome !== 'pending'
+    ) {
       const isArgentine = isArgentineDriverLicenseDecision(resolvedDecision);
 
       await upsertDriverDocumentFromDidit({
@@ -900,7 +1028,11 @@ export async function processDiditWebhook(
 
     const insertedVerificationRow = requireInsertedRow(insertedVerification, 'user verification');
 
-    if (purpose !== 'onboarding_identity' && outcome !== 'pending') {
+    if (
+      purpose !== 'onboarding_identity' &&
+      purpose !== 'driver_background_check' &&
+      outcome !== 'pending'
+    ) {
       const isArgentine = isArgentineDriverLicenseDecision(resolvedDecision);
 
       await upsertDriverDocumentFromDidit({
@@ -937,7 +1069,11 @@ export async function processDiditWebhook(
     updatedAt: new Date(),
   };
 
-  if (purpose !== 'onboarding_identity' && payload.status === 'Approved') {
+  if (
+    purpose !== 'onboarding_identity' &&
+    purpose !== 'driver_background_check' &&
+    payload.status === 'Approved'
+  ) {
     if (isArgentineDriverLicenseDecision(resolvedDecision)) {
       updates.countryCode = 'AR';
       updates.driverLicenseIssuerCountry = 'AR';

@@ -327,8 +327,8 @@ export const tripsRoutes = new Elysia({ prefix: '/trips' })
 
     if (!canDrive.canDrive) {
       return status(403, {
-        message: 'Driver license verification is required to publish a trip',
-        code: 'DRIVER_LICENSE_REQUIRED',
+        message: canDrive.requiredAction ?? 'Driver verification is required to publish a trip',
+        code: canDrive.reasonCode,
       });
     }
 

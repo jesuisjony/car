@@ -5,6 +5,7 @@ import {
   createKycSession,
   getLatestKycStatus,
   processDiditWebhook,
+  startDriverBackgroundCheck,
   startVerification,
   submitManualDriverLicense,
   validateDiditWebhookSignature,
@@ -73,6 +74,12 @@ export const verificationRoutes = new Elysia({ prefix: '/verification' })
 
         return created;
       } catch (error) {
+        console.error('[verification/start] failed', {
+          userId: body.userId,
+          hasArgentineDriversLicense: body.hasArgentineDriversLicense,
+          message: error instanceof Error ? error.message : String(error),
+        });
+
         captureApiException(error, body.userId, {
           route: '/verification/start',
           provider: 'didit',
@@ -142,6 +149,11 @@ export const verificationRoutes = new Elysia({ prefix: '/verification' })
 
         return created;
       } catch (error) {
+        console.error('[verification/kyc/sessions] failed', {
+          userId: body.userId,
+          message: error instanceof Error ? error.message : String(error),
+        });
+
         captureApiException(error, body.userId, {
           route: '/verification/kyc/sessions',
           provider: 'didit',
@@ -206,6 +218,78 @@ export const verificationRoutes = new Elysia({ prefix: '/verification' })
     {
       params: t.Object({
         userId: t.String({ format: 'uuid' }),
+      }),
+    },
+  )
+  .post(
+    '/driver-background/start',
+    async ({ body, request, status }) => {
+      const actorUserId = await resolveSessionUserId(request);
+
+      if (!actorUserId) {
+        return status(401, {
+          message: 'Unauthorized',
+        });
+      }
+
+      if (actorUserId !== body.userId) {
+        return status(403, {
+          message: 'You can only start verification for your own user account',
+        });
+      }
+
+      const verificationEnabled = await getApiBooleanFeatureFlag('enableDiditKycFlow', body.userId);
+
+      if (!verificationEnabled) {
+        return status(503, {
+          message: 'Didit KYC flow is temporarily disabled',
+        });
+      }
+
+      try {
+        const created = await startDriverBackgroundCheck({
+          userId: body.userId,
+          consentAccepted: body.consentAccepted,
+          consentVersion: body.consentVersion,
+          callbackUrl: body.callbackUrl,
+          language: body.language,
+        });
+
+        captureApiEvent({
+          distinctId: body.userId,
+          event: 'verification started',
+          properties: {
+            provider: 'didit',
+            purpose: created.purpose,
+          },
+          sendFeatureFlags: true,
+        });
+
+        return created;
+      } catch (error) {
+        console.error('[verification/driver-background/start] failed', {
+          userId: body.userId,
+          message: error instanceof Error ? error.message : String(error),
+        });
+
+        captureApiException(error, body.userId, {
+          route: '/verification/driver-background/start',
+          provider: 'didit',
+        });
+
+        return status(400, {
+          message:
+            error instanceof Error ? error.message : 'Could not start background verification',
+        });
+      }
+    },
+    {
+      body: t.Object({
+        userId: t.String({ format: 'uuid' }),
+        consentAccepted: t.Literal(true),
+        consentVersion: t.String({ minLength: 1 }),
+        callbackUrl: t.Optional(t.String({ format: 'uri' })),
+        language: t.Optional(t.String()),
       }),
     },
   )

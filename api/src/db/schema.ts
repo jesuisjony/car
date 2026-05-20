@@ -61,6 +61,7 @@ export const verificationLevelEnum = pgEnum('verification_level', [
 export const verificationPurposeEnum = pgEnum('verification_purpose', [
   'onboarding_identity',
   'onboarding_driver_license',
+  'driver_background_check',
   'driver_upgrade',
 ]);
 

@@ -447,6 +447,7 @@ marketing deployment independent and avoids route conflicts when the app goes li
   - `DIDIT_WORKFLOW_ID`
   - `DIDIT_WORKFLOW_IDENTITY` (optional override for identity-only onboarding)
   - `DIDIT_WORKFLOW_DRIVER_LICENSE` (optional override for Argentine driver-license onboarding)
+  - `DIDIT_WORKFLOW_DRIVER_BACKGROUND_CHECK` (optional override for driver background checks)
   - `DIDIT_WEBHOOK_SECRET`
   - `DIDIT_API_BASE_URL`
   - `DIDIT_CALLBACK_URL`
@@ -632,6 +633,8 @@ The current Didit KYC integration uses backend-created sessions plus native SDK 
 Runtime behavior by platform:
 
 - iOS / Android: `@didit-protocol/sdk-react-native` with session token
+- Driver publishing can trigger both the Argentine license and driver background-check Didit
+  workflows before the trip is allowed to publish.
 - iOS / Android fallback: opens Didit `verificationUrl` in an in-app browser wrapper
 - Web: opens Didit `verificationUrl` through the Expo web browser bridge
 

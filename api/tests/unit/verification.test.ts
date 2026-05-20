@@ -68,6 +68,26 @@ describe('verification routes', () => {
     expect(response.status).toBe(401);
   });
 
+  it('requires authentication to start driver background verification', async () => {
+    const app = await createApiApp({ bootstrapDatabase: false });
+
+    const response = await app.handle(
+      new Request('http://localhost/verification/driver-background/start', {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+        },
+        body: JSON.stringify({
+          userId: '11111111-2222-3333-4444-555555555555',
+          consentAccepted: true,
+          consentVersion: 'v1',
+        }),
+      }),
+    );
+
+    expect(response.status).toBe(401);
+  });
+
   it('requires authentication to check canDrive', async () => {
     const app = await createApiApp({ bootstrapDatabase: false });
 

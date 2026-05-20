@@ -4,9 +4,15 @@ export const driverDashboardNextActionSchema = z.enum([
   'create_driver_profile',
   'start_identity_verification',
   'start_license_verification',
+  'start_background_check',
   'start_vehicle_onboarding',
   'wait_for_review',
   'none',
+]);
+
+export const driverDashboardMissingRequirementSchema = z.enum([
+  'driver_license',
+  'background_check',
 ]);
 
 export const driverDashboardTripSchema = z.object({
@@ -30,6 +36,7 @@ export const driverDashboardResponseSchema = z.object({
     hasDriverProfile: z.boolean(),
     canCreateTrips: z.boolean(),
     nextAction: driverDashboardNextActionSchema,
+    missingRequirements: z.array(driverDashboardMissingRequirementSchema),
     statusLabel: z.string().min(1),
     statusDescription: z.string().min(1),
   }),
@@ -55,5 +62,8 @@ export const driverDashboardResponseSchema = z.object({
 });
 
 export type DriverDashboardNextAction = z.infer<typeof driverDashboardNextActionSchema>;
+export type DriverDashboardMissingRequirement = z.infer<
+  typeof driverDashboardMissingRequirementSchema
+>;
 export type DriverDashboardTrip = z.infer<typeof driverDashboardTripSchema>;
 export type DriverDashboardResponse = z.infer<typeof driverDashboardResponseSchema>;

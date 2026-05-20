@@ -190,6 +190,7 @@ const envSchema = z.object({
   DIDIT_WORKFLOW_ID: z.string().min(1),
   DIDIT_WORKFLOW_IDENTITY: z.string().min(1).optional(),
   DIDIT_WORKFLOW_DRIVER_LICENSE: z.string().min(1).optional(),
+  DIDIT_WORKFLOW_DRIVER_BACKGROUND_CHECK: z.string().min(1).optional(),
   DIDIT_WEBHOOK_SECRET: z.string().min(1),
   DIDIT_WEBHOOK_SECRET_FALLBACK: z.string().min(1).optional(),
   DIDIT_API_BASE_URL: z.string().url().default('https://verification.didit.me/v3'),
