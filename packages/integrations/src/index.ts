@@ -1,4 +1,4 @@
 export * from '@car/integrations-ar';
-export * from './routing/valhalla/client';
-export * from './routing/valhalla/types';
+export * from './routing/osrm/client';
+export * from './routing/osrm/types';
 export * from './geocoding/nominatim/search';

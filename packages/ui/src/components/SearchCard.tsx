@@ -2,7 +2,6 @@ import { Pressable, Text, View } from 'react-native';
 
 import { PrimaryButton } from './PrimaryButton';
 import { RouteIndicator } from './RouteIndicator';
-import { StatusBadge } from './StatusBadge';
 import { Icon } from './ui/Icon';
 
 type SearchCardProps = {
@@ -27,7 +26,6 @@ export function SearchCard({
   destinationLabel = 'CIUDAD DE DESTINO',
   dateLabel = 'Hoy',
   seatsLabel = '1 asiento',
-  statusLabel = 'Disponible',
   onSearchPress,
   onDatePress,
   onSeatsPress,
@@ -36,12 +34,6 @@ export function SearchCard({
 }: SearchCardProps): JSX.Element {
   return (
     <View className="gap-stack-sm rounded-[20px] border border-gray-200 bg-surface p-card shadow-card">
-      {/* Header */}
-      <View className="flex-row items-center justify-between">
-        <Text className="text-[17px] font-bold text-gray-800">Buscar un viaje</Text>
-        <StatusBadge label={statusLabel} variant="success" />
-      </View>
-
       {/* Route */}
       <View className="flex-row gap-3">
         <RouteIndicator />
@@ -60,7 +52,11 @@ export function SearchCard({
               <Text className="text-[11px] font-bold uppercase text-gray-500">
                 {destinationLabel}
               </Text>
-              <Text className="text-[19px] font-bold text-gray-800">{destination}</Text>
+              <Text
+                className={`text-[19px] font-bold ${destination ? 'text-gray-800' : 'text-gray-400'}`}
+              >
+                {destination || '¿A dónde vas?'}
+              </Text>
             </View>
           </Pressable>
         </View>
@@ -84,9 +80,11 @@ export function SearchCard({
       </View>
 
       {/* CTA */}
-      <PrimaryButton size="lg" onPress={onSearchPress}>
-        Buscar viajes
-      </PrimaryButton>
+      <View className="mt-2">
+        <PrimaryButton size="lg" onPress={onSearchPress}>
+          Buscar viajes
+        </PrimaryButton>
+      </View>
     </View>
   );
 }

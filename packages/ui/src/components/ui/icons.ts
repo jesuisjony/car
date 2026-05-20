@@ -3,6 +3,7 @@ import {
   Bell,
   Banknote,
   BadgeCheck,
+  Backpack,
   Calendar,
   Car,
   CircleDollarSign,
@@ -24,6 +25,7 @@ import {
   Landmark,
   LoaderCircle,
   LogOut,
+  Luggage,
   Map,
   Navigation,
   MapPin,
@@ -58,6 +60,7 @@ import {
 // icon imports when possible and only add string keys used by real UI screens.
 export const iconRegistry = {
   arrowLeft: ArrowLeft,
+  backpack: Backpack,
   badgeCheck: BadgeCheck,
   banknote: Banknote,
   bell: Bell,
@@ -82,6 +85,7 @@ export const iconRegistry = {
   landmark: Landmark,
   loaderCircle: LoaderCircle,
   logOut: LogOut,
+  luggage: Luggage,
   map: Map,
   mapPin: MapPin,
   menu: Menu,
@@ -107,6 +111,7 @@ export type IconComponent = LucideIcon;
 
 export {
   ArrowLeft,
+  Backpack,
   BadgeCheck,
   Banknote,
   Bell,
@@ -131,6 +136,7 @@ export {
   Landmark,
   LoaderCircle,
   LogOut,
+  Luggage,
   Map,
   MapPin,
   Menu,

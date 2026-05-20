@@ -16,7 +16,7 @@ export function UserGreeting({
   return (
     <View className="flex-row items-center justify-between">
       <View className="flex-row items-center gap-3">
-        <View className="size-11 items-center justify-center rounded-pill bg-brand-200">
+        <View className="size-11 items-center justify-center rounded-pill bg-accent-100">
           <Text className="text-[15px] font-bold text-gray-800">{initials}</Text>
         </View>
         <View>

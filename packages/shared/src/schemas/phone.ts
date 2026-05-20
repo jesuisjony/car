@@ -2,14 +2,20 @@ import { z } from 'zod';
 
 import {
   DEFAULT_PHONE_COUNTRY,
-  SUPPORTED_PHONE_COUNTRIES,
+  isSupportedPhoneCountry,
   isValidPhoneNumber,
   normalizePhoneNumber,
   normalizePhoneNumberForCountry,
   type SupportedPhoneCountry,
 } from '../utils/phone';
 
-export const phoneCountrySchema = z.enum(SUPPORTED_PHONE_COUNTRIES);
+export const phoneCountrySchema = z.preprocess(
+  (value) => (typeof value === 'string' ? value.trim().toUpperCase() : value),
+  z.custom<SupportedPhoneCountry>(
+    (value) => typeof value === 'string' && isSupportedPhoneCountry(value),
+    { message: 'Phone country must be a supported ISO 3166-1 alpha-2 country code' },
+  ),
+);
 
 export const phoneNumberInputSchema = z
   .string()

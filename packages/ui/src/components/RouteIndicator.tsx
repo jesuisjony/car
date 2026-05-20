@@ -14,7 +14,7 @@ export function RouteIndicator({
   return (
     <View className="items-center pt-1.5">
       <View className={`size-2.5 rounded-pill ${originColor}`} />
-      <View className={`my-1.5 min-h-9 w-0.5 flex-1 ${lineColor}`} />
+      <View className={`my-1.5 w-0.5 flex-1 ${lineColor}`} />
       <View className={`size-2.5 rounded-pill ${destinationColor}`} />
     </View>
   );
