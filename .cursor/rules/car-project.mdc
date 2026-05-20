@@ -1,0 +1,38 @@
+---
+description: Car monorepo goals, layout, conventions, and delivery checklist
+alwaysApply: true
+---
+
+# Car project
+
+Peer-to-peer ride-sharing with Argentina-first flows and low fixed costs.
+
+## Layout
+
+- `app`: Expo (mobile + web)
+- `api`: Elysia + Drizzle/PostGIS
+- `web`: Vite marketing site
+- `packages/shared`, `packages/ui`, `packages/integrations`
+
+Turborepo + Bun workspaces.
+
+## Rules
+
+- Strict TypeScript; avoid `any` unless justified.
+- Zod at API boundaries; English for code and docs.
+- Prefer `@car/shared` contracts; isolate provider logic in `@car/integrations`.
+- Never commit secrets.
+- API organized by domain (`auth`, `rides`, `payments`, `ws`, `health`).
+- Payments default to **dLocal**; Mercado Pago and Stripe are legacy.
+- Manual verification workflows must stay explicit and auditable.
+
+## Local dev
+
+- First-time or after schema changes: `bun run dev:bootstrap`
+- API: `bun run dev:api` (runs pending migrations on startup when `bootstrapDatabase` is true)
+- Migrations: `bun run db:migrate`
+
+## Before finishing
+
+- `bun run lint`, `bun run typecheck`, `bun run build` (as relevant)
+- Update `.env.example`, README, and migrations when needed
