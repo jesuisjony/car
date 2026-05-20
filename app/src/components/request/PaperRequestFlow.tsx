@@ -248,8 +248,9 @@ export function RequestHomeContent({
 type VerificationPromptBannerProps = {
   title: string;
   description: string;
-  onPress: () => void;
+  onPress?: () => void;
   disabled?: boolean;
+  iconName?: IconName;
   testID?: string;
 };
 
@@ -258,25 +259,28 @@ export function VerificationPromptBanner({
   description,
   onPress,
   disabled = false,
+  iconName = 'chevronRight',
   testID = 'verification-prompt-banner',
 }: VerificationPromptBannerProps): JSX.Element {
+  const isInteractive = Boolean(onPress) && !disabled;
+
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityState={{ disabled }}
-      disabled={disabled}
+      accessibilityState={{ disabled: !isInteractive }}
+      disabled={!isInteractive}
       testID={testID}
       onPressIn={() => {
-        if (!disabled) {
+        if (isInteractive) {
           triggerNavItemHaptic();
         }
       }}
       onPress={onPress}
       style={({ pressed }) => [
         styles.verificationBannerPressable,
-        pressed && !disabled ? styles.verificationBannerPressed : null,
+        pressed && isInteractive ? styles.verificationBannerPressed : null,
         disabled ? styles.verificationBannerDisabled : null,
-        Platform.OS === 'web' && !disabled ? styles.verificationBannerWeb : null,
+        Platform.OS === 'web' && isInteractive ? styles.verificationBannerWeb : null,
       ]}
     >
       <View pointerEvents="none" style={styles.verificationBanner}>
@@ -286,7 +290,7 @@ export function VerificationPromptBanner({
         </View>
 
         <View style={styles.verificationBannerButton}>
-          <Icon name="chevronRight" size={24} color={requestColors.surface} strokeWidth={2.7} />
+          <Icon name={iconName} size={24} color={requestColors.surface} strokeWidth={2.7} />
         </View>
       </View>
     </Pressable>
@@ -633,7 +637,7 @@ export function TripSummaryCard({
 }: TripSummaryCardProps): JSX.Element {
   return (
     <View style={styles.summaryCard}>
-      <View>
+      <View style={styles.summaryTextGroup}>
         <Text style={styles.summaryEyebrow}>VIAJE</Text>
         <Text style={styles.summaryTitle}>
           {origin} → {destination}
@@ -642,7 +646,14 @@ export function TripSummaryCard({
           {date} · {time} · {driverName}
         </Text>
       </View>
-      <Text style={styles.summaryPrice}>{price}</Text>
+      <Text
+        style={styles.summaryPrice}
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.82}
+      >
+        {price}
+      </Text>
     </View>
   );
 }
@@ -1020,6 +1031,8 @@ const styles = StyleSheet.create({
   },
   summaryCard: {
     flexDirection: 'row',
+    alignItems: 'flex-start',
+    flexWrap: 'wrap',
     justifyContent: 'space-between',
     gap: 12,
     padding: 16,
@@ -1027,6 +1040,10 @@ const styles = StyleSheet.create({
     borderColor: requestColors.border,
     borderRadius: 18,
     backgroundColor: requestColors.surface,
+  },
+  summaryTextGroup: {
+    flex: 1,
+    minWidth: 0,
   },
   summaryEyebrow: {
     color: requestColors.secondary,
@@ -1049,10 +1066,13 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   summaryPrice: {
+    flexShrink: 1,
+    maxWidth: '100%',
     color: requestColors.primary,
     fontSize: 16,
     lineHeight: 20,
     fontWeight: '900',
+    textAlign: 'right',
   },
   infoRow: {
     flexDirection: 'row',

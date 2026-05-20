@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { useCallback, useState } from 'react';
+import { Alert, StyleSheet, Text, View } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
 
 import {
@@ -15,9 +15,12 @@ import { apiRequest } from '../../src/lib/api';
 import { useAppOverlay } from '../../src/providers/AppOverlayProvider';
 import { useAuthSession } from '../../src/lib/auth';
 import {
+  isIdentityInReview,
   isIdentityVerified,
+  resumeDiditIdentityVerification,
   triggerDiditIdentityVerification,
 } from '../../src/lib/identityVerification';
+import { getDiditKycStatus } from '../../src/lib/verification';
 import type { PaymentMethod } from '../../src/store/requestForm';
 import { useRequestFormStore } from '../../src/store/requestForm';
 
@@ -38,7 +41,6 @@ export default function RequestPaymentMethodScreen(): JSX.Element {
     useRequestFormStore();
   const [selectedMethod, setSelectedMethod] = useState<PaymentMethod>(paymentMethod);
   const [isStartingVerification, setIsStartingVerification] = useState(false);
-  const didAutoStartVerification = useRef(false);
 
   const { data } = useQuery({
     queryKey: ['rides', selectedTripId, 'payment-summary'],
@@ -47,6 +49,11 @@ export default function RequestPaymentMethodScreen(): JSX.Element {
         ride: SelectedRideSummary;
       }>(`/rides/${selectedTripId}`),
     enabled: Boolean(selectedTripId),
+  });
+  const diditStatusQuery = useQuery({
+    queryKey: ['verification', 'kyc-status', user?.id],
+    queryFn: () => getDiditKycStatus(user?.id ?? ''),
+    enabled: Boolean(isAuthenticated && user?.id),
   });
 
   const ride = data?.ride;
@@ -66,25 +73,18 @@ export default function RequestPaymentMethodScreen(): JSX.Element {
 
     setIsStartingVerification(true);
     try {
-      await triggerDiditIdentityVerification(user.id);
+      const resumeUrl = diditStatusQuery.data?.verificationUrl;
+      const result = resumeUrl
+        ? await resumeDiditIdentityVerification(resumeUrl)
+        : await triggerDiditIdentityVerification(user.id);
+
+      if (result.type === 'failed') {
+        Alert.alert('No pudimos abrir Didit', result.message);
+      }
     } finally {
       setIsStartingVerification(false);
     }
-  }, [isStartingVerification, user?.id]);
-
-  useEffect(() => {
-    if (
-      !isAuthenticated ||
-      !user?.id ||
-      isIdentityVerified(user.verificationStatus) ||
-      didAutoStartVerification.current
-    ) {
-      return;
-    }
-
-    didAutoStartVerification.current = true;
-    void startVerification();
-  }, [isAuthenticated, startVerification, user?.id, user?.verificationStatus]);
+  }, [diditStatusQuery.data?.verificationUrl, isStartingVerification, user?.id]);
 
   const confirmPayment = async (): Promise<void> => {
     if (!isAuthenticated) {
@@ -92,8 +92,28 @@ export default function RequestPaymentMethodScreen(): JSX.Element {
       return;
     }
 
-    if (user?.id && !isIdentityVerified(user.verificationStatus)) {
+    const latestKycStatus = user?.id
+      ? ((await diditStatusQuery.refetch()).data ?? diditStatusQuery.data)
+      : null;
+    const localVerificationStatus = latestKycStatus?.localStatus ?? null;
+    const identityVerified =
+      isIdentityVerified(user?.verificationStatus) || isIdentityVerified(localVerificationStatus);
+    const identityInReview =
+      isIdentityInReview(user?.verificationStatus) || isIdentityInReview(localVerificationStatus);
+
+    if (user?.id && !identityVerified) {
+      if (identityInReview) {
+        router.replace('/(root)/(tabs)');
+        return;
+      }
+
       await startVerification();
+      const refreshedKycStatus = (await diditStatusQuery.refetch()).data;
+
+      if (isIdentityInReview(refreshedKycStatus?.localStatus)) {
+        router.replace('/(root)/(tabs)');
+      }
+
       return;
     }
 

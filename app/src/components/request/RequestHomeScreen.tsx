@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAuthSession } from '../../lib/auth';
 import {
+  isIdentityInReview,
   isIdentityVerified,
   resumeDiditIdentityVerification,
   triggerDiditIdentityVerification,
@@ -62,20 +63,24 @@ export function RequestHomeScreen({
   }, [origin, setOrigin]);
 
   const user = userData?.user;
+  const accountVerificationStatus = sessionVerificationStatus;
   const greetingName =
     getFirstName(user?.name) ??
     getFirstName(sessionUser?.fullName) ??
     getFirstName(sessionUser?.name);
   const diditStatus = diditStatusQuery.data?.localStatus ?? null;
+  const identityPendingReview =
+    isIdentityInReview(accountVerificationStatus) || isIdentityInReview(diditStatus);
   const diditIncomplete =
     Boolean(sessionUserId && incompleteDiditUserIds.includes(sessionUserId)) ||
     diditStatus === 'abandoned';
   const shouldVerifyIdentity =
     isAuthenticated &&
     Boolean(sessionUserId) &&
-    !isIdentityVerified(sessionVerificationStatus) &&
+    !identityPendingReview &&
+    !isIdentityVerified(accountVerificationStatus) &&
     diditStatus !== 'dni_verified' &&
-    diditStatus !== 'in_review';
+    !isIdentityVerified(diditStatus);
 
   const recentRoutes =
     historyData?.items.slice(0, 2).map((trip) => ({
@@ -186,6 +191,13 @@ export function RequestHomeScreen({
                 onPress={() => {
                   void handleVerificationPress();
                 }}
+              />
+            ) : identityPendingReview ? (
+              <VerificationPromptBanner
+                iconName="clock"
+                testID="verification-pending-review-banner"
+                title="Verificación en revisión"
+                description="Estamos revisando tus documentos. Te avisamos cuando tu cuenta esté lista para viajar."
               />
             ) : null
           }

@@ -19,6 +19,10 @@ export function isIdentityVerified(status: string | null | undefined): boolean {
   );
 }
 
+export function isIdentityInReview(status: string | null | undefined): boolean {
+  return status === 'in_review';
+}
+
 export async function resumeDiditIdentityVerification(
   verificationUrl: string,
 ): Promise<DiditSdkLaunchResult> {
