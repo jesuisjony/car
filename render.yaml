@@ -1,0 +1,98 @@
+previews:
+  generation: manual
+  expireAfterDays: 3
+
+services:
+  - type: web
+    name: car-api-backup
+    runtime: node
+    plan: starter
+    region: virginia
+    numInstances: 1
+    previews:
+      plan: starter
+      numInstances: 1
+    buildCommand: bun install --frozen-lockfile && bun --cwd api run build
+    preDeployCommand: bun --cwd api run db:migrate
+    startCommand: bun --cwd api run start
+    # Keep dormant during active app development. Change to checksPass when CI is re-enabled.
+    autoDeployTrigger: off
+    healthCheckPath: /health
+    maxShutdownDelaySeconds: 30
+    buildFilter:
+      paths:
+        - api/**
+        - packages/shared/**
+        - packages/integrations/**
+        - packages/integrations-ar/**
+        - package.json
+        - bun.lock
+        - bunfig.toml
+        - tsconfig.base.json
+        - tsconfig.json
+        - turbo.json
+        - render.yaml
+    envVars:
+      - fromGroup: car-api-runtime
+      - key: BETTER_AUTH_SECRET
+        generateValue: true
+      - key: JWT_ACCESS_SECRET
+        generateValue: true
+      - key: JWT_REFRESH_SECRET
+        generateValue: true
+      - key: CHAT_MASTER_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: car-api-backup-db
+          property: connectionString
+      - key: REDIS_URL
+        fromService:
+          name: car-api-backup-cache
+          type: keyvalue
+          property: connectionString
+      - key: DIDIT_API_KEY
+        value: render-placeholder-didit-api-key
+      - key: DIDIT_WORKFLOW_ID
+        value: render-placeholder-didit-workflow-id
+      - key: DIDIT_WEBHOOK_SECRET
+        value: render-placeholder-didit-webhook-secret
+
+  - type: keyvalue
+    name: car-api-backup-cache
+    plan: starter
+    previewPlan: starter
+    region: virginia
+    ipAllowList: []
+
+databases:
+  - name: car-api-backup-db
+    postgresMajorVersion: '17'
+    plan: basic-1gb
+    previewPlan: basic-256mb
+    region: virginia
+    databaseName: car_api
+    user: car_api
+    ipAllowList: []
+
+envVarGroups:
+  - name: car-api-runtime
+    envVars:
+      - key: BUN_VERSION
+        value: '1.2.15'
+      - key: NODE_ENV
+        value: production
+      - key: API_HOST
+        value: 0.0.0.0
+      - key: DATABASE_POOL_MAX
+        value: '5'
+      - key: ADMIN_ENABLED
+        value: 'false'
+      - key: BETTER_AUTH_SECURE_COOKIES
+        value: 'true'
+      - key: PHONE_OTP_BACKEND
+        value: console
+      - key: EMAIL_OTP_PROVIDER
+        value: console
+      - key: POSTHOG_DISABLED
+        value: 'true'

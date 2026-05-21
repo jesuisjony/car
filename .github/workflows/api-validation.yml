@@ -1,0 +1,43 @@
+name: api-validation
+
+on:
+  # CI is kept manual while the app is still in active development.
+  # Re-enable pull_request and push triggers when the Render backup path should gate PRs/main.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: api-validation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.2.15
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Lint API deployment slice
+        run: bunx turbo run lint --filter=@car/api --filter=@car/shared --filter=@car/integrations --filter=@car/integrations-ar
+
+      - name: Typecheck API deployment slice
+        run: bunx turbo run typecheck --filter=@car/api --filter=@car/shared --filter=@car/integrations --filter=@car/integrations-ar
+
+      - name: Build API deployment slice
+        run: bunx turbo run build --filter=@car/api --filter=@car/shared --filter=@car/integrations --filter=@car/integrations-ar
+
+      - name: Run API health test
+        run: bun x vitest run --config vitest.config.ts tests/unit/health.test.ts
+        working-directory: api

@@ -76,13 +76,14 @@ const envSchema = z.object({
   PORT: z.coerce.number().optional(),
   API_PORT: z.coerce.number().default(3007),
   API_HOST: z.string().default('0.0.0.0'),
+  RENDER_EXTERNAL_URL: z.string().url().optional(),
   CORS_ORIGIN: z.string().default('http://localhost:8083,http://localhost:5173'),
   ADMIN_ENABLED: z.coerce.boolean().default(false),
   ADMIN_BASE_URL: z.string().url().optional(),
   ADMIN_ROOT_PATH: z.string().default('/admin'),
   ADMIN_ALLOWED_ROLES: z.string().default('superadmin,admin,moderator'),
   BETTER_AUTH_SECRET: z.string().min(32),
-  BETTER_AUTH_URL: z.string().url().default('http://localhost:3007'),
+  BETTER_AUTH_URL: z.string().url().optional(),
   BETTER_AUTH_BASE_PATH: z.string().default('/api/auth'),
   BETTER_AUTH_TRUSTED_ORIGINS: z
     .string()
@@ -94,7 +95,8 @@ const envSchema = z.object({
   DATABASE_POOL_MAX: z.coerce.number().int().min(1).max(50).default(5),
   REDIS_URL: z.string().optional(),
   REDIS_TOKEN: z.string().optional(),
-  CHAT_MASTER_KEYS_JSON: z.string().default('{"1":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="}'),
+  CHAT_MASTER_KEYS_JSON: z.string().optional(),
+  CHAT_MASTER_KEY: z.string().optional(),
   CHAT_ACTIVE_KEY_VERSION: z.coerce.number().int().positive().default(1),
   CHAT_RETENTION_DAYS: z.coerce.number().int().min(1).default(90),
   CHAT_STORAGE_BUCKET: z.string().optional(),
@@ -203,9 +205,17 @@ const envSchema = z.object({
 
 const parsedEnv = envSchema.parse(rawEnv);
 
+const resolvedChatMasterKeysJson =
+  parsedEnv.CHAT_MASTER_KEYS_JSON ??
+  (parsedEnv.CHAT_MASTER_KEY
+    ? JSON.stringify({
+        [String(parsedEnv.CHAT_ACTIVE_KEY_VERSION)]: parsedEnv.CHAT_MASTER_KEY,
+      })
+    : '{"1":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="}');
+
 if (
   parsedEnv.NODE_ENV === 'production' &&
-  hasInsecureChatKeyPlaceholder(parsedEnv.CHAT_MASTER_KEYS_JSON)
+  hasInsecureChatKeyPlaceholder(resolvedChatMasterKeysJson)
 ) {
   throw new Error(
     'CHAT_MASTER_KEYS_JSON contains the insecure default placeholder key. Set unique 32-byte base64 keys before starting production.',
@@ -215,4 +225,7 @@ if (
 export const env = {
   ...parsedEnv,
   API_PORT: parsedEnv.PORT ?? parsedEnv.API_PORT,
+  BETTER_AUTH_URL:
+    parsedEnv.BETTER_AUTH_URL ?? parsedEnv.RENDER_EXTERNAL_URL ?? 'http://localhost:3007',
+  CHAT_MASTER_KEYS_JSON: resolvedChatMasterKeysJson,
 };

@@ -68,3 +68,13 @@ Also update `.env.example`, README, and migrations when the change requires it.
 - `$github-issue-draft` — GitHub issue drafting
 - `$github-repo-scaffold` — repo support files
 - `$git-pr-command` — PR command from git history
+
+## Render skills (when relevant)
+
+Install Render's official skill pack locally with `render skills install --tool cursor` or `npx skills add render-oss/skills`, then use:
+
+- `render-deploy` — deploy or update the backup API service from `render.yaml`
+- `render-blueprints` — validate and refine Blueprints, preview environments, and build filters
+- `render-debug` — investigate Render build, startup, and runtime failures
+- `render-monitor` — inspect deployment health, logs, and runtime signals
+- `render-mcp` — connect Cursor to Render's MCP server for direct infrastructure inspection when credentials are configured locally

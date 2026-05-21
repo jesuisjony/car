@@ -36,3 +36,10 @@ Turborepo + Bun workspaces.
 
 - `bun run lint`, `bun run typecheck`, `bun run build` (as relevant)
 - Update `.env.example`, README, and migrations when needed
+
+## Render backup deploy
+
+- Render is the dormant backup API deploy path, defined in `render.yaml`.
+- Install Render's official skills with `render skills install --tool cursor` or `npx skills add render-oss/skills` before Render-specific work.
+- Use `render-deploy`, `render-blueprints`, `render-debug`, `render-monitor`, and `render-mcp` when relevant.
+- CI and Render auto-deploy are intentionally manual/off during active app development.
