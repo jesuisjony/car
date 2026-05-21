@@ -180,6 +180,10 @@ function isSameLocalDay(left: Date, right: Date): boolean {
   );
 }
 
+function isBeforeLocalDay(left: Date, right: Date): boolean {
+  return startOfLocalDay(left).getTime() < startOfLocalDay(right).getTime();
+}
+
 function formatShortDate(value: Date): string {
   return `${value.getDate().toString().padStart(2, '0')}/${(value.getMonth() + 1)
     .toString()
@@ -300,7 +304,11 @@ export function CalendarSheet({
   mode?: 'trip' | 'dateOfBirth';
 }): JSX.Element {
   const [today] = useState(() => startOfLocalDay(new Date()));
-  const initialSelectedDate = parseCalendarDate(initialDate, today);
+  const parsedInitialSelectedDate = parseCalendarDate(initialDate, today);
+  const initialSelectedDate =
+    mode === 'trip' && isBeforeLocalDay(parsedInitialSelectedDate, today)
+      ? today
+      : parsedInitialSelectedDate;
   const getQuickPickForDate = (value: Date): 'today' | 'tomorrow' | 'weekend' | null => {
     if (isSameLocalDay(value, today)) {
       return 'today';
@@ -366,6 +374,10 @@ export function CalendarSheet({
     letter.toUpperCase(),
   )} ${visibleMonth.getFullYear()}`;
   const birthYearOptions = Array.from({ length: 110 }, (_, index) => today.getFullYear() - index);
+  const isPreviousMonthDisabled =
+    mode === 'trip' &&
+    new Date(visibleMonth.getFullYear(), visibleMonth.getMonth(), 1).getTime() <=
+      new Date(today.getFullYear(), today.getMonth(), 1).getTime();
 
   if (mode === 'dateOfBirth' && birthPickerStep === 'year') {
     return (
@@ -497,13 +509,18 @@ export function CalendarSheet({
           {mode === 'trip' ? (
             <Pressable
               accessibilityRole="button"
+              accessibilityState={{ disabled: isPreviousMonthDisabled }}
+              disabled={isPreviousMonthDisabled}
               onPress={() => handleMonthChange(-1)}
-              style={calendarStyles.monthArrowButton}
+              style={[
+                calendarStyles.monthArrowButton,
+                isPreviousMonthDisabled ? calendarStyles.monthArrowButtonDisabled : null,
+              ]}
             >
               <Icon
                 name="chevronLeft"
                 size={17}
-                color={requestColors.secondary}
+                color={isPreviousMonthDisabled ? requestColors.tertiary : requestColors.secondary}
                 strokeWidth={2.5}
               />
             </Pressable>
@@ -538,18 +555,21 @@ export function CalendarSheet({
           <View key={`week-${rowIndex}`} style={calendarStyles.calendarRow}>
             {row.map((dateCell, columnIndex) => {
               const selected = Boolean(dateCell && isSameLocalDay(dateCell, selectedDate));
+              const disabled = !dateCell || (mode === 'trip' && isBeforeLocalDay(dateCell, today));
 
               return (
                 <Pressable
                   key={dateCell ? dateCell.toISOString() : `empty-${rowIndex}-${columnIndex}`}
+                  accessibilityState={disabled ? { disabled: true } : undefined}
                   style={[
                     calendarStyles.dayCell,
                     dateCell ? null : calendarStyles.emptyDayCell,
+                    disabled && dateCell ? calendarStyles.dayCellDisabled : null,
                     selected ? calendarStyles.dayCellSelected : null,
                   ]}
-                  disabled={!dateCell}
+                  disabled={disabled}
                   onPress={() => {
-                    if (dateCell) {
+                    if (!disabled && dateCell) {
                       handleSelectDate(dateCell, formatDate(dateCell));
                     }
                   }}
@@ -558,6 +578,7 @@ export function CalendarSheet({
                     style={[
                       calendarStyles.dayText,
                       dateCell ? null : calendarStyles.emptyDayText,
+                      disabled && dateCell ? calendarStyles.dayTextDisabled : null,
                       selected ? calendarStyles.dayTextSelected : null,
                     ]}
                   >
@@ -697,6 +718,9 @@ const calendarStyles = StyleSheet.create({
     borderRadius: 10,
     backgroundColor: requestColors.surface,
   },
+  monthArrowButtonDisabled: {
+    opacity: 0.45,
+  },
   weekRow: {
     flexDirection: 'row',
     gap: 6,
@@ -727,6 +751,10 @@ const calendarStyles = StyleSheet.create({
   dayCellSelected: {
     backgroundColor: requestColors.primary,
   },
+  dayCellDisabled: {
+    backgroundColor: requestColors.subtle,
+    opacity: 0.45,
+  },
   emptyDayCell: {
     backgroundColor: 'transparent',
   },
@@ -738,6 +766,9 @@ const calendarStyles = StyleSheet.create({
   },
   dayTextSelected: {
     color: requestColors.surface,
+  },
+  dayTextDisabled: {
+    color: requestColors.tertiary,
   },
   emptyDayText: {
     color: 'transparent',

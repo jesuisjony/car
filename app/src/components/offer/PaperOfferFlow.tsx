@@ -3,7 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-
 import type { TextInputProps } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Icon, type IconName } from '@car/ui';
+import { Icon, getPressedFeedbackStyle, type IconName } from '@car/ui';
 
 import { useBottomSheetAppearHaptic } from '../../lib/haptics';
 import { FloatingGlassBottomSheetBackground } from '../sheets/FloatingGlassBottomSheetBackground';
@@ -176,10 +176,11 @@ export function OfferButton({
       onPress={onPress}
       disabled={disabled}
       accessibilityRole="button"
-      style={[
+      style={({ pressed }) => [
         styles.button,
         secondary ? styles.secondaryButton : styles.primaryButton,
         disabled ? styles.disabledButton : null,
+        getPressedFeedbackStyle(pressed, disabled),
       ]}
     >
       <Text style={[styles.buttonText, secondary ? styles.secondaryButtonText : null]}>

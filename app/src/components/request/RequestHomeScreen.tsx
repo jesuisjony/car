@@ -51,7 +51,6 @@ export function RequestHomeScreen({
   const busTicketsEnabled = useCarBooleanFeatureFlag('enableBusTicketsFlow');
 
   const [activeSheet, setActiveSheet] = useState<'origin' | 'destination' | 'date' | null>(null);
-  const [shouldContinueAfterDate, setShouldContinueAfterDate] = useState(false);
   const [isStartingVerification, setIsStartingVerification] = useState(false);
   const sessionUserId = sessionUser?.id ?? null;
   const sessionVerificationStatus = sessionUser?.verificationStatus ?? null;
@@ -109,18 +108,10 @@ export function RequestHomeScreen({
 
   const handleCloseSheet = (): void => {
     setActiveSheet(null);
-    setShouldContinueAfterDate(false);
   };
 
   const handleDestinationSelect = (value: string): void => {
     setDestination(value);
-
-    if ((origin || DEFAULT_ORIGIN).trim().length > 0) {
-      setShouldContinueAfterDate(true);
-      setActiveSheet('date');
-      return;
-    }
-
     handleCloseSheet();
   };
 
@@ -130,12 +121,7 @@ export function RequestHomeScreen({
       return;
     }
 
-    setShouldContinueAfterDate(true);
-    setActiveSheet('date');
-  };
-
-  const handleBusTicketsPress = (): void => {
-    setResultsMode('bus');
+    setResultsMode('all');
     router.push('/request/results');
   };
 
@@ -206,7 +192,6 @@ export function RequestHomeScreen({
           userInitials={user?.initials ?? '—'}
           searchCornerPillLabel={busTicketsEnabled ? 'También pasajes de bus' : undefined}
           searchCornerPillAccessibilityLabel="Ver pasajes de bus"
-          onSearchCornerPillPress={handleBusTicketsPress}
           belowSearchContent={
             <View style={styles.belowSearchStack}>
               {!isPending && !isAuthenticated ? (
@@ -259,7 +244,7 @@ export function RequestHomeScreen({
           <OriginSheet
             onSelect={(value) => {
               setOrigin(value);
-              setActiveSheet('destination');
+              handleCloseSheet();
             }}
           />
         </RequestBottomSheet>
@@ -276,14 +261,8 @@ export function RequestHomeScreen({
           <CalendarSheet
             initialDate={date ?? undefined}
             onApply={(selectedDate) => {
-              const continueToResults = shouldContinueAfterDate;
               setDate(selectedDate);
-              setActiveSheet(null);
-              setShouldContinueAfterDate(false);
-
-              if (continueToResults) {
-                router.push('/request/results');
-              }
+              handleCloseSheet();
             }}
           />
         </RequestBottomSheet>

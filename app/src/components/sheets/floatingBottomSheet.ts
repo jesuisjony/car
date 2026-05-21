@@ -1,7 +1,7 @@
 import type { ViewStyle } from 'react-native';
 
 export const floatingBottomSheetMetrics = {
-  horizontalInset: 16,
+  horizontalInset: 14,
   minBottomGap: 10,
   cornerRadius: 30,
   paddingTop: 16,

@@ -19,7 +19,7 @@ import { useAuthSession } from '../../../src/lib/auth';
 import { useNearbyRides } from '../../../src/lib/rides';
 import { useCurrentUser } from '../../../src/lib/user';
 
-type ResultsFilter = 'best' | 'price' | 'departure';
+type ResultsFilter = 'price' | 'departure';
 
 type RideSearchLocation = {
   label: string;
@@ -136,7 +136,7 @@ export function RidesScreen({ showBottomNav = false }: RidesScreenProps): JSX.El
     latitude: locationContext.latitude,
     longitude: locationContext.longitude,
   });
-  const [selectedFilter, setSelectedFilter] = useState<ResultsFilter>('best');
+  const [selectedFilter, setSelectedFilter] = useState<ResultsFilter>('price');
 
   const locationLabel = locationContext.label;
 
@@ -154,9 +154,6 @@ export function RidesScreen({ showBottomNav = false }: RidesScreenProps): JSX.El
 
   const sortedRides = useMemo(() => {
     const rides = cityScopedRides;
-    if (selectedFilter === 'best') {
-      return rides;
-    }
     return [...rides].sort((left, right) => {
       if (selectedFilter === 'price') {
         return left.seatPriceArsCents - right.seatPriceArsCents;
@@ -179,12 +176,6 @@ export function RidesScreen({ showBottomNav = false }: RidesScreenProps): JSX.El
         <OriginCityField origin={departureCity} onPress={() => setIsOriginSheetOpen(true)} />
 
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-          <SelectionChip
-            selected={selectedFilter === 'best'}
-            onPress={() => setSelectedFilter('best')}
-          >
-            Mejor opción
-          </SelectionChip>
           <SelectionChip
             selected={selectedFilter === 'price'}
             onPress={() => setSelectedFilter('price')}
@@ -227,22 +218,22 @@ export function RidesScreen({ showBottomNav = false }: RidesScreenProps): JSX.El
           ) : null}
 
           {sortedRides.length > 0 ? (
-            <View style={{ gap: 12 }}>
+            <View style={{ marginBottom: -14 }}>
               {sortedRides.map((ride, index) => (
-                <TripResultRow
-                  key={ride.id}
-                  ride={ride}
-                  highlighted={index === 0}
-                  selected={false}
-                  onPress={() => {
-                    router.push(`/request/${ride.id}`);
-                  }}
-                  onDriverPress={() =>
-                    ride.driverId
-                      ? router.push(`/profile/public-driver?id=${ride.driverId}`)
-                      : undefined
-                  }
-                />
+                <View key={ride.id} style={{ marginBottom: 14 }}>
+                  <TripResultRow
+                    ride={ride}
+                    highlighted={index === 0}
+                    onPress={() => {
+                      router.push(`/request/${ride.id}`);
+                    }}
+                    onDriverPress={() =>
+                      ride.driverId
+                        ? router.push(`/profile/public-driver?id=${ride.driverId}`)
+                        : undefined
+                    }
+                  />
+                </View>
               ))}
             </View>
           ) : !nearby.isLoading && !nearby.isError ? (

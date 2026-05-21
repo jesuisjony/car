@@ -1,6 +1,8 @@
 import type { PropsWithChildren } from 'react';
 import { Pressable, StyleSheet, Text, type ViewStyle, type TextStyle } from 'react-native';
 
+import { getPressedFeedbackStyle } from '../pressableStyle';
+
 type PrimaryButtonSize = 'sm' | 'md' | 'lg';
 
 type PrimaryButtonProps = PropsWithChildren<{
@@ -55,7 +57,12 @@ export function PrimaryButton({
 
   return (
     <Pressable
-      style={[styles.buttonBase, buttonSizeStyles[size], isDisabled ? styles.buttonDisabled : null]}
+      style={({ pressed }) => [
+        styles.buttonBase,
+        buttonSizeStyles[size],
+        isDisabled ? styles.buttonDisabled : null,
+        getPressedFeedbackStyle(pressed, isDisabled),
+      ]}
       className={joinClasses(
         'items-center justify-center bg-primary-700 shadow-button active:bg-primary-800',
         'disabled:bg-gray-200',

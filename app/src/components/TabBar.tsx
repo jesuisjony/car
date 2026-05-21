@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Icon } from '@car/ui';
+import { Icon, getPressedFeedbackStyle } from '@car/ui';
 
 import { triggerNavItemHaptic } from '../lib/haptics';
 import { GlassSurface } from './GlassChrome';
@@ -69,7 +69,7 @@ export function TabBar(props: TabBarProps): JSX.Element {
         position: 'absolute',
         left: 0,
         right: 0,
-        bottom: 0,
+        bottom: -12,
         paddingBottom: Math.max(insets.bottom, 8),
         backgroundColor: 'transparent',
       }}
@@ -119,7 +119,7 @@ export function TabBar(props: TabBarProps): JSX.Element {
               className={`h-13 flex-1 items-center justify-center gap-1 rounded-2xl ${
                 isFocused ? 'bg-white/60' : 'bg-transparent'
               }`}
-              style={
+              style={({ pressed }) => [
                 isFocused
                   ? {
                       shadowColor: '#111111',
@@ -128,8 +128,9 @@ export function TabBar(props: TabBarProps): JSX.Element {
                       shadowRadius: 16,
                       elevation: 4,
                     }
-                  : undefined
-              }
+                  : undefined,
+                getPressedFeedbackStyle(pressed),
+              ]}
             >
               <Icon
                 name={tab.iconName}

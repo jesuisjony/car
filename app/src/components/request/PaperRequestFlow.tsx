@@ -20,6 +20,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   PrimaryButton,
   Icon,
+  getPressedFeedbackStyle,
   type IconName,
   RecentRoutesCard,
   SearchCard,
@@ -287,7 +288,7 @@ export function VerificationPromptBanner({
       onPress={onPress}
       style={({ pressed }) => [
         styles.verificationBannerPressable,
-        pressed && isInteractive ? styles.verificationBannerPressed : null,
+        getPressedFeedbackStyle(pressed, !isInteractive),
         disabled ? styles.verificationBannerDisabled : null,
         Platform.OS === 'web' && isInteractive ? styles.verificationBannerWeb : null,
       ]}
@@ -606,7 +607,11 @@ export function PaymentMethodList({ selectedId, onSelect }: PaymentMethodListPro
           <Pressable
             key={method.id}
             onPress={() => onSelect(method.id)}
-            style={[styles.paymentRow, selected ? styles.paymentRowSelected : null]}
+            style={({ pressed }) => [
+              styles.paymentRow,
+              selected ? styles.paymentRowSelected : null,
+              getPressedFeedbackStyle(pressed),
+            ]}
           >
             <View style={styles.paymentIcon}>
               <Icon name={method.iconName} size={20} color={requestColors.primary} />
@@ -696,7 +701,11 @@ export function SelectionChip({
   return (
     <Pressable
       onPress={onPress}
-      style={[styles.selectionChip, selected ? styles.selectedChip : null]}
+      style={({ pressed }) => [
+        styles.selectionChip,
+        selected ? styles.selectedChip : null,
+        getPressedFeedbackStyle(pressed),
+      ]}
     >
       {iconName ? (
         <Icon name={iconName} size={15} color={requestColors.primary} strokeWidth={2.5} />
@@ -723,7 +732,12 @@ export function RequestBottomNav(): JSX.Element {
     activePrefixes: string[];
     requiresAuth?: boolean;
   }> = [
-    { label: 'Inicio', iconName: 'home', href: '/', activePrefixes: ['/', '/request', '/offer'] },
+    {
+      label: 'Inicio',
+      iconName: 'home',
+      href: '/request',
+      activePrefixes: ['/request', '/offer'],
+    },
     {
       label: 'Explorar',
       iconName: 'map',
@@ -763,7 +777,7 @@ export function RequestBottomNav(): JSX.Element {
         <View pointerEvents="none" style={styles.bottomNavSheen} />
         {items.map((item) => {
           const active =
-            item.href === '/'
+            item.href === '/request'
               ? pathname === '/' ||
                 (pathname.startsWith('/request') && !pathname.startsWith('/request/rides')) ||
                 pathname.startsWith('/offer')
@@ -786,7 +800,11 @@ export function RequestBottomNav(): JSX.Element {
 
                 router.push(item.href);
               }}
-              style={[styles.navItem, active ? styles.navItemActive : null]}
+              style={({ pressed }) => [
+                styles.navItem,
+                active ? styles.navItemActive : null,
+                getPressedFeedbackStyle(pressed),
+              ]}
             >
               <Icon
                 name={item.iconName}
@@ -944,7 +962,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     borderBottomWidth: 1,
-    borderBottomColor: requestColors.border,
+    borderBottomColor: 'rgba(28, 28, 28, 0.16)',
   },
   locationTitle: {
     color: requestColors.primary,
@@ -1141,7 +1159,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: 0,
     right: 0,
-    bottom: 0,
+    bottom: -14,
     zIndex: 30,
     paddingHorizontal: 14,
     paddingTop: 8,

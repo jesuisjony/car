@@ -7,10 +7,12 @@ type UserGreetingProps = {
 };
 
 export function UserGreeting({ initials, greeting, name }: UserGreetingProps): JSX.Element {
+  const visibleInitials = initials === '—' ? '' : initials;
+
   return (
     <View className="flex-row items-center gap-3">
-      <View className="size-11 items-center justify-center rounded-pill bg-accent-100">
-        <Text className="text-[15px] font-bold text-gray-800">{initials}</Text>
+      <View className="size-11 items-center justify-center rounded-pill border border-gray-200 bg-accent-100">
+        <Text className="text-[15px] font-bold text-gray-800">{visibleInitials}</Text>
       </View>
       <View>
         <Text className="text-sm font-medium text-gray-600">{greeting}</Text>

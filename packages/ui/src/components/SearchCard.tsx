@@ -186,25 +186,39 @@ export function SearchCard({
           },
         ],
       };
+  const cornerPillContent = (
+    <>
+      <Animated.View style={busIconAnimatedStyle}>
+        <Icon name="bus" size={14} className="text-gray-800" strokeWidth={2.5} />
+      </Animated.View>
+      <Animated.View style={cornerPillLabelAnimatedStyle}>
+        <Text className="text-[12px] font-extrabold text-gray-800">{cornerPillLabel}</Text>
+      </Animated.View>
+    </>
+  );
 
   return (
     <View className="gap-stack-sm rounded-[20px] border border-gray-200 bg-surface p-card shadow-card">
       {cornerPillLabel ? (
         <View className="flex-row justify-end">
           <Animated.View style={[styles.cornerPillClip, cornerPillAnimatedStyle]}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={cornerPillAccessibilityLabel ?? cornerPillLabel}
-              onPress={onCornerPillPress}
-              className="h-8 flex-row items-center gap-1.5 rounded-full border border-gray-200 bg-accent-50 px-3"
-            >
-              <Animated.View style={busIconAnimatedStyle}>
-                <Icon name="bus" size={14} className="text-gray-800" strokeWidth={2.5} />
-              </Animated.View>
-              <Animated.View style={cornerPillLabelAnimatedStyle}>
-                <Text className="text-[12px] font-extrabold text-gray-800">{cornerPillLabel}</Text>
-              </Animated.View>
-            </Pressable>
+            {onCornerPillPress ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={cornerPillAccessibilityLabel ?? cornerPillLabel}
+                onPress={onCornerPillPress}
+                className="h-8 flex-row items-center gap-1.5 rounded-full border border-gray-200 bg-accent-50 px-3"
+              >
+                {cornerPillContent}
+              </Pressable>
+            ) : (
+              <View
+                accessibilityLabel={cornerPillAccessibilityLabel ?? cornerPillLabel}
+                className="h-8 flex-row items-center gap-1.5 rounded-full border border-gray-200 bg-accent-50 px-3"
+              >
+                {cornerPillContent}
+              </View>
+            )}
           </Animated.View>
         </View>
       ) : null}

@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import type { BusTripSummary } from '@car/shared';
-import { Icon } from '@car/ui';
+import { Icon, getPressedFeedbackStyle, type IconName } from '@car/ui';
 import { BlurView } from 'expo-blur';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
@@ -14,7 +14,6 @@ import { useRequestFormStore } from '../../src/store/requestForm';
 import {
   RequestScreen,
   SectionLabel,
-  SelectionChip,
   requestColors,
 } from '../../src/components/request/PaperRequestFlow';
 import { BusTripResultRow } from '../../src/components/BusTripResultRow';
@@ -148,9 +147,7 @@ export default function RequestResultsScreen(): JSX.Element {
   });
   const selectedRide = sortedRides.find((ride) => ride.id === selectedTripId) ?? null;
   const featuredRide = selectedRide ?? sortedRides[0] ?? null;
-  const activeRideId = selectedRide?.id ?? sortedRides[0]?.id ?? null;
   const selectedBusTrip = sortedBusTrips.find((trip) => trip.id === selectedBusTripId) ?? null;
-  const activeBusTripId = selectedBusTrip?.id ?? sortedBusTrips[0]?.id ?? null;
   const activeItems =
     resultsMode === 'all' ? combinedResults : resultsMode === 'bus' ? sortedBusTrips : sortedRides;
   const isLoading =
@@ -207,44 +204,44 @@ export default function RequestResultsScreen(): JSX.Element {
         </View>
 
         <View style={styles.modeFilters}>
-          <SelectionChip
+          <ResultsPill
             iconName="route"
             selected={resultsMode === 'all'}
             onPress={() => setResultsMode('all')}
           >
             Todos
-          </SelectionChip>
-          <SelectionChip
+          </ResultsPill>
+          <ResultsPill
             iconName="car"
             selected={resultsMode === 'car'}
             onPress={() => setResultsMode('car')}
           >
             Autos
-          </SelectionChip>
-          <SelectionChip
+          </ResultsPill>
+          <ResultsPill
             iconName="bus"
             selected={resultsMode === 'bus'}
             onPress={() => setResultsMode('bus')}
           >
             Bus
-          </SelectionChip>
+          </ResultsPill>
         </View>
 
         <View style={styles.filters}>
-          <SelectionChip
+          <ResultsPill
             iconName="circleDollarSign"
             selected={selectedFilter === 'price'}
             onPress={() => setSelectedFilter('price')}
           >
             Menor precio
-          </SelectionChip>
-          <SelectionChip
+          </ResultsPill>
+          <ResultsPill
             iconName="clock"
             selected={selectedFilter === 'departure'}
             onPress={() => setSelectedFilter('departure')}
           >
             Salida cercana
-          </SelectionChip>
+          </ResultsPill>
         </View>
 
         {resultsMode === 'car' ? (
@@ -283,61 +280,63 @@ export default function RequestResultsScreen(): JSX.Element {
         <View style={styles.resultsList}>
           {resultsMode === 'bus'
             ? sortedBusTrips.map((trip, index) => (
-                <BusTripResultRow
-                  key={trip.id}
-                  trip={trip}
-                  highlighted={index === 0}
-                  selected={trip.id === activeBusTripId}
-                  onPress={() => {
-                    setSelectedBusTripId(trip.id);
-                    setSelectedBusSeatTypeId(trip.seatPrices[0]?.id ?? null);
-                    setSelectedBusSeatNumber(null);
-                    router.push(`/request/${trip.id}`);
-                  }}
-                />
+                <View key={trip.id} style={styles.resultListItem}>
+                  <BusTripResultRow
+                    trip={trip}
+                    highlighted={index === 0}
+                    onPress={() => {
+                      setSelectedBusTripId(trip.id);
+                      setSelectedBusSeatTypeId(trip.seatPrices[0]?.id ?? null);
+                      setSelectedBusSeatNumber(null);
+                      router.push(`/request/${trip.id}`);
+                    }}
+                  />
+                </View>
               ))
             : resultsMode === 'car'
               ? sortedRides.map((ride, index) => (
-                  <TripResultRow
-                    key={ride.id}
-                    ride={ride}
-                    highlighted={index === 0}
-                    selected={ride.id === activeRideId}
-                    onPress={() => {
-                      setSelectedTripId(ride.id);
-                      router.push(`/request/${ride.id}`);
-                    }}
-                    onDriverPress={() => router.push(`/profile/public-driver?id=${ride.driverId}`)}
-                  />
+                  <View key={ride.id} style={styles.resultListItem}>
+                    <TripResultRow
+                      ride={ride}
+                      highlighted={index === 0}
+                      onPress={() => {
+                        setSelectedTripId(ride.id);
+                        router.push(`/request/${ride.id}`);
+                      }}
+                      onDriverPress={() =>
+                        router.push(`/profile/public-driver?id=${ride.driverId}`)
+                      }
+                    />
+                  </View>
                 ))
               : combinedResults.map((result, index) =>
                   result.type === 'bus' ? (
-                    <BusTripResultRow
-                      key={result.item.id}
-                      trip={result.item}
-                      highlighted={index === 0}
-                      selected={result.item.id === activeBusTripId}
-                      onPress={() => {
-                        setSelectedBusTripId(result.item.id);
-                        setSelectedBusSeatTypeId(result.item.seatPrices[0]?.id ?? null);
-                        setSelectedBusSeatNumber(null);
-                        router.push(`/request/${result.item.id}`);
-                      }}
-                    />
+                    <View key={result.item.id} style={styles.resultListItem}>
+                      <BusTripResultRow
+                        trip={result.item}
+                        highlighted={index === 0}
+                        onPress={() => {
+                          setSelectedBusTripId(result.item.id);
+                          setSelectedBusSeatTypeId(result.item.seatPrices[0]?.id ?? null);
+                          setSelectedBusSeatNumber(null);
+                          router.push(`/request/${result.item.id}`);
+                        }}
+                      />
+                    </View>
                   ) : (
-                    <TripResultRow
-                      key={result.item.id}
-                      ride={result.item}
-                      highlighted={index === 0}
-                      selected={result.item.id === activeRideId}
-                      onPress={() => {
-                        setSelectedTripId(result.item.id);
-                        router.push(`/request/${result.item.id}`);
-                      }}
-                      onDriverPress={() =>
-                        router.push(`/profile/public-driver?id=${result.item.driverId}`)
-                      }
-                    />
+                    <View key={result.item.id} style={styles.resultListItem}>
+                      <TripResultRow
+                        ride={result.item}
+                        highlighted={index === 0}
+                        onPress={() => {
+                          setSelectedTripId(result.item.id);
+                          router.push(`/request/${result.item.id}`);
+                        }}
+                        onDriverPress={() =>
+                          router.push(`/profile/public-driver?id=${result.item.driverId}`)
+                        }
+                      />
+                    </View>
                   ),
                 )}
         </View>
@@ -362,21 +361,62 @@ function ResultsTranslucentHeader({
         <BlurView intensity={42} tint="light" style={StyleSheet.absoluteFill} />
         <View pointerEvents="none" style={styles.headerTint} />
         <View pointerEvents="none" style={styles.headerBorder} />
-        <Text numberOfLines={1} style={styles.headerRouteLabel}>
-          {routeLabel}
-        </Text>
+        <View style={styles.headerContent}>
+          <Pressable
+            onPress={onBackPress}
+            style={({ pressed }) => [styles.headerBackButton, getPressedFeedbackStyle(pressed)]}
+            accessibilityLabel="Volver"
+            accessibilityRole="button"
+            hitSlop={10}
+          >
+            <Icon name="chevronLeft" size={22} color={requestColors.primary} strokeWidth={2.7} />
+          </Pressable>
+          <Text numberOfLines={1} style={styles.headerRouteLabel}>
+            {routeLabel}
+          </Text>
+          <View style={styles.headerRightSpacer} />
+        </View>
       </View>
-
-      <Pressable
-        onPress={onBackPress}
-        style={[styles.floatingBackButton, { top: insets.top + 56 }]}
-        accessibilityLabel="Volver"
-        accessibilityRole="button"
-        hitSlop={10}
-      >
-        <Icon name="chevronLeft" size={22} color={requestColors.primary} strokeWidth={2.7} />
-      </Pressable>
     </View>
+  );
+}
+
+function ResultsPill({
+  iconName,
+  selected,
+  onPress,
+  children,
+}: {
+  iconName: IconName;
+  selected: boolean;
+  onPress: () => void;
+  children: string;
+}): JSX.Element {
+  return (
+    <Pressable
+      onPress={onPress}
+      style={styles.resultPillHitArea}
+      accessibilityRole="button"
+      accessibilityState={{ selected }}
+    >
+      {({ pressed }) => (
+        <View
+          style={[
+            styles.resultPillShell,
+            selected ? styles.resultPillShellSelected : null,
+            getPressedFeedbackStyle(pressed),
+          ]}
+        >
+          <Icon name={iconName} size={17} color={requestColors.primary} strokeWidth={2.7} />
+          <Text
+            style={[styles.resultPillText, selected ? styles.resultPillTextSelected : null]}
+            numberOfLines={1}
+          >
+            {children}
+          </Text>
+        </View>
+      )}
+    </Pressable>
   );
 }
 
@@ -403,7 +443,7 @@ function NoTripResultsState({
       <View style={styles.emptyActions}>
         <Pressable
           onPress={onChangeSearch}
-          style={styles.emptyPrimaryButton}
+          style={({ pressed }) => [styles.emptyPrimaryButton, getPressedFeedbackStyle(pressed)]}
           accessibilityRole="button"
         >
           <Text style={styles.emptyPrimaryText}>Cambiar búsqueda</Text>
@@ -430,11 +470,16 @@ const styles = StyleSheet.create({
   },
   translucentHeader: {
     minHeight: 52,
-    alignItems: 'center',
     justifyContent: 'flex-end',
     overflow: 'hidden',
     paddingBottom: 10,
-    paddingHorizontal: 76,
+    paddingHorizontal: 20,
+  },
+  headerContent: {
+    width: '100%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
   },
   headerTint: {
     ...StyleSheet.absoluteFillObject,
@@ -449,15 +494,14 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255, 255, 255, 0.68)',
   },
   headerRouteLabel: {
+    flex: 1,
     color: requestColors.primary,
     textAlign: 'center',
     fontSize: 17,
     lineHeight: 22,
     fontWeight: '900',
   },
-  floatingBackButton: {
-    position: 'absolute',
-    left: 24,
+  headerBackButton: {
     width: 40,
     height: 40,
     alignItems: 'center',
@@ -466,6 +510,10 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(229, 227, 217, 0.82)',
     borderRadius: 20,
     backgroundColor: 'rgba(255, 255, 255, 0.86)',
+  },
+  headerRightSpacer: {
+    width: 40,
+    height: 40,
   },
   titleGroup: {
     gap: 6,
@@ -489,7 +537,39 @@ const styles = StyleSheet.create({
   },
   modeFilters: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 10,
+  },
+  resultPillHitArea: {
+    alignSelf: 'flex-start',
+    borderRadius: 999,
+  },
+  resultPillShell: {
+    minHeight: 46,
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 7,
+    paddingHorizontal: 15,
+    paddingVertical: 10,
+    borderWidth: 1.5,
+    borderColor: requestColors.primary,
+    borderRadius: 999,
+    backgroundColor: requestColors.surface,
+  },
+  resultPillShellSelected: {
+    borderColor: requestColors.primary,
+    backgroundColor: requestColors.accent,
+  },
+  resultPillText: {
+    color: requestColors.primary,
+    fontSize: 14,
+    lineHeight: 18,
+    fontWeight: '900',
+  },
+  resultPillTextSelected: {
+    color: requestColors.primary,
   },
   mapPreview: {
     height: 116,
@@ -551,7 +631,10 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   resultsList: {
-    gap: 12,
+    marginBottom: -14,
+  },
+  resultListItem: {
+    marginBottom: 14,
   },
   emptyState: {
     flex: 1,
