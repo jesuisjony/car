@@ -1,4 +1,4 @@
-import { Pressable, Text, View } from 'react-native';
+import { AppHeader } from '../AppHeader';
 
 interface OnboardingHeaderProps {
   stepText?: string;
@@ -6,27 +6,5 @@ interface OnboardingHeaderProps {
 }
 
 export function OnboardingHeader({ stepText, onBackPress }: OnboardingHeaderProps): JSX.Element {
-  return (
-    <View className="flex-row items-center justify-between">
-      <Pressable
-        onPress={onBackPress}
-        className="flex size-10 items-center justify-center rounded-xl border border-gray-300 bg-white"
-      >
-        <Text
-          className="text-[22px] text-primary-600"
-          style={{ fontFamily: 'PlusJakartaSans-Bold', lineHeight: 28 }}
-        >
-          ‹
-        </Text>
-      </Pressable>
-      {stepText ? (
-        <Text
-          className="text-small font-bold text-gray-600"
-          style={{ fontFamily: 'PlusJakartaSans-Bold' }}
-        >
-          {stepText}
-        </Text>
-      ) : null}
-    </View>
-  );
+  return <AppHeader title={stepText} onBackPress={onBackPress} />;
 }

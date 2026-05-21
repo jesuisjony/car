@@ -1,12 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
 import type { BusTripSummary } from '@car/shared';
 import { Icon, getPressedFeedbackStyle, type IconName } from '@car/ui';
-import { BlurView } from 'expo-blur';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AppHeader } from '../../src/components/AppHeader';
 import { apiRequest } from '../../src/lib/api';
 import { useBusTrips } from '../../src/lib/bus';
 import { RouteMap } from '../../src/components/RouteMap';
@@ -353,32 +352,7 @@ function ResultsTranslucentHeader({
   routeLabel: string;
   onBackPress: () => void;
 }): JSX.Element {
-  const insets = useSafeAreaInsets();
-
-  return (
-    <View pointerEvents="box-none" style={styles.headerLayer}>
-      <View style={[styles.translucentHeader, { paddingTop: insets.top + 6 }]}>
-        <BlurView intensity={42} tint="light" style={StyleSheet.absoluteFill} />
-        <View pointerEvents="none" style={styles.headerTint} />
-        <View pointerEvents="none" style={styles.headerBorder} />
-        <View style={styles.headerContent}>
-          <Pressable
-            onPress={onBackPress}
-            style={({ pressed }) => [styles.headerBackButton, getPressedFeedbackStyle(pressed)]}
-            accessibilityLabel="Volver"
-            accessibilityRole="button"
-            hitSlop={10}
-          >
-            <Icon name="chevronLeft" size={22} color={requestColors.primary} strokeWidth={2.7} />
-          </Pressable>
-          <Text numberOfLines={1} style={styles.headerRouteLabel}>
-            {routeLabel}
-          </Text>
-          <View style={styles.headerRightSpacer} />
-        </View>
-      </View>
-    </View>
-  );
+  return <AppHeader title={routeLabel} onBackPress={onBackPress} floating safeAreaTop />;
 }
 
 function ResultsPill({
@@ -407,7 +381,7 @@ function ResultsPill({
             getPressedFeedbackStyle(pressed),
           ]}
         >
-          <Icon name={iconName} size={17} color={requestColors.primary} strokeWidth={2.7} />
+          <Icon name={iconName} size={15} color={requestColors.primary} strokeWidth={2.6} />
           <Text
             style={[styles.resultPillText, selected ? styles.resultPillTextSelected : null]}
             numberOfLines={1}
@@ -461,60 +435,6 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: requestColors.app,
   },
-  headerLayer: {
-    position: 'absolute',
-    top: 0,
-    right: 0,
-    left: 0,
-    zIndex: 30,
-  },
-  translucentHeader: {
-    minHeight: 52,
-    justifyContent: 'flex-end',
-    overflow: 'hidden',
-    paddingBottom: 10,
-    paddingHorizontal: 20,
-  },
-  headerContent: {
-    width: '100%',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-  },
-  headerTint: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(248, 246, 240, 0.42)',
-  },
-  headerBorder: {
-    position: 'absolute',
-    right: 0,
-    bottom: 0,
-    left: 0,
-    height: StyleSheet.hairlineWidth,
-    backgroundColor: 'rgba(255, 255, 255, 0.68)',
-  },
-  headerRouteLabel: {
-    flex: 1,
-    color: requestColors.primary,
-    textAlign: 'center',
-    fontSize: 17,
-    lineHeight: 22,
-    fontWeight: '900',
-  },
-  headerBackButton: {
-    width: 40,
-    height: 40,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: 'rgba(229, 227, 217, 0.82)',
-    borderRadius: 20,
-    backgroundColor: 'rgba(255, 255, 255, 0.86)',
-  },
-  headerRightSpacer: {
-    width: 40,
-    height: 40,
-  },
   titleGroup: {
     gap: 6,
   },
@@ -545,14 +465,14 @@ const styles = StyleSheet.create({
     borderRadius: 999,
   },
   resultPillShell: {
-    minHeight: 46,
+    minHeight: 38,
     alignSelf: 'flex-start',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 7,
-    paddingHorizontal: 15,
-    paddingVertical: 10,
+    gap: 5,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
     borderWidth: 1.5,
     borderColor: requestColors.primary,
     borderRadius: 999,
@@ -564,8 +484,8 @@ const styles = StyleSheet.create({
   },
   resultPillText: {
     color: requestColors.primary,
-    fontSize: 14,
-    lineHeight: 18,
+    fontSize: 13,
+    lineHeight: 17,
     fontWeight: '900',
   },
   resultPillTextSelected: {

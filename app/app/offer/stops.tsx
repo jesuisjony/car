@@ -30,10 +30,14 @@ export default function OfferStopsScreen(): JSX.Element {
     setIsCitySheetOpen(false);
   };
 
+  const handleContinue = (): void => {
+    router.push('/offer/schedule');
+  };
+
+  const continueLabel = stops.length > 0 ? 'Continuar' : 'Continuar sin paradas';
+
   return (
-    <OfferScreen
-      footer={<OfferButton onPress={() => router.push('/offer/schedule')}>Continuar</OfferButton>}
-    >
+    <OfferScreen>
       <OfferHeader stepText="Paso 3 de 9" onBackPress={() => router.back()} />
       <OfferProgressBar step={3} total={9} />
       <OfferTitleBlock
@@ -65,6 +69,8 @@ export default function OfferStopsScreen(): JSX.Element {
           iconName="search"
           onPress={() => setIsCitySheetOpen(true)}
         />
+
+        <OfferButton onPress={handleContinue}>{continueLabel}</OfferButton>
       </View>
 
       {isCitySheetOpen ? (

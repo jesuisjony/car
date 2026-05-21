@@ -2,21 +2,9 @@ import { useRouter } from 'expo-router';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AppHeader } from '../../src/components/AppHeader';
 import { useDriverDashboard } from '../../src/lib/driver';
 import { useWallet } from '../../src/lib/payments';
-
-function BackArrow({ onPress }: { onPress: () => void }): JSX.Element {
-  return (
-    <Pressable accessibilityRole="button" onPress={onPress} className="h-10 w-10 justify-center">
-      <Text
-        className="text-[28px] text-primary-600"
-        style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
-      >
-        ‹
-      </Text>
-    </Pressable>
-  );
-}
 
 export default function PaymentsWalletScreen(): JSX.Element {
   const router = useRouter();
@@ -40,7 +28,7 @@ export default function PaymentsWalletScreen(): JSX.Element {
         gap: 16,
       }}
     >
-      <BackArrow onPress={() => router.back()} />
+      <AppHeader onBackPress={() => router.back()} />
 
       <Text
         className="text-2xl font-black text-primary-600"

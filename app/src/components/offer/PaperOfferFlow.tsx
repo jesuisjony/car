@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon, getPressedFeedbackStyle, type IconName } from '@car/ui';
 
 import { useBottomSheetAppearHaptic } from '../../lib/haptics';
+import { AppHeader } from '../AppHeader';
 import { FloatingGlassBottomSheetBackground } from '../sheets/FloatingGlassBottomSheetBackground';
 import {
   floatingBottomSheetMetrics,
@@ -81,14 +82,7 @@ export function OfferHeader({
   stepText?: string;
   onBackPress?: () => void;
 }): JSX.Element {
-  return (
-    <View style={styles.header}>
-      <Pressable onPress={onBackPress} style={styles.backButton} accessibilityRole="button">
-        <Icon name="chevronLeft" size={22} color={offerColors.primary} strokeWidth={2.5} />
-      </Pressable>
-      {stepText ? <Text style={styles.stepText}>{stepText}</Text> : <View />}
-    </View>
-  );
+  return <AppHeader title={stepText} onBackPress={onBackPress} />;
 }
 
 export function OfferProgressBar({ step, total }: { step: number; total: number }): JSX.Element {
@@ -324,27 +318,6 @@ const styles = StyleSheet.create({
   },
   spacer: {
     flex: 1,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  backButton: {
-    width: 40,
-    height: 40,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: offerColors.border,
-    backgroundColor: offerColors.surface,
-  },
-  stepText: {
-    color: offerColors.secondary,
-    fontFamily: 'PlusJakartaSans-Bold',
-    fontSize: 13,
-    lineHeight: 16,
   },
   progressTrack: {
     height: 3,

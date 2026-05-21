@@ -30,6 +30,7 @@ import {
   UserGreeting,
 } from '@car/ui';
 
+import { AppHeader } from '../AppHeader';
 import { useAuthSession } from '../../lib/auth';
 import { triggerNavItemHaptic, useBottomSheetAppearHaptic } from '../../lib/haptics';
 import { FloatingGlassBottomSheetBackground } from '../sheets/FloatingGlassBottomSheetBackground';
@@ -150,17 +151,7 @@ export function RequestHeader({
   rightSlot,
   onBackPress,
 }: HeaderProps): JSX.Element {
-  return (
-    <View style={styles.header}>
-      <Pressable onPress={onBackPress} style={styles.backButton} accessibilityRole="button">
-        <Icon name="chevronLeft" size={22} color={requestColors.primary} strokeWidth={2.5} />
-      </Pressable>
-      <Text style={centerLabel ? styles.headerCenterLabel : styles.headerTitle}>
-        {centerLabel ?? title}
-      </Text>
-      <View style={styles.headerRight}>{rightSlot}</View>
-    </View>
-  );
+  return <AppHeader title={centerLabel ?? title} rightSlot={rightSlot} onBackPress={onBackPress} />;
 }
 
 type RequestHomeContentProps = {
@@ -874,41 +865,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     borderRadius: 999,
     backgroundColor: requestColors.action,
-  },
-  header: {
-    height: 44,
-    width: '100%',
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  backButton: {
-    width: 40,
-    height: 40,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: requestColors.border,
-    borderRadius: 10,
-    backgroundColor: requestColors.surface,
-  },
-  headerTitle: {
-    color: requestColors.primary,
-    fontSize: 15,
-    lineHeight: 18,
-    fontWeight: '900',
-  },
-  headerCenterLabel: {
-    flex: 1,
-    textAlign: 'center',
-    color: requestColors.tertiary,
-    fontSize: 13,
-    lineHeight: 18,
-    fontWeight: '900',
-  },
-  headerRight: {
-    width: 40,
-    alignItems: 'flex-end',
   },
   homeContent: {
     gap: 16,

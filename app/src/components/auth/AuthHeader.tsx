@@ -1,4 +1,4 @@
-import { Pressable, Text, View } from 'react-native';
+import { AppHeader } from '../AppHeader';
 
 interface AuthHeaderProps {
   stepText?: string;
@@ -6,27 +6,5 @@ interface AuthHeaderProps {
 }
 
 export function AuthHeader({ stepText, onBackPress }: AuthHeaderProps): JSX.Element {
-  return (
-    <View className="flex-row items-center justify-between">
-      <Pressable
-        onPress={onBackPress}
-        className="flex size-10 items-center justify-center rounded-lg border border-gray-200 bg-white"
-      >
-        <Text
-          className="text-[28px] font-bold text-primary-600"
-          style={{ fontFamily: 'PlusJakartaSans-Bold', lineHeight: 34 }}
-        >
-          ‹
-        </Text>
-      </Pressable>
-      {stepText ? (
-        <Text
-          className="text-small font-extrabold text-gray-600"
-          style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
-        >
-          {stepText}
-        </Text>
-      ) : null}
-    </View>
-  );
+  return <AppHeader title={stepText} onBackPress={onBackPress} />;
 }

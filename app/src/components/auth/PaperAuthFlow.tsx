@@ -5,7 +5,7 @@ import type { KeyboardTypeOptions, TextInputProps } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 
-import { Icon } from '@car/ui';
+import { AppHeader } from '../AppHeader';
 
 function digitsOnly(value: string): string {
   return value.replace(/\D/g, '');
@@ -66,18 +66,7 @@ type AuthHeaderProps = {
 };
 
 export function PaperAuthHeader({ stepText, onBackPress }: AuthHeaderProps): JSX.Element {
-  return (
-    <View style={styles.header}>
-      <Pressable onPress={onBackPress} style={styles.backButton} accessibilityRole="button">
-        <Icon name="chevronLeft" size={22} color={authColors.primary} strokeWidth={2.5} />
-      </Pressable>
-      {stepText ? (
-        <Text style={styles.stepText}>{stepText}</Text>
-      ) : (
-        <View style={styles.headerSpacer} />
-      )}
-    </View>
-  );
+  return <AppHeader title={stepText} onBackPress={onBackPress} />;
 }
 
 type AuthTitleBlockProps = {
@@ -316,31 +305,6 @@ const styles = StyleSheet.create({
   },
   spacer: {
     flex: 1,
-  },
-  header: {
-    height: 44,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  backButton: {
-    width: 40,
-    height: 40,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: authColors.border,
-    borderRadius: 10,
-    backgroundColor: authColors.surface,
-  },
-  stepText: {
-    color: authColors.tertiary,
-    fontSize: 13,
-    lineHeight: 18,
-    fontWeight: '900',
-  },
-  headerSpacer: {
-    width: 40,
   },
   titleBlock: {
     gap: 8,

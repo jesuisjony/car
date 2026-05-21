@@ -2,6 +2,8 @@ import { useRouter } from 'expo-router';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AppHeader } from '../../src/components/AppHeader';
+
 import { signOut } from '../../src/lib/auth';
 
 export default function ProfileSettingsScreen(): JSX.Element {
@@ -28,22 +30,7 @@ export default function ProfileSettingsScreen(): JSX.Element {
         gap: 16,
       }}
     >
-      <View className="flex-row items-center justify-between">
-        <Text
-          className="text-[22px] text-primary-600"
-          style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
-          onPress={() => router.back()}
-        >
-          ‹
-        </Text>
-        <Text
-          className="text-body font-black text-primary-600"
-          style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
-        >
-          Configuración
-        </Text>
-        <View className="w-10" />
-      </View>
+      <AppHeader title="Configuración" onBackPress={() => router.back()} />
 
       <View className="rounded-2xl border border-gray-200 bg-white overflow-hidden">
         {items.map((item, i) => (

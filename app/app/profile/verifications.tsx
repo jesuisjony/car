@@ -2,6 +2,8 @@ import { useRouter } from 'expo-router';
 import { ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AppHeader } from '../../src/components/AppHeader';
+
 import { useCurrentUser, useUserVerifications } from '../../src/lib/user';
 
 export default function ProfileVerificationsScreen(): JSX.Element {
@@ -23,13 +25,7 @@ export default function ProfileVerificationsScreen(): JSX.Element {
       }}
     >
       <View className="flex-row items-center justify-between">
-        <Text
-          className="text-[22px] text-primary-600"
-          style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
-          onPress={() => router.back()}
-        >
-          ‹
-        </Text>
+        <AppHeader onBackPress={() => router.back()} />
         <Text
           className="text-body font-black text-primary-600"
           style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}

@@ -2,6 +2,8 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AppHeader } from '../../src/components/AppHeader';
+
 import { PrimaryButton } from '@car/ui';
 
 import { useTrip } from '../../src/lib/trips';
@@ -66,24 +68,19 @@ export default function TripDetailScreen(): JSX.Element {
         gap: 16,
       }}
     >
-      {/* Header */}
-      <View className="flex-row items-center justify-between">
-        <Text
-          className="text-[22px] text-primary-600"
-          style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
-          onPress={() => router.push('/(root)/(tabs)/trips')}
-        >
-          ‹
-        </Text>
-        <View className={`rounded-full px-3 py-1.5 ${statusBg}`}>
-          <Text
-            className={`text-xs font-black ${statusText}`}
-            style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
-          >
-            {statusLabel}
-          </Text>
-        </View>
-      </View>
+      <AppHeader
+        onBackPress={() => router.push('/(root)/(tabs)/trips')}
+        rightSlot={
+          <View className={`rounded-full px-3 py-1.5 ${statusBg}`}>
+            <Text
+              className={`text-xs font-black ${statusText}`}
+              style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
+            >
+              {statusLabel}
+            </Text>
+          </View>
+        }
+      />
 
       {/* Title */}
       <Text

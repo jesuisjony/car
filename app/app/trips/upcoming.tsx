@@ -2,6 +2,8 @@ import { useRouter } from 'expo-router';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AppHeader } from '../../src/components/AppHeader';
+
 import { TopGlassScrollOverlay, topGlassScrollPaddingTop } from '../../src/components/GlassChrome';
 import { useTripsUpcoming } from '../../src/lib/trips';
 
@@ -22,20 +24,7 @@ export default function TripsUpcomingScreen(): JSX.Element {
           gap: 16,
         }}
       >
-        {router.canGoBack() ? (
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => router.back()}
-            className="h-10 w-10 justify-center"
-          >
-            <Text
-              className="text-[28px] text-primary-600"
-              style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
-            >
-              ‹
-            </Text>
-          </Pressable>
-        ) : null}
+        <AppHeader onBackPress={router.canGoBack() ? () => router.back() : undefined} />
 
         {isLoading ? (
           <Text
