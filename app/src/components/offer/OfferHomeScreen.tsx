@@ -62,7 +62,7 @@ export function OfferHomeScreen(): JSX.Element {
   const { origin, destination, date, seats, setOrigin, setDestination, setDate } =
     useOfferFormStore();
   const [activeSheet, setActiveSheet] = useState<OfferSheet>(null);
-  const [shouldContinueAfterDestination, setShouldContinueAfterDestination] = useState(false);
+  const [shouldContinueAfterDate, setShouldContinueAfterDate] = useState(false);
   const [isStartingVerification, setIsStartingVerification] = useState(false);
   const sessionUserId = sessionUser?.id ?? userData?.user?.id ?? '';
 
@@ -99,17 +99,13 @@ export function OfferHomeScreen(): JSX.Element {
 
   const handleCloseSheet = (): void => {
     setActiveSheet(null);
-    setShouldContinueAfterDestination(false);
+    setShouldContinueAfterDate(false);
   };
 
   const handleDestinationSelect = (value: string): void => {
     setDestination(value);
-    handleCloseSheet();
-
-    if (shouldContinueAfterDestination) {
-      setShouldContinueAfterDestination(false);
-      router.push('/offer/stops');
-    }
+    setShouldContinueAfterDate(true);
+    setActiveSheet('date');
   };
 
   const handleDriverAction = async (): Promise<void> => {
@@ -174,12 +170,13 @@ export function OfferHomeScreen(): JSX.Element {
     }
 
     if (!destination.trim()) {
-      setShouldContinueAfterDestination(true);
+      setShouldContinueAfterDate(true);
       setActiveSheet('destination');
       return;
     }
 
-    router.push('/offer/stops');
+    setShouldContinueAfterDate(true);
+    setActiveSheet('date');
   };
 
   const banner = (() => {
@@ -286,7 +283,7 @@ export function OfferHomeScreen(): JSX.Element {
           actionLabel="Publicar viaje"
           onOriginPress={() => setActiveSheet('origin')}
           onDestinationPress={() => {
-            setShouldContinueAfterDestination(false);
+            setShouldContinueAfterDate(false);
             setActiveSheet('destination');
           }}
           onDatePress={() => setActiveSheet('date')}
@@ -361,8 +358,14 @@ export function OfferHomeScreen(): JSX.Element {
           <CalendarSheet
             initialDate={date || undefined}
             onApply={(selectedDate) => {
+              const continueToStops = shouldContinueAfterDate;
               setDate(selectedDate);
-              handleCloseSheet();
+              setActiveSheet(null);
+              setShouldContinueAfterDate(false);
+
+              if (continueToStops) {
+                router.push('/offer/stops');
+              }
             }}
           />
         </RequestBottomSheet>

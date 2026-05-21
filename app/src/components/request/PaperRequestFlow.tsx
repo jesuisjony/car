@@ -673,16 +673,25 @@ export function InfoRow({ label, value }: InfoRowProps): JSX.Element {
 }
 
 type SelectionChipProps = PropsWithChildren<{
+  iconName?: IconName;
   selected?: boolean;
   onPress?: () => void;
 }>;
 
-export function SelectionChip({ selected, onPress, children }: SelectionChipProps): JSX.Element {
+export function SelectionChip({
+  iconName,
+  selected,
+  onPress,
+  children,
+}: SelectionChipProps): JSX.Element {
   return (
     <Pressable
       onPress={onPress}
       style={[styles.selectionChip, selected ? styles.selectedChip : null]}
     >
+      {iconName ? (
+        <Icon name={iconName} size={15} color={requestColors.primary} strokeWidth={2.5} />
+      ) : null}
       <Text
         style={[styles.selectionChipText, selected ? styles.selectedChipText : null]}
         numberOfLines={1}
@@ -1093,7 +1102,10 @@ const styles = StyleSheet.create({
   },
   selectionChip: {
     minWidth: 94,
+    flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
     paddingHorizontal: 14,
     paddingVertical: 9,
     borderWidth: 1,
