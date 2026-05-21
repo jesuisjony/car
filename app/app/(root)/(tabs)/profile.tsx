@@ -1,5 +1,5 @@
-import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback, useMemo, useState } from 'react';
+import { useRouter } from 'expo-router';
+import { useMemo, useState } from 'react';
 import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -18,9 +18,6 @@ import {
 import {
   getVisibleVerificationItems,
   useCurrentUser,
-  useUserRatingSummary,
-  useUserReviews,
-  useUserVerifications,
   type UserReviewPreview,
   type VerificationItem,
 } from '../../../src/lib/user';
@@ -69,27 +66,16 @@ export default function ProfileTab(): JSX.Element {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { user: sessionUser } = useAuthSession();
-  const { data: userData, isLoading, refetch: refetchCurrentUser } = useCurrentUser();
+  const { data: userData, isLoading } = useCurrentUser();
   const user = userData?.user;
-  const { data: verificationData } = useUserVerifications(user?.id ?? '');
-  const { data: ratingSummary } = useUserRatingSummary(user?.id ?? '');
-  const { data: reviewData, isLoading: isLoadingReviews } = useUserReviews(user?.id ?? '', 3);
-  const verifications = getVisibleVerificationItems(
-    verificationData?.verifications ?? userData?.verifications,
-  );
-  const profileRatingSummary = ratingSummary ?? userData?.ratingSummary;
-  const latestReviews = reviewData?.reviews ?? userData?.reviews ?? [];
+  const verifications = getVisibleVerificationItems(userData?.verifications);
+  const profileRatingSummary = userData?.ratingSummary;
+  const latestReviews = userData?.reviews ?? [];
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [activeDocument, setActiveDocument] = useState<string | null>(null);
   const driver = isDriverRole(user?.role);
   const passengerRating = profileRatingSummary?.byRole.find((item) => item.role === 'passenger');
   const driverRating = profileRatingSummary?.byRole.find((item) => item.role === 'driver');
-
-  useFocusEffect(
-    useCallback(() => {
-      void refetchCurrentUser();
-    }, [refetchCurrentUser]),
-  );
 
   const verificationState = useMemo(
     () => ({
@@ -347,8 +333,7 @@ export default function ProfileTab(): JSX.Element {
             )
           }
         >
-          {isLoadingReviews ? <EmptyStateText>Cargando reviews...</EmptyStateText> : null}
-          {!isLoadingReviews && latestReviews.length === 0 ? (
+          {latestReviews.length === 0 ? (
             <EmptyStateText>Todavía no hay reviews públicas.</EmptyStateText>
           ) : null}
           {latestReviews.map((review) => (

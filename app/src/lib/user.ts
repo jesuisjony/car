@@ -164,10 +164,4 @@ export async function prefetchCurrentUser(): Promise<void> {
     queryFn: fetchCurrentUserProfile,
     staleTime: queryStaleTimes.userProfile,
   });
-
-  const cached = queryClient.getQueryData<CurrentUserProfileResponse>(currentUserQueryKey);
-
-  if (cached?.user.id) {
-    await prefetchUserProfileDetails(cached.user.id);
-  }
 }
