@@ -45,17 +45,52 @@ export function OfferScreen({
   const insets = useSafeAreaInsets();
   const contentStyle = {
     paddingTop: insets.top + 24,
-    paddingBottom: Math.max(insets.bottom, 16) + 24,
     paddingHorizontal: 24,
     gap: 24,
+  };
+  const footerStyle = {
+    paddingHorizontal: 24,
+    paddingBottom: Math.max(insets.bottom, 16) + 24,
+  };
+
+  if (footer) {
+    return (
+      <View style={styles.screen}>
+        {scroll ? (
+          <ScrollView
+            style={styles.scrollBody}
+            contentContainerStyle={{ ...contentStyle, paddingBottom: 24 }}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+          >
+            {children}
+          </ScrollView>
+        ) : (
+          <View
+            style={[
+              styles.body,
+              contentStyle,
+              centered ? { alignItems: 'center', justifyContent: 'center' } : null,
+            ]}
+          >
+            {children}
+          </View>
+        )}
+        <View style={[styles.footer, footerStyle]}>{footer}</View>
+      </View>
+    );
+  }
+
+  const fullContentStyle = {
+    ...contentStyle,
+    paddingBottom: Math.max(insets.bottom, 16) + 24,
     flexGrow: 1,
   };
 
   if (scroll) {
     return (
-      <ScrollView style={styles.screen} contentContainerStyle={contentStyle}>
+      <ScrollView style={styles.screen} contentContainerStyle={fullContentStyle}>
         {children}
-        {footer}
       </ScrollView>
     );
   }
@@ -64,13 +99,11 @@ export function OfferScreen({
     <View
       style={[
         styles.screen,
-        contentStyle,
+        fullContentStyle,
         centered ? { alignItems: 'center', justifyContent: 'center' } : null,
       ]}
     >
       {children}
-      <View style={styles.spacer} />
-      {footer}
     </View>
   );
 }
@@ -316,8 +349,17 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: offerColors.app,
   },
-  spacer: {
+  scrollBody: {
     flex: 1,
+    minHeight: 0,
+  },
+  body: {
+    flex: 1,
+    minHeight: 0,
+  },
+  footer: {
+    flexShrink: 0,
+    backgroundColor: offerColors.app,
   },
   progressTrack: {
     height: 3,

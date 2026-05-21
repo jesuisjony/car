@@ -5,14 +5,14 @@ import {
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Icon } from '@car/ui';
+import { Icon, PrimaryButton } from '@car/ui';
 
 import {
   OfferButton,
   OfferHeader,
   OfferProgressBar,
-  OfferScreen,
   OfferTitleBlock,
   offerColors,
 } from '../../src/components/offer/PaperOfferFlow';
@@ -63,6 +63,7 @@ function formatTime(value: Date): string {
 
 export default function OfferScheduleScreen(): JSX.Element {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const storedDate = useOfferFormStore((state) => state.date);
   const storedTime = useOfferFormStore((state) => state.time);
   const setStoredDate = useOfferFormStore((state) => state.setDate);
@@ -114,35 +115,48 @@ export default function OfferScheduleScreen(): JSX.Element {
   };
 
   return (
-    <OfferScreen
-      footer={
-        activeSheet ? undefined : <OfferButton onPress={handleContinue}>Continuar</OfferButton>
-      }
-    >
-      <OfferHeader stepText="Paso 4 de 9" onBackPress={() => router.back()} />
-      <OfferProgressBar step={4} total={9} />
-      <OfferTitleBlock
-        title="¿Cuándo salís?"
-        subtitle="Elegí un horario que puedas cumplir. Los pasajeros lo ven antes de solicitar."
-      />
+    <>
+      <View style={styles.screen}>
+        <ScrollView
+          style={styles.scroll}
+          contentContainerStyle={[styles.scrollContent, { paddingTop: insets.top + 24 }]}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          <OfferHeader stepText="Paso 4 de 9" onBackPress={() => router.back()} />
+          <OfferProgressBar step={4} total={9} />
+          <OfferTitleBlock
+            title="¿Cuándo salís?"
+            subtitle="Elegí un horario que puedas cumplir. Los pasajeros lo ven antes de solicitar."
+          />
 
-      <View style={styles.scheduleGrid}>
-        <ScheduleCard
-          label="FECHA"
-          value={date}
-          placeholder="Elegí fecha"
-          iconName="calendar"
-          selected={Boolean(date)}
-          onPress={() => setActiveSheet('date')}
-        />
-        <ScheduleCard
-          label="HORA"
-          value={time}
-          placeholder="Elegí hora"
-          iconName="clock"
-          selected={Boolean(time)}
-          onPress={handleTimePress}
-        />
+          <View style={styles.scheduleGrid}>
+            <ScheduleCard
+              label="FECHA"
+              value={date}
+              placeholder="Elegí fecha"
+              iconName="calendar"
+              selected={Boolean(date)}
+              onPress={() => setActiveSheet('date')}
+            />
+            <ScheduleCard
+              label="HORA"
+              value={time}
+              placeholder="Elegí hora"
+              iconName="clock"
+              selected={Boolean(time)}
+              onPress={handleTimePress}
+            />
+          </View>
+        </ScrollView>
+
+        {!activeSheet ? (
+          <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 16) + 16 }]}>
+            <PrimaryButton size="lg" onPress={handleContinue}>
+              Continuar
+            </PrimaryButton>
+          </View>
+        ) : null}
       </View>
 
       {activeSheet === 'date' && (
@@ -168,7 +182,11 @@ export default function OfferScheduleScreen(): JSX.Element {
               <TimeColumn
                 values={MINUTES}
                 selectedValue={selectedMinute}
-                onSelect={setSelectedMinute}
+                onSelect={(minute) => {
+                  setSelectedMinute(minute);
+                  setStoredTime(`${selectedHour}:${minute}`);
+                  setActiveSheet(null);
+                }}
               />
             </View>
             <OfferButton
@@ -182,7 +200,7 @@ export default function OfferScheduleScreen(): JSX.Element {
           </View>
         </RequestBottomSheet>
       )}
-    </OfferScreen>
+    </>
   );
 }
 
@@ -263,6 +281,25 @@ function ScheduleCard({
 }
 
 const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+    backgroundColor: offerColors.app,
+  },
+  scroll: {
+    flex: 1,
+    minHeight: 0,
+  },
+  scrollContent: {
+    paddingHorizontal: 24,
+    gap: 24,
+    paddingBottom: 24,
+  },
+  footer: {
+    flexShrink: 0,
+    paddingHorizontal: 24,
+    paddingTop: 12,
+    backgroundColor: offerColors.app,
+  },
   schedulePill: {
     flex: 1,
     minHeight: 82,
