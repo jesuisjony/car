@@ -208,7 +208,17 @@ function getLowestBusPriceReferenceFromTrips(trips: BusTripSummary[]): {
   return lowestReference;
 }
 
-function resolveTripSeat(input: { tripId: string; seatTypeId: string; seatNumber: string }) {
+type ResolvedDemoBusSeat = {
+  trip: BusTripDetail;
+  seatType: BusSeatPrice;
+  seats: Array<{ number: string }>;
+};
+
+function resolveTripSeats(input: {
+  tripId: string;
+  seatTypeId: string;
+  passengers: Array<{ seatNumber: string }>;
+}): ResolvedDemoBusSeat | null {
   const trip = demoBusTripDetails.get(input.tripId);
 
   if (!trip) {
@@ -216,16 +226,28 @@ function resolveTripSeat(input: { tripId: string; seatTypeId: string; seatNumber
   }
 
   const seatType = trip.seatPrices.find((seatPrice) => seatPrice.id === input.seatTypeId);
-  const seat = trip.seats.find((candidate) => candidate.number === input.seatNumber);
+  const requestedSeatNumbers = input.passengers.map((passengerSeat) => passengerSeat.seatNumber);
+  const uniqueSeatNumbers = new Set(requestedSeatNumbers);
 
-  if (!seatType || !seat || seat.seatTypeId !== seatType.id || !seat.available) {
+  if (!seatType || uniqueSeatNumbers.size !== requestedSeatNumbers.length) {
     return null;
   }
 
-  return { trip, seatType, seat };
+  const seats = requestedSeatNumbers
+    .map((seatNumber) => trip.seats.find((candidate) => candidate.number === seatNumber))
+    .filter((seat): seat is BusTripDetail['seats'][number] => Boolean(seat));
+
+  if (
+    seats.length !== requestedSeatNumbers.length ||
+    seats.some((seat) => seat.seatTypeId !== seatType.id || !seat.available)
+  ) {
+    return null;
+  }
+
+  return { trip, seatType, seats };
 }
 
-function resolveLiveTripSeat(input: { tripId: string; seatTypeId: string; seatNumber: string }) {
+function resolveLiveTripSeat(input: { tripId: string; seatTypeId: string }) {
   const trip = liveBusTripCache.get(input.tripId);
 
   if (!trip) {
@@ -277,24 +299,54 @@ function getP10HandoffUrl(tripId: string): string | null {
   return url.toString();
 }
 
+function getP10HandoffUrlForPassengers(tripId: string, passengerCount: number): string | null {
+  const handoffUrl = getP10HandoffUrl(tripId);
+
+  if (!handoffUrl) {
+    return null;
+  }
+
+  const url = new URL(handoffUrl);
+  url.searchParams.set('cantidadPasajeros', String(passengerCount));
+
+  return url.toString();
+}
+
+function firstOrThrow<T>(items: T[], message: string): T {
+  const first = items[0];
+
+  if (!first) {
+    throw new Error(message);
+  }
+
+  return first;
+}
+
 function createDemoReservation(
   input: BusCreateReservationRequest,
-  resolved: {
-    trip: BusTripDetail;
-    seatType: BusSeatPrice;
-    seat: { number: string };
-  },
+  resolved: ResolvedDemoBusSeat,
 ): BusReservation {
+  const seatNumbers = resolved.seats.map((seat) => seat.number);
+  const passengers = input.passengers.map((passengerSeat) => passengerSeat.passenger);
+  const passengerNames = passengers.map((passenger) => passenger.name);
+  const firstPassenger = firstOrThrow(
+    passengers,
+    'Bus reservation requires at least one passenger',
+  );
+
   return {
-    id: `reservation-${resolved.trip.id}-${resolved.seat.number}`,
+    id: `reservation-${resolved.trip.id}-${seatNumbers.join('-')}`,
     status: 'pending_payment',
     provider: 'demo',
     tripId: resolved.trip.id,
-    seatNumber: resolved.seat.number,
+    seatNumbers,
+    seatNumber: seatNumbers[0] ?? '',
     seatType: resolved.seatType.label,
-    passengerName: input.passenger.name,
-    passenger: input.passenger,
-    totalArsCents: resolved.seatType.priceArsCents,
+    passengerNames,
+    passengerName: passengerNames[0] ?? '',
+    passengers,
+    passenger: firstPassenger,
+    totalArsCents: resolved.seatType.priceArsCents * resolved.seats.length,
     providerReservationId: null,
     handoffUrl: null,
     paymentRequired: true,
@@ -502,7 +554,7 @@ export const busRoutes = new Elysia({ prefix: '/bus' })
       });
     }
 
-    const resolved = resolveTripSeat(parsed.data);
+    const resolved = resolveTripSeats(parsed.data);
 
     if (resolved) {
       return {
@@ -512,21 +564,31 @@ export const busRoutes = new Elysia({ prefix: '/bus' })
     }
 
     const liveResolved = resolveLiveTripSeat(parsed.data);
+    const seatNumbers = parsed.data.passengers.map((passengerSeat) => passengerSeat.seatNumber);
+    const passengers = parsed.data.passengers.map((passengerSeat) => passengerSeat.passenger);
+    const passengerNames = passengers.map((passenger) => passenger.name);
+    const firstPassenger = firstOrThrow(
+      passengers,
+      'Bus reservation requires at least one passenger',
+    );
 
     if (liveResolved) {
       return status(202, {
         reservation: {
-          id: `handoff-${liveResolved.trip.id}-${parsed.data.seatNumber}`,
+          id: `handoff-${liveResolved.trip.id}-${seatNumbers.join('-')}`,
           status: 'handoff_required',
           provider: 'p10',
           tripId: liveResolved.trip.id,
-          seatNumber: parsed.data.seatNumber,
+          seatNumbers,
+          seatNumber: seatNumbers[0] ?? '',
           seatType: liveResolved.seatType.label,
-          passengerName: parsed.data.passenger.name,
-          passenger: parsed.data.passenger,
-          totalArsCents: liveResolved.seatType.priceArsCents,
+          passengerNames,
+          passengerName: passengerNames[0] ?? '',
+          passengers,
+          passenger: firstPassenger,
+          totalArsCents: liveResolved.seatType.priceArsCents * passengers.length,
           providerReservationId: null,
-          handoffUrl: getP10HandoffUrl(liveResolved.trip.id),
+          handoffUrl: getP10HandoffUrlForPassengers(liveResolved.trip.id, passengers.length),
           paymentRequired: true,
         } satisfies BusReservation,
         capabilities: getProviderCapabilities('p10'),
@@ -572,7 +634,7 @@ export const busRoutes = new Elysia({ prefix: '/bus' })
       });
     }
 
-    const resolved = resolveTripSeat(parsed.data);
+    const resolved = resolveTripSeats(parsed.data);
 
     if (!resolved) {
       return status(409, {
@@ -580,18 +642,26 @@ export const busRoutes = new Elysia({ prefix: '/bus' })
       });
     }
 
+    const seatNumbers = resolved.seats.map((seat) => seat.number);
+    const passengers = parsed.data.passengers.map((passengerSeat) => passengerSeat.passenger);
+    const passengerNames = passengers.map((passenger) => passenger.name);
+    const firstPassenger = firstOrThrow(passengers, 'Bus checkout requires at least one passenger');
+
     return {
       booking: {
-        id: `booking-${resolved.trip.id}-${resolved.seat.number}`,
+        id: `booking-${resolved.trip.id}-${seatNumbers.join('-')}`,
         status: 'confirmed',
         provider: 'demo',
         tripId: resolved.trip.id,
-        seatNumber: resolved.seat.number,
+        seatNumbers,
+        seatNumber: seatNumbers[0] ?? '',
         seatType: resolved.seatType.label,
-        passengerName: parsed.data.passenger.name,
-        passenger: parsed.data.passenger,
+        passengerNames,
+        passengerName: passengerNames[0] ?? '',
+        passengers,
+        passenger: firstPassenger,
         paymentMethod: parsed.data.paymentMethod,
-        totalArsCents: resolved.seatType.priceArsCents,
+        totalArsCents: resolved.seatType.priceArsCents * resolved.seats.length,
       },
     };
   });

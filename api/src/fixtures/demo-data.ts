@@ -4,7 +4,13 @@
 // When real DB queries replace these, only the route handlers change.
 // ─────────────────────────────────────────────────────────────
 
-import type { BusTripDetail, BusTripSummary, LatLng, LuggageCapacity } from '@car/shared';
+import type {
+  BusTripDetail,
+  BusTripSummary,
+  LatLng,
+  LuggageCapacity,
+  VehicleSummary,
+} from '@car/shared';
 
 type DemoUser = {
   id: string;
@@ -17,11 +23,7 @@ type DemoUser = {
   tripCount: number;
   bio: string;
   role: 'driver' | 'passenger' | 'both';
-  vehicle?: {
-    brand: string;
-    model: string;
-    year: number;
-  };
+  vehicle?: VehicleSummary;
 };
 
 export type DemoAuthAccount = {
@@ -312,6 +314,7 @@ type DemoRide = {
   driverName?: string;
   driverInitials?: string;
   driverRating?: number;
+  vehicle?: VehicleSummary;
   availableSeats: number;
   luggageCapacity: LuggageCapacity;
   originCoords: LatLng;

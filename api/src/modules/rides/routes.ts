@@ -1,7 +1,7 @@
 import { Elysia, t } from 'elysia';
 
 import { buildWhatsAppRideLink } from '@car/integrations-ar';
-import { ridePublishSchema, type RidePublishInput } from '@car/shared';
+import { ridePublishSchema, type RidePublishInput, type VehicleSummary } from '@car/shared';
 
 import {
   captureApiEvent,
@@ -83,6 +83,7 @@ function resolveDriverDisplay(user: SessionUser): {
   driverName: string;
   driverInitials: string;
   driverRating?: number;
+  vehicle?: VehicleSummary;
 } {
   const demoUser = resolveDemoUserById(user.id);
   const driverName = demoUser?.name ?? user.fullName ?? user.name ?? 'Conductor';
@@ -92,7 +93,12 @@ function resolveDriverDisplay(user: SessionUser): {
     driverName,
     driverInitials: demoUser?.initials ?? getInitials(driverName),
     driverRating: demoUser?.rating,
+    vehicle: demoUser?.vehicle,
   };
+}
+
+function resolveDemoRideVehicle(driverId: string | undefined): VehicleSummary | undefined {
+  return driverId ? resolveDemoUserById(driverId)?.vehicle : undefined;
 }
 
 function matchesRideCityFilter(city: string, query: string | undefined): boolean {
@@ -161,6 +167,7 @@ function buildNearbyRideItemsFromDemo(input: {
         driverId: ride.driverId,
         driverName: ride.driverName,
         driverInitials: ride.driverInitials?.toUpperCase(),
+        vehicle: ride.vehicle ?? resolveDemoRideVehicle(ride.driverId),
       };
     })
     .filter((ride) => ride.distanceMeters <= input.radiusMeters)
@@ -186,6 +193,7 @@ export const ridesRoutes = new Elysia({ prefix: '/rides' })
           );
           return {
             ...ride,
+            vehicle: ride.vehicle ?? resolveDemoRideVehicle(ride.driverId),
             routeCoordinates: routeCoordinates ?? ride.routeCoordinates,
           };
         }),
@@ -217,6 +225,7 @@ export const ridesRoutes = new Elysia({ prefix: '/rides' })
       return {
         ride: {
           ...ride,
+          vehicle: resolveDemoRideVehicle(ride.driverId),
           routeCoordinates: routeCoordinates ?? ride.routeCoordinates,
         },
       };
@@ -342,6 +351,7 @@ export const ridesRoutes = new Elysia({ prefix: '/rides' })
                 driverId: ride.driverId,
                 driverName: ride.driverName,
                 driverInitials: ride.driverInitials?.toUpperCase(),
+                vehicle: resolveDemoRideVehicle(ride.driverId),
               }))
             : buildDemoFallbackPayload().items;
 

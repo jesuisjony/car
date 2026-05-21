@@ -1,4 +1,10 @@
-import { searchStructuredAddresses, type NominatimAddressResult } from '@car/integrations';
+import {
+  GeorefAddressSearchError,
+  searchGeorefAddresses,
+  searchStructuredAddresses,
+  type GeorefAddressResult,
+  type NominatimAddressResult,
+} from '@car/integrations';
 
 import { env } from '../../config/env';
 import { sql } from '../../lib/db';
@@ -27,6 +33,21 @@ export function normalizeDropoffAddressQuery(value: string): string {
   return value.trim().replace(/\s+/g, ' ');
 }
 
+function mapGeorefAddressResult(address: GeorefAddressResult): DropoffAddressSearchResult {
+  return {
+    providerId: address.providerId,
+    label: address.label,
+    displayName: address.displayName,
+    latitude: address.latitude,
+    longitude: address.longitude,
+    streetName: address.streetName,
+    houseNumber: address.houseNumber,
+    cityName: address.cityName,
+    state: address.state,
+    countryCode: address.countryCode,
+  };
+}
+
 async function getDestinationCity(destinationCityId: string): Promise<DestinationCityRow | null> {
   const rows = await sql<DestinationCityRow[]>`
     SELECT
@@ -42,13 +63,29 @@ async function getDestinationCity(destinationCityId: string): Promise<Destinatio
   return rows[0] ?? null;
 }
 
+function getFallbackDestinationCity(cityName: string): DestinationCityRow {
+  return {
+    id: 'fallback',
+    name: cityName,
+    admin1Name: cityName.toLocaleLowerCase('es-AR').includes('buenos')
+      ? 'Ciudad Autónoma de Buenos Aires'
+      : null,
+    countryCode: 'AR',
+  };
+}
+
 export async function searchTripDropoffAddresses(input: {
-  destinationCityId: string;
+  city?: string;
+  destinationCityId?: string;
   query: string;
   limit?: number;
 }): Promise<DropoffAddressSearchResult[]> {
   const normalizedQuery = normalizeDropoffAddressQuery(input.query);
-  const city = await getDestinationCity(input.destinationCityId);
+  const city = input.destinationCityId
+    ? await getDestinationCity(input.destinationCityId)
+    : input.city
+      ? getFallbackDestinationCity(input.city)
+      : null;
 
   if (!city) {
     throw new TripDropoffAddressServiceError(
@@ -56,6 +93,31 @@ export async function searchTripDropoffAddresses(input: {
       'DESTINATION_CITY_NOT_FOUND',
       'Destination city not found',
     );
+  }
+
+  if (city.countryCode.toUpperCase() === 'AR') {
+    try {
+      const georefAddresses = await searchGeorefAddresses(
+        {
+          baseUrl: env.GEOREF_BASE_URL,
+          timeoutMs: env.GEOCODING_REQUEST_TIMEOUT_MS,
+        },
+        {
+          address: normalizedQuery,
+          city: city.name,
+          state: city.admin1Name ?? undefined,
+          limit: input.limit,
+        },
+      );
+
+      if (georefAddresses.length > 0) {
+        return georefAddresses.map(mapGeorefAddressResult);
+      }
+    } catch (error) {
+      if (!env.GEOCODING_BASE_URL || !(error instanceof GeorefAddressSearchError)) {
+        throw error;
+      }
+    }
   }
 
   if (!env.GEOCODING_BASE_URL) {

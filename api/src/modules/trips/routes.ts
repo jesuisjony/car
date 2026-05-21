@@ -308,6 +308,7 @@ export const tripsRoutes = new Elysia({ prefix: '/trips' })
       try {
         const items = await searchTripDropoffAddresses({
           destinationCityId: query.destinationCityId,
+          city: query.city,
           query: query.q,
           limit: query.limit ? Number(query.limit) : undefined,
         });
@@ -331,7 +332,8 @@ export const tripsRoutes = new Elysia({ prefix: '/trips' })
     },
     {
       query: t.Object({
-        destinationCityId: t.String({ format: 'uuid' }),
+        destinationCityId: t.Optional(t.String({ format: 'uuid' })),
+        city: t.Optional(t.String({ minLength: 2, maxLength: 120 })),
         q: t.String({ minLength: 3, maxLength: 120 }),
         limit: t.Optional(t.String()),
       }),
