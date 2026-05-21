@@ -5,6 +5,7 @@ export type FeatureFlagDefaults = {
   enableDiditKycFlow: boolean;
   enableDlocalPayments: boolean;
   enableRidePublishFlow: boolean;
+  enableBusTicketsFlow: boolean;
   marketingHeroExperiment: MarketingHeroExperimentVariant;
 };
 
@@ -13,6 +14,7 @@ export const featureFlagDefaults: FeatureFlagDefaults = {
   enableDiditKycFlow: true,
   enableDlocalPayments: true,
   enableRidePublishFlow: true,
+  enableBusTicketsFlow: true,
   marketingHeroExperiment: 'control',
 };
 

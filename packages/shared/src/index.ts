@@ -1,6 +1,7 @@
 export * from './schemas/auth';
 export * from './schemas/phone';
 export * from './schemas/rides';
+export * from './schemas/bus';
 export * from './schemas/payments';
 export * from './schemas/verification';
 export * from './schemas/car-catalog';
