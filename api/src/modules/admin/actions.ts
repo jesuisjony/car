@@ -3,6 +3,7 @@ import {
   type Action,
   type CurrentAdmin,
   type RecordActionResponse,
+  type RecordJSON,
 } from 'adminjs';
 import { and, eq, inArray, ne, sql } from 'drizzle-orm';
 
@@ -21,6 +22,9 @@ import { decryptMessageForAdmin, exportBookingChatForLegal } from '../chat/servi
 import { releaseDriverPayout } from '../payments/payment.service';
 
 type AdminRole = 'superadmin' | 'admin' | 'moderator';
+export type RecordAdminAction = Omit<Action<RecordActionResponse>, 'name'> & {
+  name?: string;
+};
 
 const managerRoles: AdminRole[] = ['superadmin', 'admin'];
 const allAdminRoles: AdminRole[] = ['superadmin', 'admin', 'moderator'];
@@ -49,14 +53,12 @@ function infoNotice(message: string) {
 async function reloadRecord(
   context: {
     resource: {
-      findOne: (
-        id: string,
-      ) => Promise<{ toJSON: (admin?: CurrentAdmin) => Record<string, unknown> } | null>;
+      findOne: (id: string) => Promise<{ toJSON: (admin?: CurrentAdmin) => RecordJSON } | null>;
     };
     currentAdmin?: CurrentAdmin;
   },
   recordId: string,
-) {
+): Promise<RecordJSON> {
   const record = await context.resource.findOne(recordId);
 
   if (!record) {
@@ -133,7 +135,7 @@ async function syncUserVerificationState(
     .where(eq(users.id, userId));
 }
 
-export const revokeUserSessionsAction: Action<RecordActionResponse> = {
+export const revokeUserSessionsAction: RecordAdminAction = {
   actionType: 'record',
   component: false,
   guard: 'Revoke all active sessions for this user?',
@@ -152,7 +154,7 @@ export const revokeUserSessionsAction: Action<RecordActionResponse> = {
   },
 };
 
-export const verifyIdentityAction: Action<RecordActionResponse> = {
+export const verifyIdentityAction: RecordAdminAction = {
   actionType: 'record',
   component: false,
   guard: 'Mark this user identity as verified?',
@@ -187,7 +189,7 @@ export const verifyIdentityAction: Action<RecordActionResponse> = {
   },
 };
 
-export const verifyDriverAction: Action<RecordActionResponse> = {
+export const verifyDriverAction: RecordAdminAction = {
   actionType: 'record',
   component: false,
   guard: 'Mark this user driver verification as approved?',
@@ -222,7 +224,7 @@ export const verifyDriverAction: Action<RecordActionResponse> = {
   },
 };
 
-export const markUserInReviewAction: Action<RecordActionResponse> = {
+export const markUserInReviewAction: RecordAdminAction = {
   actionType: 'record',
   component: false,
   guard: 'Mark this user as under review?',
@@ -244,7 +246,7 @@ export const markUserInReviewAction: Action<RecordActionResponse> = {
   },
 };
 
-export const markWaitlistMessagedAction: Action<RecordActionResponse> = {
+export const markWaitlistMessagedAction: RecordAdminAction = {
   actionType: 'record',
   component: false,
   guard: 'Mark first waitlist message as sent?',
@@ -270,7 +272,7 @@ export const markWaitlistMessagedAction: Action<RecordActionResponse> = {
   },
 };
 
-export const archiveWaitlistContactAction: Action<RecordActionResponse> = {
+export const archiveWaitlistContactAction: RecordAdminAction = {
   actionType: 'record',
   component: false,
   guard: 'Archive this waitlist contact?',
@@ -292,7 +294,7 @@ export const archiveWaitlistContactAction: Action<RecordActionResponse> = {
   },
 };
 
-export const approveUserVerificationAction: Action<RecordActionResponse> = {
+export const approveUserVerificationAction: RecordAdminAction = {
   actionType: 'record',
   component: false,
   guard: 'Approve this verification record?',
@@ -329,7 +331,7 @@ export const approveUserVerificationAction: Action<RecordActionResponse> = {
   },
 };
 
-export const rejectUserVerificationAction: Action<RecordActionResponse> = {
+export const rejectUserVerificationAction: RecordAdminAction = {
   actionType: 'record',
   component: false,
   guard: 'Reject this verification record?',
@@ -364,7 +366,7 @@ export const rejectUserVerificationAction: Action<RecordActionResponse> = {
   },
 };
 
-export const approveDriverDocumentAction: Action<RecordActionResponse> = {
+export const approveDriverDocumentAction: RecordAdminAction = {
   actionType: 'record',
   component: false,
   guard: 'Approve this driver document?',
@@ -392,7 +394,7 @@ export const approveDriverDocumentAction: Action<RecordActionResponse> = {
   },
 };
 
-export const rejectDriverDocumentAction: Action<RecordActionResponse> = {
+export const rejectDriverDocumentAction: RecordAdminAction = {
   actionType: 'record',
   component: false,
   guard: 'Reject this driver document?',
@@ -414,7 +416,7 @@ export const rejectDriverDocumentAction: Action<RecordActionResponse> = {
   },
 };
 
-export const releasePayoutAction: Action<RecordActionResponse> = {
+export const releasePayoutAction: RecordAdminAction = {
   actionType: 'record',
   component: false,
   guard: 'Release this payout from hold?',
@@ -434,7 +436,7 @@ export const releasePayoutAction: Action<RecordActionResponse> = {
   },
 };
 
-export const hideTripReviewAction: Action<RecordActionResponse> = {
+export const hideTripReviewAction: RecordAdminAction = {
   actionType: 'record',
   component: false,
   guard: 'Hide this review from public aggregates?',
@@ -469,7 +471,7 @@ export const hideTripReviewAction: Action<RecordActionResponse> = {
   },
 };
 
-export const restoreTripReviewAction: Action<RecordActionResponse> = {
+export const restoreTripReviewAction: RecordAdminAction = {
   actionType: 'record',
   component: false,
   guard: 'Restore this review to public aggregates?',
@@ -503,7 +505,7 @@ export const restoreTripReviewAction: Action<RecordActionResponse> = {
   },
 };
 
-export const decryptChatMessageAction: Action<RecordActionResponse> = {
+export const decryptChatMessageAction: RecordAdminAction = {
   actionType: 'record',
   component: false,
   guard: 'Decrypt this message for moderation review?',
@@ -528,7 +530,7 @@ export const decryptChatMessageAction: Action<RecordActionResponse> = {
   },
 };
 
-export const exportChatThreadAction: Action<RecordActionResponse> = {
+export const exportChatThreadAction: RecordAdminAction = {
   actionType: 'record',
   component: false,
   guard: 'Export this booking chat for legal review?',
@@ -558,7 +560,7 @@ export const exportChatThreadAction: Action<RecordActionResponse> = {
   },
 };
 
-export const createAdminNoteAction: Action<RecordActionResponse> = {
+export const createAdminNoteAction: RecordAdminAction = {
   actionType: 'record',
   component: false,
   guard: 'Create a default internal note for this user?',

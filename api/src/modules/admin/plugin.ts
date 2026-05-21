@@ -7,7 +7,7 @@ import { Elysia } from 'elysia';
 import { env } from '../../config/env';
 import { loadAdminComponents } from './component-loader';
 import { buildAdminDashboardData } from './dashboard';
-import { buildAdminAssets, buildAdminRoutes } from './router';
+import { buildAdminAssets, buildAdminRoutes, type AdminRouterContract } from './router';
 import { buildAdminResources } from './resources';
 import {
   AdminAccessError,
@@ -19,11 +19,6 @@ import {
 
 const adminRootPath = getAdminRootPath(env.ADMIN_ROOT_PATH);
 const allowedRoles = getAllowedAdminRoles(env.ADMIN_ALLOWED_ROLES);
-
-type AdminRouterShape = {
-  assets: unknown[];
-  routes: unknown[];
-};
 
 let isAdapterRegistered = false;
 let adminInstancePromise: Promise<AdminJS> | null = null;
@@ -126,10 +121,10 @@ async function getAdminInstance(): Promise<AdminJS> {
   return adminInstancePromise;
 }
 
-async function buildAdminRouter(): Promise<Elysia> {
+async function buildAdminRouter() {
   const admin = await getAdminInstance();
   const { AdminJS } = await loadAdminDependencies();
-  const adminRouter = (AdminJS as unknown as { Router: AdminRouterShape }).Router;
+  const adminRouter = (AdminJS as unknown as { Router: AdminRouterContract }).Router;
 
   const router = new Elysia({ name: 'admin-router', prefix: admin.options.rootPath })
     .derive(async ({ request }) => {
@@ -160,7 +155,12 @@ async function buildAdminRouter(): Promise<Elysia> {
     });
 
   buildAdminAssets(router, admin, adminRouter);
-  buildAdminRoutes(router, admin, adminRouter, ({ currentAdmin }) => currentAdmin);
+  buildAdminRoutes(
+    router,
+    admin,
+    adminRouter,
+    (ctx) => (ctx as { currentAdmin?: CurrentAdmin }).currentAdmin,
+  );
 
   return router;
 }

@@ -122,10 +122,22 @@ export default function AdminDashboard() {
       <Box flex flexWrap="wrap" gap="lg">
         <StatCard label="Total Users" value={stats?.totalUsers ?? 0} hint="Registered accounts" />
         <StatCard label="Admin Users" value={stats?.adminUsers ?? 0} hint="Backoffice access" />
-        <StatCard label="Pending KYC" value={stats?.pendingKyc ?? 0} hint="Pending and requires review" />
+        <StatCard
+          label="Pending KYC"
+          value={stats?.pendingKyc ?? 0}
+          hint="Pending and requires review"
+        />
         <StatCard label="Trips" value={stats?.totalTrips ?? 0} hint="Current trip inventory" />
-        <StatCard label="Waitlist Leads" value={stats?.waitlistLeads ?? 0} hint="Captured prospects" />
-        <StatCard label="Gross Revenue" value={formatCurrency(stats?.grossRevenueArsCents)} hint="Authorized and paid ARS" />
+        <StatCard
+          label="Waitlist Leads"
+          value={stats?.waitlistLeads ?? 0}
+          hint="Captured prospects"
+        />
+        <StatCard
+          label="Gross Revenue"
+          value={formatCurrency(stats?.grossRevenueArsCents)}
+          hint="Authorized and paid ARS"
+        />
         <StatCard label="Payouts On Hold" value={stats?.heldPayouts ?? 0} hint="Pending release" />
         <StatCard label="Failed Emails" value={stats?.failedEmails ?? 0} hint="Delivery failures" />
       </Box>

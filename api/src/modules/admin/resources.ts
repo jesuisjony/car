@@ -1,5 +1,5 @@
 import type { DatabaseMetadata } from '@adminjs/sql';
-import type { Action, CurrentAdmin, ResourceOptions } from 'adminjs';
+import type { CurrentAdmin, ResourceOptions } from 'adminjs';
 
 import {
   approveDriverDocumentAction,
@@ -18,6 +18,7 @@ import {
   revokeUserSessionsAction,
   verifyDriverAction,
   verifyIdentityAction,
+  type RecordAdminAction,
 } from './actions';
 import { createAdminAuditAfterHook } from './audit';
 
@@ -108,7 +109,11 @@ function managedCrud() {
   };
 }
 
-function recordAction(action: Action, auditName: string, roles: AdminRole[] = managerRoles) {
+function recordAction(
+  action: RecordAdminAction,
+  auditName: string,
+  roles: AdminRole[] = managerRoles,
+) {
   return {
     ...action,
     after: [createAdminAuditAfterHook(auditName)],

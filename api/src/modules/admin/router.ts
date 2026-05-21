@@ -1,13 +1,34 @@
 import type AdminJS from 'adminjs';
 import type { CurrentAdmin } from 'adminjs';
-import type { Elysia } from 'elysia';
+import { readFile } from 'node:fs/promises';
+import { extname } from 'node:path';
 
-type AdminAsset = {
+type AdminRouteContext = {
+  body?: unknown;
+  params: Record<string, string>;
+  query: Record<string, string | undefined>;
+  request: Request;
+  set: {
+    headers: Record<string, string | number>;
+    status?: number | string;
+  };
+};
+
+type AdminElysia = {
+  get: (path: string, handler: () => Promise<Response>) => unknown;
+  route: (
+    method: string,
+    path: string,
+    handler: (ctx: AdminRouteContext) => Promise<unknown>,
+  ) => unknown;
+};
+
+export type AdminAsset = {
   path: string;
   src: string;
 };
 
-type AdminRouteDefinition = {
+export type AdminRouteDefinition = {
   action: string;
   contentType?: string;
   Controller: new (
@@ -18,7 +39,7 @@ type AdminRouteDefinition = {
   path: string;
 };
 
-type AdminRouterContract = {
+export type AdminRouterContract = {
   assets: AdminAsset[];
   routes: AdminRouteDefinition[];
 };
@@ -38,6 +59,25 @@ type ResponseCollector = {
   statusCode: number;
   write: (chunk: unknown) => boolean;
 };
+
+function getAssetContentType(path: string): string {
+  switch (extname(path)) {
+    case '.css':
+      return 'text/css;charset=utf-8';
+    case '.js':
+      return 'text/javascript;charset=utf-8';
+    case '.map':
+      return 'application/json;charset=utf-8';
+    case '.svg':
+      return 'image/svg+xml';
+    case '.woff':
+      return 'font/woff';
+    case '.woff2':
+      return 'font/woff2';
+    default:
+      return 'application/octet-stream';
+  }
+}
 
 function createResponseCollector(): ResponseCollector {
   let data: unknown;
@@ -106,7 +146,7 @@ function createResponseCollector(): ResponseCollector {
 }
 
 export function buildAdminAssets(
-  router: Elysia,
+  router: AdminElysia,
   admin: AdminJS,
   adminRouter: AdminRouterContract,
 ): void {
@@ -119,15 +159,21 @@ export function buildAdminAssets(
   }
 
   for (const asset of adminRouter.assets) {
-    router.get(asset.path, () => Bun.file(asset.src));
+    router.get(asset.path, async () => {
+      const file = await readFile(asset.src);
+
+      return new Response(file, {
+        headers: { 'content-type': getAssetContentType(asset.src) },
+      });
+    });
   }
 }
 
 export function buildAdminRoutes(
-  router: Elysia,
+  router: AdminElysia,
   admin: AdminJS,
   adminRouter: AdminRouterContract,
-  adminGetter: (ctx: { currentAdmin?: CurrentAdmin }) => CurrentAdmin | undefined,
+  adminGetter: (ctx: unknown) => CurrentAdmin | undefined,
 ): void {
   for (const route of adminRouter.routes) {
     buildAdminRoute(router, admin, route, adminGetter);
@@ -135,10 +181,10 @@ export function buildAdminRoutes(
 }
 
 function buildAdminRoute(
-  router: Elysia,
+  router: AdminElysia,
   admin: AdminJS,
   route: AdminRouteDefinition,
-  adminGetter?: (ctx: { currentAdmin?: CurrentAdmin }) => CurrentAdmin | undefined,
+  adminGetter?: (ctx: unknown) => CurrentAdmin | undefined,
 ): void {
   const elysiaPath = route.path.replace(/{/g, ':').replace(/}/g, '');
 
@@ -159,7 +205,13 @@ function buildAdminRoute(
       query: ctx.query,
     };
 
-    const html = await controller[route.action](actionRequest, response);
+    const controllerAction = controller[route.action];
+
+    if (!controllerAction) {
+      throw new Error(`Admin route action "${route.action}" is not available`);
+    }
+
+    const html = await controllerAction(actionRequest, response);
     const headers = response._getHeaders();
 
     for (const [name, value] of Object.entries(headers)) {
