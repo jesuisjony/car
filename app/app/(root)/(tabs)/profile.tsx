@@ -175,15 +175,6 @@ export default function ProfileTab(): JSX.Element {
           gap: 16,
         }}
       >
-        <View>
-          <Text
-            className="text-base text-gray-600"
-            style={{ fontFamily: 'PlusJakartaSans-Regular', lineHeight: 22 }}
-          >
-            Tu identidad, verificaciones y preferencias en un solo lugar.
-          </Text>
-        </View>
-
         {statusMessage ? (
           <View className="rounded-2xl border border-error/20 bg-white px-4 py-3">
             <Text className="text-sm font-bold text-error">{statusMessage}</Text>
