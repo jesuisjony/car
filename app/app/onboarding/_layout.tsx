@@ -11,8 +11,15 @@ export default function OnboardingLayout(): JSX.Element {
   }
 
   if (!isAuthenticated) {
-    return <Redirect href="/request" />;
+    return (
+      <Redirect
+        href={{
+          pathname: '/(auth)',
+          params: { intent: 'verification', next: '/onboarding/license-argentina' },
+        }}
+      />
+    );
   }
 
-  return <Stack screenOptions={{ headerShown: false }} />;
+  return <Stack screenOptions={{ animation: 'slide_from_right', headerShown: false }} />;
 }

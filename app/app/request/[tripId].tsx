@@ -1,9 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
 import type { LuggageCapacity } from '@car/shared';
-import { useLocalSearchParams, useRouter } from 'expo-router';
-import { StyleSheet, Text, View } from 'react-native';
+import { Icon, type IconName } from '@car/ui';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useCallback, useRef, useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { apiRequest } from '../../src/lib/api';
+import { RouteMap } from '../../src/components/RouteMap';
 import { useRequestFormStore } from '../../src/store/requestForm';
 import {
   InfoRow,
@@ -18,6 +21,9 @@ type RideDetail = {
   id: string;
   originCity: string;
   destinationCity: string;
+  originCoords: { latitude: number; longitude: number };
+  destinationCoords: { latitude: number; longitude: number };
+  routeCoordinates?: Array<{ latitude: number; longitude: number }>;
   departureAt: string;
   seatPriceArsCents: number;
   luggageCapacity: LuggageCapacity;
@@ -30,20 +36,43 @@ type RideDetail = {
   duration?: string;
 };
 
-function formatLuggageCapacity(luggageCapacity: LuggageCapacity): string {
-  const labels = [
-    luggageCapacity.small > 0 ? `${luggageCapacity.small} chico` : null,
-    luggageCapacity.medium > 0 ? `${luggageCapacity.medium} mediano` : null,
-    luggageCapacity.large > 0 ? `${luggageCapacity.large} grande` : null,
-  ].filter(Boolean);
+type LuggageCapacityRow = {
+  iconName: Extract<IconName, 'backpack' | 'briefcase' | 'luggage'>;
+  label: string;
+  value: string;
+};
 
-  return labels.length > 0 ? labels.join(' · ') : 'Sin equipaje';
+function getLuggageCapacityRows(luggageCapacity: LuggageCapacity): LuggageCapacityRow[] {
+  const rows: LuggageCapacityRow[] = [];
+
+  if (luggageCapacity.small > 0) {
+    rows.push({ iconName: 'backpack', label: 'Chico', value: `${luggageCapacity.small}` });
+  }
+
+  if (luggageCapacity.medium > 0) {
+    rows.push({ iconName: 'briefcase', label: 'Mediano', value: `${luggageCapacity.medium}` });
+  }
+
+  if (luggageCapacity.large > 0) {
+    rows.push({ iconName: 'luggage', label: 'Grande', value: `${luggageCapacity.large}` });
+  }
+
+  return rows.length > 0 ? rows : [{ iconName: 'backpack', label: 'Sin equipaje', value: '0' }];
 }
 
 export default function RequestTripDetailScreen(): JSX.Element {
   const router = useRouter();
   const { tripId } = useLocalSearchParams<{ tripId: string }>();
   const { setSelectedTripId } = useRequestFormStore();
+  const baggageNavigationLockedRef = useRef(false);
+  const [isOpeningBaggage, setIsOpeningBaggage] = useState(false);
+
+  useFocusEffect(
+    useCallback(() => {
+      baggageNavigationLockedRef.current = false;
+      setIsOpeningBaggage(false);
+    }, []),
+  );
 
   const { data, isLoading } = useQuery({
     queryKey: ['rides', tripId],
@@ -66,6 +95,7 @@ export default function RequestTripDetailScreen(): JSX.Element {
 
   const departure = new Date(ride.departureAt);
   const durationMinutes = Number.parseInt(ride.duration ?? '20', 10) || 20;
+  const luggageRows = getLuggageCapacityRows(ride.luggageCapacity);
   const departureTime = departure.toLocaleTimeString('es-AR', {
     hour: '2-digit',
     minute: '2-digit',
@@ -77,17 +107,22 @@ export default function RequestTripDetailScreen(): JSX.Element {
       minute: '2-digit',
     },
   );
+  const driverProfileRoute = `/profile/public-driver?id=${ride.driverId ?? 'user-cecilia'}`;
+
+  const handleRequestTrip = (): void => {
+    if (baggageNavigationLockedRef.current) {
+      return;
+    }
+
+    baggageNavigationLockedRef.current = true;
+    setIsOpeningBaggage(true);
+    setSelectedTripId(ride.id);
+    router.push('/request/baggage');
+  };
 
   return (
     <RequestScreen>
-      <RequestHeader
-        onBackPress={() => router.push('/request/results')}
-        rightSlot={
-          <View style={styles.bestBadge}>
-            <Text style={styles.bestBadgeText}>MEJOR</Text>
-          </View>
-        }
-      />
+      <RequestHeader onBackPress={() => router.back()} />
 
       <View style={styles.titleGroup}>
         <Text style={styles.title}>{ride.driverName ?? 'Conductor'} puede llevarte</Text>
@@ -97,9 +132,11 @@ export default function RequestTripDetailScreen(): JSX.Element {
       </View>
 
       <View style={styles.mapPreview}>
-        <View style={styles.mapLine} />
-        <View style={[styles.mapPin, styles.mapStartPin]} />
-        <View style={[styles.mapPin, styles.mapEndPin]} />
+        <RouteMap
+          origin={ride.originCoords}
+          destination={ride.destinationCoords}
+          routeCoordinates={ride.routeCoordinates}
+        />
       </View>
 
       <View style={styles.timeGrid}>
@@ -114,7 +151,11 @@ export default function RequestTripDetailScreen(): JSX.Element {
         </View>
       </View>
 
-      <View style={styles.driverCard}>
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => router.push(driverProfileRoute)}
+        style={styles.driverCard}
+      >
         <View style={styles.avatar}>
           <Text style={styles.avatarText}>{ride.driverInitials ?? 'CG'}</Text>
         </View>
@@ -125,7 +166,7 @@ export default function RequestTripDetailScreen(): JSX.Element {
             ★ {(ride.driverRating ?? 4.8).toFixed(1)} · {ride.driverTripCount ?? 34} viajes
           </Text>
         </View>
-      </View>
+      </Pressable>
 
       <View style={styles.noticeCard}>
         <Text style={styles.noticeText}>
@@ -139,23 +180,34 @@ export default function RequestTripDetailScreen(): JSX.Element {
           value={`ARS ${(ride.seatPriceArsCents / 100).toLocaleString('es-AR')}`}
         />
         <View style={styles.priceDivider} />
-        <InfoRow label="Equipaje disponible" value={formatLuggageCapacity(ride.luggageCapacity)} />
+        <View style={styles.luggageSection}>
+          <Text style={styles.luggageSectionTitle}>Equipaje disponible</Text>
+          <View style={styles.luggageList}>
+            {luggageRows.map((row) => (
+              <View key={row.label} style={styles.luggageRow}>
+                <View style={styles.luggageLabelGroup}>
+                  <View style={styles.luggageIconSlot}>
+                    <Icon
+                      name={row.iconName}
+                      size={17}
+                      color={requestColors.primary}
+                      strokeWidth={2.25}
+                    />
+                  </View>
+                  <Text style={styles.luggageLabel}>{row.label}</Text>
+                </View>
+                <Text style={styles.luggageValue}>× {row.value}</Text>
+              </View>
+            ))}
+          </View>
+        </View>
       </View>
 
       <View style={styles.actions}>
-        <PrimaryButton
-          onPress={() => {
-            setSelectedTripId(ride.id);
-            router.push('/request/baggage');
-          }}
-        >
+        <PrimaryButton onPress={handleRequestTrip} loading={isOpeningBaggage}>
           Solicitar este viaje
         </PrimaryButton>
-        <SecondaryButton
-          onPress={() =>
-            router.push(`/profile/public-driver?id=${ride.driverId ?? 'user-cecilia'}`)
-          }
-        >
+        <SecondaryButton onPress={() => router.push(driverProfileRoute)}>
           Ver perfil del conductor
         </SecondaryButton>
       </View>
@@ -169,21 +221,6 @@ const styles = StyleSheet.create({
     fontSize: 16,
     lineHeight: 22,
     fontWeight: '800',
-  },
-  bestBadge: {
-    minWidth: 58,
-    alignItems: 'center',
-    paddingHorizontal: 10,
-    paddingVertical: 7,
-    borderRadius: 999,
-    backgroundColor: requestColors.accent,
-  },
-  bestBadgeText: {
-    color: requestColors.primary,
-    fontSize: 11,
-    lineHeight: 13,
-    fontWeight: '900',
-    letterSpacing: 0.5,
   },
   titleGroup: {
     gap: 8,
@@ -334,6 +371,59 @@ const styles = StyleSheet.create({
     height: 1,
     marginVertical: 12,
     backgroundColor: requestColors.border,
+  },
+  luggageSection: {
+    gap: 12,
+  },
+  luggageSectionTitle: {
+    color: requestColors.secondary,
+    fontSize: 14,
+    lineHeight: 18,
+    fontWeight: '500',
+  },
+  luggageList: {
+    gap: 8,
+  },
+  luggageRow: {
+    minHeight: 34,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+  },
+  luggageLabelGroup: {
+    flex: 1,
+    minWidth: 0,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  luggageIconSlot: {
+    width: 32,
+    height: 32,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: requestColors.border,
+    borderRadius: 11,
+    backgroundColor: requestColors.subtle,
+    flexShrink: 0,
+  },
+  luggageLabel: {
+    flex: 1,
+    minWidth: 0,
+    color: requestColors.primary,
+    fontSize: 14,
+    lineHeight: 18,
+    fontWeight: '800',
+  },
+  luggageValue: {
+    color: requestColors.primary,
+    textAlign: 'right',
+    fontSize: 14,
+    lineHeight: 18,
+    fontWeight: '900',
+    flexShrink: 0,
   },
   actions: {
     gap: 12,

@@ -2,7 +2,92 @@ import { useRouter } from 'expo-router';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { TopGlassScrollOverlay, topGlassScrollPaddingTop } from '../../src/components/GlassChrome';
+import type { ThreadItem } from '../../src/lib/chat';
 import { useThreads } from '../../src/lib/chat';
+
+type MessageThreadRowProps = {
+  thread: ThreadItem;
+  isLast: boolean;
+  onPress: () => void;
+};
+
+function formatThreadTime(value: string | null): string {
+  if (!value) {
+    return '';
+  }
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) {
+    return '';
+  }
+
+  return new Intl.DateTimeFormat('es-AR', {
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(date);
+}
+
+function MessageThreadRow({ thread, isLast, onPress }: MessageThreadRowProps): JSX.Element {
+  return (
+    <Pressable
+      onPress={onPress}
+      className={`rounded-2xl border border-gray-200 bg-white p-4 ${isLast ? '' : 'mb-3'}`}
+    >
+      <View className="flex-row items-center" style={{ gap: 12 }}>
+        <View
+          className="flex size-12 items-center justify-center rounded-full border-2 border-primary-600 bg-primary-100"
+          style={{ flexShrink: 0 }}
+        >
+          <Text
+            className="text-sm font-black text-primary-600"
+            style={{
+              fontFamily: 'PlusJakartaSans-Black',
+              fontVariationSettings: "'wght' 900",
+            }}
+          >
+            {thread.participantInitials}
+          </Text>
+        </View>
+
+        <View className="flex-1 flex-row items-start" style={{ minWidth: 0, gap: 12 }}>
+          <View className="flex-1" style={{ minWidth: 0, gap: 2 }}>
+            <Text
+              className="text-base font-extrabold text-primary-600"
+              numberOfLines={1}
+              ellipsizeMode="tail"
+              style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
+            >
+              {thread.participantName}
+            </Text>
+            <Text
+              className={`text-sm ${thread.unread ? 'font-bold text-primary-600' : 'text-gray-500'}`}
+              numberOfLines={1}
+              ellipsizeMode="tail"
+              style={{
+                fontFamily: thread.unread ? 'PlusJakartaSans-Bold' : 'PlusJakartaSans-Regular',
+              }}
+            >
+              {thread.lastMessage}
+            </Text>
+          </View>
+
+          <View className="items-end" style={{ flexShrink: 0, gap: 6, minWidth: 42 }}>
+            <Text
+              className="text-xs font-semibold text-gray-500"
+              numberOfLines={1}
+              style={{ fontFamily: 'PlusJakartaSans-SemiBold' }}
+            >
+              {formatThreadTime(thread.lastMessageAt)}
+            </Text>
+            {thread.unread ? <View className="size-2.5 rounded-full bg-gray-500" /> : null}
+          </View>
+        </View>
+      </View>
+    </Pressable>
+  );
+}
 
 export default function MessagesScreen(): JSX.Element {
   const router = useRouter();
@@ -12,120 +97,80 @@ export default function MessagesScreen(): JSX.Element {
 
   if (isLoading) {
     return (
-      <View
-        className="flex-1 items-center justify-center bg-cream-50"
-        style={{ paddingTop: insets.top + 24 }}
-      >
-        <Text
-          className="text-base font-bold text-gray-500"
-          style={{ fontFamily: 'PlusJakartaSans-Bold' }}
+      <View className="flex-1 bg-cream-50">
+        <View
+          className="flex-1 items-center justify-center"
+          style={{ paddingTop: topGlassScrollPaddingTop(insets.top) }}
         >
-          Cargando...
-        </Text>
+          <Text
+            className="text-base font-bold text-gray-500"
+            style={{ fontFamily: 'PlusJakartaSans-Bold' }}
+          >
+            Cargando...
+          </Text>
+        </View>
+        <TopGlassScrollOverlay title="Mensajes" />
       </View>
     );
   }
 
   if (threads.length === 0) {
     return (
-      <View
-        className="flex-1 bg-cream-50 px-6"
-        style={{ paddingTop: insets.top + 24, paddingBottom: Math.max(insets.bottom, 16) + 24 }}
-      >
-        <Text
-          className="text-2xl font-black text-primary-600"
-          style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
+      <View className="flex-1 bg-cream-50">
+        <ScrollView
+          style={{ flex: 1 }}
+          contentContainerStyle={{
+            paddingTop: topGlassScrollPaddingTop(insets.top),
+            paddingBottom: Math.max(insets.bottom, 16) + 100,
+            paddingHorizontal: 24,
+            gap: 16,
+            flexGrow: 1,
+          }}
         >
-          Mensajes
-        </Text>
-
-        <View className="flex-1 items-center justify-center" style={{ gap: 16 }}>
-          <Text
-            className="text-center text-lg font-extrabold text-gray-500"
-            style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
-          >
-            No tenés mensajes aún
-          </Text>
-          <Text
-            className="text-center text-body text-gray-600"
-            style={{ fontFamily: 'PlusJakartaSans-Regular', lineHeight: 22 }}
-          >
-            Cuando confirmes un viaje vas a poder chatear con el conductor o pasajero.
-          </Text>
-        </View>
+          <View className="flex-1 items-center justify-center" style={{ gap: 16, minHeight: 320 }}>
+            <Text
+              className="text-center text-lg font-extrabold text-gray-500"
+              style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
+            >
+              No tenés mensajes aún
+            </Text>
+            <Text
+              className="text-center text-body text-gray-600"
+              style={{ fontFamily: 'PlusJakartaSans-Regular', lineHeight: 22 }}
+            >
+              Cuando confirmes un viaje vas a poder chatear con el conductor o pasajero.
+            </Text>
+          </View>
+        </ScrollView>
+        <TopGlassScrollOverlay title="Mensajes" />
       </View>
     );
   }
 
   return (
-    <ScrollView
-      className="flex-1 bg-cream-50"
-      contentContainerStyle={{
-        paddingTop: insets.top + 24,
-        paddingBottom: Math.max(insets.bottom, 16) + 32,
-        paddingHorizontal: 24,
-        gap: 16,
-      }}
-    >
-      <Text
-        className="text-2xl font-black text-primary-600"
-        style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
+    <View className="flex-1 bg-cream-50">
+      <ScrollView
+        style={{ flex: 1 }}
+        contentContainerStyle={{
+          paddingTop: topGlassScrollPaddingTop(insets.top),
+          paddingBottom: Math.max(insets.bottom, 16) + 100,
+          paddingHorizontal: 24,
+          gap: 16,
+        }}
       >
-        Mensajes
-      </Text>
+        <View style={{ gap: 0 }}>
+          {threads.map((t, i) => (
+            <MessageThreadRow
+              key={t.id}
+              thread={t}
+              isLast={i === threads.length - 1}
+              onPress={() => router.push(`/messages/${t.id}`)}
+            />
+          ))}
+        </View>
+      </ScrollView>
 
-      <View style={{ gap: 0 }}>
-        {threads.map((t, i) => (
-          <Pressable
-            key={t.id}
-            onPress={() => router.push(`/messages/${t.id}`)}
-            className={`rounded-2xl border border-gray-200 bg-white p-4 ${
-              i < threads.length - 1 ? 'mb-3' : ''
-            }`}
-          >
-            <View className="flex-row items-start justify-between">
-              <View className="flex-row items-center" style={{ gap: 12 }}>
-                <View className="flex size-12 items-center justify-center rounded-full border-2 border-primary-600 bg-primary-100">
-                  <Text
-                    className="text-sm font-black text-primary-600"
-                    style={{
-                      fontFamily: 'PlusJakartaSans-Black',
-                      fontVariationSettings: "'wght' 900",
-                    }}
-                  >
-                    {t.participantInitials}
-                  </Text>
-                </View>
-                <View style={{ gap: 2 }}>
-                  <Text
-                    className="text-base font-extrabold text-primary-600"
-                    style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
-                  >
-                    {t.participantName}
-                  </Text>
-                  <Text
-                    className={`text-sm ${t.unread ? 'font-bold text-primary-600' : 'text-gray-500'}`}
-                    style={{
-                      fontFamily: t.unread ? 'PlusJakartaSans-Bold' : 'PlusJakartaSans-Regular',
-                    }}
-                  >
-                    {t.lastMessage}
-                  </Text>
-                </View>
-              </View>
-              <View className="items-end" style={{ gap: 4 }}>
-                <Text
-                  className="text-xs font-semibold text-gray-500"
-                  style={{ fontFamily: 'PlusJakartaSans-SemiBold' }}
-                >
-                  {t.lastMessageTime}
-                </Text>
-                {t.unread ? <View className="size-2.5 rounded-full bg-gray-500" /> : null}
-              </View>
-            </View>
-          </Pressable>
-        ))}
-      </View>
-    </ScrollView>
+      <TopGlassScrollOverlay title="Mensajes" />
+    </View>
   );
 }

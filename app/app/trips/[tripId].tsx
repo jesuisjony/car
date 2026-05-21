@@ -1,5 +1,5 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PrimaryButton } from '@car/ui';
@@ -166,7 +166,14 @@ export default function TripDetailScreen(): JSX.Element {
       {/* Driver info */}
       {trip.driverName ? (
         <View className="rounded-2xl border border-gray-200 bg-white p-4" style={{ gap: 12 }}>
-          <View className="flex-row items-center gap-3.5">
+          <Pressable
+            accessibilityRole={trip.driverId ? 'button' : undefined}
+            className="flex-row items-center gap-3.5"
+            disabled={!trip.driverId}
+            onPress={() =>
+              trip.driverId && router.push(`/profile/public-driver?id=${trip.driverId}`)
+            }
+          >
             <View className="flex size-14 items-center justify-center rounded-full border-2 border-primary-600 bg-primary-100">
               <Text
                 className="text-xl font-black text-primary-600"
@@ -190,7 +197,7 @@ export default function TripDetailScreen(): JSX.Element {
                 {trip.driverRating ? ` · ${trip.driverRating.toFixed(1).replace('.', ',')}` : ''}
               </Text>
             </View>
-          </View>
+          </Pressable>
           <PrimaryButton
             label="Enviar mensaje"
             onPress={() => router.push(`/messages/trip-context?threadId=${trip.driverId ?? ''}`)}

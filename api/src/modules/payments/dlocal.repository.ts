@@ -1,4 +1,4 @@
-import { and, desc, eq, or } from 'drizzle-orm';
+import { and, desc, eq, inArray, or } from 'drizzle-orm';
 
 import {
   bookings,
@@ -63,7 +63,7 @@ export async function isAdminUser(userId: string): Promise<boolean> {
   const rows = await db
     .select({ id: userRoles.id })
     .from(userRoles)
-    .where(and(eq(userRoles.userId, userId), eq(userRoles.role, 'admin')))
+    .where(and(eq(userRoles.userId, userId), inArray(userRoles.role, ['superadmin', 'admin'])))
     .limit(1);
 
   return Boolean(rows[0]);

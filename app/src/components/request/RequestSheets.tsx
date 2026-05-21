@@ -1,0 +1,534 @@
+import { useState } from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+
+import { Icon } from '@car/ui';
+
+import { useCitySearch } from '../../lib/cities';
+import {
+  LocationRow,
+  SectionLabel,
+  SelectionChip,
+  SheetSearchField,
+  requestColors,
+} from './PaperRequestFlow';
+
+const CURRENT_CITY = 'Buenos Aires';
+const CURRENT_CITY_SUBTITLE = 'Argentina';
+const RECENT_DESTINATIONS = [
+  {
+    title: 'Pinamar',
+    subtitle: 'Buenos Aires, AR',
+    meta: 'reciente',
+    emphasized: true,
+  },
+  {
+    title: 'Mar del Plata',
+    subtitle: 'Buenos Aires, AR',
+    meta: 'reciente',
+  },
+  {
+    title: 'Rosario',
+    subtitle: 'Santa Fe, AR',
+    meta: 'reciente',
+  },
+];
+
+type IdleLocation = {
+  title: string;
+  subtitle: string;
+  meta?: string;
+  emphasized?: boolean;
+};
+
+export function CitySearchSheet({
+  initialQuery,
+  placeholder,
+  autoFocus = false,
+  idleSectionLabel = 'UBICACIÓN ACTUAL',
+  idleLocations = [
+    {
+      title: CURRENT_CITY,
+      subtitle: CURRENT_CITY_SUBTITLE,
+      meta: 'actual',
+      emphasized: true,
+    },
+  ],
+  onSelect,
+}: {
+  initialQuery: string;
+  placeholder: string;
+  autoFocus?: boolean;
+  idleSectionLabel?: string;
+  idleLocations?: IdleLocation[];
+  onSelect: (value: string) => void;
+}): JSX.Element {
+  const [query, setQuery] = useState(initialQuery);
+  const { data, isLoading } = useCitySearch(query, { limit: 8 });
+  const hasQuery = query.trim().length > 0;
+  const results = data?.items ?? [];
+
+  return (
+    <>
+      <SheetSearchField
+        value={query}
+        onChangeText={setQuery}
+        placeholder={placeholder}
+        autoFocus={autoFocus}
+      />
+
+      {!hasQuery && idleLocations.length > 0 && (
+        <>
+          <SectionLabel>{idleSectionLabel}</SectionLabel>
+          <View>
+            {idleLocations.map((location) => (
+              <LocationRow
+                key={location.title}
+                title={location.title}
+                subtitle={location.subtitle}
+                meta={location.meta}
+                emphasized={location.emphasized}
+                onPress={() => onSelect(location.title)}
+              />
+            ))}
+          </View>
+        </>
+      )}
+
+      {hasQuery && isLoading && (
+        <View style={styles.loadingRow}>
+          <ActivityIndicator size="small" color={requestColors.primary} />
+        </View>
+      )}
+
+      {hasQuery && !isLoading && results.length === 0 && (
+        <View style={styles.emptyRow}>
+          <Text style={styles.emptyText}>No se encontraron ciudades</Text>
+        </View>
+      )}
+
+      {hasQuery && !isLoading && results.length > 0 && (
+        <>
+          <SectionLabel>RESULTADOS</SectionLabel>
+          <View>
+            {results.map((city) => (
+              <LocationRow
+                key={city.id}
+                title={city.name}
+                subtitle={[city.admin1Name, city.countryCode].filter(Boolean).join(', ')}
+                onPress={() => onSelect(city.name)}
+              />
+            ))}
+          </View>
+        </>
+      )}
+    </>
+  );
+}
+
+export function OriginSheet({ onSelect }: { onSelect: (value: string) => void }): JSX.Element {
+  return (
+    <CitySearchSheet initialQuery={CURRENT_CITY} placeholder={CURRENT_CITY} onSelect={onSelect} />
+  );
+}
+
+export function DestinationSheet({ onSelect }: { onSelect: (value: string) => void }): JSX.Element {
+  return (
+    <CitySearchSheet
+      initialQuery=""
+      placeholder="¿A dónde vas?"
+      autoFocus
+      idleSectionLabel="RECIENTES"
+      idleLocations={RECENT_DESTINATIONS}
+      onSelect={onSelect}
+    />
+  );
+}
+
+const monthNames = [
+  'enero',
+  'febrero',
+  'marzo',
+  'abril',
+  'mayo',
+  'junio',
+  'julio',
+  'agosto',
+  'septiembre',
+  'octubre',
+  'noviembre',
+  'diciembre',
+];
+
+const monthNameToIndex = monthNames.reduce<Record<string, number>>((months, month, index) => {
+  months[month] = index;
+  return months;
+}, {});
+
+function startOfLocalDay(value: Date): Date {
+  return new Date(value.getFullYear(), value.getMonth(), value.getDate());
+}
+
+function addDays(value: Date, daysToAdd: number): Date {
+  return new Date(value.getFullYear(), value.getMonth(), value.getDate() + daysToAdd);
+}
+
+function isSameLocalDay(left: Date, right: Date): boolean {
+  return (
+    left.getFullYear() === right.getFullYear() &&
+    left.getMonth() === right.getMonth() &&
+    left.getDate() === right.getDate()
+  );
+}
+
+function formatShortDate(value: Date): string {
+  return `${value.getDate().toString().padStart(2, '0')}/${(value.getMonth() + 1)
+    .toString()
+    .padStart(2, '0')}/${value.getFullYear().toString().slice(-2)}`;
+}
+
+function formatLabelDate(value: Date, today: Date): string {
+  if (isSameLocalDay(value, today)) {
+    return 'Hoy';
+  }
+
+  if (isSameLocalDay(value, addDays(today, 1))) {
+    return 'Mañana';
+  }
+
+  return `${value.getDate()} de ${monthNames[value.getMonth()]}`;
+}
+
+function getNextSaturday(today: Date): Date {
+  const daysUntilSaturday = (6 - today.getDay() + 7) % 7;
+  return addDays(today, daysUntilSaturday);
+}
+
+function parseCalendarDate(value: string | undefined, today: Date): Date {
+  if (!value?.trim() || value.toLowerCase().startsWith('hoy')) {
+    return today;
+  }
+
+  if (value.toLowerCase().startsWith('mañana')) {
+    return addDays(today, 1);
+  }
+
+  const shortDateMatch = value.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2}|\d{4})$/);
+
+  if (shortDateMatch) {
+    const dayValue = shortDateMatch[1];
+    const monthValue = shortDateMatch[2];
+    const yearValue = shortDateMatch[3];
+
+    if (!dayValue || !monthValue || !yearValue) {
+      return today;
+    }
+
+    const year = Number(yearValue.length === 2 ? `20${yearValue}` : yearValue);
+    const month = Number(monthValue) - 1;
+    const day = Number(dayValue);
+
+    return startOfLocalDay(new Date(year, month, day));
+  }
+
+  const labelDateMatch = value.toLowerCase().match(/(\d{1,2}) de ([a-záéíóúñ]+)/);
+
+  if (labelDateMatch) {
+    const dayValue = labelDateMatch[1];
+    const monthValue = labelDateMatch[2];
+
+    if (!dayValue || !monthValue) {
+      return today;
+    }
+
+    const month = monthNameToIndex[monthValue];
+
+    if (month !== undefined) {
+      return startOfLocalDay(new Date(today.getFullYear(), month, Number(dayValue)));
+    }
+  }
+
+  return today;
+}
+
+function createMonthCells(year: number, month: number): Array<Date | null> {
+  const firstDay = new Date(year, month, 1);
+  const leadingEmptyCells = (firstDay.getDay() + 6) % 7;
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const cells: Array<Date | null> = Array.from({ length: leadingEmptyCells }, () => null);
+
+  for (let day = 1; day <= daysInMonth; day += 1) {
+    cells.push(new Date(year, month, day));
+  }
+
+  while (cells.length % 7 !== 0) {
+    cells.push(null);
+  }
+
+  return cells;
+}
+
+export function CalendarSheet({
+  initialDate,
+  onApply,
+  outputFormat = 'label',
+}: {
+  initialDate?: string;
+  onApply: (date: string) => void;
+  outputFormat?: 'label' | 'short';
+}): JSX.Element {
+  const [today] = useState(() => startOfLocalDay(new Date()));
+  const initialSelectedDate = parseCalendarDate(initialDate, today);
+  const getQuickPickForDate = (value: Date): 'today' | 'tomorrow' | 'weekend' | null => {
+    if (isSameLocalDay(value, today)) {
+      return 'today';
+    }
+
+    if (isSameLocalDay(value, addDays(today, 1))) {
+      return 'tomorrow';
+    }
+
+    if (isSameLocalDay(value, getNextSaturday(today))) {
+      return 'weekend';
+    }
+
+    return null;
+  };
+  const [selectedDate, setSelectedDate] = useState(initialSelectedDate);
+  const [visibleMonth, setVisibleMonth] = useState(
+    () => new Date(initialSelectedDate.getFullYear(), initialSelectedDate.getMonth(), 1),
+  );
+  const [quickPick, setQuickPick] = useState<'today' | 'tomorrow' | 'weekend' | null>(
+    getQuickPickForDate(initialSelectedDate),
+  );
+  const calendarCells = createMonthCells(visibleMonth.getFullYear(), visibleMonth.getMonth());
+  const calendarRows = Array.from({ length: Math.ceil(calendarCells.length / 7) }, (_, index) =>
+    calendarCells.slice(index * 7, index * 7 + 7),
+  );
+  const formatDate = (value: Date): string =>
+    outputFormat === 'short' ? formatShortDate(value) : formatLabelDate(value, today);
+  const handleSelectDate = (
+    nextDate: Date,
+    value: string,
+    selectedQuickPick?: 'today' | 'tomorrow' | 'weekend',
+  ): void => {
+    setSelectedDate(nextDate);
+    setVisibleMonth(new Date(nextDate.getFullYear(), nextDate.getMonth(), 1));
+    setQuickPick(selectedQuickPick ?? null);
+    onApply(value);
+  };
+  const handleMonthChange = (offset: number): void => {
+    setVisibleMonth((currentMonth) => {
+      return new Date(currentMonth.getFullYear(), currentMonth.getMonth() + offset, 1);
+    });
+  };
+  const tomorrow = addDays(today, 1);
+  const weekend = getNextSaturday(today);
+  const visibleMonthName = monthNames[visibleMonth.getMonth()] ?? '';
+  const monthTitle = `${visibleMonthName.replace(/^./, (letter) =>
+    letter.toUpperCase(),
+  )} ${visibleMonth.getFullYear()}`;
+
+  return (
+    <>
+      <View style={calendarStyles.quickRow}>
+        <SelectionChip
+          selected={quickPick === 'today'}
+          onPress={() => handleSelectDate(today, formatDate(today), 'today')}
+        >
+          Hoy
+        </SelectionChip>
+        <SelectionChip
+          selected={quickPick === 'tomorrow'}
+          onPress={() => handleSelectDate(tomorrow, formatDate(tomorrow), 'tomorrow')}
+        >
+          Mañana
+        </SelectionChip>
+        <SelectionChip
+          selected={quickPick === 'weekend'}
+          onPress={() => handleSelectDate(weekend, formatDate(weekend), 'weekend')}
+        >
+          Este finde
+        </SelectionChip>
+      </View>
+
+      <View style={calendarStyles.monthHeader}>
+        <Text style={calendarStyles.monthTitle}>{monthTitle}</Text>
+        <View style={calendarStyles.monthControls}>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => handleMonthChange(-1)}
+            style={calendarStyles.monthArrowButton}
+          >
+            <Icon name="chevronLeft" size={17} color={requestColors.secondary} strokeWidth={2.5} />
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => handleMonthChange(1)}
+            style={calendarStyles.monthArrowButton}
+          >
+            <Icon name="chevronRight" size={17} color={requestColors.secondary} strokeWidth={2.5} />
+          </Pressable>
+        </View>
+      </View>
+
+      <View style={calendarStyles.weekRow}>
+        {['L', 'M', 'M', 'J', 'V', 'S', 'D'].map((day, index) => (
+          <Text key={`${day}-${index}`} style={calendarStyles.weekLabel}>
+            {day}
+          </Text>
+        ))}
+      </View>
+
+      <View style={calendarStyles.calendarGrid}>
+        {calendarRows.map((row, rowIndex) => (
+          <View key={`week-${rowIndex}`} style={calendarStyles.calendarRow}>
+            {row.map((dateCell, columnIndex) => {
+              const selected = Boolean(dateCell && isSameLocalDay(dateCell, selectedDate));
+
+              return (
+                <Pressable
+                  key={dateCell ? dateCell.toISOString() : `empty-${rowIndex}-${columnIndex}`}
+                  style={[
+                    calendarStyles.dayCell,
+                    dateCell ? null : calendarStyles.emptyDayCell,
+                    selected ? calendarStyles.dayCellSelected : null,
+                  ]}
+                  disabled={!dateCell}
+                  onPress={() => {
+                    if (dateCell) {
+                      handleSelectDate(dateCell, formatDate(dateCell));
+                    }
+                  }}
+                >
+                  <Text
+                    style={[
+                      calendarStyles.dayText,
+                      dateCell ? null : calendarStyles.emptyDayText,
+                      selected ? calendarStyles.dayTextSelected : null,
+                    ]}
+                  >
+                    {dateCell?.getDate() ?? ''}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        ))}
+      </View>
+    </>
+  );
+}
+
+const styles = StyleSheet.create({
+  loadingRow: {
+    paddingVertical: 24,
+    alignItems: 'center',
+  },
+  emptyRow: {
+    paddingVertical: 24,
+    alignItems: 'center',
+  },
+  emptyText: {
+    color: requestColors.secondary,
+    fontSize: 14,
+    lineHeight: 18,
+    fontWeight: '700',
+  },
+});
+
+const calendarStyles = StyleSheet.create({
+  quickRow: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  monthHeader: {
+    height: 32,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  monthTitle: {
+    color: requestColors.primary,
+    fontSize: 16,
+    lineHeight: 20,
+    fontWeight: '900',
+  },
+  monthControls: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  monthArrowButton: {
+    width: 30,
+    height: 30,
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: requestColors.border,
+    borderRadius: 10,
+    backgroundColor: requestColors.surface,
+  },
+  weekRow: {
+    flexDirection: 'row',
+    gap: 6,
+  },
+  weekLabel: {
+    flex: 1,
+    color: requestColors.secondary,
+    textAlign: 'center',
+    fontSize: 11,
+    lineHeight: 14,
+    fontWeight: '900',
+  },
+  calendarGrid: {
+    gap: 8,
+  },
+  calendarRow: {
+    flexDirection: 'row',
+    gap: 6,
+  },
+  dayCell: {
+    flex: 1,
+    height: 38,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 12,
+    backgroundColor: requestColors.surface,
+  },
+  dayCellSelected: {
+    backgroundColor: requestColors.primary,
+  },
+  emptyDayCell: {
+    backgroundColor: 'transparent',
+  },
+  dayText: {
+    color: requestColors.primary,
+    fontSize: 14,
+    lineHeight: 18,
+    fontWeight: '800',
+  },
+  dayTextSelected: {
+    color: requestColors.surface,
+  },
+  emptyDayText: {
+    color: 'transparent',
+  },
+  selectedFooter: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 16,
+  },
+  selectedLabel: {
+    color: requestColors.secondary,
+    fontSize: 11,
+    lineHeight: 14,
+    fontWeight: '900',
+  },
+  selectedValue: {
+    color: requestColors.primary,
+    fontSize: 18,
+    lineHeight: 24,
+    fontWeight: '900',
+  },
+});

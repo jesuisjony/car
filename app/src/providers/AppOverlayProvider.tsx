@@ -1,6 +1,7 @@
 import type { PropsWithChildren } from 'react';
 import { createContext, useCallback, useContext, useMemo, useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '@car/ui';
 
@@ -11,6 +12,13 @@ import {
   SheetHandle,
   requestColors,
 } from '../components/request/PaperRequestFlow';
+import { FloatingGlassBottomSheetBackground } from '../components/sheets/FloatingGlassBottomSheetBackground';
+import {
+  floatingBottomSheetMetrics,
+  floatingBottomSheetSurfaceStyle,
+  getFloatingBottomSheetBottomGap,
+} from '../components/sheets/floatingBottomSheet';
+import { useBottomSheetAppearHaptic } from '../lib/haptics';
 
 type PaymentResultStatus = 'success' | 'failed';
 
@@ -37,8 +45,19 @@ type AppOverlayContextValue = {
 const AppOverlayContext = createContext<AppOverlayContextValue | null>(null);
 
 export function AppOverlayProvider({ children }: PropsWithChildren): JSX.Element {
+  const insets = useSafeAreaInsets();
   const [paymentResult, setPaymentResult] = useState<PaymentResultPayload | null>(null);
   const [messageActions, setMessageActions] = useState<MessageActionsPayload | null>(null);
+  const floatingSheetOverlayStyle = useMemo(
+    () => ({
+      paddingHorizontal: floatingBottomSheetMetrics.horizontalInset,
+      paddingBottom: getFloatingBottomSheetBottomGap(insets.bottom),
+    }),
+    [insets.bottom],
+  );
+
+  useBottomSheetAppearHaptic(Boolean(paymentResult));
+  useBottomSheetAppearHaptic(Boolean(messageActions));
 
   const hidePaymentResult = useCallback(() => {
     setPaymentResult(null);
@@ -77,67 +96,70 @@ export function AppOverlayProvider({ children }: PropsWithChildren): JSX.Element
         animationType="fade"
         onRequestClose={hidePaymentResult}
       >
-        <View style={styles.overlay}>
+        <View style={[styles.overlay, floatingSheetOverlayStyle]}>
           <View style={styles.sheet}>
-            <SheetHandle />
-            <View style={styles.header}>
-              <Text style={styles.title}>
-                {paymentResult?.title ??
-                  (isSuccess ? 'Pago procesado' : 'No pudimos procesar el pago')}
-              </Text>
-              <Pressable onPress={hidePaymentResult} accessibilityRole="button">
-                <Icon name="x" size={22} color={requestColors.secondary} strokeWidth={2.5} />
-              </Pressable>
-            </View>
-
-            <View style={[styles.visual, isSuccess ? styles.successVisual : null]}>
-              <View style={[styles.visualIcon, isSuccess ? styles.successIcon : null]}>
-                <Icon
-                  name={isSuccess ? 'circleCheck' : 'circleAlert'}
-                  size={32}
-                  color={requestColors.primary}
-                  strokeWidth={2.25}
-                />
+            <FloatingGlassBottomSheetBackground />
+            <View style={styles.sheetContent}>
+              <SheetHandle />
+              <View style={styles.header}>
+                <Text style={styles.title}>
+                  {paymentResult?.title ??
+                    (isSuccess ? 'Pago procesado' : 'No pudimos procesar el pago')}
+                </Text>
+                <Pressable onPress={hidePaymentResult} accessibilityRole="button">
+                  <Icon name="x" size={22} color={requestColors.secondary} strokeWidth={2.5} />
+                </Pressable>
               </View>
-              <Text style={styles.visualTitle}>
-                {isSuccess ? 'Pago de reserva confirmado' : 'Transacción rechazada'}
-              </Text>
-            </View>
 
-            <Text style={styles.message}>
-              {paymentResult?.message ??
-                (isSuccess
-                  ? 'Ya podés continuar. Le avisamos al conductor que solicitaste un asiento.'
-                  : 'La tarjeta no autorizó el cobro del asiento y la comisión. No se solicitó el viaje todavía.')}
-            </Text>
-
-            <View style={styles.detailCard}>
-              <InfoRow label="Asiento" value="ARS 2.500" />
-              <InfoRow label="Comisión 12%" value="ARS 300" />
-              <View style={styles.divider} />
-              {isSuccess ? (
-                <InfoRow label="Total pagado" value="ARS 2.800" />
-              ) : (
-                <Text style={styles.detailNote}>Probá nuevamente o agregá otra tarjeta.</Text>
-              )}
-            </View>
-
-            {isSuccess ? (
-              <View style={styles.receiptNote}>
-                <Text style={styles.detailNote}>
-                  Te mandamos el comprobante al email de tu cuenta.
+              <View style={[styles.visual, isSuccess ? styles.successVisual : null]}>
+                <View style={[styles.visualIcon, isSuccess ? styles.successIcon : null]}>
+                  <Icon
+                    name={isSuccess ? 'circleCheck' : 'circleAlert'}
+                    size={32}
+                    color={requestColors.primary}
+                    strokeWidth={2.25}
+                  />
+                </View>
+                <Text style={styles.visualTitle}>
+                  {isSuccess ? 'Pago de reserva confirmado' : 'Transacción rechazada'}
                 </Text>
               </View>
-            ) : null}
 
-            <View style={styles.spacer} />
+              <Text style={styles.message}>
+                {paymentResult?.message ??
+                  (isSuccess
+                    ? 'Ya podés continuar. Le avisamos al conductor que solicitaste un asiento.'
+                    : 'La tarjeta no autorizó el cobro del asiento y la comisión. No se solicitó el viaje todavía.')}
+              </Text>
 
-            <PrimaryButton onPress={hidePaymentResult}>
-              {isSuccess ? 'Continuar' : 'Intentar de nuevo'}
-            </PrimaryButton>
-            {!isSuccess ? (
-              <SecondaryButton onPress={hidePaymentResult}>Usar otra tarjeta</SecondaryButton>
-            ) : null}
+              <View style={styles.detailCard}>
+                <InfoRow label="Asiento" value="ARS 2.500" />
+                <InfoRow label="Comisión 12%" value="ARS 300" />
+                <View style={styles.divider} />
+                {isSuccess ? (
+                  <InfoRow label="Total pagado" value="ARS 2.800" />
+                ) : (
+                  <Text style={styles.detailNote}>Probá nuevamente o agregá otra tarjeta.</Text>
+                )}
+              </View>
+
+              {isSuccess ? (
+                <View style={styles.receiptNote}>
+                  <Text style={styles.detailNote}>
+                    Te mandamos el comprobante al email de tu cuenta.
+                  </Text>
+                </View>
+              ) : null}
+
+              <View style={styles.spacer} />
+
+              <PrimaryButton onPress={hidePaymentResult}>
+                {isSuccess ? 'Continuar' : 'Intentar de nuevo'}
+              </PrimaryButton>
+              {!isSuccess ? (
+                <SecondaryButton onPress={hidePaymentResult}>Usar otra tarjeta</SecondaryButton>
+              ) : null}
+            </View>
           </View>
         </View>
       </Modal>
@@ -147,40 +169,45 @@ export function AppOverlayProvider({ children }: PropsWithChildren): JSX.Element
         animationType="fade"
         onRequestClose={hideMessageActions}
       >
-        <View style={styles.overlay}>
+        <View style={[styles.overlay, floatingSheetOverlayStyle]}>
           <View style={styles.messageSheet}>
-            <SheetHandle />
-            <View style={styles.header}>
-              <Text style={styles.title}>Acciones del mensaje</Text>
-              <Pressable onPress={hideMessageActions} accessibilityRole="button">
-                <Icon name="x" size={22} color={requestColors.secondary} strokeWidth={2.5} />
-              </Pressable>
+            <FloatingGlassBottomSheetBackground />
+            <View style={styles.messageSheetContent}>
+              <SheetHandle />
+              <View style={styles.header}>
+                <Text style={styles.title}>Acciones del mensaje</Text>
+                <Pressable onPress={hideMessageActions} accessibilityRole="button">
+                  <Icon name="x" size={22} color={requestColors.secondary} strokeWidth={2.5} />
+                </Pressable>
+              </View>
+              {messageActions?.participantName ? (
+                <Text style={styles.message}>
+                  Conversación con {messageActions.participantName}
+                </Text>
+              ) : null}
+              <MessageActionRow
+                label="Ver contexto del viaje"
+                onPress={() => {
+                  hideMessageActions();
+                  messageActions?.onViewTrip?.();
+                }}
+              />
+              <MessageActionRow
+                label="Reportar conversación"
+                onPress={() => {
+                  hideMessageActions();
+                  messageActions?.onReport?.();
+                }}
+              />
+              <MessageActionRow
+                label="Bloquear contacto"
+                destructive
+                onPress={() => {
+                  hideMessageActions();
+                  messageActions?.onBlock?.();
+                }}
+              />
             </View>
-            {messageActions?.participantName ? (
-              <Text style={styles.message}>Conversación con {messageActions.participantName}</Text>
-            ) : null}
-            <MessageActionRow
-              label="Ver contexto del viaje"
-              onPress={() => {
-                hideMessageActions();
-                messageActions?.onViewTrip?.();
-              }}
-            />
-            <MessageActionRow
-              label="Reportar conversación"
-              onPress={() => {
-                hideMessageActions();
-                messageActions?.onReport?.();
-              }}
-            />
-            <MessageActionRow
-              label="Bloquear contacto"
-              destructive
-              onPress={() => {
-                hideMessageActions();
-                messageActions?.onBlock?.();
-              }}
-            />
           </View>
         </View>
       </Modal>
@@ -224,26 +251,22 @@ const styles = StyleSheet.create({
   },
   sheet: {
     minHeight: 560,
-    gap: 16,
-    paddingTop: 16,
-    paddingHorizontal: 24,
-    paddingBottom: 24,
-    borderTopLeftRadius: 26,
-    borderTopRightRadius: 26,
-    borderWidth: 1,
-    borderColor: requestColors.border,
-    backgroundColor: requestColors.surface,
+    paddingTop: floatingBottomSheetMetrics.paddingTop,
+    paddingHorizontal: floatingBottomSheetMetrics.paddingHorizontal,
+    paddingBottom: floatingBottomSheetMetrics.paddingBottom,
+    ...floatingBottomSheetSurfaceStyle,
   },
   messageSheet: {
+    paddingTop: floatingBottomSheetMetrics.paddingTop,
+    paddingHorizontal: floatingBottomSheetMetrics.paddingHorizontal,
+    paddingBottom: floatingBottomSheetMetrics.paddingBottom,
+    ...floatingBottomSheetSurfaceStyle,
+  },
+  sheetContent: {
+    gap: 16,
+  },
+  messageSheetContent: {
     gap: 12,
-    paddingTop: 16,
-    paddingHorizontal: 24,
-    paddingBottom: 24,
-    borderTopLeftRadius: 26,
-    borderTopRightRadius: 26,
-    borderWidth: 1,
-    borderColor: requestColors.border,
-    backgroundColor: requestColors.surface,
   },
   header: {
     flexDirection: 'row',

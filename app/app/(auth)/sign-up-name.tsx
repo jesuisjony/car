@@ -10,11 +10,15 @@ import {
   AuthTitleBlock,
   PaperAuthHeader,
 } from '../../src/components/auth/PaperAuthFlow';
+import { getAuthEntryIntent, getAuthRedirectParam } from '../../src/lib/authRedirect';
 
 export default function SignUpNameScreen(): JSX.Element {
   const router = useRouter();
-  const params = useLocalSearchParams<{ mode?: string }>();
+  const params = useLocalSearchParams<{ intent?: string; mode?: string; next?: string }>();
+  const intent = getAuthEntryIntent(params.intent);
+  const next = getAuthRedirectParam(params.next);
   const mode = params.mode === 'social' ? 'social' : 'email';
+  const totalSteps = mode === 'social' ? 5 : 6;
   const [fullName, setFullName] = useState('');
 
   return (
@@ -24,24 +28,31 @@ export default function SignUpNameScreen(): JSX.Element {
           disabled={fullName.trim().length < 2}
           onPress={() => {
             if (mode === 'social') {
-              router.push({ pathname: '/(auth)/sign-up-phone', params: { fullName, mode } });
+              router.push({
+                pathname: '/(auth)/sign-up-phone',
+                params: { fullName, intent, mode, next },
+              });
               return;
             }
-            router.push({ pathname: '/(auth)/sign-up-email', params: { fullName } });
+            router.push({ pathname: '/(auth)/sign-up-email', params: { fullName, intent, next } });
           }}
         >
           Continuar
         </AuthButton>
       }
     >
-      <PaperAuthHeader stepText="Paso 1 de 5" onBackPress={() => router.back()} />
-      <AuthProgressBar step={1} total={5} />
+      <PaperAuthHeader stepText={`Paso 1 de ${totalSteps}`} onBackPress={() => router.back()} />
+      <AuthProgressBar step={1} total={totalSteps} />
 
       <View style={{ gap: 24 }}>
         <AuthTitleBlock
           compact
           title="¿Cómo te llamás?"
-          subtitle="Usá el nombre de tu documento. Lo vamos a mostrar en tu perfil."
+          subtitle={
+            intent === 'verification'
+              ? 'Usá el nombre de tu documento para preparar la verificación.'
+              : 'Usá el nombre de tu documento. Lo vamos a mostrar en tu perfil.'
+          }
         />
 
         <AuthInput

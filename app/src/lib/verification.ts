@@ -1,4 +1,9 @@
-import type { KycSessionCreateResponse, LocalKycStatus } from '@car/shared';
+import type {
+  DriverBackgroundCheckStartResponse,
+  KycSessionCreateResponse,
+  LocalKycStatus,
+  VerificationStartResponse,
+} from '@car/shared';
 
 import { apiRequest } from './api';
 
@@ -18,6 +23,47 @@ export async function createDiditKycSession(input: {
       language: input.language,
     }),
   });
+}
+
+export async function startDiditVerificationSession(input: {
+  userId: string;
+  consentVersion: string;
+  hasArgentineDriversLicense: boolean;
+  callbackUrl?: string;
+  language?: string;
+}): Promise<VerificationStartResponse> {
+  return await apiRequest<VerificationStartResponse>('/verification/start', {
+    method: 'POST',
+    body: JSON.stringify({
+      userId: input.userId,
+      consentAccepted: true,
+      consentVersion: input.consentVersion,
+      hasArgentineDriversLicense: input.hasArgentineDriversLicense,
+      callbackUrl: input.callbackUrl,
+      language: input.language,
+    }),
+  });
+}
+
+export async function startDiditDriverBackgroundCheckSession(input: {
+  userId: string;
+  consentVersion: string;
+  callbackUrl?: string;
+  language?: string;
+}): Promise<DriverBackgroundCheckStartResponse> {
+  return await apiRequest<DriverBackgroundCheckStartResponse>(
+    '/verification/driver-background/start',
+    {
+      method: 'POST',
+      body: JSON.stringify({
+        userId: input.userId,
+        consentAccepted: true,
+        consentVersion: input.consentVersion,
+        callbackUrl: input.callbackUrl,
+        language: input.language,
+      }),
+    },
+  );
 }
 
 export async function getDiditKycStatus(userId: string): Promise<{

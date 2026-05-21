@@ -1,20 +1,34 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+
+import { Icon } from '@car/ui';
 
 import {
   OfferButton,
   OfferCard,
+  OfferField,
   OfferHeader,
   OfferProgressBar,
   OfferScreen,
   OfferTitleBlock,
   offerColors,
 } from '../../src/components/offer/PaperOfferFlow';
+import { RequestBottomSheet } from '../../src/components/request/PaperRequestFlow';
+import { CitySearchSheet } from '../../src/components/request/RequestSheets';
+import { useOfferFormStore } from '../../src/store/offerForm';
 
 export default function OfferStopsScreen(): JSX.Element {
   const router = useRouter();
-  const [stops, setStops] = useState<string[]>([]);
+  const stops = useOfferFormStore((state) => state.stops);
+  const addStop = useOfferFormStore((state) => state.addStop);
+  const removeStop = useOfferFormStore((state) => state.removeStop);
+  const [isCitySheetOpen, setIsCitySheetOpen] = useState(false);
+
+  const handleSelectStop = (city: string): void => {
+    addStop(city);
+    setIsCitySheetOpen(false);
+  };
 
   return (
     <OfferScreen
@@ -29,43 +43,96 @@ export default function OfferStopsScreen(): JSX.Element {
 
       <View style={{ gap: 12 }}>
         {stops.map((stop, index) => (
-          <OfferCard key={`${stop}-${index}`} style={{ paddingVertical: 14 }}>
-            <Text
-              style={{
-                color: offerColors.primary,
-                fontFamily: 'PlusJakartaSans-Bold',
-                fontSize: 16,
-                lineHeight: 20,
-              }}
+          <OfferCard key={`${stop}-${index}`} style={styles.stopCard}>
+            <View style={styles.stopCopy}>
+              <Text style={styles.stopLabel}>PARADA {index + 1}</Text>
+              <Text style={styles.stopTitle}>{stop}</Text>
+            </View>
+            <Pressable
+              accessibilityLabel={`Eliminar parada ${stop}`}
+              accessibilityRole="button"
+              onPress={() => removeStop(index)}
+              style={styles.removeButton}
             >
-              {index + 1}. {stop}
-            </Text>
+              <Icon name="x" size={18} color={offerColors.secondary} strokeWidth={2.5} />
+            </Pressable>
           </OfferCard>
         ))}
-        <Pressable
-          onPress={() => setStops([...stops, `Parada ${stops.length + 1}`])}
-          style={{
-            minHeight: 56,
-            alignItems: 'center',
-            justifyContent: 'center',
-            borderRadius: 16,
-            borderWidth: 1,
-            borderStyle: 'dashed',
-            borderColor: offerColors.disabledBorder,
-          }}
-        >
-          <Text
-            style={{
-              color: offerColors.primary,
-              fontFamily: 'PlusJakartaSans-Bold',
-              fontSize: 16,
-              lineHeight: 20,
-            }}
-          >
-            + Agregar parada
-          </Text>
-        </Pressable>
+
+        <OfferField
+          label="Ciudad de parada"
+          placeholder="Agregar parada"
+          iconName="search"
+          onPress={() => setIsCitySheetOpen(true)}
+        />
       </View>
+
+      {isCitySheetOpen ? (
+        <RequestBottomSheet title="Ciudad de parada" onClosePress={() => setIsCitySheetOpen(false)}>
+          <CitySearchSheet
+            initialQuery=""
+            placeholder="Buscar ciudad"
+            autoFocus
+            idleSectionLabel="SUGERIDAS"
+            idleLocations={[
+              {
+                title: 'La Plata',
+                subtitle: 'Buenos Aires, AR',
+                meta: 'ruta demo',
+                emphasized: true,
+              },
+              {
+                title: 'Rosario',
+                subtitle: 'Santa Fe, AR',
+                meta: 'popular',
+              },
+              {
+                title: 'Mar del Plata',
+                subtitle: 'Buenos Aires, AR',
+                meta: 'popular',
+              },
+            ]}
+            onSelect={handleSelectStop}
+          />
+        </RequestBottomSheet>
+      ) : null}
     </OfferScreen>
   );
 }
+
+const styles = StyleSheet.create({
+  stopCard: {
+    minHeight: 64,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+    paddingVertical: 12,
+  },
+  stopCopy: {
+    flex: 1,
+    gap: 3,
+  },
+  stopLabel: {
+    color: offerColors.tertiary,
+    fontFamily: 'PlusJakartaSans-Bold',
+    fontSize: 11,
+    lineHeight: 14,
+  },
+  stopTitle: {
+    color: offerColors.primary,
+    fontFamily: 'PlusJakartaSans-Bold',
+    fontSize: 19,
+    lineHeight: 24,
+  },
+  removeButton: {
+    width: 36,
+    height: 36,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: offerColors.border,
+    backgroundColor: offerColors.subtle,
+  },
+});

@@ -33,6 +33,7 @@ export const verificationLevelSchema = z.enum([
 export const verificationPurposeSchema = z.enum([
   'onboarding_identity',
   'onboarding_driver_license',
+  'driver_background_check',
   'driver_upgrade',
 ]);
 
@@ -57,6 +58,9 @@ export const canDriveReasonCodeSchema = z.enum([
   'ARGENTINE_LICENSE_REQUIRED',
   'DRIVER_LICENSE_PENDING',
   'DRIVER_LICENSE_REJECTED',
+  'BACKGROUND_CHECK_REQUIRED',
+  'BACKGROUND_CHECK_PENDING',
+  'BACKGROUND_CHECK_REJECTED',
   'USER_NOT_FOUND',
 ]);
 
@@ -147,6 +151,25 @@ export const verificationStartResponseSchema = z.object({
   canDrive: z.boolean(),
 });
 
+export const driverBackgroundCheckStartRequestSchema = z.object({
+  userId: z.string().uuid(),
+  consentAccepted: z.literal(true),
+  consentVersion: z.string().min(1),
+  callbackUrl: z.string().url().optional(),
+  language: z.string().optional(),
+});
+
+export const driverBackgroundCheckStartResponseSchema = z.object({
+  provider: z.literal('didit'),
+  verificationId: z.string().uuid(),
+  sessionId: z.string().uuid(),
+  sessionToken: z.string().min(1),
+  verificationUrl: z.string().url(),
+  providerStatus: diditSessionStatusSchema,
+  localStatus: localKycStatusSchema,
+  purpose: z.literal('driver_background_check'),
+});
+
 export const manualDriverLicenseSubmissionSchema = z.object({
   userId: z.string().uuid(),
   issuingCountry: z.string().length(2),
@@ -190,6 +213,12 @@ export type KycSessionCreateResponse = z.infer<typeof kycSessionCreateResponseSc
 export type DiditWebhookPayload = z.infer<typeof diditWebhookPayloadSchema>;
 export type VerificationStartRequest = z.infer<typeof verificationStartRequestSchema>;
 export type VerificationStartResponse = z.infer<typeof verificationStartResponseSchema>;
+export type DriverBackgroundCheckStartRequest = z.infer<
+  typeof driverBackgroundCheckStartRequestSchema
+>;
+export type DriverBackgroundCheckStartResponse = z.infer<
+  typeof driverBackgroundCheckStartResponseSchema
+>;
 export type ManualDriverLicenseSubmission = z.infer<typeof manualDriverLicenseSubmissionSchema>;
 export type ManualDriverLicenseSubmissionResponse = z.infer<
   typeof manualDriverLicenseSubmissionResponseSchema

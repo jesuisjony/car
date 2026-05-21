@@ -5,6 +5,7 @@ export * from './schemas/payments';
 export * from './schemas/verification';
 export * from './schemas/car-catalog';
 export * from './schemas/chat';
+export * from './schemas/driver';
 export * from './schemas/waitlist';
 export * from './schemas/trip-reviews';
 export * from './types/feature-flags';

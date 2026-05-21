@@ -59,7 +59,7 @@ export default function RequestCalendarScreen(): JSX.Element {
       origin={origin || 'Buenos Aires'}
       destination={destination || 'Pinamar'}
       title="Elegí fecha"
-      onClosePress={() => router.push('/request')}
+      onClosePress={() => router.back()}
       onOriginPress={() => router.push('/request/origin')}
       onDestinationPress={() => router.push('/request/destination')}
       onDatePress={() => undefined}

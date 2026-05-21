@@ -2,13 +2,33 @@ import { useRouter } from 'expo-router';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useDriverDashboard } from '../../src/lib/driver';
 import { useWallet } from '../../src/lib/payments';
+
+function BackArrow({ onPress }: { onPress: () => void }): JSX.Element {
+  return (
+    <Pressable accessibilityRole="button" onPress={onPress} className="h-10 w-10 justify-center">
+      <Text
+        className="text-[28px] text-primary-600"
+        style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
+      >
+        ‹
+      </Text>
+    </Pressable>
+  );
+}
 
 export default function PaymentsWalletScreen(): JSX.Element {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { data, isLoading } = useWallet();
+  const { data: dashboardData, isLoading: isDashboardLoading } = useDriverDashboard();
+  const balance = dashboardData?.balance;
+  const isBalanceLocked = balance?.isLocked ?? true;
+  const { data, isLoading } = useWallet({
+    enabled: !isBalanceLocked,
+  });
   const wallet = data?.wallet;
+  const transactions = isBalanceLocked ? [] : (wallet?.transactions ?? []);
 
   return (
     <ScrollView
@@ -20,6 +40,8 @@ export default function PaymentsWalletScreen(): JSX.Element {
         gap: 16,
       }}
     >
+      <BackArrow onPress={() => router.back()} />
+
       <Text
         className="text-2xl font-black text-primary-600"
         style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
@@ -38,9 +60,13 @@ export default function PaymentsWalletScreen(): JSX.Element {
           className="text-3xl font-black text-primary-600"
           style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
         >
-          {isLoading
-            ? 'Cargando...'
-            : `${wallet?.currency} ${wallet?.balance.toLocaleString('es-AR')}`}
+          {isDashboardLoading || isLoading ? 'Cargando...' : (balance?.displayValue ?? 'ARS ****')}
+        </Text>
+        <Text
+          className="text-sm font-semibold text-gray-500"
+          style={{ fontFamily: 'PlusJakartaSans-SemiBold', lineHeight: 20 }}
+        >
+          {balance?.subtitle ?? 'Verificá tu perfil como conductor para habilitar balance.'}
         </Text>
       </View>
 
@@ -51,7 +77,7 @@ export default function PaymentsWalletScreen(): JSX.Element {
         >
           Movimientos
         </Text>
-        {wallet?.transactions.map((tx) => (
+        {transactions.map((tx) => (
           <View
             key={tx.id}
             className="flex-row items-center justify-between rounded-2xl border border-gray-200 bg-white p-4"
@@ -81,11 +107,24 @@ export default function PaymentsWalletScreen(): JSX.Element {
             </Text>
           </View>
         ))}
+        {transactions.length === 0 ? (
+          <View className="rounded-2xl border border-gray-200 bg-white p-4">
+            <Text
+              className="text-sm font-bold text-gray-500"
+              style={{ fontFamily: 'PlusJakartaSans-Bold', lineHeight: 20 }}
+            >
+              {isBalanceLocked
+                ? 'Los movimientos se habilitan cuando tu perfil de conductor esté verificado.'
+                : 'Todavía no tenés movimientos.'}
+            </Text>
+          </View>
+        ) : null}
       </View>
 
       <Pressable
+        disabled={isBalanceLocked}
         onPress={() => router.push('/payments/withdraw')}
-        className="h-[54px] items-center justify-center rounded-2xl bg-primary-600"
+        className="h-[54px] items-center justify-center rounded-2xl bg-primary-600 disabled:opacity-40"
       >
         <Text
           className="text-base font-extrabold text-white"

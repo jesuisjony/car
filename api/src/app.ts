@@ -4,7 +4,9 @@ import { Elysia } from 'elysia';
 
 import { env } from './config/env';
 import { captureApiException, getApiAnalyticsContext } from './lib/analytics';
+import { ensureDatabaseMigrated } from './lib/db-migrate';
 import { sql } from './lib/db';
+import { adminRoutes } from './modules/admin/plugin';
 import { authRoutes } from './modules/auth/routes';
 import { betterAuthPlugin } from './modules/auth/plugin';
 import { healthRoutes } from './modules/health/routes';
@@ -21,6 +23,7 @@ import { driverRoutes } from './modules/driver/routes';
 import { tripsRoutes } from './modules/trips/routes';
 import { chatwootWebhooksRoutes, supportRoutes } from './modules/support/routes';
 import { citiesRoutes } from './modules/cities/routes';
+import { ensureDemoAuthUsersSeeded } from './modules/auth/demo-seed';
 
 type CreateApiAppOptions = {
   bootstrapDatabase?: boolean;
@@ -147,6 +150,7 @@ export async function createApiApp(options?: CreateApiAppOptions) {
       console.log(`${methodLabel} ${path} ${statusLabel} ${durationLabel}`);
     })
     .use(betterAuthPlugin)
+    .use(adminRoutes)
     .use(healthRoutes)
     .use(authRoutes)
     .use(ridesRoutes)
@@ -192,6 +196,8 @@ export async function createApiApp(options?: CreateApiAppOptions) {
 
   if (bootstrapDatabase) {
     await sql`CREATE EXTENSION IF NOT EXISTS postgis`;
+    await ensureDatabaseMigrated();
+    await ensureDemoAuthUsersSeeded();
   }
 
   return app;

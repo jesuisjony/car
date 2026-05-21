@@ -1,0 +1,27 @@
+# Optional OSRM routing for local development.
+# Run with:  bun run infra:geo:up
+# Stop with: bun run infra:geo:down
+#
+# By default the app uses the public OSRM demo server in development
+# (http://router.project-osrm.org), so this container is optional.
+# Start it if you want a local routing instance or need higher rate limits.
+
+services:
+  osrm:
+    image: osrm/osrm-backend:latest
+    container_name: car-osrm
+    ports:
+      - '5000:5000'
+    volumes:
+      - osrm_data:/data
+      - ./docker/osrm/scripts:/scripts:ro
+    command: ['/bin/sh', '/scripts/build_and_run.sh']
+    healthcheck:
+      test: ['CMD', 'curl', '-f', 'http://localhost:5000/route/v1/driving/0,0;0,0']
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 120s
+
+volumes:
+  osrm_data:

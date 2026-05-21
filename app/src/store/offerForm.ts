@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 
-export type OfferBaggageOption = 'backpack' | 'carry-on' | 'large-suitcase' | 'none';
+import type { LuggageCapacity } from '@car/shared';
 
 type OfferFormState = {
   origin: string;
@@ -9,7 +9,7 @@ type OfferFormState = {
   date: string;
   time: string;
   seats: number;
-  baggage: OfferBaggageOption;
+  baggage: LuggageCapacity;
   price: string;
   meetingPoint: string;
   setOrigin: (origin: string) => void;
@@ -19,7 +19,7 @@ type OfferFormState = {
   setDate: (date: string) => void;
   setTime: (time: string) => void;
   setSeats: (seats: number) => void;
-  setBaggage: (baggage: OfferBaggageOption) => void;
+  setBaggage: (baggage: LuggageCapacity) => void;
   setPrice: (price: string) => void;
   setMeetingPoint: (meetingPoint: string) => void;
   reset: () => void;
@@ -32,7 +32,11 @@ const initialState = {
   date: '',
   time: '',
   seats: 2,
-  baggage: 'carry-on' as OfferBaggageOption,
+  baggage: {
+    small: 0,
+    medium: 1,
+    large: 0,
+  } satisfies LuggageCapacity,
   price: '',
   meetingPoint: '',
 };

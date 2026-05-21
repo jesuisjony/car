@@ -1,5 +1,9 @@
 import { useRouter } from 'expo-router';
-import { Text, View } from 'react-native';
+import { useState } from 'react';
+import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+
+import type { LuggageCapacity } from '@car/shared';
+import { Icon, type IconName } from '@car/ui';
 
 import {
   OfferButton,
@@ -10,72 +14,316 @@ import {
   OfferTitleBlock,
   offerColors,
 } from '../../src/components/offer/PaperOfferFlow';
+import { useAuthSession } from '../../src/lib/auth';
+import { useDriverDashboard } from '../../src/lib/driver';
+import {
+  triggerDiditDriverBackgroundCheckVerification,
+  triggerDiditDriverLicenseVerification,
+} from '../../src/lib/identityVerification';
+import { formatLocalizedCurrencyAmount } from '../../src/lib/priceFormat';
+import { useCurrentUser } from '../../src/lib/user';
 import { useOfferFormStore } from '../../src/store/offerForm';
+
+function formatBaggageSummary(baggage: LuggageCapacity): string {
+  const parts = [
+    baggage.small > 0 ? `${baggage.small} mochila${baggage.small === 1 ? '' : 's'}` : null,
+    baggage.medium > 0 ? `${baggage.medium} cabina${baggage.medium === 1 ? '' : 's'}` : null,
+    baggage.large > 0 ? `${baggage.large} grande${baggage.large === 1 ? '' : 's'}` : null,
+  ].filter((part): part is string => part != null);
+
+  return parts.length > 0 ? parts.join(' · ') : 'Sin equipaje';
+}
 
 export default function OfferPickupReviewScreen(): JSX.Element {
   const router = useRouter();
+  const { user: sessionUser } = useAuthSession();
+  const { data: userData } = useCurrentUser();
+  const { data: dashboardData, refetch: refetchDriverDashboard } = useDriverDashboard();
   const { origin, destination, date, time, seats, baggage, price, meetingPoint } =
     useOfferFormStore();
+  const [isPublishing, setIsPublishing] = useState(false);
+  const userId = sessionUser?.id ?? userData?.user?.id ?? '';
+  const missingRequirements = dashboardData?.profile.missingRequirements ?? [];
+  const hasMissingRequirements = missingRequirements.length > 0 || !dashboardData;
+
+  const handlePublishPress = async (): Promise<void> => {
+    if (isPublishing) {
+      return;
+    }
+
+    if (!userId) {
+      Alert.alert('Iniciá sesión', 'Necesitás una cuenta para publicar viajes.');
+      return;
+    }
+
+    setIsPublishing(true);
+
+    try {
+      const latestDashboard = (await refetchDriverDashboard()).data ?? dashboardData;
+      const activeMissingRequirements = latestDashboard?.profile.missingRequirements ?? [
+        'driver_license',
+        'background_check',
+      ];
+
+      if (activeMissingRequirements.length === 0) {
+        router.replace('/offer/review-pending');
+        return;
+      }
+
+      if (activeMissingRequirements.includes('driver_license')) {
+        await triggerDiditDriverLicenseVerification(userId);
+      }
+
+      if (activeMissingRequirements.includes('background_check')) {
+        await triggerDiditDriverBackgroundCheckVerification(userId);
+      }
+
+      await refetchDriverDashboard();
+      router.replace('/offer/review-pending');
+    } catch (error) {
+      Alert.alert(
+        'No pudimos abrir la verificación',
+        error instanceof Error ? error.message : 'Intentá de nuevo en unos minutos.',
+      );
+    } finally {
+      setIsPublishing(false);
+    }
+  };
 
   return (
     <OfferScreen
+      scroll
       footer={
-        <OfferButton onPress={() => router.replace('/(root)/(tabs)')}>Publicar viaje</OfferButton>
+        <View style={styles.footer}>
+          <OfferButton onPress={() => void handlePublishPress()} disabled={isPublishing}>
+            {isPublishing ? 'Abriendo verificación...' : 'Publicar viaje'}
+          </OfferButton>
+        </View>
       }
     >
       <OfferHeader stepText="Paso 9 de 9" onBackPress={() => router.back()} />
       <OfferProgressBar step={9} total={9} />
-      <OfferTitleBlock title="Revisá tu viaje" subtitle="Así lo van a ver los pasajeros." />
+      <OfferTitleBlock
+        title="Revisá tu viaje"
+        subtitle="Esto es lo que ven los pasajeros antes de pedir un asiento."
+      />
 
-      <OfferCard style={{ gap: 12 }}>
-        <View
-          style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}
-        >
-          <Text
-            style={{
-              color: offerColors.primary,
-              flex: 1,
-              fontFamily: 'PlusJakartaSans-Black',
-              fontSize: 16,
-              lineHeight: 20,
-            }}
-          >
-            {origin || 'Origen'} → {destination || 'Destino'}
-          </Text>
-          <Text
-            style={{
-              color: offerColors.primary,
-              fontFamily: 'PlusJakartaSans-Black',
-              fontSize: 16,
-              lineHeight: 20,
-            }}
-          >
-            ARS {price || '0'}
-          </Text>
-        </View>
-        <View style={{ height: 1, backgroundColor: offerColors.border }} />
-        <View style={{ gap: 4 }}>
-          {[
-            `${date || 'Fecha'} · ${time || 'Hora'}`,
-            `${seats} asiento${seats !== 1 ? 's' : ''} · ${
-              baggage === 'none' ? 'Sin equipaje' : baggage
-            }`,
-            `Punto: ${meetingPoint || 'A definir'}`,
-          ].map((line) => (
-            <Text
-              key={line}
-              style={{
-                color: offerColors.secondary,
-                fontFamily: 'PlusJakartaSans-Regular',
-                fontSize: 14,
-                lineHeight: 20,
-              }}
-            >
-              {line}
+      <OfferCard style={styles.tripCard}>
+        <View style={styles.routeHeader}>
+          <View style={styles.routeCopy}>
+            <Text style={styles.cardEyebrow}>VIAJE</Text>
+            <Text style={styles.routeTitle} numberOfLines={2}>
+              {origin || 'Origen'} → {destination || 'Destino'}
             </Text>
-          ))}
+          </View>
+          <View style={styles.priceBadge}>
+            <Text style={styles.priceLabel}>POR PASAJERO</Text>
+            <Text style={styles.priceValue}>{formatLocalizedCurrencyAmount('ARS', price)}</Text>
+          </View>
         </View>
+
+        <View style={styles.divider} />
+
+        <ReviewDetailRow
+          iconName="calendar"
+          label="Salida"
+          value={`${date || 'Fecha'} · ${time || 'Hora'}`}
+          onPress={() => router.push('/offer/schedule')}
+        />
+        <ReviewDetailRow
+          iconName="user"
+          label="Cupos y equipaje"
+          value={`${seats} asiento${seats !== 1 ? 's' : ''} · ${formatBaggageSummary(baggage)}`}
+          onPress={() => router.push('/offer/seats')}
+        />
+        <ReviewDetailRow
+          iconName="mapPin"
+          label="Punto de encuentro"
+          value={meetingPoint || 'A definir'}
+          onPress={() => router.push('/offer/meeting-point')}
+        />
       </OfferCard>
+
+      <VerificationNotice
+        verified={!hasMissingRequirements}
+        text={
+          hasMissingRequirements
+            ? 'Al publicar vamos a abrir Didit si falta completar tu licencia o antecedentes.'
+            : 'Tu licencia está verificada, así que este viaje puede publicarse.'
+        }
+      />
     </OfferScreen>
   );
 }
+
+function ReviewDetailRow({
+  iconName,
+  label,
+  value,
+  onPress,
+}: {
+  iconName: IconName;
+  label: string;
+  value: string;
+  onPress: () => void;
+}): JSX.Element {
+  return (
+    <Pressable accessibilityRole="button" onPress={onPress} style={styles.detailRow}>
+      <View style={styles.detailIcon}>
+        <Icon name={iconName} size={17} color={offerColors.secondary} strokeWidth={2.4} />
+      </View>
+      <View style={styles.detailCopy}>
+        <Text style={styles.detailLabel}>{label}</Text>
+        <Text style={styles.detailValue} numberOfLines={2}>
+          {value}
+        </Text>
+      </View>
+      <Icon name="chevronRight" size={18} color={offerColors.tertiary} strokeWidth={2.5} />
+    </Pressable>
+  );
+}
+
+function VerificationNotice({ verified, text }: { verified: boolean; text: string }): JSX.Element {
+  return (
+    <View style={[styles.notice, verified ? styles.verifiedNotice : styles.pendingNotice]}>
+      <View style={[styles.noticeIcon, verified ? styles.verifiedNoticeIcon : null]}>
+        <Icon
+          name={verified ? 'circleCheck' : 'shieldCheck'}
+          size={17}
+          color={verified ? offerColors.surface : offerColors.primary}
+          strokeWidth={2.6}
+        />
+      </View>
+      <Text style={styles.noticeText}>{text}</Text>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  footer: {
+    paddingBottom: 16,
+  },
+  tripCard: {
+    gap: 14,
+    padding: 18,
+  },
+  routeHeader: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    gap: 14,
+  },
+  routeCopy: {
+    minWidth: 0,
+    flex: 1,
+    gap: 5,
+  },
+  cardEyebrow: {
+    color: offerColors.tertiary,
+    fontFamily: 'PlusJakartaSans-Black',
+    fontSize: 11,
+    fontWeight: '900',
+    letterSpacing: 1,
+    lineHeight: 15,
+  },
+  routeTitle: {
+    color: offerColors.primary,
+    fontFamily: 'PlusJakartaSans-Black',
+    fontSize: 22,
+    fontWeight: '900',
+    lineHeight: 27,
+  },
+  priceBadge: {
+    alignItems: 'flex-end',
+    borderRadius: 16,
+    backgroundColor: offerColors.accent,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+  },
+  priceLabel: {
+    color: offerColors.secondary,
+    fontFamily: 'PlusJakartaSans-Bold',
+    fontSize: 9,
+    lineHeight: 12,
+  },
+  priceValue: {
+    color: offerColors.primary,
+    fontFamily: 'PlusJakartaSans-Black',
+    fontSize: 16,
+    fontWeight: '900',
+    lineHeight: 21,
+  },
+  divider: {
+    height: 1,
+    backgroundColor: offerColors.border,
+  },
+  detailRow: {
+    minHeight: 62,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  detailIcon: {
+    width: 38,
+    height: 38,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 999,
+    backgroundColor: offerColors.muted,
+  },
+  detailCopy: {
+    minWidth: 0,
+    flex: 1,
+    gap: 2,
+  },
+  detailLabel: {
+    color: offerColors.tertiary,
+    fontFamily: 'PlusJakartaSans-Bold',
+    fontSize: 11,
+    lineHeight: 15,
+  },
+  detailValue: {
+    color: offerColors.primary,
+    fontFamily: 'PlusJakartaSans-ExtraBold',
+    fontSize: 15,
+    fontWeight: '800',
+    lineHeight: 20,
+  },
+  notice: {
+    minHeight: 72,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    borderRadius: 20,
+    borderWidth: 1,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+  },
+  pendingNotice: {
+    borderColor: offerColors.border,
+    backgroundColor: offerColors.subtle,
+  },
+  verifiedNotice: {
+    borderColor: offerColors.accentBorder,
+    backgroundColor: offerColors.surface,
+  },
+  noticeIcon: {
+    width: 36,
+    height: 36,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 999,
+    backgroundColor: offerColors.accent,
+  },
+  verifiedNoticeIcon: {
+    backgroundColor: offerColors.action,
+  },
+  noticeText: {
+    minWidth: 0,
+    flex: 1,
+    color: offerColors.secondary,
+    fontFamily: 'PlusJakartaSans-Medium',
+    fontSize: 13,
+    lineHeight: 19,
+  },
+});

@@ -1,7 +1,7 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { useUser, useUserVerifications } from '../../src/lib/user';
+import { getVisibleVerificationItems, useUser, useUserVerifications } from '../../src/lib/user';
 import {
   RequestHeader,
   RequestScreen,
@@ -15,7 +15,7 @@ export default function RequestDriverProfileScreen(): JSX.Element {
   const { data: userData } = useUser(id ?? '');
   const { data: verificationsData } = useUserVerifications(id ?? '');
   const user = userData?.user;
-  const verifications = verificationsData?.verifications ?? [];
+  const verifications = getVisibleVerificationItems(verificationsData?.verifications);
 
   return (
     <RequestScreen>

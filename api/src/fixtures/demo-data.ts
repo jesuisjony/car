@@ -4,11 +4,44 @@
 // When real DB queries replace these, only the route handlers change.
 // ─────────────────────────────────────────────────────────────
 
-import type { LuggageCapacity } from '@car/shared';
+import type { LatLng, LuggageCapacity } from '@car/shared';
+
+type DemoUser = {
+  id: string;
+  name: string;
+  email: string;
+  phone: string;
+  initials: string;
+  location: string;
+  rating: number;
+  tripCount: number;
+  bio: string;
+  role: 'driver' | 'passenger' | 'both';
+  vehicle?: {
+    brand: string;
+    model: string;
+    year: number;
+  };
+};
+
+export type DemoAuthAccount = {
+  key: 'verified-driver' | 'driver-upgrade';
+  demoUserId: string;
+  email: string;
+  password: string;
+  emailVerified: boolean;
+  phoneNumber: string;
+  phoneNumberVerified: boolean;
+  countryCode: 'AR';
+  verificationStatus: 'phone_verified' | 'dni_verified';
+  verificationLevel: 'identity_verified' | 'driver_license_verified';
+  declaredHasArgentineLicense: boolean;
+  driverLicenseIssuerCountry: 'AR' | null;
+};
 
 // ─── Users ──────────────────────────────────────────────────
 
-export const demoUsers = [
+export const demoUsers: DemoUser[] = [
   {
     id: 'user-cecilia',
     name: 'Cecilia Greirson',
@@ -83,7 +116,67 @@ export const demoVerifications = new Map([
       { label: 'Antecedentes penales', done: true },
     ],
   ],
+  [
+    'user-lucia',
+    [
+      { label: 'Identidad validada', done: true },
+      { label: 'Teléfono verificado', done: true },
+      { label: 'Licencia de conducir', done: false },
+      { label: 'Vehículo verificado', done: false },
+      { label: 'Antecedentes penales', done: false },
+    ],
+  ],
 ]);
+
+const demoUsersById = new Map(demoUsers.map((user) => [user.id, user]));
+const demoUsersByEmail = new Map(demoUsers.map((user) => [user.email.toLowerCase(), user]));
+
+export const demoAuthAccounts: DemoAuthAccount[] = [
+  {
+    key: 'verified-driver',
+    demoUserId: 'user-manuel',
+    email: 'driver.verified@demo.car.test',
+    password: 'DemoDriver2026!',
+    emailVerified: true,
+    phoneNumber: '+541187654321',
+    phoneNumberVerified: true,
+    countryCode: 'AR',
+    verificationStatus: 'dni_verified',
+    verificationLevel: 'driver_license_verified',
+    declaredHasArgentineLicense: true,
+    driverLicenseIssuerCountry: 'AR',
+  },
+  {
+    key: 'driver-upgrade',
+    demoUserId: 'user-lucia',
+    email: 'driver.upgrade@demo.car.test',
+    password: 'DemoUpgrade2026!',
+    emailVerified: true,
+    phoneNumber: '+541155559999',
+    phoneNumberVerified: true,
+    countryCode: 'AR',
+    verificationStatus: 'dni_verified',
+    verificationLevel: 'identity_verified',
+    declaredHasArgentineLicense: false,
+    driverLicenseIssuerCountry: null,
+  },
+];
+
+export function resolveDemoUserById(userId: string): DemoUser | null {
+  return demoUsersById.get(userId) ?? null;
+}
+
+export function resolveDemoUserByEmail(email: string): DemoUser | null {
+  return demoUsersByEmail.get(email.trim().toLowerCase()) ?? null;
+}
+
+export function resolveDemoAuthAccountByEmail(email: string): DemoAuthAccount | null {
+  const normalizedEmail = email.trim().toLowerCase();
+
+  return (
+    demoAuthAccounts.find((account) => account.email.toLowerCase() === normalizedEmail) ?? null
+  );
+}
 
 export const demoDriverPreferences = new Map([
   [
@@ -129,9 +222,122 @@ type DemoRide = {
   destinationCity: string;
   departureAt: string;
   seatPriceArsCents: number;
+  driverId?: string;
+  driverName?: string;
+  driverInitials?: string;
+  driverRating?: number;
   availableSeats: number;
   luggageCapacity: LuggageCapacity;
+  originCoords: LatLng;
+  destinationCoords: LatLng;
+  routeCoordinates: LatLng[];
 };
+
+export type DemoCitySearchItem = {
+  id: string;
+  name: string;
+  admin1Name: string | null;
+  countryCode: string;
+  population: number | null;
+  latitude: number;
+  longitude: number;
+  featureCode: string;
+};
+
+const defaultDemoCityCoords: LatLng = { latitude: -34.6037, longitude: -58.3816 };
+
+const demoCityCoords: Record<string, LatLng> = {
+  'Buenos Aires': defaultDemoCityCoords,
+  Aeroparque: { latitude: -34.5592, longitude: -58.4156 },
+  Belgrano: { latitude: -34.5621, longitude: -58.4563 },
+  'La Plata': { latitude: -34.9205, longitude: -57.9536 },
+  'Mar de Ajo': { latitude: -36.7219, longitude: -56.6768 },
+  Palermo: { latitude: -34.5889, longitude: -58.43 },
+  Pilar: { latitude: -34.4587, longitude: -58.9142 },
+  Pinamar: { latitude: -37.107, longitude: -56.8614 },
+  Recoleta: { latitude: -34.5875, longitude: -58.3974 },
+  Retiro: { latitude: -34.5924, longitude: -58.3742 },
+  'Santa Fe': { latitude: -31.6333, longitude: -60.7 },
+  'Puerto Madero': { latitude: -34.6118, longitude: -58.3636 },
+  'Villa Crespo': { latitude: -34.5995, longitude: -58.4369 },
+  Bariloche: { latitude: -41.1335, longitude: -71.3103 },
+};
+
+function createDemoCitySearchItem(
+  name: string,
+  admin1Name: string | null,
+  population: number | null,
+  featureCode: string = 'PPL',
+): DemoCitySearchItem {
+  const coords = resolveDemoCityCoords(name);
+
+  return {
+    id: `demo-city-${normalizeDemoCityId(name)}`,
+    name,
+    admin1Name,
+    countryCode: 'AR',
+    population,
+    latitude: coords.latitude,
+    longitude: coords.longitude,
+    featureCode,
+  };
+}
+
+function normalizeDemoCityId(name: string): string {
+  return name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+}
+
+export const demoCitySearchItems: DemoCitySearchItem[] = [
+  createDemoCitySearchItem('Buenos Aires', 'Buenos Aires', 3075646, 'PPLA'),
+  createDemoCitySearchItem('La Plata', 'Buenos Aires', 772618, 'PPLA'),
+  createDemoCitySearchItem('Mar de Ajo', 'Buenos Aires', 25000, 'PPL'),
+  createDemoCitySearchItem('Pilar', 'Buenos Aires', 299077, 'PPL'),
+  createDemoCitySearchItem('Pinamar', 'Buenos Aires', 45000, 'PPL'),
+  createDemoCitySearchItem('Santa Fe', 'Santa Fe', 391164, 'PPLA'),
+  createDemoCitySearchItem('Bariloche', 'Río Negro', 108000, 'PPL'),
+];
+
+export function resolveDemoCityCoords(city: string): LatLng {
+  return demoCityCoords[city] ?? defaultDemoCityCoords;
+}
+
+export function createDemoRideMapGeometry(
+  originCity: string,
+  destinationCity: string,
+): {
+  originCoords: LatLng;
+  destinationCoords: LatLng;
+  routeCoordinates: LatLng[];
+} {
+  const originCoords = resolveDemoCityCoords(originCity);
+  const destinationCoords = resolveDemoCityCoords(destinationCity);
+
+  return {
+    originCoords,
+    destinationCoords,
+    routeCoordinates: createDemoRouteCoordinates(originCoords, destinationCoords),
+  };
+}
+
+function createDemoRouteCoordinates(originCoords: LatLng, destinationCoords: LatLng): LatLng[] {
+  const latitudeDelta = destinationCoords.latitude - originCoords.latitude;
+  const longitudeDelta = destinationCoords.longitude - originCoords.longitude;
+  const curveLatitudeOffset = Math.max(Math.abs(latitudeDelta), 0.08) * 0.12;
+  const curveLongitudeOffset = Math.max(Math.abs(longitudeDelta), 0.08) * 0.12;
+
+  return [
+    originCoords,
+    {
+      latitude: originCoords.latitude + latitudeDelta * 0.28 + curveLongitudeOffset,
+      longitude: originCoords.longitude + longitudeDelta * 0.22 - curveLatitudeOffset,
+    },
+    {
+      latitude: originCoords.latitude + latitudeDelta * 0.64 - curveLongitudeOffset * 0.7,
+      longitude: originCoords.longitude + longitudeDelta * 0.7 + curveLatitudeOffset * 0.9,
+    },
+    destinationCoords,
+  ];
+}
 
 const compactLuggageCapacity: LuggageCapacity = {
   small: 1,
@@ -151,33 +357,111 @@ const trunkFriendlyLuggageCapacity: LuggageCapacity = {
   large: 2,
 };
 
+const buenosAiresLaPlataRideSeatPricesArsCents = {
+  'ride-1': 1_250_000,
+  'ride-2': 1_400_000,
+  'ride-3': 1_650_000,
+  'ride-6': 1_800_000,
+} as const;
+
 export const demoRides: DemoRide[] = [
   {
     id: 'ride-1',
-    originCity: 'Palermo',
-    destinationCity: 'Retiro',
+    originCity: 'Buenos Aires',
+    destinationCity: 'La Plata',
     departureAt: new Date().toISOString(),
-    seatPriceArsCents: 2500,
+    seatPriceArsCents: buenosAiresLaPlataRideSeatPricesArsCents['ride-1'],
+    driverId: 'user-cecilia',
+    driverName: 'Cecilia Greirson',
+    driverInitials: 'CG',
+    driverRating: 4.9,
     availableSeats: 1,
     luggageCapacity: standardLuggageCapacity,
+    ...createDemoRideMapGeometry('Buenos Aires', 'La Plata'),
   },
   {
     id: 'ride-2',
-    originCity: 'Palermo',
-    destinationCity: 'Retiro',
+    originCity: 'Buenos Aires',
+    destinationCity: 'La Plata',
     departureAt: new Date(Date.now() + 3600000).toISOString(),
-    seatPriceArsCents: 2200,
+    seatPriceArsCents: buenosAiresLaPlataRideSeatPricesArsCents['ride-2'],
+    driverId: 'user-manuel',
+    driverName: 'Manuel Belgrano',
+    driverInitials: 'MB',
+    driverRating: 4.7,
     availableSeats: 2,
     luggageCapacity: trunkFriendlyLuggageCapacity,
+    ...createDemoRideMapGeometry('Buenos Aires', 'La Plata'),
   },
   {
     id: 'ride-3',
-    originCity: 'Palermo',
-    destinationCity: 'Retiro',
+    originCity: 'Buenos Aires',
+    destinationCity: 'La Plata',
     departureAt: new Date(Date.now() + 7200000).toISOString(),
-    seatPriceArsCents: 2000,
+    seatPriceArsCents: buenosAiresLaPlataRideSeatPricesArsCents['ride-3'],
+    driverId: 'user-lucia',
+    driverName: 'Lucía Herrera',
+    driverInitials: 'LH',
+    driverRating: 4.8,
     availableSeats: 1,
     luggageCapacity: compactLuggageCapacity,
+    ...createDemoRideMapGeometry('Buenos Aires', 'La Plata'),
+  },
+  {
+    id: 'ride-4',
+    originCity: 'Buenos Aires',
+    destinationCity: 'Santa Fe',
+    departureAt: new Date(Date.now() + 12 * 3600000).toISOString(),
+    seatPriceArsCents: 6800000,
+    driverId: 'user-cecilia',
+    driverName: 'Cecilia Greirson',
+    driverInitials: 'CG',
+    driverRating: 4.9,
+    availableSeats: 2,
+    luggageCapacity: trunkFriendlyLuggageCapacity,
+    ...createDemoRideMapGeometry('Buenos Aires', 'Santa Fe'),
+  },
+  {
+    id: 'ride-5',
+    originCity: 'Buenos Aires',
+    destinationCity: 'Mar de Ajo',
+    departureAt: new Date(Date.now() + 6 * 3600000).toISOString(),
+    seatPriceArsCents: 3500000,
+    driverId: 'user-lucia',
+    driverName: 'Lucía Herrera',
+    driverInitials: 'LH',
+    driverRating: 4.8,
+    availableSeats: 2,
+    luggageCapacity: standardLuggageCapacity,
+    ...createDemoRideMapGeometry('Buenos Aires', 'Mar de Ajo'),
+  },
+  {
+    id: 'ride-6',
+    originCity: 'Buenos Aires',
+    destinationCity: 'La Plata',
+    departureAt: new Date(Date.now() + 26 * 3600000).toISOString(),
+    seatPriceArsCents: buenosAiresLaPlataRideSeatPricesArsCents['ride-6'],
+    driverId: 'user-manuel',
+    driverName: 'Manuel Belgrano',
+    driverInitials: 'MB',
+    driverRating: 4.7,
+    availableSeats: 1,
+    luggageCapacity: compactLuggageCapacity,
+    ...createDemoRideMapGeometry('Buenos Aires', 'La Plata'),
+  },
+  {
+    id: 'ride-7',
+    originCity: 'Buenos Aires',
+    destinationCity: 'Pinamar',
+    departureAt: new Date(Date.now() + 14 * 3600000).toISOString(),
+    seatPriceArsCents: 4550000,
+    driverId: 'user-marcos',
+    driverName: 'Marcos Díaz',
+    driverInitials: 'MD',
+    driverRating: 4.6,
+    availableSeats: 2,
+    luggageCapacity: trunkFriendlyLuggageCapacity,
+    ...createDemoRideMapGeometry('Buenos Aires', 'Pinamar'),
   },
 ];
 
@@ -186,10 +470,10 @@ export const demoRideDetails = new Map([
     'ride-1',
     {
       id: 'ride-1',
-      originCity: 'Palermo',
-      destinationCity: 'Retiro',
+      originCity: 'Buenos Aires',
+      destinationCity: 'La Plata',
       departureAt: new Date().toISOString(),
-      seatPriceArsCents: 2500,
+      seatPriceArsCents: buenosAiresLaPlataRideSeatPricesArsCents['ride-1'],
       driverId: 'user-cecilia',
       driverName: 'Cecilia Greirson',
       driverInitials: 'CG',
@@ -199,19 +483,20 @@ export const demoRideDetails = new Map([
       seats: 2,
       availableSeats: 1,
       luggageCapacity: standardLuggageCapacity,
-      duration: '20m',
+      duration: '65m',
       conditions: ['Aire acondicionado', 'Mascotas pequeñas'],
       meetingPoint: 'Esquina de Av. Santa Fe y Callao',
+      ...createDemoRideMapGeometry('Buenos Aires', 'La Plata'),
     },
   ],
   [
     'ride-2',
     {
       id: 'ride-2',
-      originCity: 'Palermo',
-      destinationCity: 'Retiro',
+      originCity: 'Buenos Aires',
+      destinationCity: 'La Plata',
       departureAt: new Date(Date.now() + 3600000).toISOString(),
-      seatPriceArsCents: 2200,
+      seatPriceArsCents: buenosAiresLaPlataRideSeatPricesArsCents['ride-2'],
       driverId: 'user-manuel',
       driverName: 'Manuel Belgrano',
       driverInitials: 'MB',
@@ -221,19 +506,20 @@ export const demoRideDetails = new Map([
       seats: 3,
       availableSeats: 2,
       luggageCapacity: trunkFriendlyLuggageCapacity,
-      duration: '25m',
+      duration: '70m',
       conditions: ['No fumar'],
       meetingPoint: 'Estación Retiro',
+      ...createDemoRideMapGeometry('Buenos Aires', 'La Plata'),
     },
   ],
   [
     'ride-3',
     {
       id: 'ride-3',
-      originCity: 'Palermo',
-      destinationCity: 'Retiro',
+      originCity: 'Buenos Aires',
+      destinationCity: 'La Plata',
       departureAt: new Date(Date.now() + 7200000).toISOString(),
-      seatPriceArsCents: 2000,
+      seatPriceArsCents: buenosAiresLaPlataRideSeatPricesArsCents['ride-3'],
       driverId: 'user-lucia',
       driverName: 'Lucía Herrera',
       driverInitials: 'LH',
@@ -243,9 +529,102 @@ export const demoRideDetails = new Map([
       seats: 2,
       availableSeats: 1,
       luggageCapacity: compactLuggageCapacity,
-      duration: '22m',
+      duration: '68m',
       conditions: ['Música suave'],
       meetingPoint: 'Subte Linea D - Bulnes',
+      ...createDemoRideMapGeometry('Buenos Aires', 'La Plata'),
+    },
+  ],
+  [
+    'ride-4',
+    {
+      id: 'ride-4',
+      originCity: 'Buenos Aires',
+      destinationCity: 'Santa Fe',
+      departureAt: new Date(Date.now() + 12 * 3600000).toISOString(),
+      seatPriceArsCents: 6800000,
+      driverId: 'user-cecilia',
+      driverName: 'Cecilia Greirson',
+      driverInitials: 'CG',
+      driverRating: 4.9,
+      driverTripCount: 27,
+      driverLocation: 'Palermo, Buenos Aires',
+      seats: 4,
+      availableSeats: 2,
+      luggageCapacity: trunkFriendlyLuggageCapacity,
+      duration: '5h 20m',
+      conditions: ['Aire acondicionado', 'No fumar'],
+      meetingPoint: 'Av. del Libertador y Cerrito',
+      ...createDemoRideMapGeometry('Buenos Aires', 'Santa Fe'),
+    },
+  ],
+  [
+    'ride-5',
+    {
+      id: 'ride-5',
+      originCity: 'Buenos Aires',
+      destinationCity: 'Mar de Ajo',
+      departureAt: new Date(Date.now() + 6 * 3600000).toISOString(),
+      seatPriceArsCents: 3500000,
+      driverId: 'user-lucia',
+      driverName: 'Lucía Herrera',
+      driverInitials: 'LH',
+      driverRating: 4.8,
+      driverTripCount: 15,
+      driverLocation: 'La Plata, Buenos Aires',
+      seats: 3,
+      availableSeats: 2,
+      luggageCapacity: standardLuggageCapacity,
+      duration: '4h 30m',
+      conditions: ['Musica suave', 'Una valija grande'],
+      meetingPoint: 'Autopista Buenos Aires - La Plata peaje Dock Sud',
+      ...createDemoRideMapGeometry('Buenos Aires', 'Mar de Ajo'),
+    },
+  ],
+  [
+    'ride-6',
+    {
+      id: 'ride-6',
+      originCity: 'Buenos Aires',
+      destinationCity: 'La Plata',
+      departureAt: new Date(Date.now() + 26 * 3600000).toISOString(),
+      seatPriceArsCents: buenosAiresLaPlataRideSeatPricesArsCents['ride-6'],
+      driverId: 'user-manuel',
+      driverName: 'Manuel Belgrano',
+      driverInitials: 'MB',
+      driverRating: 4.7,
+      driverTripCount: 43,
+      driverLocation: 'Retiro, Buenos Aires',
+      seats: 2,
+      availableSeats: 1,
+      luggageCapacity: compactLuggageCapacity,
+      duration: '1h 5m',
+      conditions: ['No fumar'],
+      meetingPoint: 'Avenida 9 de Julio y San Juan',
+      ...createDemoRideMapGeometry('Buenos Aires', 'La Plata'),
+    },
+  ],
+  [
+    'ride-7',
+    {
+      id: 'ride-7',
+      originCity: 'Buenos Aires',
+      destinationCity: 'Pinamar',
+      departureAt: new Date(Date.now() + 14 * 3600000).toISOString(),
+      seatPriceArsCents: 4550000,
+      driverId: 'user-marcos',
+      driverName: 'Marcos Díaz',
+      driverInitials: 'MD',
+      driverRating: 4.6,
+      driverTripCount: 8,
+      driverLocation: 'Rosario, Santa Fe',
+      seats: 4,
+      availableSeats: 2,
+      luggageCapacity: trunkFriendlyLuggageCapacity,
+      duration: '4h 45m',
+      conditions: ['No fumar', 'Parada corta en Chascomús'],
+      meetingPoint: 'Puente Pueyrredón, autopista',
+      ...createDemoRideMapGeometry('Buenos Aires', 'Pinamar'),
     },
   ],
 ]);
@@ -258,56 +637,113 @@ export const demoUpcomingTrips = [
     origin: 'Buenos Aires',
     destination: 'Pinamar',
     departureTime: '08:30',
-    arrivalTime: '12:30',
-    duration: '4h',
-    price: 18500,
+    arrivalTime: '13:15',
+    duration: '4h 45m',
+    price: 45500,
     currency: 'ARS',
     driverId: 'user-manuel',
     driverName: 'Manuel Belgrano',
     driverInitials: 'MB',
     driverRating: 4.7,
-    seats: 3,
+    seats: 4,
     availableSeats: 1,
-    date: 'Sábado 17 de mayo',
+    date: 'Sábado 24 de mayo',
     status: 'upcoming',
-    conditions: ['No fumar'],
+    conditions: ['No fumar', 'Parada corta en Chascomus'],
   },
   {
     id: 'trip-202',
-    origin: 'Palermo',
-    destination: 'Retiro',
-    departureTime: '18:45',
-    arrivalTime: '19:05',
-    duration: '20m',
-    price: 2500,
+    origin: 'Pilar',
+    destination: 'Buenos Aires',
+    departureTime: '18:15',
+    arrivalTime: '19:20',
+    duration: '1h 5m',
+    price: 18000,
     currency: 'ARS',
     driverId: 'user-cecilia',
     driverName: 'Cecilia Greirson',
     driverInitials: 'CG',
     driverRating: 4.9,
-    seats: 2,
-    availableSeats: 1,
+    seats: 3,
+    availableSeats: 2,
     date: 'Hoy',
     status: 'upcoming',
     conditions: ['Aire acondicionado'],
+  },
+  {
+    id: 'trip-203',
+    origin: 'Buenos Aires',
+    destination: 'La Plata',
+    departureTime: '07:10',
+    arrivalTime: '08:20',
+    duration: '1h 10m',
+    price: 12500,
+    currency: 'ARS',
+    driverId: 'user-lucia',
+    driverName: 'Lucía Herrera',
+    driverInitials: 'LH',
+    driverRating: 4.8,
+    seats: 3,
+    availableSeats: 1,
+    date: 'Mañana',
+    status: 'upcoming',
+    conditions: ['No fumar', 'Equipaje mediano'],
+  },
+  {
+    id: 'trip-204',
+    origin: 'Buenos Aires',
+    destination: 'Santa Fe',
+    departureTime: '06:30',
+    arrivalTime: '11:50',
+    duration: '5h 20m',
+    price: 68000,
+    currency: 'ARS',
+    driverId: 'user-cecilia',
+    driverName: 'Cecilia Greirson',
+    driverInitials: 'CG',
+    driverRating: 4.9,
+    seats: 4,
+    availableSeats: 2,
+    date: 'Lunes 26 de mayo',
+    status: 'upcoming',
+    conditions: ['Aire acondicionado', 'No fumar'],
+  },
+  {
+    id: 'trip-205',
+    origin: 'Buenos Aires',
+    destination: 'Mar de Ajo',
+    departureTime: '09:20',
+    arrivalTime: '13:50',
+    duration: '4h 30m',
+    price: 35000,
+    currency: 'ARS',
+    driverId: 'user-lucia',
+    driverName: 'Lucía Herrera',
+    driverInitials: 'LH',
+    driverRating: 4.8,
+    seats: 3,
+    availableSeats: 2,
+    date: 'Hoy',
+    status: 'upcoming',
+    conditions: ['Musica suave'],
   },
 ];
 
 export const demoHistoryTrips = [
   {
     id: 'trip-301',
-    origin: 'Retiro, Buenos Aires',
-    destination: 'Mar del Plata',
-    departureTime: '10:00',
-    arrivalTime: '14:00',
-    duration: '4h',
-    price: 12400,
+    origin: 'Buenos Aires',
+    destination: 'La Plata',
+    departureTime: '10:10',
+    arrivalTime: '11:20',
+    duration: '1h 10m',
+    price: 14000,
     currency: 'ARS',
-    driverId: 'user-cecilia',
-    driverName: 'Cecilia Greirson',
-    driverInitials: 'CG',
-    driverRating: 4.9,
-    seats: 2,
+    driverId: 'user-lucia',
+    driverName: 'Lucía Herrera',
+    driverInitials: 'LH',
+    driverRating: 4.8,
+    seats: 3,
     availableSeats: 0,
     date: '15 Dic 2025',
     status: 'completed',
@@ -315,12 +751,12 @@ export const demoHistoryTrips = [
   },
   {
     id: 'trip-302',
-    origin: 'La Plata',
-    destination: 'Córdoba',
+    origin: 'Buenos Aires',
+    destination: 'Pinamar',
     departureTime: '06:00',
-    arrivalTime: '12:30',
-    duration: '6h 30m',
-    price: 28000,
+    arrivalTime: '10:45',
+    duration: '4h 45m',
+    price: 47000,
     currency: 'ARS',
     driverId: 'user-manuel',
     driverName: 'Manuel Belgrano',
@@ -334,12 +770,50 @@ export const demoHistoryTrips = [
   },
   {
     id: 'trip-303',
-    origin: 'Rosario',
+    origin: 'Pilar',
     destination: 'Buenos Aires',
     departureTime: '14:00',
-    arrivalTime: '17:30',
-    duration: '3h 30m',
-    price: 15000,
+    arrivalTime: '15:05',
+    duration: '1h 5m',
+    price: 16500,
+    currency: 'ARS',
+    driverId: 'user-cecilia',
+    driverName: 'Cecilia Greirson',
+    driverInitials: 'CG',
+    driverRating: 4.9,
+    seats: 3,
+    availableSeats: 0,
+    date: '5 Oct 2025',
+    status: 'cancelled',
+    conditions: [],
+  },
+  {
+    id: 'trip-304',
+    origin: 'Buenos Aires',
+    destination: 'Santa Fe',
+    departureTime: '05:50',
+    arrivalTime: '11:10',
+    duration: '5h 20m',
+    price: 72000,
+    currency: 'ARS',
+    driverId: 'user-manuel',
+    driverName: 'Manuel Belgrano',
+    driverInitials: 'MB',
+    driverRating: 4.7,
+    seats: 4,
+    availableSeats: 0,
+    date: '2 Sep 2025',
+    status: 'completed',
+    conditions: [],
+  },
+  {
+    id: 'trip-305',
+    origin: 'Buenos Aires',
+    destination: 'Mar de Ajo',
+    departureTime: '09:30',
+    arrivalTime: '14:00',
+    duration: '4h 30m',
+    price: 36000,
     currency: 'ARS',
     driverId: 'user-lucia',
     driverName: 'Lucía Herrera',
@@ -347,39 +821,39 @@ export const demoHistoryTrips = [
     driverRating: 4.8,
     seats: 3,
     availableSeats: 0,
-    date: '5 Oct 2025',
-    status: 'cancelled',
+    date: '18 Ago 2025',
+    status: 'completed',
     conditions: [],
   },
 ];
 
 export const demoActiveTrip = {
   id: 'trip-401',
-  origin: 'Retiro, Buenos Aires',
-  destination: 'Mar del Plata',
+  origin: 'Buenos Aires',
+  destination: 'Mar de Ajo',
   departureTime: '08:30',
-  arrivalTime: '12:30',
-  duration: '4h',
-  price: 12400,
+  arrivalTime: '13:00',
+  duration: '4h 30m',
+  price: 34500,
   currency: 'ARS',
   driverId: 'user-cecilia',
   driverName: 'Cecilia Greirson',
   driverInitials: 'CG',
   driverRating: 4.9,
-  seats: 2,
+  seats: 3,
   availableSeats: 0,
   date: 'Hoy',
   status: 'active',
-  conditions: ['No fumar'],
+  conditions: ['No fumar', 'Aire acondicionado'],
 };
 
 // ─── Driver ─────────────────────────────────────────────────
 
 export const demoDriverStats = {
-  weeklyEarnings: 12400,
-  weeklyChangePercent: 18,
-  weeklyTrips: 4,
-  co2SavedKg: 12.4,
+  weeklyEarnings: 182500,
+  weeklyChangePercent: 24,
+  weeklyTrips: 6,
+  co2SavedKg: 38.7,
 };
 
 export const demoDriverUpcoming = [
@@ -388,15 +862,93 @@ export const demoDriverUpcoming = [
     origin: 'Buenos Aires',
     destination: 'Pinamar',
     departureTime: '08:30',
-    arrivalTime: '12:30',
-    duration: '4h',
-    price: 2500,
+    arrivalTime: '13:15',
+    duration: '4h 45m',
+    price: 45500,
     currency: 'ARS',
-    seats: 3,
+    seats: 4,
     availableSeats: 2,
-    date: 'Sábado 17 de mayo',
+    date: 'Sábado 24 de mayo',
     conditions: ['No fumar', 'Mascotas pequeñas'],
     status: 'upcoming',
+  },
+  {
+    id: 'trip-102',
+    origin: 'Buenos Aires',
+    destination: 'Santa Fe',
+    departureTime: '06:30',
+    arrivalTime: '11:50',
+    duration: '5h 20m',
+    price: 68000,
+    currency: 'ARS',
+    seats: 4,
+    availableSeats: 2,
+    date: 'Lunes 26 de mayo',
+    conditions: ['Aire acondicionado', 'No fumar'],
+    status: 'upcoming',
+  },
+  {
+    id: 'trip-103',
+    origin: 'Buenos Aires',
+    destination: 'Mar de Ajo',
+    departureTime: '09:20',
+    arrivalTime: '13:50',
+    duration: '4h 30m',
+    price: 35000,
+    currency: 'ARS',
+    seats: 3,
+    availableSeats: 1,
+    date: 'Miércoles 28 de mayo',
+    conditions: ['Musica suave'],
+    status: 'upcoming',
+  },
+];
+
+export const demoDriverCompleted = [
+  {
+    id: 'trip-111',
+    origin: 'Palermo',
+    destination: 'Pinamar',
+    departureTime: '07:40',
+    arrivalTime: '12:25',
+    duration: '4h 45m',
+    price: 75000,
+    currency: 'ARS',
+    seats: 4,
+    availableSeats: 0,
+    date: 'Lunes 18 de mayo',
+    conditions: ['No fumar', 'Una valija mediana'],
+    status: 'completed',
+  },
+  {
+    id: 'trip-112',
+    origin: 'Recoleta',
+    destination: 'La Plata',
+    departureTime: '18:10',
+    arrivalTime: '19:20',
+    duration: '1h 10m',
+    price: 42000,
+    currency: 'ARS',
+    seats: 3,
+    availableSeats: 0,
+    date: 'Viernes 15 de mayo',
+    conditions: ['Aire acondicionado'],
+    status: 'completed',
+  },
+  {
+    id: 'trip-113',
+    origin: 'Retiro',
+    destination: 'Santa Fe',
+    departureTime: '06:20',
+    arrivalTime: '11:40',
+    duration: '5h 20m',
+    price: 136000,
+    currency: 'ARS',
+    seats: 4,
+    availableSeats: 0,
+    date: 'Martes 12 de mayo',
+    conditions: ['No fumar', 'Parada corta en Rosario'],
+    status: 'completed',
   },
 ];
 

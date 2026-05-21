@@ -40,8 +40,7 @@ const config: ExpoConfig = {
   },
   plugins: [
     'expo-router',
-    // TEMP: disabled for clean builds — Didit SDK download fails from GitHub
-    // '@didit-protocol/sdk-react-native',
+    '@didit-protocol/sdk-react-native',
     [
       'expo-notifications',
       {

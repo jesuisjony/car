@@ -1,20 +1,30 @@
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
-import { View } from 'react-native';
+import { useDeferredValue, useState } from 'react';
+import { ActivityIndicator, Text, View } from 'react-native';
 
 import {
-  KeyboardPlaceholder,
   LocationRow,
   RequestBottomSheetState,
   SectionLabel,
   SheetSearchField,
+  requestColors,
 } from '../../src/components/request/PaperRequestFlow';
+import { useCitySearch } from '../../src/lib/cities';
 import { useRequestFormStore } from '../../src/store/requestForm';
+
+const SUGGESTED_DESTINATIONS = ['Santa Fe', 'Mar de Ajo', 'La Plata'];
 
 export default function RequestDestinationScreen(): JSX.Element {
   const router = useRouter();
   const { origin, destination: storedDestination, setDestination } = useRequestFormStore();
   const [destination, setDestinationLocal] = useState(storedDestination || 'Pinamar');
+  const [hasTyped, setHasTyped] = useState(false);
+  const deferredDestination = useDeferredValue(destination);
+  const { data, error, isFetching } = useCitySearch(deferredDestination, {
+    enabled: hasTyped,
+  });
+  const showSearchResults = hasTyped && destination.trim().length >= 2;
+  const cityResults = data?.items ?? [];
 
   const chooseDestination = (value: string): void => {
     setDestination(value);
@@ -26,7 +36,7 @@ export default function RequestDestinationScreen(): JSX.Element {
       origin={origin || 'Buenos Aires'}
       destination={destination || 'Pinamar'}
       title="Ciudad de destino"
-      onClosePress={() => router.push('/request')}
+      onClosePress={() => router.back()}
       onOriginPress={() => router.push('/request/origin')}
       onDestinationPress={() => undefined}
       onDatePress={() => router.push('/request/calendar')}
@@ -34,44 +44,60 @@ export default function RequestDestinationScreen(): JSX.Element {
     >
       <SheetSearchField
         value={destination}
-        onChangeText={setDestinationLocal}
+        onChangeText={(value) => {
+          setHasTyped(true);
+          setDestinationLocal(value);
+        }}
         placeholder="Pinamar"
       />
 
-      <SectionLabel>RECIENTES</SectionLabel>
-      <View>
-        <LocationRow
-          title="Retiro"
-          subtitle="Terminal de ómnibus"
-          meta="popular"
-          emphasized
-          onPress={() => chooseDestination('Retiro')}
-        />
-        <LocationRow
-          title="Aeroparque"
-          subtitle="Jorge Newbery"
-          meta="18 min"
-          onPress={() => chooseDestination('Aeroparque')}
-        />
-      </View>
-
-      <SectionLabel>DESTINOS SUGERIDOS</SectionLabel>
-      <View>
-        <LocationRow
-          title="Microcentro"
-          subtitle="Corrientes y Florida"
-          meta="16 min"
-          onPress={() => chooseDestination('Microcentro')}
-        />
-        <LocationRow
-          title="Puerto Madero"
-          subtitle="Dique 3"
-          meta="22 min"
-          onPress={() => chooseDestination('Puerto Madero')}
-        />
-      </View>
-
-      <KeyboardPlaceholder />
+      {showSearchResults ? (
+        <>
+          <SectionLabel>RESULTADOS</SectionLabel>
+          <View>
+            {cityResults.map((city) => (
+              <LocationRow
+                key={city.id}
+                title={city.name}
+                subtitle={city.admin1Name ?? city.countryCode}
+                meta={city.countryCode}
+                onPress={() => chooseDestination(city.name)}
+              />
+            ))}
+            {isFetching ? (
+              <View style={{ paddingVertical: 20, alignItems: 'center' }}>
+                <ActivityIndicator color={requestColors.secondary} />
+              </View>
+            ) : null}
+            {!isFetching && error ? (
+              <Text style={{ paddingVertical: 12, color: requestColors.secondary }}>
+                No pudimos cargar ciudades. Revisa la conexion con la API.
+              </Text>
+            ) : null}
+            {!isFetching && !error && cityResults.length === 0 ? (
+              <Text style={{ paddingVertical: 12, color: requestColors.secondary }}>
+                No encontramos ciudades para esa busqueda.
+              </Text>
+            ) : null}
+          </View>
+        </>
+      ) : (
+        <>
+          <SectionLabel>SUGERIDAS</SectionLabel>
+          <View>
+            {SUGGESTED_DESTINATIONS.map((city, index) => (
+              <LocationRow
+                key={city}
+                title={city}
+                subtitle="Ciudad disponible en demo"
+                meta={index === 0 ? 'popular' : 'ruta demo'}
+                emphasized={index === 0}
+                onPress={() => chooseDestination(city)}
+              />
+            ))}
+          </View>
+        </>
+      )}
     </RequestBottomSheetState>
   );
 }

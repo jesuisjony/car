@@ -120,6 +120,41 @@
       "when": 1700000000016,
       "tag": "0016_driver_preferences_luggage",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1700000000017,
+      "tag": "0017_cities_feature_code",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1700000000018,
+      "tag": "0018_user_bio",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1700000000019,
+      "tag": "0019_driver_background_check",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1700000000020,
+      "tag": "0020_admin_foundations",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1700000000021,
+      "tag": "0021_admin_notes",
+      "breakpoints": true
     }
   ]
 }

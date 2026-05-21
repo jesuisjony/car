@@ -3,12 +3,16 @@ import { useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useDriverDashboard } from '../../src/lib/driver';
 import { useWallet } from '../../src/lib/payments';
 
 export default function PaymentsWithdrawScreen(): JSX.Element {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { data } = useWallet();
+  const { data: dashboardData } = useDriverDashboard();
+  const balance = dashboardData?.balance;
+  const isBalanceLocked = balance?.isLocked ?? true;
+  const { data } = useWallet({ enabled: !isBalanceLocked });
   const wallet = data?.wallet;
   const [amount, setAmount] = useState('');
 
@@ -41,13 +45,25 @@ export default function PaymentsWithdrawScreen(): JSX.Element {
             className="text-body text-gray-600"
             style={{ fontFamily: 'PlusJakartaSans-Regular', lineHeight: 22 }}
           >
-            Saldo disponible: {wallet?.currency} {wallet?.balance.toLocaleString('es-AR')}
+            Saldo disponible:{' '}
+            {isBalanceLocked
+              ? (balance?.displayValue ?? 'ARS ****')
+              : `${wallet?.currency} ${wallet?.balance.toLocaleString('es-AR')}`}
           </Text>
+          {isBalanceLocked ? (
+            <Text
+              className="text-sm font-semibold text-gray-500"
+              style={{ fontFamily: 'PlusJakartaSans-SemiBold', lineHeight: 20 }}
+            >
+              {balance?.subtitle ?? 'Verificá tu perfil como conductor para habilitar balance.'}
+            </Text>
+          ) : null}
         </View>
 
         <TextInput
           value={amount}
           onChangeText={setAmount}
+          editable={!isBalanceLocked}
           keyboardType="number-pad"
           placeholder="Monto a retirar"
           className="h-15 rounded-xl border border-primary-600 bg-white px-4 text-lg font-extrabold text-primary-600"
@@ -59,7 +75,7 @@ export default function PaymentsWithdrawScreen(): JSX.Element {
       <View className="flex-1" />
 
       <Pressable
-        disabled={!amount.trim()}
+        disabled={isBalanceLocked || !amount.trim()}
         onPress={() => router.push('/payments/withdraw-sent')}
         className="h-[54px] items-center justify-center rounded-2xl bg-primary-600 disabled:opacity-40"
       >

@@ -57,6 +57,11 @@ const testDatabaseHostPort = parseUrlHostPort(
 
 const redisHostPort = parseUrlHostPort(process.env.REDIS_URL ?? 'redis://127.0.0.1:6379', 6379);
 
+const routingHostPort = parseUrlHostPort(
+  process.env.ROUTING_BASE_URL ?? 'http://127.0.0.1:5000',
+  5000,
+);
+
 const targetsByMode: Record<string, CheckTarget[]> = {
   infra: [
     {
@@ -191,6 +196,38 @@ const hasFailure = results.some((result) => !result.ok);
 for (const result of results) {
   const status = result.ok ? 'OK' : 'FAIL';
   console.log(`${status}  ${result.name}  ${result.detail}`);
+}
+
+// Optional geo checks (Valhalla / Nominatim) — warn only, do not fail
+const geoChecks: CheckTarget[] = [];
+if (
+  process.env.ROUTING_BASE_URL?.startsWith('http://127.0.0.1') ||
+  process.env.ROUTING_BASE_URL?.startsWith('http://localhost')
+) {
+  geoChecks.push({
+    kind: 'tcp',
+    name: 'osrm',
+    host: routingHostPort.host,
+    port: routingHostPort.port,
+  });
+}
+if (
+  process.env.GEOCODING_BASE_URL?.startsWith('http://127.0.0.1') ||
+  process.env.GEOCODING_BASE_URL?.startsWith('http://localhost')
+) {
+  geoChecks.push({
+    kind: 'http',
+    name: 'nominatim',
+    url: `${process.env.GEOCODING_BASE_URL}/status`,
+  });
+}
+
+if (geoChecks.length > 0) {
+  const geoResults = await runChecks(geoChecks);
+  for (const result of geoResults) {
+    const status = result.ok ? 'OK' : 'WARN';
+    console.log(`${status}  ${result.name}  ${result.detail}`);
+  }
 }
 
 if (hasFailure) {

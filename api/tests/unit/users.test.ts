@@ -30,15 +30,49 @@ describe('users routes', () => {
     });
   });
 
-  it('returns not found when a demo user has no verification fixture', async () => {
+  it('returns verification progress for the driver-upgrade demo user', async () => {
     const app = await createApiApp({ bootstrapDatabase: false });
 
     const response = await app.handle(
       new Request('http://localhost/users/user-lucia/verifications'),
     );
-    const payload = (await response.json()) as { message: string };
+    const payload = (await response.json()) as {
+      verifications: Array<{
+        label: string;
+        done: boolean;
+      }>;
+    };
 
-    expect(response.status).toBe(404);
-    expect(payload.message).toBe('User verifications not found');
+    expect(response.status).toBe(200);
+    expect(payload.verifications).toEqual([
+      { label: 'Identidad validada', done: true },
+      { label: 'Teléfono verificado', done: true },
+      { label: 'Licencia de conducir', done: false },
+      { label: 'Vehículo verificado', done: false },
+      { label: 'Antecedentes penales', done: false },
+    ]);
+  });
+
+  it('returns the public verification checklist for users without explicit progress', async () => {
+    const app = await createApiApp({ bootstrapDatabase: false });
+
+    const response = await app.handle(
+      new Request('http://localhost/users/user-marcos/verifications'),
+    );
+    const payload = (await response.json()) as {
+      verifications: Array<{
+        label: string;
+        done: boolean;
+      }>;
+    };
+
+    expect(response.status).toBe(200);
+    expect(payload.verifications).toEqual([
+      { label: 'Identidad validada', done: false },
+      { label: 'Teléfono verificado', done: true },
+      { label: 'Licencia de conducir', done: false },
+      { label: 'Vehículo verificado', done: false },
+      { label: 'Antecedentes penales', done: false },
+    ]);
   });
 });

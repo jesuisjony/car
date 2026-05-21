@@ -3,7 +3,15 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-
 import type { TextInputProps } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Icon } from '@car/ui';
+import { Icon, type IconName } from '@car/ui';
+
+import { useBottomSheetAppearHaptic } from '../../lib/haptics';
+import { FloatingGlassBottomSheetBackground } from '../sheets/FloatingGlassBottomSheetBackground';
+import {
+  floatingBottomSheetMetrics,
+  floatingBottomSheetSurfaceStyle,
+  getFloatingBottomSheetBottomGap,
+} from '../sheets/floatingBottomSheet';
 
 export const offerColors = {
   app: '#F8F6F0',
@@ -35,7 +43,7 @@ export function OfferScreen({
 }: OfferScreenProps): JSX.Element {
   const insets = useSafeAreaInsets();
   const contentStyle = {
-    paddingTop: insets.top + 10,
+    paddingTop: insets.top + 24,
     paddingBottom: Math.max(insets.bottom, 16) + 24,
     paddingHorizontal: 24,
     gap: 24,
@@ -191,6 +199,39 @@ export function OfferCard({
   );
 }
 
+export function OfferField({
+  label,
+  value,
+  placeholder,
+  iconName = 'chevronRight',
+  onPress,
+}: {
+  label: string;
+  value?: string;
+  placeholder: string;
+  iconName?: IconName;
+  onPress?: () => void;
+}): JSX.Element {
+  const hasValue = Boolean(value?.trim());
+
+  return (
+    <Pressable accessibilityRole="button" onPress={onPress} style={styles.field}>
+      <View style={styles.fieldCopy}>
+        <Text style={styles.fieldLabel}>{label}</Text>
+        <Text
+          numberOfLines={2}
+          style={[styles.fieldValue, hasValue ? null : styles.fieldPlaceholder]}
+        >
+          {hasValue ? value : placeholder}
+        </Text>
+      </View>
+      <View style={styles.fieldIcon}>
+        <Icon name={iconName} size={20} color={offerColors.secondary} strokeWidth={2.4} />
+      </View>
+    </Pressable>
+  );
+}
+
 export function OfferChoice({
   title,
   description,
@@ -227,18 +268,26 @@ export function OfferBottomSheet({
   description?: string;
   footer?: ReactNode;
 }>): JSX.Element {
+  const insets = useSafeAreaInsets();
+  const bottomGap = getFloatingBottomSheetBottomGap(insets.bottom);
+
+  useBottomSheetAppearHaptic();
+
   return (
-    <View style={styles.sheetScreen}>
+    <View style={[styles.sheetScreen, { paddingBottom: bottomGap }]}>
       <View style={styles.scrim} />
       <View style={styles.bottomSheet}>
-        <View style={styles.sheetHandle} />
-        <View style={styles.sheetHeader}>
-          <Text style={styles.sheetTitle}>{title}</Text>
-          <Icon name="x" size={22} color={offerColors.secondary} strokeWidth={2.5} />
+        <FloatingGlassBottomSheetBackground />
+        <View style={styles.bottomSheetContent}>
+          <View style={styles.sheetHandle} />
+          <View style={styles.sheetHeader}>
+            <Text style={styles.sheetTitle}>{title}</Text>
+            <Icon name="x" size={22} color={offerColors.secondary} strokeWidth={2.5} />
+          </View>
+          {description ? <Text style={styles.sheetDescription}>{description}</Text> : null}
+          <View style={styles.sheetContent}>{children}</View>
+          {footer}
         </View>
-        {description ? <Text style={styles.sheetDescription}>{description}</Text> : null}
-        <View style={styles.sheetContent}>{children}</View>
-        {footer}
       </View>
     </View>
   );
@@ -342,25 +391,26 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
   },
   input: {
-    minHeight: 60,
-    borderWidth: 1.5,
-    borderColor: offerColors.action,
-    borderRadius: 14,
+    minHeight: 74,
+    borderWidth: 1,
+    borderColor: offerColors.border,
+    borderRadius: 20,
     backgroundColor: offerColors.surface,
     paddingHorizontal: 16,
+    paddingVertical: 14,
     color: offerColors.primary,
-    fontFamily: 'PlusJakartaSans-ExtraBold',
-    fontSize: 17,
-    lineHeight: 22,
+    fontFamily: 'PlusJakartaSans-Black',
+    fontSize: 19,
+    fontWeight: '900',
+    lineHeight: 24,
   },
   centeredInput: {
     textAlign: 'center',
-    fontSize: 24,
-    letterSpacing: 4,
+    fontSize: 28,
+    letterSpacing: 1,
   },
   multilineInput: {
-    minHeight: 100,
-    paddingTop: 14,
+    minHeight: 108,
     textAlignVertical: 'top',
   },
   button: {
@@ -401,6 +451,53 @@ const styles = StyleSheet.create({
     borderColor: offerColors.action,
     borderWidth: 1.5,
   },
+  field: {
+    minHeight: 82,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: offerColors.border,
+    backgroundColor: offerColors.surface,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+  },
+  fieldCopy: {
+    minWidth: 0,
+    flex: 1,
+    gap: 4,
+  },
+  fieldLabel: {
+    color: offerColors.tertiary,
+    fontFamily: 'PlusJakartaSans-Black',
+    fontSize: 11,
+    fontWeight: '900',
+    letterSpacing: 0.8,
+    lineHeight: 15,
+    textTransform: 'uppercase',
+  },
+  fieldValue: {
+    color: offerColors.primary,
+    fontFamily: 'PlusJakartaSans-Black',
+    fontSize: 19,
+    fontWeight: '900',
+    lineHeight: 24,
+  },
+  fieldPlaceholder: {
+    color: offerColors.tertiary,
+    fontFamily: 'PlusJakartaSans-ExtraBold',
+    fontWeight: '800',
+  },
+  fieldIcon: {
+    width: 38,
+    height: 38,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 999,
+    backgroundColor: offerColors.muted,
+  },
   choice: {
     minHeight: 70,
     flexDirection: 'row',
@@ -419,8 +516,9 @@ const styles = StyleSheet.create({
   },
   choiceTitle: {
     color: offerColors.primary,
-    fontFamily: 'PlusJakartaSans-Bold',
+    fontFamily: 'PlusJakartaSans-Black',
     fontSize: 16,
+    fontWeight: '900',
     lineHeight: 20,
   },
   choiceDescription: {
@@ -444,6 +542,7 @@ const styles = StyleSheet.create({
   sheetScreen: {
     flex: 1,
     justifyContent: 'flex-end',
+    paddingHorizontal: floatingBottomSheetMetrics.horizontalInset,
     backgroundColor: offerColors.app,
   },
   scrim: {
@@ -451,12 +550,12 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(28, 28, 28, 0.38)',
   },
   bottomSheet: {
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
-    backgroundColor: offerColors.surface,
-    paddingHorizontal: 24,
-    paddingTop: 16,
-    paddingBottom: 24,
+    paddingHorizontal: floatingBottomSheetMetrics.paddingHorizontal,
+    paddingTop: floatingBottomSheetMetrics.paddingTop,
+    paddingBottom: floatingBottomSheetMetrics.paddingBottom,
+    ...floatingBottomSheetSurfaceStyle,
+  },
+  bottomSheetContent: {
     gap: 16,
   },
   sheetHandle: {

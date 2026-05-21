@@ -9,6 +9,7 @@ type StoredProgress = {
   onboardingStep: string | null;
   offerStep: string | null;
   preferredExperience: FlowExperience;
+  incompleteDiditUserIds: string[];
 };
 
 type FlowProgressState = {
@@ -16,10 +17,12 @@ type FlowProgressState = {
   onboardingStep: string | null;
   offerStep: string | null;
   preferredExperience: FlowExperience;
+  incompleteDiditUserIds: string[];
   hydrate: () => Promise<void>;
   setOnboardingStep: (step: string | null) => void;
   setOfferStep: (step: string | null) => void;
   setPreferredExperience: (experience: FlowExperience) => void;
+  setDiditIncomplete: (userId: string, incomplete: boolean) => void;
   clearOfferProgress: () => void;
 };
 
@@ -50,6 +53,9 @@ async function readProgress(): Promise<StoredProgress | null> {
     onboardingStep: parsed.onboardingStep ?? null,
     offerStep: parsed.offerStep ?? null,
     preferredExperience: parsed.preferredExperience ?? null,
+    incompleteDiditUserIds: Array.isArray(parsed.incompleteDiditUserIds)
+      ? parsed.incompleteDiditUserIds.filter((value): value is string => typeof value === 'string')
+      : [],
   };
 }
 
@@ -58,6 +64,7 @@ function persistFromState(state: FlowProgressState): void {
     onboardingStep: state.onboardingStep,
     offerStep: state.offerStep,
     preferredExperience: state.preferredExperience,
+    incompleteDiditUserIds: state.incompleteDiditUserIds,
   });
 }
 
@@ -66,6 +73,7 @@ export const useFlowProgressStore = create<FlowProgressState>((set, get) => ({
   onboardingStep: null,
   offerStep: null,
   preferredExperience: null,
+  incompleteDiditUserIds: [],
   hydrate: async () => {
     const saved = await readProgress();
 
@@ -79,6 +87,7 @@ export const useFlowProgressStore = create<FlowProgressState>((set, get) => ({
       onboardingStep: saved.onboardingStep,
       offerStep: saved.offerStep,
       preferredExperience: saved.preferredExperience,
+      incompleteDiditUserIds: saved.incompleteDiditUserIds,
     });
   },
   setOnboardingStep: (step) => {
@@ -91,6 +100,15 @@ export const useFlowProgressStore = create<FlowProgressState>((set, get) => ({
   },
   setPreferredExperience: (experience) => {
     set({ preferredExperience: experience });
+    persistFromState(get());
+  },
+  setDiditIncomplete: (userId, incomplete) => {
+    const current = get().incompleteDiditUserIds;
+    const next = incomplete
+      ? Array.from(new Set([...current, userId]))
+      : current.filter((storedUserId) => storedUserId !== userId);
+
+    set({ incompleteDiditUserIds: next });
     persistFromState(get());
   },
   clearOfferProgress: () => {

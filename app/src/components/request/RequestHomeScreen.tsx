@@ -1,0 +1,248 @@
+import { useQuery } from '@tanstack/react-query';
+import { useRouter } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { Alert, ScrollView, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { useAuthSession } from '../../lib/auth';
+import {
+  isIdentityInReview,
+  isIdentityVerified,
+  resumeDiditIdentityVerification,
+  triggerDiditIdentityVerification,
+} from '../../lib/identityVerification';
+import { useTripsHistory, useTripsUpcoming } from '../../lib/trips';
+import { getFirstName, useCurrentUser } from '../../lib/user';
+import { getDiditKycStatus } from '../../lib/verification';
+import { useFlowProgressStore } from '../../store/flowProgress';
+import { useRequestFormStore } from '../../store/requestForm';
+import { TopGlassScrollOverlay, topGlassScrollPaddingTop } from '../GlassChrome';
+import {
+  RequestBottomNav,
+  RequestBottomSheet,
+  RequestHomeContent,
+  VerificationPromptBanner,
+  requestColors,
+} from './PaperRequestFlow';
+import { CalendarSheet, DestinationSheet, OriginSheet } from './RequestSheets';
+
+const DEFAULT_ORIGIN = 'Buenos Aires';
+
+type RequestHomeScreenProps = {
+  showBottomNav?: boolean;
+  testID?: string;
+};
+
+export function RequestHomeScreen({
+  showBottomNav = true,
+  testID,
+}: RequestHomeScreenProps): JSX.Element {
+  const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const { isAuthenticated, isPending, user: sessionUser } = useAuthSession();
+  const { data: userData } = useCurrentUser({ enabled: isAuthenticated });
+  const { data: upcomingData } = useTripsUpcoming({ enabled: isAuthenticated });
+  const { data: historyData } = useTripsHistory({ enabled: isAuthenticated });
+  const incompleteDiditUserIds = useFlowProgressStore((state) => state.incompleteDiditUserIds);
+  const { origin, destination, date, setOrigin, setDestination, setDate } = useRequestFormStore();
+
+  const [activeSheet, setActiveSheet] = useState<'origin' | 'destination' | 'date' | null>(null);
+  const [isStartingVerification, setIsStartingVerification] = useState(false);
+  const sessionUserId = sessionUser?.id ?? null;
+  const sessionVerificationStatus = sessionUser?.verificationStatus ?? null;
+  const diditStatusQuery = useQuery({
+    queryKey: ['verification', 'kyc-status', sessionUserId],
+    queryFn: () => getDiditKycStatus(sessionUserId ?? ''),
+    enabled: Boolean(sessionUserId),
+  });
+
+  useEffect(() => {
+    if (!origin) {
+      setOrigin(DEFAULT_ORIGIN);
+    }
+  }, [origin, setOrigin]);
+
+  const user = userData?.user;
+  const accountVerificationStatus = sessionVerificationStatus;
+  const greetingName =
+    getFirstName(user?.name) ??
+    getFirstName(sessionUser?.fullName) ??
+    getFirstName(sessionUser?.name);
+  const diditStatus = diditStatusQuery.data?.localStatus ?? null;
+  const identityPendingReview =
+    isIdentityInReview(accountVerificationStatus) || isIdentityInReview(diditStatus);
+  const diditIncomplete =
+    Boolean(sessionUserId && incompleteDiditUserIds.includes(sessionUserId)) ||
+    diditStatus === 'abandoned';
+  const shouldVerifyIdentity =
+    isAuthenticated &&
+    Boolean(sessionUserId) &&
+    !identityPendingReview &&
+    !isIdentityVerified(accountVerificationStatus) &&
+    diditStatus !== 'dni_verified' &&
+    !isIdentityVerified(diditStatus);
+
+  const recentRoutes =
+    historyData?.items.slice(0, 2).map((trip) => ({
+      id: trip.id,
+      from: trip.origin,
+      to: trip.destination,
+      subtitle: `${trip.date} · ${trip.departureTime}`,
+      price: `${trip.currency} ${trip.price.toLocaleString('es-AR')}`,
+    })) ?? [];
+
+  const upcomingTrips =
+    upcomingData?.items.map((trip) => ({
+      id: trip.id,
+      title: `Viaje a ${trip.destination}`,
+      subtitle: `${trip.date} · ${trip.departureTime}`,
+      detail: `${trip.driverName ?? 'Conductor'} · ${trip.origin} → ${trip.destination}`,
+      price: `${trip.currency} ${trip.price.toLocaleString('es-AR')}`,
+      status: trip.status === 'upcoming' ? 'CONFIRMADO' : trip.status.toUpperCase(),
+      statusVariant: 'success' as const,
+    })) ?? [];
+
+  const handleCloseSheet = (): void => setActiveSheet(null);
+
+  const handleDestinationSelect = (value: string): void => {
+    setDestination(value);
+    handleCloseSheet();
+
+    if ((origin || DEFAULT_ORIGIN).trim().length > 0) {
+      router.push('/request/results');
+    }
+  };
+
+  const handleSearchPress = (): void => {
+    if (destination.trim().length === 0) {
+      setActiveSheet('destination');
+      return;
+    }
+
+    router.push('/request/results');
+  };
+
+  const handleVerificationPress = async (): Promise<void> => {
+    if (!isAuthenticated || !sessionUserId) {
+      router.push('/(auth)/sign-up');
+      return;
+    }
+
+    if (isStartingVerification) {
+      return;
+    }
+
+    setIsStartingVerification(true);
+    try {
+      const resumeUrl = diditStatusQuery.data?.verificationUrl;
+      if (resumeUrl) {
+        await resumeDiditIdentityVerification(resumeUrl);
+      } else {
+        await triggerDiditIdentityVerification(sessionUserId);
+      }
+      await diditStatusQuery.refetch();
+    } catch (error) {
+      Alert.alert(
+        'No pudimos abrir la verificación',
+        error instanceof Error ? error.message : 'Intentá de nuevo en unos minutos.',
+      );
+    } finally {
+      setIsStartingVerification(false);
+    }
+  };
+
+  return (
+    <View testID={testID} style={{ flex: 1, backgroundColor: requestColors.app }}>
+      <ScrollView
+        style={{ flex: 1 }}
+        contentContainerStyle={{
+          paddingTop: topGlassScrollPaddingTop(insets.top),
+          paddingHorizontal: 24,
+          gap: 16,
+          paddingBottom: showBottomNav
+            ? Math.max(insets.bottom, 16) + 112
+            : Math.max(insets.bottom, 16) + 32,
+        }}
+      >
+        <RequestHomeContent
+          origin={origin || DEFAULT_ORIGIN}
+          destination={destination}
+          dateLabel={date || 'Hoy'}
+          userName={greetingName ?? 'Viajero'}
+          userInitials={user?.initials ?? '—'}
+          belowSearchContent={
+            !isPending && !isAuthenticated ? (
+              <VerificationPromptBanner
+                testID="verification-prompt-sign-up"
+                title="Creá tu cuenta"
+                description="Sube tus documentos, de esta forma hacemos que los viajes sean seguros"
+                disabled={false}
+                onPress={() => router.push('/(auth)/sign-up')}
+              />
+            ) : shouldVerifyIdentity ? (
+              <VerificationPromptBanner
+                disabled={isStartingVerification}
+                title={diditIncomplete ? 'Termina tu verificación' : 'Verifica tu identidad'}
+                description={
+                  diditIncomplete
+                    ? 'Te faltaron unos pasos por completar para que te verifiquemos'
+                    : 'Sube tus documentos, de esta forma hacemos que los viajes sean seguros'
+                }
+                onPress={() => {
+                  void handleVerificationPress();
+                }}
+              />
+            ) : identityPendingReview ? (
+              <VerificationPromptBanner
+                iconName="clock"
+                testID="verification-pending-review-banner"
+                title="Verificación en revisión"
+                description="Estamos revisando tus documentos. Te avisamos cuando tu cuenta esté lista para viajar."
+              />
+            ) : null
+          }
+          recentRoutes={recentRoutes}
+          upcomingTrips={upcomingTrips}
+          onOriginPress={() => setActiveSheet('origin')}
+          onDestinationPress={() => setActiveSheet('destination')}
+          onDatePress={() => setActiveSheet('date')}
+          onSearchPress={handleSearchPress}
+          onOfferPress={() => router.push('/offer')}
+        />
+      </ScrollView>
+
+      <TopGlassScrollOverlay />
+
+      {showBottomNav ? <RequestBottomNav /> : null}
+
+      {activeSheet === 'origin' && (
+        <RequestBottomSheet title="Ciudad de origen" onClosePress={handleCloseSheet}>
+          <OriginSheet
+            onSelect={(value) => {
+              setOrigin(value);
+              setActiveSheet('destination');
+            }}
+          />
+        </RequestBottomSheet>
+      )}
+
+      {activeSheet === 'destination' && (
+        <RequestBottomSheet title="Ciudad de destino" onClosePress={handleCloseSheet}>
+          <DestinationSheet onSelect={handleDestinationSelect} />
+        </RequestBottomSheet>
+      )}
+
+      {activeSheet === 'date' && (
+        <RequestBottomSheet title="Elegí fecha" onClosePress={handleCloseSheet}>
+          <CalendarSheet
+            initialDate={date ?? undefined}
+            onApply={(selectedDate) => {
+              setDate(selectedDate);
+              handleCloseSheet();
+            }}
+          />
+        </RequestBottomSheet>
+      )}
+    </View>
+  );
+}

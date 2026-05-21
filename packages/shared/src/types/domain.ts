@@ -56,6 +56,13 @@ export type NearbyRide = RideSummary & {
   distanceMeters: number;
   destinationCoords: LatLng;
   originCoords?: LatLng;
+  driverId?: string;
+  driverName?: string;
+  driverInitials?: string;
+  driverRating?: number;
+  availableSeats?: number;
+  duration?: string;
+  routeCoordinates?: Array<{ latitude: number; longitude: number }>;
 };
 
 export type NearbyRidesResponse = {

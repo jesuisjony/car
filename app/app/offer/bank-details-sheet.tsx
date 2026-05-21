@@ -13,11 +13,7 @@ export default function OfferBankDetailsSheetScreen(): JSX.Element {
     <OfferBottomSheet
       title="Datos bancarios"
       description="Cargá tu CBU o alias para recibir el dinero del viaje."
-      footer={
-        <OfferButton onPress={() => router.push('/offer/payment-method-sheet')}>
-          Guardar y volver
-        </OfferButton>
-      }
+      footer={<OfferButton onPress={() => router.back()}>Guardar y volver</OfferButton>}
     >
       <OfferInput value="" onChangeText={() => undefined} placeholder="CBU o alias" />
     </OfferBottomSheet>

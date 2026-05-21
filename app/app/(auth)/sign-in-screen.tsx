@@ -1,11 +1,13 @@
-import { Link, useRouter } from 'expo-router';
+import { Link, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import {
+  AuthAppleIcon,
   AuthButton,
   AuthDivider,
   AuthErrorMessage,
+  AuthGoogleIcon,
   AuthMiniMark,
   AuthScreen,
   AuthTitleBlock,
@@ -14,9 +16,19 @@ import {
 } from '../../src/components/auth/PaperAuthFlow';
 import { captureAnalyticsEvent } from '../../src/lib/analytics';
 import { startSocialSignIn } from '../../src/lib/auth';
+import {
+  getAuthEntryIntent,
+  getAuthRedirectHref,
+  getAuthRedirectParam,
+} from '../../src/lib/authRedirect';
 
 export default function SignInScreen(): JSX.Element {
   const router = useRouter();
+  const params = useLocalSearchParams<{ intent?: string; next?: string }>();
+  const intent = getAuthEntryIntent(params.intent);
+  const next = getAuthRedirectParam(params.next);
+  const redirectHref = getAuthRedirectHref(params.next);
+  const authParams = intent ? { intent, next } : next ? { next } : undefined;
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [submittingProvider, setSubmittingProvider] = useState<'apple' | 'google' | null>(null);
 
@@ -26,7 +38,7 @@ export default function SignInScreen(): JSX.Element {
     try {
       await startSocialSignIn(provider);
       captureAnalyticsEvent('social auth started', { source: 'entry_account_sign_in', provider });
-      router.replace('/(root)/(tabs)');
+      router.replace(redirectHref);
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : 'No pudimos iniciar este proveedor');
     } finally {
@@ -37,7 +49,7 @@ export default function SignInScreen(): JSX.Element {
   return (
     <AuthScreen
       footer={
-        <Link href="/(auth)/sign-up" asChild>
+        <Link href={{ pathname: '/(auth)/sign-up', params: authParams }} asChild>
           <Text style={styles.footerLink}>¿No tenés cuenta? Crear cuenta</Text>
         </Link>
       }
@@ -45,8 +57,12 @@ export default function SignInScreen(): JSX.Element {
       <PaperAuthHeader onBackPress={() => router.back()} />
 
       <AuthTitleBlock
-        title="Iniciar sesión"
-        subtitle="Entrá con tu cuenta para buscar viajes, ofrecer asientos y gestionar tus pagos."
+        title={intent === 'verification' ? 'Iniciá sesión para verificarte' : 'Iniciar sesión'}
+        subtitle={
+          intent === 'verification'
+            ? 'Entrá con tu cuenta y te llevamos directo al siguiente paso de verificación.'
+            : 'Entrá con tu cuenta para buscar viajes, ofrecer asientos y gestionar tus pagos.'
+        }
       />
 
       <View style={styles.buttonStack}>
@@ -55,7 +71,7 @@ export default function SignInScreen(): JSX.Element {
             void handleSocialStart('apple');
           }}
           disabled={submittingProvider !== null}
-          leading={<Text style={styles.primaryIcon}>A</Text>}
+          leading={<AuthAppleIcon inverted />}
         >
           {submittingProvider === 'apple' ? 'Abriendo Apple...' : 'Continuar con Apple'}
         </AuthButton>
@@ -66,7 +82,7 @@ export default function SignInScreen(): JSX.Element {
             void handleSocialStart('google');
           }}
           disabled={submittingProvider !== null}
-          leading={<AuthMiniMark label="G" />}
+          leading={<AuthGoogleIcon />}
         >
           {submittingProvider === 'google' ? 'Abriendo Google...' : 'Continuar con Google'}
         </AuthButton>
@@ -74,7 +90,7 @@ export default function SignInScreen(): JSX.Element {
 
       <AuthDivider />
 
-      <Link href="/(auth)/sign-in-email" asChild>
+      <Link href={{ pathname: '/(auth)/sign-in-email', params: authParams }} asChild>
         <AuthButton variant="secondary" leading={<AuthMiniMark label="@" />}>
           Continuar con email
         </AuthButton>
@@ -88,12 +104,6 @@ export default function SignInScreen(): JSX.Element {
 const styles = StyleSheet.create({
   buttonStack: {
     gap: 12,
-  },
-  primaryIcon: {
-    color: authColors.surface,
-    fontSize: 18,
-    lineHeight: 22,
-    fontWeight: '900',
   },
   footerLink: {
     color: authColors.secondary,

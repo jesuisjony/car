@@ -1,15 +1,53 @@
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '@car/ui';
 
-/* eslint-disable @typescript-eslint/no-explicit-any */
+import { triggerNavItemHaptic } from '../lib/haptics';
+import { GlassSurface } from './GlassChrome';
 
 type TabConfig = {
   name: string;
   label: string;
   iconName: 'home' | 'car' | 'messageCircle' | 'user' | 'map';
 };
+
+type TabBarRoute = {
+  key: string;
+  name: string;
+};
+
+type TabBarDescriptor = {
+  options: {
+    tabBarAccessibilityLabel?: string;
+    tabBarButtonTestID?: string;
+  };
+};
+
+type TabBarProps = {
+  state: {
+    index: number;
+    routes: TabBarRoute[];
+  };
+  descriptors: Record<string, TabBarDescriptor>;
+  navigation: {
+    emit: (event: {
+      type: 'tabPress' | 'tabLongPress';
+      target: string;
+      canPreventDefault?: boolean;
+    }) => unknown;
+    navigate: (name: string) => void;
+  };
+};
+
+function isDefaultPrevented(event: unknown): boolean {
+  return (
+    typeof event === 'object' &&
+    event !== null &&
+    'defaultPrevented' in event &&
+    Boolean(event.defaultPrevented)
+  );
+}
 
 const tabs: TabConfig[] = [
   { name: 'index', label: 'Inicio', iconName: 'home' },
@@ -19,22 +57,35 @@ const tabs: TabConfig[] = [
   { name: 'profile', label: 'Perfil', iconName: 'user' },
 ];
 
-export function TabBar(props: any): JSX.Element {
+export function TabBar(props: TabBarProps): JSX.Element {
   const { state, descriptors, navigation } = props;
   const insets = useSafeAreaInsets();
 
   return (
     <View
-      className="border-t border-gray-200 bg-white px-4 pt-2"
-      style={{ paddingBottom: Math.max(insets.bottom, 8) }}
+      pointerEvents="box-none"
+      className="px-4 pt-2"
+      style={{
+        position: 'absolute',
+        left: 0,
+        right: 0,
+        bottom: 0,
+        paddingBottom: Math.max(insets.bottom, 8),
+        backgroundColor: 'transparent',
+      }}
     >
-      <View className="h-16 flex-row items-center justify-around">
-        {state.routes.map((route: any, index: number) => {
+      <GlassSurface
+        className="h-16 flex-row items-center justify-around overflow-hidden rounded-3xl border border-white/70"
+        intensity={50}
+        overlayColor="rgba(255, 255, 255, 0.04)"
+        style={styles.tabPill}
+      >
+        {state.routes.map((route, index) => {
           const tab = tabs.find((t) => t.name === route.name);
           if (!tab) return null;
 
           const isFocused = state.index === index;
-          const { options } = descriptors[route.key];
+          const options = descriptors[route.key]?.options ?? {};
 
           const onPress = (): void => {
             const event = navigation.emit({
@@ -43,7 +94,7 @@ export function TabBar(props: any): JSX.Element {
               canPreventDefault: true,
             });
 
-            if (!isFocused && !event.defaultPrevented) {
+            if (!isFocused && !isDefaultPrevented(event)) {
               navigation.navigate(route.name);
             }
           };
@@ -62,11 +113,23 @@ export function TabBar(props: any): JSX.Element {
               accessibilityState={isFocused ? { selected: true } : {}}
               accessibilityLabel={options.tabBarAccessibilityLabel}
               testID={options.tabBarButtonTestID}
+              onPressIn={triggerNavItemHaptic}
               onPress={onPress}
               onLongPress={onLongPress}
-              className={`h-13 w-14 items-center justify-center gap-1 rounded-2xl ${
-                isFocused ? 'bg-accent-100' : 'bg-transparent'
+              className={`h-13 flex-1 items-center justify-center gap-1 rounded-2xl ${
+                isFocused ? 'bg-white/60' : 'bg-transparent'
               }`}
+              style={
+                isFocused
+                  ? {
+                      shadowColor: '#111111',
+                      shadowOffset: { width: 0, height: 8 },
+                      shadowOpacity: 0.08,
+                      shadowRadius: 16,
+                      elevation: 4,
+                    }
+                  : undefined
+              }
             >
               <Icon
                 name={tab.iconName}
@@ -75,6 +138,7 @@ export function TabBar(props: any): JSX.Element {
                 className={isFocused ? 'text-primary-600' : 'text-gray-500'}
               />
               <Text
+                numberOfLines={1}
                 className={`text-xs ${
                   isFocused ? 'font-bold text-primary-600' : 'font-semibold text-gray-600'
                 }`}
@@ -84,7 +148,17 @@ export function TabBar(props: any): JSX.Element {
             </Pressable>
           );
         })}
-      </View>
+      </GlassSurface>
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  tabPill: {
+    shadowColor: '#111111',
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.08,
+    shadowRadius: 24,
+    elevation: 14,
+  },
+});
