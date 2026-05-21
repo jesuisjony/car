@@ -47,6 +47,9 @@ test-results
 # Drizzle
 api/drizzle
 
+# Generated AdminJS frontend bundle
+api/.adminjs/
+
 # Legacy waitlist media artifacts (to be cleaned from working tree)
 web/assets/libertador.png
 web/20260512_184729_1.mp4

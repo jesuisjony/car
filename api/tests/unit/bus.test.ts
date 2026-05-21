@@ -22,6 +22,13 @@ function getDateKey(value: string): string {
   return [year, month, day].join('-');
 }
 
+function addDaysDateKey(value: string, days: number): string {
+  const date = new Date(value);
+  date.setUTCDate(date.getUTCDate() + days);
+
+  return getDateKey(date.toISOString());
+}
+
 describe('bus routes', () => {
   const demoPassenger = {
     passengerType: 'adult',
@@ -68,6 +75,45 @@ describe('bus routes', () => {
       destinationTerminal: 'Terminal Pinamar, dársena 3',
     });
     expect(body.items[0]?.seatPrices.length).toBeGreaterThan(1);
+  });
+
+  it('filters demo bus trips by date query param', async () => {
+    const app = await createApiApp({ bootstrapDatabase: false });
+    const pinamarTrip = demoBusTrips.find((trip) => trip.id === 'bus-1002');
+
+    if (!pinamarTrip) {
+      throw new Error('Demo Pinamar bus trip is missing');
+    }
+
+    const date = getDateKey(pinamarTrip.departureAt);
+    const nextDate = addDaysDateKey(pinamarTrip.departureAt, 1);
+    const matchingResponse = await app.handle(
+      new Request(
+        `http://localhost/bus/trips?origin=Buenos%20Aires&destination=Pinamar&date=${date}`,
+      ),
+    );
+    const nonMatchingResponse = await app.handle(
+      new Request(
+        `http://localhost/bus/trips?origin=Buenos%20Aires&destination=Pinamar&date=${nextDate}`,
+      ),
+    );
+
+    expect(matchingResponse.status).toBe(200);
+    expect(nonMatchingResponse.status).toBe(200);
+
+    const matchingBody = (await matchingResponse.json()) as {
+      items: Array<{ departureAt: string }>;
+      total: number;
+    };
+    const nonMatchingBody = (await nonMatchingResponse.json()) as {
+      items: Array<{ departureAt: string }>;
+      total: number;
+    };
+
+    expect(matchingBody.total).toBeGreaterThan(0);
+    expect(matchingBody.items.every((trip) => getDateKey(trip.departureAt) === date)).toBe(true);
+    expect(nonMatchingBody.total).toBe(0);
+    expect(nonMatchingBody.items).toEqual([]);
   });
 
   it('has at least three bus options for each primary demo destination', async () => {

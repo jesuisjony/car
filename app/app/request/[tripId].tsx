@@ -61,6 +61,10 @@ function getLuggageCapacityRows(luggageCapacity: LuggageCapacity): LuggageCapaci
   return rows.length > 0 ? rows : [{ iconName: 'backpack', label: 'Sin equipaje', value: '0' }];
 }
 
+function isBusTripId(tripId: string | undefined): boolean {
+  return tripId?.startsWith('bus-') === true || tripId?.startsWith('p10:') === true;
+}
+
 export default function RequestTripDetailScreen(): JSX.Element {
   const router = useRouter();
   const { tripId } = useLocalSearchParams<{ tripId: string }>();
@@ -73,7 +77,7 @@ export default function RequestTripDetailScreen(): JSX.Element {
   } = useRequestFormStore();
   const baggageNavigationLockedRef = useRef(false);
   const [isOpeningBaggage, setIsOpeningBaggage] = useState(false);
-  const isBusTrip = tripId?.startsWith('bus-') ?? false;
+  const isBusTrip = isBusTripId(tripId);
 
   useFocusEffect(
     useCallback(() => {

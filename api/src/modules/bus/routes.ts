@@ -35,6 +35,16 @@ function matchesBusCityFilter(city: string, query: string | undefined): boolean 
   return normalizeSearchText(city).includes(normalizedQuery);
 }
 
+function matchesBusDateFilter(departureAt: string, query: string | undefined): boolean {
+  const dateKey = normalizeDateKey(query);
+
+  if (!dateKey) {
+    return true;
+  }
+
+  return formatDateKey(new Date(departureAt)) === dateKey;
+}
+
 function formatDateKey(value: Date): string {
   const parts = new Intl.DateTimeFormat('en-US', {
     timeZone: ARGENTINA_TIME_ZONE,
@@ -427,7 +437,8 @@ export const busRoutes = new Elysia({ prefix: '/bus' })
       const items = demoBusTrips.filter(
         (trip) =>
           matchesBusCityFilter(trip.originCity, query.origin) &&
-          matchesBusCityFilter(trip.destinationCity, query.destination),
+          matchesBusCityFilter(trip.destinationCity, query.destination) &&
+          matchesBusDateFilter(trip.departureAt, query.date),
       );
 
       return {
