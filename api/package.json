@@ -16,11 +16,12 @@
     "clean": "rm -rf dist",
     "catalog:import": "bun src/scripts/import-car-catalog.ts",
     "db:generate": "drizzle-kit generate --config drizzle.config.ts",
-    "db:migrate": "drizzle-kit migrate --config drizzle.config.ts"
+    "db:migrate": "bun -e \"import { ensureDatabaseMigrated } from './src/lib/db-migrate.ts'; await ensureDatabaseMigrated();\""
   },
   "dependencies": {
-    "@better-auth/drizzle-adapter": "latest",
     "@adminjs/sql": "^2.2.6",
+    "@babel/plugin-syntax-import-assertions": "^7.28.6",
+    "@better-auth/drizzle-adapter": "latest",
     "@better-auth/expo": "latest",
     "@car/integrations": "workspace:*",
     "@car/integrations-ar": "workspace:*",
@@ -37,8 +38,8 @@
     "elysia": "^1.2.10",
     "ioredis": "^5.8.2",
     "jose": "^5.9.6",
-    "posthog-node": "^5.9.1",
     "postgres": "^3.4.5",
+    "posthog-node": "^5.9.1",
     "twilio": "latest",
     "zod": "^3.24.1"
   },
