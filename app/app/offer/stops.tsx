@@ -1,16 +1,15 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Icon } from '@car/ui';
+import { Icon, PrimaryButton } from '@car/ui';
 
 import {
-  OfferButton,
   OfferCard,
   OfferField,
   OfferHeader,
   OfferProgressBar,
-  OfferScreen,
   OfferTitleBlock,
   offerColors,
 } from '../../src/components/offer/PaperOfferFlow';
@@ -20,6 +19,7 @@ import { useOfferFormStore } from '../../src/store/offerForm';
 
 export default function OfferStopsScreen(): JSX.Element {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const stops = useOfferFormStore((state) => state.stops);
   const addStop = useOfferFormStore((state) => state.addStop);
   const removeStop = useOfferFormStore((state) => state.removeStop);
@@ -30,41 +30,64 @@ export default function OfferStopsScreen(): JSX.Element {
     setIsCitySheetOpen(false);
   };
 
+  const handleContinue = (): void => {
+    router.push('/offer/schedule');
+  };
+
   return (
-    <OfferScreen
-      footer={<OfferButton onPress={() => router.push('/offer/schedule')}>Continuar</OfferButton>}
-    >
-      <OfferHeader stepText="Paso 3 de 9" onBackPress={() => router.back()} />
-      <OfferProgressBar step={3} total={9} />
-      <OfferTitleBlock
-        title="¿Hacés paradas?"
-        subtitle="Agregá paradas intermedias para que más pasajeros encuentren tu viaje."
-      />
+    <>
+      <View style={styles.screen}>
+        <ScrollView
+          style={styles.scroll}
+          contentContainerStyle={[styles.scrollContent, { paddingTop: insets.top + 24 }]}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          <OfferHeader stepText="Paso 3 de 9" onBackPress={() => router.back()} />
+          <OfferProgressBar step={3} total={9} />
+          <OfferTitleBlock
+            title="¿Hacés paradas?"
+            subtitle="Agregá paradas intermedias para que más pasajeros encuentren tu viaje."
+          />
 
-      <View style={{ gap: 12 }}>
-        {stops.map((stop, index) => (
-          <OfferCard key={`${stop}-${index}`} style={styles.stopCard}>
-            <View style={styles.stopCopy}>
-              <Text style={styles.stopLabel}>PARADA {index + 1}</Text>
-              <Text style={styles.stopTitle}>{stop}</Text>
-            </View>
-            <Pressable
-              accessibilityLabel={`Eliminar parada ${stop}`}
-              accessibilityRole="button"
-              onPress={() => removeStop(index)}
-              style={styles.removeButton}
-            >
-              <Icon name="x" size={18} color={offerColors.secondary} strokeWidth={2.5} />
-            </Pressable>
-          </OfferCard>
-        ))}
+          <View style={styles.stopsSection}>
+            {stops.map((stop, index) => (
+              <OfferCard key={`${stop}-${index}`} style={styles.stopCard}>
+                <View style={styles.stopCopy}>
+                  <Text style={styles.stopLabel}>PARADA {index + 1}</Text>
+                  <Text style={styles.stopTitle}>{stop}</Text>
+                </View>
+                <Pressable
+                  accessibilityLabel={`Eliminar parada ${stop}`}
+                  accessibilityRole="button"
+                  onPress={() => removeStop(index)}
+                  style={styles.removeButton}
+                >
+                  <Icon name="x" size={18} color={offerColors.secondary} strokeWidth={2.5} />
+                </Pressable>
+              </OfferCard>
+            ))}
 
-        <OfferField
-          label="Ciudad de parada"
-          placeholder="Agregar parada"
-          iconName="search"
-          onPress={() => setIsCitySheetOpen(true)}
-        />
+            <OfferField
+              label="Ciudad de parada"
+              placeholder="Agregar parada"
+              iconName="search"
+              onPress={() => setIsCitySheetOpen(true)}
+            />
+          </View>
+        </ScrollView>
+
+        <View
+          style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 16) + 16 }]}
+          pointerEvents="box-none"
+        >
+          <PrimaryButton size="lg" onPress={handleContinue}>
+            Continuar
+          </PrimaryButton>
+          {stops.length === 0 ? (
+            <Text style={styles.footerHint}>Las paradas son opcionales</Text>
+          ) : null}
+        </View>
       </View>
 
       {isCitySheetOpen ? (
@@ -96,11 +119,41 @@ export default function OfferStopsScreen(): JSX.Element {
           />
         </RequestBottomSheet>
       ) : null}
-    </OfferScreen>
+    </>
   );
 }
 
 const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+    backgroundColor: offerColors.app,
+  },
+  scroll: {
+    flex: 1,
+    minHeight: 0,
+  },
+  scrollContent: {
+    paddingHorizontal: 24,
+    gap: 24,
+    paddingBottom: 24,
+  },
+  stopsSection: {
+    gap: 12,
+  },
+  footer: {
+    flexShrink: 0,
+    gap: 8,
+    paddingHorizontal: 24,
+    paddingTop: 12,
+    backgroundColor: offerColors.app,
+  },
+  footerHint: {
+    color: offerColors.secondary,
+    fontFamily: 'PlusJakartaSans-Medium',
+    fontSize: 13,
+    lineHeight: 18,
+    textAlign: 'center',
+  },
   stopCard: {
     minHeight: 64,
     flexDirection: 'row',

@@ -1,6 +1,8 @@
 import type { PropsWithChildren } from 'react';
 import { Pressable, StyleSheet, Text, type ViewStyle, type TextStyle } from 'react-native';
 
+import { getPressedFeedbackStyle } from '../pressableStyle';
+
 type SecondaryButtonSize = 'sm' | 'md' | 'lg';
 
 type SecondaryButtonProps = PropsWithChildren<{
@@ -51,7 +53,12 @@ export function SecondaryButton({
 }: SecondaryButtonProps): JSX.Element {
   return (
     <Pressable
-      style={[styles.buttonBase, buttonSizeStyles[size], disabled ? styles.buttonDisabled : null]}
+      style={({ pressed }) => [
+        styles.buttonBase,
+        buttonSizeStyles[size],
+        disabled ? styles.buttonDisabled : null,
+        getPressedFeedbackStyle(pressed, disabled),
+      ]}
       className={joinClasses(
         'items-center justify-center border border-gray-200 bg-surface active:bg-gray-50',
         'disabled:bg-muted disabled:border-gray-200',

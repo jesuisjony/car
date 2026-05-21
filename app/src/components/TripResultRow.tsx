@@ -1,8 +1,10 @@
-import type { LuggageCapacity } from '@car/shared';
-import { Icon, type IconName } from '@car/ui';
+import type { LuggageCapacity, VehicleSummary } from '@car/shared';
+import { Icon, getPressedFeedbackStyle, type IconName } from '@car/ui';
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
 import { requestColors } from './request/PaperRequestFlow';
+
+const RESULT_OUTLINE_COLOR = requestColors.action;
 
 export type TripResultRide = {
   id: string;
@@ -18,6 +20,7 @@ export type TripResultRide = {
   driverInitials?: string;
   driverName?: string;
   driverRating?: number;
+  vehicle?: VehicleSummary;
   availableSeats?: number;
   duration?: string;
 };
@@ -75,16 +78,22 @@ function getDriverFirstName(driverName: string | undefined): string {
   return firstName && firstName.length > 0 ? firstName : 'Conductor';
 }
 
+function formatVehicleSummary(vehicle: VehicleSummary | undefined): string | null {
+  if (!vehicle) {
+    return null;
+  }
+
+  return `${vehicle.brand} ${vehicle.model} ${vehicle.year}`;
+}
+
 export function TripResultRow({
   ride,
   highlighted,
-  selected,
   onPress,
   onDriverPress,
 }: {
   ride: TripResultRide;
   highlighted: boolean;
-  selected: boolean;
   onPress: () => void;
   onDriverPress: () => void;
 }): JSX.Element {
@@ -94,6 +103,7 @@ export function TripResultRow({
   const departureTime = formatRideClockTime(ride.departureAt);
   const luggageRows = getLuggageCapacityRows(ride.luggageCapacity);
   const luggageSummary = formatLuggageCapacitySummary(luggageRows);
+  const vehicleSummary = formatVehicleSummary(ride.vehicle);
   const showsInlineLuggage = width < 640;
   const arrivalTime = formatRideClockTime(
     Number.isNaN(departure.getTime())
@@ -104,110 +114,122 @@ export function TripResultRow({
   return (
     <Pressable
       onPress={onPress}
-      style={[styles.resultCard, highlighted ? styles.resultCardHighlighted : null]}
+      style={({ pressed }) => [styles.resultCardPressable, getPressedFeedbackStyle(pressed)]}
     >
-      <View
-        style={[styles.selectionIndicator, selected ? styles.selectionIndicatorSelected : null]}
-      >
-        {selected ? <View style={styles.selectionIndicatorDot} /> : null}
-      </View>
-
-      <View style={styles.resultTop}>
-        <View style={styles.timeColumn}>
-          <Text style={styles.timeText}>{departureTime}</Text>
-          <Text style={styles.durationText}>{durationMinutes}m</Text>
-          <Text style={styles.timeText}>{arrivalTime}</Text>
-        </View>
-        <View style={styles.routeRail}>
-          <View style={styles.routeDot} />
-          <View style={styles.routeStem} />
-          <View style={styles.routeDot} />
-        </View>
-        <View style={styles.routeColumn}>
-          <Text style={styles.routeCity} numberOfLines={1}>
-            {ride.originCity}
-          </Text>
-          <Text style={styles.routeCity} numberOfLines={1}>
-            {ride.destinationCity}
-          </Text>
-        </View>
-      </View>
-
-      <View style={styles.priceRow}>
-        <View style={styles.pricePill}>
-          <Text style={styles.pricePillText} numberOfLines={1}>
-            ARS {(ride.seatPriceArsCents / 100).toLocaleString('es-AR')}
-          </Text>
-        </View>
-      </View>
-      <Pressable
-        accessibilityRole={ride.driverId ? 'button' : undefined}
-        disabled={!ride.driverId}
-        onPress={(event) => {
-          event.stopPropagation();
-          onDriverPress();
-        }}
-        style={styles.driverRow}
-      >
-        <View style={styles.driverAvatar}>
-          <Text style={styles.driverAvatarText}>{ride.driverInitials ?? 'C'}</Text>
-        </View>
-        <Text style={styles.driverName} numberOfLines={1}>
-          {getDriverFirstName(ride.driverName)}
-        </Text>
-        <View style={styles.driverMetaPill}>
-          <Icon name="star" size={13} color={requestColors.primary} strokeWidth={2.4} />
-          <Text style={styles.driverMetaText}>{(ride.driverRating ?? 4.8).toFixed(1)}</Text>
-        </View>
-        <View style={styles.driverMetaPill}>
-          <Icon name="user" size={13} color={requestColors.primary} strokeWidth={2.4} />
-          <Text style={styles.driverMetaText}>{ride.availableSeats ?? 2}</Text>
-        </View>
-      </Pressable>
-      {showsInlineLuggage ? (
-        <View style={styles.luggageInlineRow}>
-          <View style={styles.luggageIconSlot}>
-            <Icon name="luggage" size={15} color={requestColors.primary} strokeWidth={2.2} />
+      <View style={[styles.resultCard, highlighted ? styles.resultCardHighlighted : null]}>
+        <View style={styles.resultTop}>
+          <View style={styles.timeColumn}>
+            <Text style={styles.timeText}>{departureTime}</Text>
+            <Text style={styles.durationText}>{durationMinutes}m</Text>
+            <Text style={styles.timeText}>{arrivalTime}</Text>
           </View>
-          <Text style={styles.luggageSummaryText} numberOfLines={1}>
-            {luggageSummary}
-          </Text>
+          <View style={styles.routeRail}>
+            <View style={styles.routeDot} />
+            <View style={styles.routeStem} />
+            <View style={styles.routeDot} />
+          </View>
+          <View style={styles.routeColumn}>
+            <Text style={styles.routeCity} numberOfLines={1}>
+              {ride.originCity}
+            </Text>
+            <Text style={styles.routeCity} numberOfLines={1}>
+              {ride.destinationCity}
+            </Text>
+          </View>
         </View>
-      ) : (
-        <View style={styles.luggageList}>
-          {luggageRows.map((row) => (
-            <View key={row.label} style={styles.luggageRow}>
-              <View style={styles.luggageLabelGroup}>
-                <View style={styles.luggageIconSlot}>
-                  <Icon
-                    name={row.iconName}
-                    size={15}
-                    color={requestColors.primary}
-                    strokeWidth={2.2}
-                  />
+
+        <View style={styles.priceRow}>
+          <View style={styles.pricePill}>
+            <Text style={styles.pricePillText} numberOfLines={1}>
+              ARS {(ride.seatPriceArsCents / 100).toLocaleString('es-AR')}
+            </Text>
+          </View>
+        </View>
+        {highlighted ? (
+          <View style={styles.bestPricePill}>
+            <Text style={styles.bestPricePillText}>Mejor precio</Text>
+          </View>
+        ) : null}
+        <Pressable
+          accessibilityRole={ride.driverId ? 'button' : undefined}
+          disabled={!ride.driverId}
+          onPress={(event) => {
+            event.stopPropagation();
+            onDriverPress();
+          }}
+          style={styles.driverRow}
+        >
+          <View style={styles.driverAvatar}>
+            <Text style={styles.driverAvatarText}>{ride.driverInitials ?? 'C'}</Text>
+          </View>
+          <View style={styles.driverIdentity}>
+            <Text style={styles.driverName} numberOfLines={1}>
+              {getDriverFirstName(ride.driverName)}
+            </Text>
+            {vehicleSummary ? (
+              <Text style={styles.vehicleSummary} numberOfLines={1}>
+                {vehicleSummary}
+              </Text>
+            ) : null}
+          </View>
+          <View style={styles.driverMetaPill}>
+            <Icon name="star" size={13} color={requestColors.primary} strokeWidth={2.4} />
+            <Text style={styles.driverMetaText}>{(ride.driverRating ?? 4.8).toFixed(1)}</Text>
+          </View>
+          <View style={styles.driverMetaPill}>
+            <Icon name="user" size={13} color={requestColors.primary} strokeWidth={2.4} />
+            <Text style={styles.driverMetaText}>{ride.availableSeats ?? 2}</Text>
+          </View>
+        </Pressable>
+        {showsInlineLuggage ? (
+          <View style={styles.luggageInlineRow}>
+            <View style={styles.luggageIconSlot}>
+              <Icon name="luggage" size={15} color={requestColors.primary} strokeWidth={2.2} />
+            </View>
+            <Text style={styles.luggageSummaryText} numberOfLines={1}>
+              {luggageSummary}
+            </Text>
+          </View>
+        ) : (
+          <View style={styles.luggageList}>
+            {luggageRows.map((row) => (
+              <View key={row.label} style={styles.luggageRow}>
+                <View style={styles.luggageLabelGroup}>
+                  <View style={styles.luggageIconSlot}>
+                    <Icon
+                      name={row.iconName}
+                      size={15}
+                      color={requestColors.primary}
+                      strokeWidth={2.2}
+                    />
+                  </View>
+                  <Text style={styles.luggageLabel} numberOfLines={1}>
+                    {row.label}
+                  </Text>
                 </View>
-                <Text style={styles.luggageLabel} numberOfLines={1}>
-                  {row.label}
+                <Text style={styles.luggageValue} numberOfLines={1}>
+                  × {row.value}
                 </Text>
               </View>
-              <Text style={styles.luggageValue} numberOfLines={1}>
-                × {row.value}
-              </Text>
-            </View>
-          ))}
-        </View>
-      )}
+            ))}
+          </View>
+        )}
+      </View>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
+  resultCardPressable: {
+    width: '100%',
+  },
   resultCard: {
+    width: '100%',
     position: 'relative',
     gap: 12,
     padding: 16,
     borderWidth: 1,
-    borderColor: requestColors.border,
+    borderColor: RESULT_OUTLINE_COLOR,
     borderRadius: 20,
     backgroundColor: requestColors.surface,
     shadowColor: requestColors.action,
@@ -217,29 +239,7 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   resultCardHighlighted: {
-    borderColor: requestColors.action,
-  },
-  selectionIndicator: {
-    position: 'absolute',
-    top: 14,
-    right: 14,
-    width: 22,
-    height: 22,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1.5,
-    borderColor: requestColors.action,
-    borderRadius: 999,
-    backgroundColor: requestColors.surface,
-  },
-  selectionIndicatorSelected: {
-    backgroundColor: requestColors.action,
-  },
-  selectionIndicatorDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 999,
-    backgroundColor: requestColors.surface,
+    borderColor: RESULT_OUTLINE_COLOR,
   },
   resultTop: {
     flexDirection: 'row',
@@ -281,7 +281,7 @@ const styles = StyleSheet.create({
   routeDot: {
     width: 11,
     height: 11,
-    borderWidth: 3,
+    borderWidth: 2,
     borderColor: requestColors.action,
     borderRadius: 999,
     backgroundColor: requestColors.surface,
@@ -305,7 +305,10 @@ const styles = StyleSheet.create({
   },
   priceRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
     justifyContent: 'flex-start',
+    gap: 8,
   },
   pricePill: {
     alignSelf: 'flex-start',
@@ -318,6 +321,23 @@ const styles = StyleSheet.create({
     color: requestColors.surface,
     fontSize: 16,
     lineHeight: 20,
+    fontWeight: '900',
+  },
+  bestPricePill: {
+    position: 'absolute',
+    top: 14,
+    right: 14,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderWidth: 0,
+    borderColor: RESULT_OUTLINE_COLOR,
+    borderRadius: 999,
+    backgroundColor: requestColors.accent,
+  },
+  bestPricePillText: {
+    color: requestColors.primary,
+    fontSize: 12,
+    lineHeight: 16,
     fontWeight: '900',
   },
   driverRow: {
@@ -342,13 +362,22 @@ const styles = StyleSheet.create({
     lineHeight: 14,
     fontWeight: '900',
   },
-  driverName: {
+  driverIdentity: {
     flex: 1,
     minWidth: 0,
+    gap: 1,
+  },
+  driverName: {
     color: requestColors.primary,
     fontSize: 15,
     lineHeight: 19,
     fontWeight: '900',
+  },
+  vehicleSummary: {
+    color: requestColors.secondary,
+    fontSize: 12,
+    lineHeight: 16,
+    fontWeight: '700',
   },
   driverMetaPill: {
     minWidth: 48,

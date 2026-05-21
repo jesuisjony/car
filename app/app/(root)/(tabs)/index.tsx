@@ -1,5 +1,5 @@
-import { RequestHomeScreen } from '../../../src/components/request/RequestHomeScreen';
+import { HomeModeScreen } from '../../../src/components/home/HomeModeScreen';
 
 export default function HomeTab(): JSX.Element {
-  return <RequestHomeScreen showBottomNav={false} testID="home-screen" />;
+  return <HomeModeScreen showBottomNav={false} testID="home-screen" />;
 }

@@ -1,11 +1,14 @@
 import {
+  Armchair,
   ArrowLeft,
   Bell,
   Banknote,
   BadgeCheck,
   Backpack,
+  Bus,
   Calendar,
   Car,
+  Check,
   CircleDollarSign,
   ChevronDown,
   ChevronLeft,
@@ -40,9 +43,11 @@ import {
   Settings,
   ShieldCheck,
   Star,
+  Ticket,
   Trash2,
   User,
   Wallet,
+  Wind,
   X,
   type LucideIcon,
 } from 'lucide-react-native';
@@ -59,6 +64,7 @@ import {
 // Keep this registry intentionally curated. For best tree-shaking, prefer direct
 // icon imports when possible and only add string keys used by real UI screens.
 export const iconRegistry = {
+  armchair: Armchair,
   arrowLeft: ArrowLeft,
   backpack: Backpack,
   badgeCheck: BadgeCheck,
@@ -66,8 +72,10 @@ export const iconRegistry = {
   bell: Bell,
   building2: Building2,
   briefcase: Briefcase,
+  bus: Bus,
   calendar: Calendar,
   car: Car,
+  check: Check,
   chevronDown: ChevronDown,
   chevronLeft: ChevronLeft,
   chevronRight: ChevronRight,
@@ -100,9 +108,11 @@ export const iconRegistry = {
   settings: Settings,
   shieldCheck: ShieldCheck,
   star: Star,
+  ticket: Ticket,
   trash2: Trash2,
   user: User,
   wallet: Wallet,
+  wind: Wind,
   x: X,
 } as const;
 
@@ -110,6 +120,7 @@ export type IconName = keyof typeof iconRegistry;
 export type IconComponent = LucideIcon;
 
 export {
+  Armchair,
   ArrowLeft,
   Backpack,
   BadgeCheck,
@@ -117,8 +128,10 @@ export {
   Bell,
   Building2,
   Briefcase,
+  Bus,
   Calendar,
   Car,
+  Check,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -151,8 +164,10 @@ export {
   Settings,
   ShieldCheck,
   Star,
+  Ticket,
   Trash2,
   User,
   Wallet,
+  Wind,
   X,
 };

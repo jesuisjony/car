@@ -28,6 +28,7 @@ export default function TabsLayout(): JSX.Element {
     <Tabs
       tabBar={(props) => <TabBar {...props} />}
       screenOptions={{
+        animation: 'none',
         headerShown: false,
         sceneStyle: { backgroundColor: 'transparent' },
       }}

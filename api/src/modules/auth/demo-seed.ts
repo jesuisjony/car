@@ -6,7 +6,7 @@ import {
   resolveDemoUserById,
   type DemoAuthAccount,
 } from '../../fixtures/demo-data';
-import { accounts, users } from '../../db/schema';
+import { accounts, userRoles, users } from '../../db/schema';
 import { db } from '../../lib/db';
 import { auth } from './better-auth';
 
@@ -127,6 +127,26 @@ async function ensureDemoAuthAccount(account: DemoAuthAccount): Promise<void> {
       updatedAt: new Date(),
     })
     .where(eq(users.id, user.id));
+
+  // Seed admin roles for demo admin accounts
+  const roleMap: Record<string, 'superadmin' | 'moderator'> = {
+    superadmin: 'superadmin',
+    moderator: 'moderator',
+  };
+  const role = roleMap[account.key];
+
+  if (role) {
+    await db
+      .insert(userRoles)
+      .values({
+        userId: user.id,
+        role,
+        grantedByUserId: null,
+      })
+      .onConflictDoNothing({
+        target: [userRoles.userId, userRoles.role],
+      });
+  }
 }
 
 export async function ensureDemoAuthUsersSeeded(): Promise<void> {

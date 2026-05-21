@@ -1,8 +1,21 @@
-import { Pressable, Text, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import {
+  AccessibilityInfo,
+  Animated,
+  AppState,
+  Easing,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 
 import { PrimaryButton } from './PrimaryButton';
 import { RouteIndicator } from './RouteIndicator';
 import { Icon } from './ui/Icon';
+
+const CORNER_PILL_COLLAPSED_WIDTH = 42;
+const CORNER_PILL_EXPANDED_WIDTH = 190;
 
 type SearchCardProps = {
   origin: string;
@@ -13,8 +26,11 @@ type SearchCardProps = {
   seatsLabel?: string;
   actionLabel?: string;
   actionDisabled?: boolean;
+  cornerPillLabel?: string;
+  cornerPillAccessibilityLabel?: string;
   statusLabel?: string;
   onSearchPress?: () => void;
+  onCornerPillPress?: () => void;
   onDatePress?: () => void;
   onSeatsPress?: () => void;
   onOriginPress?: () => void;
@@ -30,14 +46,183 @@ export function SearchCard({
   seatsLabel = '1 asiento',
   actionLabel = 'Buscar viajes',
   actionDisabled = false,
+  cornerPillLabel,
+  cornerPillAccessibilityLabel,
   onSearchPress,
+  onCornerPillPress,
   onDatePress,
   onSeatsPress,
   onOriginPress,
   onDestinationPress,
 }: SearchCardProps): JSX.Element {
+  const [reduceMotion, setReduceMotion] = useState(false);
+  const pillReveal = useRef(new Animated.Value(0)).current;
+  const busShake = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    let mounted = true;
+    let activeAnimation: Animated.CompositeAnimation | null = null;
+
+    const runPillReveal = (motionDisabled: boolean) => {
+      activeAnimation?.stop();
+
+      setReduceMotion(motionDisabled);
+      pillReveal.setValue(motionDisabled || !cornerPillLabel ? 1 : 0);
+      busShake.setValue(0);
+
+      if (motionDisabled || !cornerPillLabel) {
+        return;
+      }
+
+      activeAnimation = Animated.sequence([
+        Animated.delay(1200),
+        Animated.sequence([
+          Animated.timing(busShake, {
+            toValue: 1,
+            duration: 80,
+            easing: Easing.inOut(Easing.quad),
+            useNativeDriver: false,
+          }),
+          Animated.timing(busShake, {
+            toValue: -1,
+            duration: 100,
+            easing: Easing.inOut(Easing.quad),
+            useNativeDriver: false,
+          }),
+          Animated.timing(busShake, {
+            toValue: 0.45,
+            duration: 90,
+            easing: Easing.inOut(Easing.quad),
+            useNativeDriver: false,
+          }),
+          Animated.spring(busShake, {
+            toValue: 0,
+            friction: 6,
+            tension: 80,
+            useNativeDriver: false,
+          }),
+        ]),
+        Animated.delay(500),
+        Animated.parallel([
+          Animated.timing(pillReveal, {
+            toValue: 1,
+            duration: 420,
+            easing: Easing.out(Easing.cubic),
+            useNativeDriver: false,
+          }),
+        ]),
+      ]);
+
+      activeAnimation.start();
+    };
+
+    const replayPillReveal = () => {
+      AccessibilityInfo.isReduceMotionEnabled().then((enabled) => {
+        if (!mounted) {
+          return;
+        }
+
+        runPillReveal(enabled);
+      });
+    };
+
+    replayPillReveal();
+
+    const appStateSubscription = AppState.addEventListener('change', (nextAppState) => {
+      if (nextAppState !== 'active') {
+        return;
+      }
+
+      replayPillReveal();
+    });
+
+    return () => {
+      mounted = false;
+      activeAnimation?.stop();
+      appStateSubscription.remove();
+    };
+  }, [busShake, cornerPillLabel, pillReveal]);
+
+  const cornerPillAnimatedStyle = reduceMotion
+    ? undefined
+    : {
+        width: pillReveal.interpolate({
+          inputRange: [0, 1],
+          outputRange: [CORNER_PILL_COLLAPSED_WIDTH, CORNER_PILL_EXPANDED_WIDTH],
+        }),
+      };
+  const cornerPillLabelAnimatedStyle = reduceMotion
+    ? undefined
+    : {
+        opacity: pillReveal.interpolate({
+          inputRange: [0.35, 1],
+          outputRange: [0, 1],
+          extrapolate: 'clamp' as const,
+        }),
+        transform: [
+          {
+            translateX: pillReveal.interpolate({
+              inputRange: [0, 1],
+              outputRange: [-8, 0],
+            }),
+          },
+        ],
+      };
+  const busIconAnimatedStyle = reduceMotion
+    ? undefined
+    : {
+        transform: [
+          {
+            translateX: busShake.interpolate({
+              inputRange: [-1, 0, 1],
+              outputRange: [-1.5, 0, 1.5],
+            }),
+          },
+          {
+            rotate: busShake.interpolate({
+              inputRange: [-1, 0, 1],
+              outputRange: ['-3deg', '0deg', '3deg'],
+            }),
+          },
+        ],
+      };
+  const cornerPillContent = (
+    <>
+      <Animated.View style={busIconAnimatedStyle}>
+        <Icon name="bus" size={14} className="text-gray-800" strokeWidth={2.5} />
+      </Animated.View>
+      <Animated.View style={cornerPillLabelAnimatedStyle}>
+        <Text className="text-[12px] font-extrabold text-gray-800">{cornerPillLabel}</Text>
+      </Animated.View>
+    </>
+  );
+
   return (
     <View className="gap-stack-sm rounded-[20px] border border-gray-200 bg-surface p-card shadow-card">
+      {cornerPillLabel ? (
+        <View className="flex-row justify-end">
+          <Animated.View style={[styles.cornerPillClip, cornerPillAnimatedStyle]}>
+            {onCornerPillPress ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={cornerPillAccessibilityLabel ?? cornerPillLabel}
+                onPress={onCornerPillPress}
+                className="h-8 flex-row items-center gap-1.5 rounded-full border border-gray-200 bg-accent-50 px-3"
+              >
+                {cornerPillContent}
+              </Pressable>
+            ) : (
+              <View
+                accessibilityLabel={cornerPillAccessibilityLabel ?? cornerPillLabel}
+                className="h-8 flex-row items-center gap-1.5 rounded-full border border-gray-200 bg-accent-50 px-3"
+              >
+                {cornerPillContent}
+              </View>
+            )}
+          </Animated.View>
+        </View>
+      ) : null}
+
       {/* Route */}
       <View className="flex-row gap-3">
         <RouteIndicator />
@@ -92,3 +277,10 @@ export function SearchCard({
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  cornerPillClip: {
+    overflow: 'hidden',
+    borderRadius: 999,
+  },
+});

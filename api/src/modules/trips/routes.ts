@@ -223,6 +223,27 @@ function mapProfileTrip(row: ProfileTripRow): ProfileTripItem {
   };
 }
 
+function isMissingTripsSchemaError(error: unknown): boolean {
+  if (!(error instanceof Error)) {
+    return false;
+  }
+
+  const errorWithCode = error as Error & { code?: string };
+  return (
+    errorWithCode.code === '42P01' ||
+    error.message.includes('relation "trips" does not exist') ||
+    error.message.includes('relation "trip_participants" does not exist')
+  );
+}
+
+function listDemoProfileTrips(timeframe: 'upcoming' | 'history'): ProfileTripItem[] {
+  return (timeframe === 'upcoming' ? demoUpcomingTrips : demoHistoryTrips).map((trip) => ({
+    ...trip,
+    currency: 'ARS' as const,
+    status: trip.status as ProfileTripItem['status'],
+  }));
+}
+
 async function listProfileTrips(
   userId: string,
   timeframe: 'upcoming' | 'history',
@@ -233,32 +254,41 @@ async function listProfileTrips(
       : sql`AND (t.status IN ('completed', 'cancelled') OR t.departure_at < now())`;
   const orderDirection = timeframe === 'upcoming' ? sql`ASC` : sql`DESC`;
 
-  const rows = await sql<ProfileTripRow[]>`
-    SELECT
-      t.id::text AS id,
-      t.status::text AS status,
-      t.pickup_point_name AS "pickupPointName",
-      t.dropoff_point_name AS "dropoffPointName",
-      t.route_duration_seconds AS "routeDurationSeconds",
-      t.departure_at::text AS "departureAt",
-      t.available_seats AS "availableSeats",
-      t.seat_price_ars_cents AS "seatPriceArsCents",
-      t.driver_user_id::text AS "driverUserId",
-      driver.full_name AS "driverName"
-    FROM trips t
-    INNER JOIN users driver ON driver.id = t.driver_user_id
-    LEFT JOIN trip_participants participant
-      ON participant.trip_id = t.id
-      AND participant.user_id = ${userId}::uuid
-      AND participant.status IN ('requested', 'confirmed', 'completed')
-    WHERE (
-      t.driver_user_id = ${userId}::uuid
-      OR participant.id IS NOT NULL
-    )
-    ${statusFilter}
-    ORDER BY t.departure_at ${orderDirection}
-    LIMIT 20
-  `;
+  let rows: ProfileTripRow[];
+
+  try {
+    rows = await sql<ProfileTripRow[]>`
+      SELECT
+        t.id::text AS id,
+        t.status::text AS status,
+        t.pickup_point_name AS "pickupPointName",
+        t.dropoff_point_name AS "dropoffPointName",
+        t.route_duration_seconds AS "routeDurationSeconds",
+        t.departure_at::text AS "departureAt",
+        t.available_seats AS "availableSeats",
+        t.seat_price_ars_cents AS "seatPriceArsCents",
+        t.driver_user_id::text AS "driverUserId",
+        driver.full_name AS "driverName"
+      FROM trips t
+      INNER JOIN users driver ON driver.id = t.driver_user_id
+      LEFT JOIN trip_participants participant
+        ON participant.trip_id = t.id
+        AND participant.user_id = ${userId}::uuid
+        AND participant.status IN ('requested', 'confirmed', 'completed')
+      WHERE (
+        t.driver_user_id = ${userId}::uuid
+        OR participant.id IS NOT NULL
+      )
+      ${statusFilter}
+      ORDER BY t.departure_at ${orderDirection}
+      LIMIT 20
+    `;
+  } catch (error) {
+    if (isMissingTripsSchemaError(error)) {
+      return listDemoProfileTrips(timeframe);
+    }
+    throw error;
+  }
 
   return rows.map(mapProfileTrip);
 }
@@ -278,6 +308,7 @@ export const tripsRoutes = new Elysia({ prefix: '/trips' })
       try {
         const items = await searchTripDropoffAddresses({
           destinationCityId: query.destinationCityId,
+          city: query.city,
           query: query.q,
           limit: query.limit ? Number(query.limit) : undefined,
         });
@@ -301,7 +332,8 @@ export const tripsRoutes = new Elysia({ prefix: '/trips' })
     },
     {
       query: t.Object({
-        destinationCityId: t.String({ format: 'uuid' }),
+        destinationCityId: t.Optional(t.String({ format: 'uuid' })),
+        city: t.Optional(t.String({ minLength: 2, maxLength: 120 })),
         q: t.String({ minLength: 3, maxLength: 120 }),
         limit: t.Optional(t.String()),
       }),
@@ -417,90 +449,99 @@ export const tripsRoutes = new Elysia({ prefix: '/trips' })
 
       const payload = parsedBody.data;
 
-      const candidates = await sql<TripSearchCandidateRow[]>`
-        WITH input AS (
+      let candidates: TripSearchCandidateRow[];
+
+      try {
+        candidates = await sql<TripSearchCandidateRow[]>`
+          WITH input AS (
+            SELECT
+              ST_SetSRID(ST_MakePoint(${payload.pickupLongitude}, ${payload.pickupLatitude}), 4326)::geography AS pickup_geog,
+              ST_SetSRID(ST_MakePoint(${payload.dropoffLongitude}, ${payload.dropoffLatitude}), 4326)::geography AS dropoff_geog,
+              ST_SetSRID(ST_MakePoint(${payload.pickupLongitude}, ${payload.pickupLatitude}), 4326) AS pickup_geom,
+              ST_SetSRID(ST_MakePoint(${payload.dropoffLongitude}, ${payload.dropoffLatitude}), 4326) AS dropoff_geom
+          )
           SELECT
-            ST_SetSRID(ST_MakePoint(${payload.pickupLongitude}, ${payload.pickupLatitude}), 4326)::geography AS pickup_geog,
-            ST_SetSRID(ST_MakePoint(${payload.dropoffLongitude}, ${payload.dropoffLatitude}), 4326)::geography AS dropoff_geog,
-            ST_SetSRID(ST_MakePoint(${payload.pickupLongitude}, ${payload.pickupLatitude}), 4326) AS pickup_geom,
-            ST_SetSRID(ST_MakePoint(${payload.dropoffLongitude}, ${payload.dropoffLatitude}), 4326) AS dropoff_geom
-        )
-        SELECT
-          t.id::text AS id,
-          t.driver_user_id::text AS "driverUserId",
-          t.status::text AS status,
-          t.pickup_city_id::text AS "pickupCityId",
-          t.destination_city_id::text AS "destinationCityId",
-          t.pickup_point_name AS "pickupPointName",
-          t.pickup_point_latitude AS "pickupPointLatitude",
-          t.pickup_point_longitude AS "pickupPointLongitude",
-          t.dropoff_point_name AS "dropoffPointName",
-          t.dropoff_point_latitude AS "dropoffPointLatitude",
-          t.dropoff_point_longitude AS "dropoffPointLongitude",
-          t.route_polyline AS "routePolyline",
-          t.route_distance_meters AS "routeDistanceMeters",
-          t.route_duration_seconds AS "routeDurationSeconds",
-          t.departure_at::text AS "departureAt",
-          t.available_seats AS "availableSeats",
-          t.seat_price_ars_cents AS "seatPriceArsCents",
-          ST_Distance(t.pickup_point_geom, i.pickup_geog)::int AS "pickupPointDistanceMeters",
-          ST_Distance(t.dropoff_point_geom, i.dropoff_geog)::int AS "dropoffPointDistanceMeters",
-          ST_Distance(t.route_geom::geography, i.pickup_geog)::int AS "pickupCorridorDistanceMeters",
-          ST_Distance(t.route_geom::geography, i.dropoff_geog)::int AS "dropoffCorridorDistanceMeters",
-          ST_LineLocatePoint(t.route_geom, ST_ClosestPoint(t.route_geom, i.pickup_geom)) AS "pickupFraction",
-          ST_LineLocatePoint(t.route_geom, ST_ClosestPoint(t.route_geom, i.dropoff_geom)) AS "dropoffFraction",
-          CASE
-            WHEN ST_DWithin(t.pickup_point_geom, i.pickup_geog, ${payload.exactRadiusMeters})
-              AND ST_DWithin(t.dropoff_point_geom, i.dropoff_geog, ${payload.exactRadiusMeters})
-            THEN 'exact'
-            ELSE 'corridor'
-          END AS "matchType",
-          CASE
-            WHEN ST_DWithin(t.pickup_point_geom, i.pickup_geog, ${payload.exactRadiusMeters})
-              AND ST_DWithin(t.dropoff_point_geom, i.dropoff_geog, ${payload.exactRadiusMeters})
-            THEN 0
-            ELSE ((
-              ST_Distance(t.route_geom::geography, i.pickup_geog)::int +
-              ST_Distance(t.route_geom::geography, i.dropoff_geog)::int
-            ) * 2)
-          END AS "approxExtraDistanceMeters",
-          CASE
-            WHEN ST_DWithin(t.pickup_point_geom, i.pickup_geog, ${payload.exactRadiusMeters})
-              AND ST_DWithin(t.dropoff_point_geom, i.dropoff_geog, ${payload.exactRadiusMeters})
-            THEN 0
-            ELSE ROUND((
-              (
+            t.id::text AS id,
+            t.driver_user_id::text AS "driverUserId",
+            t.status::text AS status,
+            t.pickup_city_id::text AS "pickupCityId",
+            t.destination_city_id::text AS "destinationCityId",
+            t.pickup_point_name AS "pickupPointName",
+            t.pickup_point_latitude AS "pickupPointLatitude",
+            t.pickup_point_longitude AS "pickupPointLongitude",
+            t.dropoff_point_name AS "dropoffPointName",
+            t.dropoff_point_latitude AS "dropoffPointLatitude",
+            t.dropoff_point_longitude AS "dropoffPointLongitude",
+            t.route_polyline AS "routePolyline",
+            t.route_distance_meters AS "routeDistanceMeters",
+            t.route_duration_seconds AS "routeDurationSeconds",
+            t.departure_at::text AS "departureAt",
+            t.available_seats AS "availableSeats",
+            t.seat_price_ars_cents AS "seatPriceArsCents",
+            ST_Distance(t.pickup_point_geom, i.pickup_geog)::int AS "pickupPointDistanceMeters",
+            ST_Distance(t.dropoff_point_geom, i.dropoff_geog)::int AS "dropoffPointDistanceMeters",
+            ST_Distance(t.route_geom::geography, i.pickup_geog)::int AS "pickupCorridorDistanceMeters",
+            ST_Distance(t.route_geom::geography, i.dropoff_geog)::int AS "dropoffCorridorDistanceMeters",
+            ST_LineLocatePoint(t.route_geom, ST_ClosestPoint(t.route_geom, i.pickup_geom)) AS "pickupFraction",
+            ST_LineLocatePoint(t.route_geom, ST_ClosestPoint(t.route_geom, i.dropoff_geom)) AS "dropoffFraction",
+            CASE
+              WHEN ST_DWithin(t.pickup_point_geom, i.pickup_geog, ${payload.exactRadiusMeters})
+                AND ST_DWithin(t.dropoff_point_geom, i.dropoff_geog, ${payload.exactRadiusMeters})
+              THEN 'exact'
+              ELSE 'corridor'
+            END AS "matchType",
+            CASE
+              WHEN ST_DWithin(t.pickup_point_geom, i.pickup_geog, ${payload.exactRadiusMeters})
+                AND ST_DWithin(t.dropoff_point_geom, i.dropoff_geog, ${payload.exactRadiusMeters})
+              THEN 0
+              ELSE ((
                 ST_Distance(t.route_geom::geography, i.pickup_geog)::int +
                 ST_Distance(t.route_geom::geography, i.dropoff_geog)::int
-              ) * 2
-            ) / 11.11)
-          END AS "approxExtraDurationSeconds"
-        FROM trips t
-        CROSS JOIN input i
-        WHERE t.status = 'published'
-          AND t.available_seats >= ${payload.seats}
-          AND t.departure_at BETWEEN ${payload.departureWindowStart} AND ${payload.departureWindowEnd}
-          AND (
-            (
-              ST_DWithin(t.pickup_point_geom, i.pickup_geog, ${payload.exactRadiusMeters})
-              AND ST_DWithin(t.dropoff_point_geom, i.dropoff_geog, ${payload.exactRadiusMeters})
+              ) * 2)
+            END AS "approxExtraDistanceMeters",
+            CASE
+              WHEN ST_DWithin(t.pickup_point_geom, i.pickup_geog, ${payload.exactRadiusMeters})
+                AND ST_DWithin(t.dropoff_point_geom, i.dropoff_geog, ${payload.exactRadiusMeters})
+              THEN 0
+              ELSE ROUND((
+                (
+                  ST_Distance(t.route_geom::geography, i.pickup_geog)::int +
+                  ST_Distance(t.route_geom::geography, i.dropoff_geog)::int
+                ) * 2
+              ) / 11.11)
+            END AS "approxExtraDurationSeconds"
+          FROM trips t
+          CROSS JOIN input i
+          WHERE t.status = 'published'
+            AND t.available_seats >= ${payload.seats}
+            AND t.departure_at BETWEEN ${payload.departureWindowStart} AND ${payload.departureWindowEnd}
+            AND (
+              (
+                ST_DWithin(t.pickup_point_geom, i.pickup_geog, ${payload.exactRadiusMeters})
+                AND ST_DWithin(t.dropoff_point_geom, i.dropoff_geog, ${payload.exactRadiusMeters})
+              )
+              OR (
+                ST_DWithin(t.route_geom::geography, i.pickup_geog, ${payload.corridorRadiusMeters})
+                AND ST_DWithin(t.route_geom::geography, i.dropoff_geog, ${payload.corridorRadiusMeters})
+              )
             )
-            OR (
-              ST_DWithin(t.route_geom::geography, i.pickup_geog, ${payload.corridorRadiusMeters})
-              AND ST_DWithin(t.route_geom::geography, i.dropoff_geog, ${payload.corridorRadiusMeters})
-            )
-          )
-        ORDER BY
-          CASE
-            WHEN ST_DWithin(t.pickup_point_geom, i.pickup_geog, ${payload.exactRadiusMeters})
-              AND ST_DWithin(t.dropoff_point_geom, i.dropoff_geog, ${payload.exactRadiusMeters})
-            THEN 0
-            ELSE 1
-          END ASC,
-          "approxExtraDistanceMeters" ASC,
-          t.departure_at ASC
-        LIMIT ${payload.limit}
-      `;
+          ORDER BY
+            CASE
+              WHEN ST_DWithin(t.pickup_point_geom, i.pickup_geog, ${payload.exactRadiusMeters})
+                AND ST_DWithin(t.dropoff_point_geom, i.dropoff_geog, ${payload.exactRadiusMeters})
+              THEN 0
+              ELSE 1
+            END ASC,
+            "approxExtraDistanceMeters" ASC,
+            t.departure_at ASC
+          LIMIT ${payload.limit}
+        `;
+      } catch (error) {
+        if (isMissingTripsSchemaError(error)) {
+          return { items: [], total: 0 };
+        }
+        throw error;
+      }
 
       const exactMatches = candidates
         .filter((candidate) => candidate.matchType === 'exact')

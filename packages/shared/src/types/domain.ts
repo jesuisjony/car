@@ -52,6 +52,12 @@ export type RideSummary = {
   luggageCapacity: LuggageCapacity;
 };
 
+export type VehicleSummary = {
+  brand: string;
+  model: string;
+  year: number;
+};
+
 export type NearbyRide = RideSummary & {
   distanceMeters: number;
   destinationCoords: LatLng;
@@ -60,6 +66,7 @@ export type NearbyRide = RideSummary & {
   driverName?: string;
   driverInitials?: string;
   driverRating?: number;
+  vehicle?: VehicleSummary;
   availableSeats?: number;
   duration?: string;
   routeCoordinates?: Array<{ latitude: number; longitude: number }>;

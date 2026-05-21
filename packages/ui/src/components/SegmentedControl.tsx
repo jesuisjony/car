@@ -21,7 +21,7 @@ export function SegmentedControl({ options, value, onChange }: SegmentedControlP
             key={option.value}
             onPress={() => onChange(option.value)}
             className={`flex-1 items-center justify-center rounded-[11px] ${
-              isActive ? 'border border-gray-200 bg-white shadow-sm' : 'bg-transparent'
+              isActive ? 'border border-gray-200 bg-white' : 'bg-transparent'
             }`}
           >
             <Text

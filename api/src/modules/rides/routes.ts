@@ -1,7 +1,7 @@
 import { Elysia, t } from 'elysia';
 
 import { buildWhatsAppRideLink } from '@car/integrations-ar';
-import { ridePublishSchema, type RidePublishInput } from '@car/shared';
+import { ridePublishSchema, type RidePublishInput, type VehicleSummary } from '@car/shared';
 
 import {
   captureApiEvent,
@@ -24,30 +24,107 @@ import {
 } from '../../fixtures/demo-data';
 
 const osrmRouteCache = new Map<string, Array<{ latitude: number; longitude: number }>>();
+const osrmRouteRequests = new Map<
+  string,
+  Promise<Array<{ latitude: number; longitude: number }> | null>
+>();
+const osrmRouteFailures = new Map<string, number>();
+const OSRM_ROUTE_FAILURE_RETRY_MS = 5 * 60 * 1000;
 
-async function getRealRouteCoordinates(
+function getRouteCacheKey(originCity: string, destinationCity: string): string {
+  return `${originCity}::${destinationCity}`;
+}
+
+function getCachedRouteCoordinates(
   originCity: string,
   destinationCity: string,
-): Promise<Array<{ latitude: number; longitude: number }> | null> {
-  const cacheKey = `${originCity}::${destinationCity}`;
-  const cached = osrmRouteCache.get(cacheKey);
-  if (cached) return cached;
+): Array<{ latitude: number; longitude: number }> | null {
+  return osrmRouteCache.get(getRouteCacheKey(originCity, destinationCity)) ?? null;
+}
 
-  try {
-    const origin = resolveDemoCityCoords(originCity);
-    const destination = resolveDemoCityCoords(destinationCity);
+function shouldRetryOsrmRoute(cacheKey: string): boolean {
+  const failedAt = osrmRouteFailures.get(cacheKey);
 
-    const route = await getOsrmRoute([
-      { latitude: origin.latitude, longitude: origin.longitude },
-      { latitude: destination.latitude, longitude: destination.longitude },
-    ]);
+  if (!failedAt) {
+    return true;
+  }
 
-    const coordinates = decodePolyline(route.polyline);
-    osrmRouteCache.set(cacheKey, coordinates);
-    return coordinates;
-  } catch (error) {
-    console.error('[rides] OSRM route failed:', error);
-    return null;
+  return Date.now() - failedAt >= OSRM_ROUTE_FAILURE_RETRY_MS;
+}
+
+function describeRoutingError(error: unknown): string {
+  if (!(error instanceof Error)) {
+    return 'unknown error';
+  }
+
+  const statusCode =
+    typeof error === 'object' && error !== null && 'statusCode' in error
+      ? (error as { statusCode?: unknown }).statusCode
+      : undefined;
+  const statusSuffix = typeof statusCode === 'number' ? ` (${statusCode})` : '';
+
+  return `${error.message}${statusSuffix}`;
+}
+
+function warmRouteCoordinates(originCity: string, destinationCity: string): void {
+  if (process.env.NODE_ENV === 'test') {
+    return;
+  }
+
+  const cacheKey = getRouteCacheKey(originCity, destinationCity);
+
+  if (
+    osrmRouteCache.has(cacheKey) ||
+    osrmRouteRequests.has(cacheKey) ||
+    !shouldRetryOsrmRoute(cacheKey)
+  ) {
+    return;
+  }
+
+  const request = (async () => {
+    try {
+      const origin = resolveDemoCityCoords(originCity);
+      const destination = resolveDemoCityCoords(destinationCity);
+
+      const route = await getOsrmRoute([
+        { latitude: origin.latitude, longitude: origin.longitude },
+        { latitude: destination.latitude, longitude: destination.longitude },
+      ]);
+
+      const coordinates = decodePolyline(route.polyline);
+      osrmRouteCache.set(cacheKey, coordinates);
+      osrmRouteFailures.delete(cacheKey);
+      return coordinates;
+    } catch (error) {
+      osrmRouteFailures.set(cacheKey, Date.now());
+      console.warn(
+        `[rides] OSRM route unavailable for ${originCity} -> ${destinationCity}: ${describeRoutingError(
+          error,
+        )}`,
+      );
+      return null;
+    } finally {
+      osrmRouteRequests.delete(cacheKey);
+    }
+  })();
+
+  osrmRouteRequests.set(cacheKey, request);
+}
+
+function warmRouteCoordinatesForRides(
+  rides: Array<{ originCity: string; destinationCity: string }>,
+): void {
+  const routeKeys = new Set<string>();
+
+  for (const ride of rides) {
+    const cacheKey = getRouteCacheKey(ride.originCity, ride.destinationCity);
+
+    if (routeKeys.has(cacheKey)) {
+      continue;
+    }
+
+    routeKeys.add(cacheKey);
+    warmRouteCoordinates(ride.originCity, ride.destinationCity);
   }
 }
 
@@ -83,6 +160,7 @@ function resolveDriverDisplay(user: SessionUser): {
   driverName: string;
   driverInitials: string;
   driverRating?: number;
+  vehicle?: VehicleSummary;
 } {
   const demoUser = resolveDemoUserById(user.id);
   const driverName = demoUser?.name ?? user.fullName ?? user.name ?? 'Conductor';
@@ -92,7 +170,12 @@ function resolveDriverDisplay(user: SessionUser): {
     driverName,
     driverInitials: demoUser?.initials ?? getInitials(driverName),
     driverRating: demoUser?.rating,
+    vehicle: demoUser?.vehicle,
   };
+}
+
+function resolveDemoRideVehicle(driverId: string | undefined): VehicleSummary | undefined {
+  return driverId ? resolveDemoUserById(driverId)?.vehicle : undefined;
 }
 
 function matchesRideCityFilter(city: string, query: string | undefined): boolean {
@@ -161,6 +244,7 @@ function buildNearbyRideItemsFromDemo(input: {
         driverId: ride.driverId,
         driverName: ride.driverName,
         driverInitials: ride.driverInitials?.toUpperCase(),
+        vehicle: ride.vehicle ?? resolveDemoRideVehicle(ride.driverId),
       };
     })
     .filter((ride) => ride.distanceMeters <= input.radiusMeters)
@@ -178,18 +262,13 @@ export const ridesRoutes = new Elysia({ prefix: '/rides' })
           matchesRideCityFilter(ride.destinationCity, query.destination),
       );
 
-      const items = await Promise.all(
-        filtered.map(async (ride) => {
-          const routeCoordinates = await getRealRouteCoordinates(
-            ride.originCity,
-            ride.destinationCity,
-          );
-          return {
-            ...ride,
-            routeCoordinates: routeCoordinates ?? ride.routeCoordinates,
-          };
-        }),
-      );
+      const items = filtered.map((ride) => ({
+        ...ride,
+        vehicle: ride.vehicle ?? resolveDemoRideVehicle(ride.driverId),
+        routeCoordinates:
+          getCachedRouteCoordinates(ride.originCity, ride.destinationCity) ?? ride.routeCoordinates,
+      }));
+      warmRouteCoordinatesForRides(filtered);
 
       return {
         items,
@@ -212,11 +291,13 @@ export const ridesRoutes = new Elysia({ prefix: '/rides' })
         return status(404, { message: 'Ride not found' });
       }
 
-      const routeCoordinates = await getRealRouteCoordinates(ride.originCity, ride.destinationCity);
+      const routeCoordinates = getCachedRouteCoordinates(ride.originCity, ride.destinationCity);
+      warmRouteCoordinates(ride.originCity, ride.destinationCity);
 
       return {
         ride: {
           ...ride,
+          vehicle: resolveDemoRideVehicle(ride.driverId),
           routeCoordinates: routeCoordinates ?? ride.routeCoordinates,
         },
       };
@@ -342,6 +423,7 @@ export const ridesRoutes = new Elysia({ prefix: '/rides' })
                 driverId: ride.driverId,
                 driverName: ride.driverName,
                 driverInitials: ride.driverInitials?.toUpperCase(),
+                vehicle: resolveDemoRideVehicle(ride.driverId),
               }))
             : buildDemoFallbackPayload().items;
 

@@ -7,7 +7,7 @@ import { Elysia } from 'elysia';
 import { env } from '../../config/env';
 import { loadAdminComponents } from './component-loader';
 import { buildAdminDashboardData } from './dashboard';
-import { buildAdminAssets, buildAdminRoutes, type AdminRouterContract } from './router';
+import { buildAdminAssets, buildAdminRoutes } from './router';
 import { buildAdminResources } from './resources';
 import {
   AdminAccessError,
@@ -123,8 +123,7 @@ async function getAdminInstance(): Promise<AdminJS> {
 
 async function buildAdminRouter() {
   const admin = await getAdminInstance();
-  const { AdminJS } = await loadAdminDependencies();
-  const adminRouter = (AdminJS as unknown as { Router: AdminRouterContract }).Router;
+  const { Router: adminRouter } = await import('adminjs');
 
   const router = new Elysia({ name: 'admin-router', prefix: admin.options.rootPath })
     .derive(async ({ request }) => {
@@ -205,17 +204,42 @@ async function createAdminRoutes(): Promise<Elysia> {
     .use(adminRouter);
 }
 
+function createUnavailableAdminRoutes(message: string): Elysia {
+  const payload = {
+    enabled: false,
+    error: message,
+    rootPath: adminRootPath,
+    service: 'admin-api',
+    status: 'unavailable' as const,
+  };
+
+  return new Elysia({ name: 'admin-routes-unavailable' })
+    .get(`${adminRootPath}/health`, ({ status }) => status(503, payload))
+    .get(`${adminRootPath}/session`, ({ status }) => status(503, payload))
+    .get(`${adminRootPath}`, ({ status }) => status(503, payload));
+}
+
 async function createEnabledAdminRoutes(): Promise<Elysia> {
   try {
     return await createAdminRoutes();
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    console.error(`Admin routes disabled: ${message}`);
+    console.error('Admin routes disabled', error);
 
-    return new Elysia({ name: 'admin-routes-disabled' });
+    return createUnavailableAdminRoutes(message);
   }
 }
 
-export const adminRoutes = env.ADMIN_ENABLED
-  ? await createEnabledAdminRoutes()
-  : new Elysia({ name: 'admin-routes-disabled' });
+let adminRoutesPromise: Promise<Elysia> | null = null;
+
+export function createAdminPlugin(): Promise<Elysia> {
+  if (!env.ADMIN_ENABLED) {
+    return Promise.resolve(new Elysia({ name: 'admin-routes-disabled' }));
+  }
+
+  if (!adminRoutesPromise) {
+    adminRoutesPromise = createEnabledAdminRoutes();
+  }
+
+  return adminRoutesPromise;
+}

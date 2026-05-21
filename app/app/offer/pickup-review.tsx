@@ -1,20 +1,20 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { LuggageCapacity } from '@car/shared';
-import { Icon, type IconName } from '@car/ui';
+import { Icon, PrimaryButton, type IconName } from '@car/ui';
 
 import {
-  OfferButton,
   OfferCard,
   OfferHeader,
   OfferProgressBar,
-  OfferScreen,
   OfferTitleBlock,
   offerColors,
 } from '../../src/components/offer/PaperOfferFlow';
 import { useAuthSession } from '../../src/lib/auth';
+import type { DiditSdkLaunchResult } from '../../src/lib/diditSdk';
 import { useDriverDashboard } from '../../src/lib/driver';
 import {
   triggerDiditDriverBackgroundCheckVerification,
@@ -36,6 +36,7 @@ function formatBaggageSummary(baggage: LuggageCapacity): string {
 
 export default function OfferPickupReviewScreen(): JSX.Element {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const { user: sessionUser } = useAuthSession();
   const { data: userData } = useCurrentUser();
   const { data: dashboardData, refetch: refetchDriverDashboard } = useDriverDashboard();
@@ -45,6 +46,18 @@ export default function OfferPickupReviewScreen(): JSX.Element {
   const userId = sessionUser?.id ?? userData?.user?.id ?? '';
   const missingRequirements = dashboardData?.profile.missingRequirements ?? [];
   const hasMissingRequirements = missingRequirements.length > 0 || !dashboardData;
+
+  const handleDiditResult = (result: DiditSdkLaunchResult): boolean => {
+    if (result.type === 'completed') {
+      return true;
+    }
+
+    if (result.type === 'failed') {
+      Alert.alert('No pudimos completar la verificación', result.message);
+    }
+
+    return false;
+  };
 
   const handlePublishPress = async (): Promise<void> => {
     if (isPublishing) {
@@ -71,11 +84,19 @@ export default function OfferPickupReviewScreen(): JSX.Element {
       }
 
       if (activeMissingRequirements.includes('driver_license')) {
-        await triggerDiditDriverLicenseVerification(userId);
+        const result = await triggerDiditDriverLicenseVerification(userId);
+
+        if (!handleDiditResult(result)) {
+          return;
+        }
       }
 
       if (activeMissingRequirements.includes('background_check')) {
-        await triggerDiditDriverBackgroundCheckVerification(userId);
+        const result = await triggerDiditDriverBackgroundCheckVerification(userId);
+
+        if (!handleDiditResult(result)) {
+          return;
+        }
       }
 
       await refetchDriverDashboard();
@@ -91,68 +112,74 @@ export default function OfferPickupReviewScreen(): JSX.Element {
   };
 
   return (
-    <OfferScreen
-      scroll
-      footer={
-        <View style={styles.footer}>
-          <OfferButton onPress={() => void handlePublishPress()} disabled={isPublishing}>
-            {isPublishing ? 'Abriendo verificación...' : 'Publicar viaje'}
-          </OfferButton>
-        </View>
-      }
-    >
-      <OfferHeader stepText="Paso 9 de 9" onBackPress={() => router.back()} />
-      <OfferProgressBar step={9} total={9} />
-      <OfferTitleBlock
-        title="Revisá tu viaje"
-        subtitle="Esto es lo que ven los pasajeros antes de pedir un asiento."
-      />
+    <View style={styles.screen}>
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={[
+          styles.scrollContent,
+          { paddingTop: insets.top + 24, paddingBottom: Math.max(insets.bottom, 16) + 112 },
+        ]}
+        showsVerticalScrollIndicator={false}
+      >
+        <OfferHeader stepText="Paso 9 de 9" onBackPress={() => router.back()} />
+        <OfferProgressBar step={9} total={9} />
+        <OfferTitleBlock
+          title="Revisá tu viaje"
+          subtitle="Esto es lo que ven los pasajeros antes de pedir un asiento."
+        />
 
-      <OfferCard style={styles.tripCard}>
-        <View style={styles.routeHeader}>
-          <View style={styles.routeCopy}>
-            <Text style={styles.cardEyebrow}>VIAJE</Text>
-            <Text style={styles.routeTitle} numberOfLines={2}>
-              {origin || 'Origen'} → {destination || 'Destino'}
-            </Text>
+        <OfferCard style={styles.tripCard}>
+          <View style={styles.routeHeader}>
+            <View style={styles.routeCopy}>
+              <Text style={styles.cardEyebrow}>VIAJE</Text>
+              <Text style={styles.routeTitle} numberOfLines={2}>
+                {origin || 'Origen'} → {destination || 'Destino'}
+              </Text>
+            </View>
+            <View style={styles.priceBadge}>
+              <Text style={styles.priceLabel}>POR PASAJERO</Text>
+              <Text style={styles.priceValue}>{formatLocalizedCurrencyAmount('ARS', price)}</Text>
+            </View>
           </View>
-          <View style={styles.priceBadge}>
-            <Text style={styles.priceLabel}>POR PASAJERO</Text>
-            <Text style={styles.priceValue}>{formatLocalizedCurrencyAmount('ARS', price)}</Text>
-          </View>
-        </View>
 
-        <View style={styles.divider} />
+          <View style={styles.divider} />
 
-        <ReviewDetailRow
-          iconName="calendar"
-          label="Salida"
-          value={`${date || 'Fecha'} · ${time || 'Hora'}`}
-          onPress={() => router.push('/offer/schedule')}
-        />
-        <ReviewDetailRow
-          iconName="user"
-          label="Cupos y equipaje"
-          value={`${seats} asiento${seats !== 1 ? 's' : ''} · ${formatBaggageSummary(baggage)}`}
-          onPress={() => router.push('/offer/seats')}
-        />
-        <ReviewDetailRow
-          iconName="mapPin"
-          label="Punto de encuentro"
-          value={meetingPoint || 'A definir'}
-          onPress={() => router.push('/offer/meeting-point')}
-        />
-      </OfferCard>
+          <ReviewDetailRow
+            iconName="calendar"
+            label="Salida"
+            value={`${date || 'Fecha'} · ${time || 'Hora'}`}
+            onPress={() => router.push('/offer/schedule')}
+          />
+          <ReviewDetailRow
+            iconName="user"
+            label="Cupos y equipaje"
+            value={`${seats} asiento${seats !== 1 ? 's' : ''} · ${formatBaggageSummary(baggage)}`}
+            onPress={() => router.push('/offer/seats')}
+          />
+          <ReviewDetailRow
+            iconName="mapPin"
+            label="Punto de encuentro"
+            value={meetingPoint || 'A definir'}
+            onPress={() => router.push('/offer/meeting-point')}
+          />
+        </OfferCard>
 
-      <VerificationNotice
-        verified={!hasMissingRequirements}
-        text={
-          hasMissingRequirements
-            ? 'Al publicar vamos a abrir Didit si falta completar tu licencia o antecedentes.'
-            : 'Tu licencia está verificada, así que este viaje puede publicarse.'
-        }
-      />
-    </OfferScreen>
+        <VerificationNotice
+          verified={!hasMissingRequirements}
+          text={
+            hasMissingRequirements
+              ? 'Al publicar vamos a abrir Didit si falta completar tu licencia o antecedentes.'
+              : 'Tu licencia está verificada, así que este viaje puede publicarse.'
+          }
+        />
+      </ScrollView>
+
+      <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 16) + 16 }]}>
+        <PrimaryButton size="lg" onPress={() => void handlePublishPress()} disabled={isPublishing}>
+          {isPublishing ? 'Abriendo verificación...' : 'Publicar viaje'}
+        </PrimaryButton>
+      </View>
+    </View>
   );
 }
 
@@ -200,8 +227,23 @@ function VerificationNotice({ verified, text }: { verified: boolean; text: strin
 }
 
 const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+    backgroundColor: offerColors.app,
+  },
+  scroll: {
+    flex: 1,
+    minHeight: 0,
+  },
+  scrollContent: {
+    gap: 24,
+    paddingHorizontal: 24,
+  },
   footer: {
-    paddingBottom: 16,
+    flexShrink: 0,
+    paddingHorizontal: 24,
+    paddingTop: 12,
+    backgroundColor: offerColors.app,
   },
   tripCard: {
     gap: 14,

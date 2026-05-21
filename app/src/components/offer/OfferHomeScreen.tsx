@@ -11,7 +11,6 @@ import {
   resumeDiditIdentityVerification,
   triggerDiditDriverBackgroundCheckVerification,
   triggerDiditDriverLicenseVerification,
-  triggerDiditIdentityVerification,
 } from '../../lib/identityVerification';
 import { getDiditKycStatus } from '../../lib/verification';
 import { getFirstName, useCurrentUser } from '../../lib/user';
@@ -29,6 +28,12 @@ import { offerColors } from './PaperOfferFlow';
 const DEFAULT_ORIGIN = 'Buenos Aires';
 
 type OfferSheet = 'origin' | 'destination' | 'date' | null;
+
+type OfferHomeScreenProps = {
+  showBottomNav?: boolean;
+  testID?: string;
+  onRequestModePress?: () => void;
+};
 
 function formatCurrency(currency: string | undefined, value: number | undefined): string {
   return `${currency ?? 'ARS'} ${(value ?? 0).toLocaleString('es-AR')}`;
@@ -52,7 +57,11 @@ function formatHomeDateLabel(value: string): string {
   return value;
 }
 
-export function OfferHomeScreen(): JSX.Element {
+export function OfferHomeScreen({
+  showBottomNav = true,
+  testID,
+  onRequestModePress,
+}: OfferHomeScreenProps): JSX.Element {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { user: sessionUser } = useAuthSession();
@@ -62,7 +71,6 @@ export function OfferHomeScreen(): JSX.Element {
   const { origin, destination, date, seats, setOrigin, setDestination, setDate } =
     useOfferFormStore();
   const [activeSheet, setActiveSheet] = useState<OfferSheet>(null);
-  const [shouldContinueAfterDestination, setShouldContinueAfterDestination] = useState(false);
   const [isStartingVerification, setIsStartingVerification] = useState(false);
   const sessionUserId = sessionUser?.id ?? userData?.user?.id ?? '';
 
@@ -99,17 +107,11 @@ export function OfferHomeScreen(): JSX.Element {
 
   const handleCloseSheet = (): void => {
     setActiveSheet(null);
-    setShouldContinueAfterDestination(false);
   };
 
   const handleDestinationSelect = (value: string): void => {
     setDestination(value);
     handleCloseSheet();
-
-    if (shouldContinueAfterDestination) {
-      setShouldContinueAfterDestination(false);
-      router.push('/offer/stops');
-    }
   };
 
   const handleDriverAction = async (): Promise<void> => {
@@ -137,12 +139,15 @@ export function OfferHomeScreen(): JSX.Element {
         if (diditIncomplete) {
           const status = await getDiditKycStatus(sessionUserId);
           if (status.verificationUrl) {
-            await resumeDiditIdentityVerification(status.verificationUrl);
+            await resumeDiditIdentityVerification({
+              sessionToken: status.sessionToken,
+              verificationUrl: status.verificationUrl,
+            });
             return;
           }
         }
 
-        await triggerDiditIdentityVerification(sessionUserId);
+        router.push('/verification/license-choice');
       });
       return;
     }
@@ -174,12 +179,25 @@ export function OfferHomeScreen(): JSX.Element {
     }
 
     if (!destination.trim()) {
-      setShouldContinueAfterDestination(true);
       setActiveSheet('destination');
       return;
     }
 
+    if (!date.trim()) {
+      setActiveSheet('date');
+      return;
+    }
+
     router.push('/offer/stops');
+  };
+
+  const handleRequestModePress = (): void => {
+    if (onRequestModePress) {
+      onRequestModePress();
+      return;
+    }
+
+    router.push('/request');
   };
 
   const banner = (() => {
@@ -220,14 +238,16 @@ export function OfferHomeScreen(): JSX.Element {
   })();
 
   return (
-    <View style={styles.screen}>
+    <View testID={testID} style={styles.screen}>
       <ScrollView
         style={{ flex: 1 }}
         contentContainerStyle={{
           paddingTop: topGlassScrollPaddingTop(insets.top),
           paddingHorizontal: 24,
           gap: 16,
-          paddingBottom: Math.max(insets.bottom, 16) + 112,
+          paddingBottom: showBottomNav
+            ? Math.max(insets.bottom, 16) + 112
+            : Math.max(insets.bottom, 16) + 32,
         }}
       >
         <UserGreeting
@@ -271,7 +291,7 @@ export function OfferHomeScreen(): JSX.Element {
           value="offer"
           onChange={(value) => {
             if (value === 'request') {
-              router.push('/request');
+              handleRequestModePress();
             }
           }}
         />
@@ -286,7 +306,6 @@ export function OfferHomeScreen(): JSX.Element {
           actionLabel="Publicar viaje"
           onOriginPress={() => setActiveSheet('origin')}
           onDestinationPress={() => {
-            setShouldContinueAfterDestination(false);
             setActiveSheet('destination');
           }}
           onDatePress={() => setActiveSheet('date')}
@@ -337,14 +356,14 @@ export function OfferHomeScreen(): JSX.Element {
 
       <TopGlassScrollOverlay />
 
-      <RequestBottomNav />
+      {showBottomNav ? <RequestBottomNav /> : null}
 
       {activeSheet === 'origin' && (
         <RequestBottomSheet title="Ciudad de origen" onClosePress={handleCloseSheet}>
           <OriginSheet
             onSelect={(value) => {
               setOrigin(value);
-              setActiveSheet('destination');
+              handleCloseSheet();
             }}
           />
         </RequestBottomSheet>

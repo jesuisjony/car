@@ -2,6 +2,8 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AppHeader } from '../../src/components/AppHeader';
+
 import { useThreads } from '../../src/lib/chat';
 
 function formatTripDate(value: string | undefined): string {
@@ -39,13 +41,7 @@ export default function MessagesTripContextScreen(): JSX.Element {
         gap: 16,
       }}
     >
-      <Text
-        className="text-[22px] text-primary-600"
-        style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
-        onPress={() => router.back()}
-      >
-        ‹
-      </Text>
+      <AppHeader onBackPress={() => router.back()} />
 
       <View style={{ gap: 8 }}>
         <Text

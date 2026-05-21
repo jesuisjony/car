@@ -20,6 +20,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   PrimaryButton,
   Icon,
+  getPressedFeedbackStyle,
   type IconName,
   RecentRoutesCard,
   SearchCard,
@@ -29,6 +30,7 @@ import {
   UserGreeting,
 } from '@car/ui';
 
+import { AppHeader } from '../AppHeader';
 import { useAuthSession } from '../../lib/auth';
 import { triggerNavItemHaptic, useBottomSheetAppearHaptic } from '../../lib/haptics';
 import { FloatingGlassBottomSheetBackground } from '../sheets/FloatingGlassBottomSheetBackground';
@@ -149,17 +151,7 @@ export function RequestHeader({
   rightSlot,
   onBackPress,
 }: HeaderProps): JSX.Element {
-  return (
-    <View style={styles.header}>
-      <Pressable onPress={onBackPress} style={styles.backButton} accessibilityRole="button">
-        <Icon name="chevronLeft" size={22} color={requestColors.primary} strokeWidth={2.5} />
-      </Pressable>
-      <Text style={centerLabel ? styles.headerCenterLabel : styles.headerTitle}>
-        {centerLabel ?? title}
-      </Text>
-      <View style={styles.headerRight}>{rightSlot}</View>
-    </View>
-  );
+  return <AppHeader title={centerLabel ?? title} rightSlot={rightSlot} onBackPress={onBackPress} />;
 }
 
 type RequestHomeContentProps = {
@@ -169,6 +161,8 @@ type RequestHomeContentProps = {
   seatsLabel?: string;
   userName?: string;
   userInitials?: string;
+  searchCornerPillLabel?: string;
+  searchCornerPillAccessibilityLabel?: string;
   belowSearchContent?: ReactNode;
   recentRoutes?: Array<{ id: string; from: string; to: string; subtitle: string; price: string }>;
   upcomingTrips?: Array<{
@@ -185,6 +179,7 @@ type RequestHomeContentProps = {
   onDatePress?: () => void;
   onSeatsPress?: () => void;
   onSearchPress?: () => void;
+  onSearchCornerPillPress?: () => void;
   onOfferPress?: () => void;
 };
 
@@ -195,6 +190,8 @@ export function RequestHomeContent({
   seatsLabel = '1 asiento',
   userName = 'Viajero',
   userInitials = '—',
+  searchCornerPillLabel,
+  searchCornerPillAccessibilityLabel,
   belowSearchContent,
   recentRoutes,
   upcomingTrips,
@@ -203,6 +200,7 @@ export function RequestHomeContent({
   onDatePress,
   onSeatsPress,
   onSearchPress,
+  onSearchCornerPillPress,
   onOfferPress,
 }: RequestHomeContentProps): JSX.Element {
   return (
@@ -227,11 +225,14 @@ export function RequestHomeContent({
         destination={destination}
         dateLabel={dateLabel}
         seatsLabel={seatsLabel}
+        cornerPillLabel={searchCornerPillLabel}
+        cornerPillAccessibilityLabel={searchCornerPillAccessibilityLabel}
         onOriginPress={onOriginPress}
         onDestinationPress={onDestinationPress}
         onDatePress={onDatePress}
         onSeatsPress={onSeatsPress}
         onSearchPress={onSearchPress}
+        onCornerPillPress={onSearchCornerPillPress}
       />
 
       {belowSearchContent}
@@ -278,7 +279,7 @@ export function VerificationPromptBanner({
       onPress={onPress}
       style={({ pressed }) => [
         styles.verificationBannerPressable,
-        pressed && isInteractive ? styles.verificationBannerPressed : null,
+        getPressedFeedbackStyle(pressed, !isInteractive),
         disabled ? styles.verificationBannerDisabled : null,
         Platform.OS === 'web' && isInteractive ? styles.verificationBannerWeb : null,
       ]}
@@ -597,7 +598,11 @@ export function PaymentMethodList({ selectedId, onSelect }: PaymentMethodListPro
           <Pressable
             key={method.id}
             onPress={() => onSelect(method.id)}
-            style={[styles.paymentRow, selected ? styles.paymentRowSelected : null]}
+            style={({ pressed }) => [
+              styles.paymentRow,
+              selected ? styles.paymentRowSelected : null,
+              getPressedFeedbackStyle(pressed),
+            ]}
           >
             <View style={styles.paymentIcon}>
               <Icon name={method.iconName} size={20} color={requestColors.primary} />
@@ -673,16 +678,29 @@ export function InfoRow({ label, value }: InfoRowProps): JSX.Element {
 }
 
 type SelectionChipProps = PropsWithChildren<{
+  iconName?: IconName;
   selected?: boolean;
   onPress?: () => void;
 }>;
 
-export function SelectionChip({ selected, onPress, children }: SelectionChipProps): JSX.Element {
+export function SelectionChip({
+  iconName,
+  selected,
+  onPress,
+  children,
+}: SelectionChipProps): JSX.Element {
   return (
     <Pressable
       onPress={onPress}
-      style={[styles.selectionChip, selected ? styles.selectedChip : null]}
+      style={({ pressed }) => [
+        styles.selectionChip,
+        selected ? styles.selectedChip : null,
+        getPressedFeedbackStyle(pressed),
+      ]}
     >
+      {iconName ? (
+        <Icon name={iconName} size={15} color={requestColors.primary} strokeWidth={2.5} />
+      ) : null}
       <Text
         style={[styles.selectionChipText, selected ? styles.selectedChipText : null]}
         numberOfLines={1}
@@ -705,12 +723,17 @@ export function RequestBottomNav(): JSX.Element {
     activePrefixes: string[];
     requiresAuth?: boolean;
   }> = [
-    { label: 'Inicio', iconName: 'home', href: '/', activePrefixes: ['/', '/request', '/offer'] },
+    {
+      label: 'Inicio',
+      iconName: 'home',
+      href: '/request',
+      activePrefixes: ['/request', '/offer'],
+    },
     {
       label: 'Explorar',
       iconName: 'map',
-      href: '/(root)/(tabs)/rides',
-      activePrefixes: ['/rides'],
+      href: '/request/rides',
+      activePrefixes: ['/request/rides'],
     },
     {
       label: 'Viajes',
@@ -745,8 +768,10 @@ export function RequestBottomNav(): JSX.Element {
         <View pointerEvents="none" style={styles.bottomNavSheen} />
         {items.map((item) => {
           const active =
-            item.href === '/'
-              ? pathname === '/' || pathname.startsWith('/request') || pathname.startsWith('/offer')
+            item.href === '/request'
+              ? pathname === '/' ||
+                (pathname.startsWith('/request') && !pathname.startsWith('/request/rides')) ||
+                pathname.startsWith('/offer')
               : item.activePrefixes.some((prefix) => pathname.startsWith(prefix));
 
           return (
@@ -766,7 +791,11 @@ export function RequestBottomNav(): JSX.Element {
 
                 router.push(item.href);
               }}
-              style={[styles.navItem, active ? styles.navItemActive : null]}
+              style={({ pressed }) => [
+                styles.navItem,
+                active ? styles.navItemActive : null,
+                getPressedFeedbackStyle(pressed),
+              ]}
             >
               <Icon
                 name={item.iconName}
@@ -837,41 +866,6 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     backgroundColor: requestColors.action,
   },
-  header: {
-    height: 44,
-    width: '100%',
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  backButton: {
-    width: 40,
-    height: 40,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: requestColors.border,
-    borderRadius: 10,
-    backgroundColor: requestColors.surface,
-  },
-  headerTitle: {
-    color: requestColors.primary,
-    fontSize: 15,
-    lineHeight: 18,
-    fontWeight: '900',
-  },
-  headerCenterLabel: {
-    flex: 1,
-    textAlign: 'center',
-    color: requestColors.tertiary,
-    fontSize: 13,
-    lineHeight: 18,
-    fontWeight: '900',
-  },
-  headerRight: {
-    width: 40,
-    alignItems: 'flex-end',
-  },
   homeContent: {
     gap: 16,
   },
@@ -924,7 +918,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     borderBottomWidth: 1,
-    borderBottomColor: requestColors.border,
+    borderBottomColor: 'rgba(28, 28, 28, 0.16)',
   },
   locationTitle: {
     color: requestColors.primary,
@@ -1093,7 +1087,10 @@ const styles = StyleSheet.create({
   },
   selectionChip: {
     minWidth: 94,
+    flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
     paddingHorizontal: 14,
     paddingVertical: 9,
     borderWidth: 1,
@@ -1118,7 +1115,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: 0,
     right: 0,
-    bottom: 0,
+    bottom: -14,
     zIndex: 30,
     paddingHorizontal: 14,
     paddingTop: 8,

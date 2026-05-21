@@ -188,6 +188,7 @@ const envSchema = z.object({
   GEOCODING_BASE_URL: z.string().url().optional(),
   GEOCODING_EMAIL: z.string().email().optional(),
   GEOCODING_REQUEST_TIMEOUT_MS: z.coerce.number().int().min(250).max(30000).default(5000),
+  GEOREF_BASE_URL: z.string().url().default('https://apis.datos.gob.ar/georef/api/v2.0'),
   ROUTING_BASE_URL: z.string().url().default('https://router.project-osrm.org'),
   ROUTING_REQUEST_TIMEOUT_MS: z.coerce.number().int().min(250).max(30000).default(5000),
   API_NINJAS_API_KEY: z.string().optional(),

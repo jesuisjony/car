@@ -3,9 +3,10 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-
 import type { TextInputProps } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Icon, type IconName } from '@car/ui';
+import { Icon, getPressedFeedbackStyle, type IconName } from '@car/ui';
 
 import { useBottomSheetAppearHaptic } from '../../lib/haptics';
+import { AppHeader } from '../AppHeader';
 import { FloatingGlassBottomSheetBackground } from '../sheets/FloatingGlassBottomSheetBackground';
 import {
   floatingBottomSheetMetrics,
@@ -44,17 +45,52 @@ export function OfferScreen({
   const insets = useSafeAreaInsets();
   const contentStyle = {
     paddingTop: insets.top + 24,
-    paddingBottom: Math.max(insets.bottom, 16) + 24,
     paddingHorizontal: 24,
     gap: 24,
+  };
+  const footerStyle = {
+    paddingHorizontal: 24,
+    paddingBottom: Math.max(insets.bottom, 16) + 24,
+  };
+
+  if (footer) {
+    return (
+      <View style={styles.screen}>
+        {scroll ? (
+          <ScrollView
+            style={styles.scrollBody}
+            contentContainerStyle={{ ...contentStyle, paddingBottom: 24 }}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+          >
+            {children}
+          </ScrollView>
+        ) : (
+          <View
+            style={[
+              styles.body,
+              contentStyle,
+              centered ? { alignItems: 'center', justifyContent: 'center' } : null,
+            ]}
+          >
+            {children}
+          </View>
+        )}
+        <View style={[styles.footer, footerStyle]}>{footer}</View>
+      </View>
+    );
+  }
+
+  const fullContentStyle = {
+    ...contentStyle,
+    paddingBottom: Math.max(insets.bottom, 16) + 24,
     flexGrow: 1,
   };
 
   if (scroll) {
     return (
-      <ScrollView style={styles.screen} contentContainerStyle={contentStyle}>
+      <ScrollView style={styles.screen} contentContainerStyle={fullContentStyle}>
         {children}
-        {footer}
       </ScrollView>
     );
   }
@@ -63,13 +99,11 @@ export function OfferScreen({
     <View
       style={[
         styles.screen,
-        contentStyle,
+        fullContentStyle,
         centered ? { alignItems: 'center', justifyContent: 'center' } : null,
       ]}
     >
       {children}
-      <View style={styles.spacer} />
-      {footer}
     </View>
   );
 }
@@ -81,14 +115,7 @@ export function OfferHeader({
   stepText?: string;
   onBackPress?: () => void;
 }): JSX.Element {
-  return (
-    <View style={styles.header}>
-      <Pressable onPress={onBackPress} style={styles.backButton} accessibilityRole="button">
-        <Icon name="chevronLeft" size={22} color={offerColors.primary} strokeWidth={2.5} />
-      </Pressable>
-      {stepText ? <Text style={styles.stepText}>{stepText}</Text> : <View />}
-    </View>
-  );
+  return <AppHeader title={stepText} onBackPress={onBackPress} />;
 }
 
 export function OfferProgressBar({ step, total }: { step: number; total: number }): JSX.Element {
@@ -176,10 +203,11 @@ export function OfferButton({
       onPress={onPress}
       disabled={disabled}
       accessibilityRole="button"
-      style={[
+      style={({ pressed }) => [
         styles.button,
         secondary ? styles.secondaryButton : styles.primaryButton,
         disabled ? styles.disabledButton : null,
+        getPressedFeedbackStyle(pressed, disabled),
       ]}
     >
       <Text style={[styles.buttonText, secondary ? styles.secondaryButtonText : null]}>
@@ -321,29 +349,17 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: offerColors.app,
   },
-  spacer: {
+  scrollBody: {
     flex: 1,
+    minHeight: 0,
   },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+  body: {
+    flex: 1,
+    minHeight: 0,
   },
-  backButton: {
-    width: 40,
-    height: 40,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: offerColors.border,
-    backgroundColor: offerColors.surface,
-  },
-  stepText: {
-    color: offerColors.secondary,
-    fontFamily: 'PlusJakartaSans-Bold',
-    fontSize: 13,
-    lineHeight: 16,
+  footer: {
+    flexShrink: 0,
+    backgroundColor: offerColors.app,
   },
   progressTrack: {
     height: 3,

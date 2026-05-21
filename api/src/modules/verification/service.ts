@@ -494,6 +494,7 @@ export async function getLatestKycStatus(userId: string): Promise<{
   userId: string;
   localStatus: LocalKycStatus;
   providerStatus: string | null;
+  sessionToken: string | null;
   verificationUrl: string | null;
   updatedAt: string | null;
 }> {
@@ -503,6 +504,7 @@ export async function getLatestKycStatus(userId: string): Promise<{
     .select({
       localStatus: verificationSessions.localStatus,
       providerStatus: verificationSessions.providerStatus,
+      sessionToken: verificationSessions.sessionToken,
       verificationUrl: verificationSessions.verificationUrl,
       updatedAt: verificationSessions.updatedAt,
     })
@@ -516,6 +518,7 @@ export async function getLatestKycStatus(userId: string): Promise<{
       userId,
       localStatus: 'unverified',
       providerStatus: null,
+      sessionToken: null,
       verificationUrl: null,
       updatedAt: null,
     };
@@ -525,6 +528,7 @@ export async function getLatestKycStatus(userId: string): Promise<{
     userId,
     localStatus: normalizeStoredLocalStatus(latest[0].localStatus),
     providerStatus: latest[0].providerStatus,
+    sessionToken: latest[0].sessionToken,
     verificationUrl: latest[0].verificationUrl,
     updatedAt: latest[0].updatedAt?.toISOString() ?? null,
   };

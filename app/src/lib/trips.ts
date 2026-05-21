@@ -76,28 +76,41 @@ export function useTrip(tripId: string) {
 export function useTripDropoffAddressSearch(
   destinationCityId: string | undefined,
   query: string,
-  options?: { limit?: number; enabled?: boolean },
+  options?: { fallbackCity?: string; limit?: number; enabled?: boolean },
 ) {
   const trimmedQuery = query.trim();
   const limit = options?.limit ?? 8;
 
   return useQuery<TripAddressSearchResponse>({
-    queryKey: ['trips', 'dropoff-address', destinationCityId, trimmedQuery, limit],
+    queryKey: [
+      'trips',
+      'dropoff-address',
+      destinationCityId,
+      options?.fallbackCity,
+      trimmedQuery,
+      limit,
+    ],
     queryFn: async () => {
-      if (!destinationCityId) {
-        throw new Error('City is required to search addresses');
-      }
-
       const searchParams = new URLSearchParams({
-        destinationCityId,
         q: trimmedQuery,
         limit: String(limit),
       });
+
+      if (destinationCityId) {
+        searchParams.set('destinationCityId', destinationCityId);
+      }
+
+      if (options?.fallbackCity?.trim()) {
+        searchParams.set('city', options.fallbackCity.trim());
+      }
 
       return apiRequest<TripAddressSearchResponse>(
         `/trips/dropoff-address/search?${searchParams.toString()}`,
       );
     },
-    enabled: (options?.enabled ?? true) && Boolean(destinationCityId) && trimmedQuery.length >= 3,
+    enabled:
+      (options?.enabled ?? true) &&
+      (Boolean(destinationCityId) || Boolean(options?.fallbackCity?.trim())) &&
+      trimmedQuery.length >= 3,
   });
 }

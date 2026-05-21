@@ -69,6 +69,17 @@ function buildAddressLabel(
   return displayName.split(',')[0]?.trim() || displayName;
 }
 
+function buildFreeformAddressQuery(input: SearchStructuredAddressInput): string {
+  return [input.street, input.city, input.state]
+    .map((part) => part?.trim())
+    .filter((part): part is string => Boolean(part))
+    .join(', ');
+}
+
+function hasHouseNumberQuery(value: string): boolean {
+  return /\d/.test(value);
+}
+
 async function parseJsonResponse(response: Response): Promise<unknown> {
   const text = await response.text();
   return text ? JSON.parse(text) : [];
@@ -85,25 +96,30 @@ export class NominatimSearchError extends Error {
   }
 }
 
-export async function searchStructuredAddresses(
+function mapNominatimAddressResults(responseBody: unknown): NominatimAddressResult[] {
+  return nominatimSearchResponseSchema.parse(responseBody).map((item) => ({
+    providerId: String(item.place_id),
+    label: buildAddressLabel(item.address.road, item.address.house_number, item.display_name),
+    displayName: item.display_name,
+    latitude: Number(item.lat),
+    longitude: Number(item.lon),
+    streetName: item.address.road ?? null,
+    houseNumber: item.address.house_number ?? null,
+    cityName:
+      item.address.city ??
+      item.address.town ??
+      item.address.village ??
+      item.address.municipality ??
+      null,
+    state: item.address.state ?? null,
+    countryCode: item.address.country_code?.toUpperCase() ?? null,
+  }));
+}
+
+async function fetchNominatimAddresses(
   config: NominatimSearchClientConfig,
-  input: SearchStructuredAddressInput,
+  url: URL,
 ): Promise<NominatimAddressResult[]> {
-  const url = new URL(`${getBaseUrl(config.baseUrl)}/search`);
-  url.searchParams.set('format', 'jsonv2');
-  url.searchParams.set('addressdetails', '1');
-  url.searchParams.set('limit', String(Math.min(Math.max(input.limit ?? 8, 1), 10)));
-  url.searchParams.set('street', input.street);
-  url.searchParams.set('city', input.city);
-
-  if (input.state) {
-    url.searchParams.set('state', input.state);
-  }
-
-  if (input.countryCode) {
-    url.searchParams.set('countrycodes', input.countryCode.toLowerCase());
-  }
-
   if (config.email) {
     url.searchParams.set('email', config.email);
   }
@@ -132,23 +148,7 @@ export async function searchStructuredAddresses(
       );
     }
 
-    return nominatimSearchResponseSchema.parse(responseBody).map((item) => ({
-      providerId: String(item.place_id),
-      label: buildAddressLabel(item.address.road, item.address.house_number, item.display_name),
-      displayName: item.display_name,
-      latitude: Number(item.lat),
-      longitude: Number(item.lon),
-      streetName: item.address.road ?? null,
-      houseNumber: item.address.house_number ?? null,
-      cityName:
-        item.address.city ??
-        item.address.town ??
-        item.address.village ??
-        item.address.municipality ??
-        null,
-      state: item.address.state ?? null,
-      countryCode: item.address.country_code?.toUpperCase() ?? null,
-    }));
+    return mapNominatimAddressResults(responseBody);
   } catch (error) {
     if (error instanceof NominatimSearchError) {
       throw error;
@@ -162,4 +162,67 @@ export async function searchStructuredAddresses(
   } finally {
     clearTimeout(timeout);
   }
+}
+
+function createBaseSearchUrl(
+  config: NominatimSearchClientConfig,
+  input: SearchStructuredAddressInput,
+): URL {
+  const url = new URL(`${getBaseUrl(config.baseUrl)}/search`);
+  url.searchParams.set('format', 'jsonv2');
+  url.searchParams.set('addressdetails', '1');
+  url.searchParams.set('limit', String(Math.min(Math.max(input.limit ?? 8, 1), 10)));
+
+  if (input.countryCode) {
+    url.searchParams.set('countrycodes', input.countryCode.toLowerCase());
+  }
+
+  return url;
+}
+
+function createStructuredSearchUrl(
+  config: NominatimSearchClientConfig,
+  input: SearchStructuredAddressInput,
+): URL {
+  const url = createBaseSearchUrl(config, input);
+  url.searchParams.set('street', input.street);
+  url.searchParams.set('city', input.city);
+
+  if (input.state) {
+    url.searchParams.set('state', input.state);
+  }
+
+  return url;
+}
+
+function createFreeformSearchUrl(
+  config: NominatimSearchClientConfig,
+  input: SearchStructuredAddressInput,
+): URL {
+  const url = createBaseSearchUrl(config, input);
+  url.searchParams.set('q', buildFreeformAddressQuery(input));
+  return url;
+}
+
+export async function searchStructuredAddresses(
+  config: NominatimSearchClientConfig,
+  input: SearchStructuredAddressInput,
+): Promise<NominatimAddressResult[]> {
+  const structuredResults = await fetchNominatimAddresses(
+    config,
+    createStructuredSearchUrl(config, input),
+  );
+  const needsHouseNumberFallback =
+    hasHouseNumberQuery(input.street) && !structuredResults.some((result) => result.houseNumber);
+
+  if (structuredResults.length > 0 && !needsHouseNumberFallback) {
+    return structuredResults;
+  }
+
+  const freeformResults = await fetchNominatimAddresses(
+    config,
+    createFreeformSearchUrl(config, input),
+  );
+
+  return freeformResults.length > 0 ? freeformResults : structuredResults;
 }

@@ -46,7 +46,12 @@ const days = [
 export default function RequestCalendarScreen(): JSX.Element {
   const router = useRouter();
   const { origin, destination, setDate } = useRequestFormStore();
-  const [selectedDate, setSelectedDate] = useState('Hoy, 5 de mayo');
+  const today = new Date();
+  const isCurrentStaticMonth = today.getFullYear() === 2026 && today.getMonth() === 4;
+  const currentDay = isCurrentStaticMonth ? today.getDate() : 1;
+  const [selectedDate, setSelectedDate] = useState(
+    isCurrentStaticMonth ? `${currentDay} de mayo` : '5 de mayo',
+  );
   const [quickPick, setQuickPick] = useState<'today' | 'tomorrow' | 'weekend'>('today');
 
   const applyDate = (): void => {
@@ -117,20 +122,35 @@ export default function RequestCalendarScreen(): JSX.Element {
 
       <View style={styles.calendarGrid}>
         {days.map((day, index) => {
-          const selected = index === 8;
+          const dayNumber = Number(day);
+          const disabled = !day || (Number.isFinite(dayNumber) && dayNumber < currentDay);
+          const selected = day ? selectedDate.startsWith(`${day} de mayo`) : false;
 
           return (
             <Pressable
               key={`${day}-${index}`}
-              style={[styles.dayCell, selected ? styles.dayCellSelected : null]}
-              disabled={!day}
+              accessibilityState={disabled ? { disabled: true } : undefined}
+              style={[
+                styles.dayCell,
+                disabled && day ? styles.dayCellDisabled : null,
+                selected ? styles.dayCellSelected : null,
+              ]}
+              disabled={disabled}
               onPress={() => {
-                if (day) {
+                if (!disabled && day) {
                   setSelectedDate(`${day} de mayo`);
                 }
               }}
             >
-              <Text style={[styles.dayText, selected ? styles.dayTextSelected : null]}>{day}</Text>
+              <Text
+                style={[
+                  styles.dayText,
+                  disabled && day ? styles.dayTextDisabled : null,
+                  selected ? styles.dayTextSelected : null,
+                ]}
+              >
+                {day}
+              </Text>
             </Pressable>
           );
         })}
@@ -210,6 +230,10 @@ const styles = StyleSheet.create({
     borderColor: requestColors.accentBorder,
     backgroundColor: requestColors.accent,
   },
+  dayCellDisabled: {
+    backgroundColor: requestColors.subtle,
+    opacity: 0.45,
+  },
   dayText: {
     color: requestColors.primary,
     fontSize: 14,
@@ -218,6 +242,9 @@ const styles = StyleSheet.create({
   },
   dayTextSelected: {
     fontWeight: '900',
+  },
+  dayTextDisabled: {
+    color: requestColors.tertiary,
   },
   selectedFooter: {
     marginTop: 'auto',

@@ -77,6 +77,10 @@ export async function startDiditVerification(
     return await openDiditVerificationUrl(input.verificationUrl);
   }
 
+  if (!input.sessionToken.trim()) {
+    return await openDiditVerificationUrl(input.verificationUrl);
+  }
+
   try {
     const sdk = await import('@didit-protocol/sdk-react-native');
 

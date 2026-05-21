@@ -10,6 +10,7 @@ export * from './components/StepScreen';
 export * from './components/ui/Icon';
 export * from './components/ui/BrandIcon';
 export * from './components/ui/icons';
+export * from './pressableStyle';
 
 // New composite components extracted from Paper designs
 export * from './components/UserGreeting';

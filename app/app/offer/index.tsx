@@ -1,5 +1,5 @@
-import { OfferHomeScreen } from '../../src/components/offer/OfferHomeScreen';
+import { HomeModeScreen } from '../../src/components/home/HomeModeScreen';
 
 export default function OfferDashboardScreen(): JSX.Element {
-  return <OfferHomeScreen />;
+  return <HomeModeScreen initialMode="offer" />;
 }

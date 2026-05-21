@@ -1,13 +1,14 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { PrimaryButton } from '@car/ui';
 
 import {
-  OfferButton,
   OfferCard,
   OfferHeader,
   OfferProgressBar,
-  OfferScreen,
   OfferTitleBlock,
   offerColors,
 } from '../../src/components/offer/PaperOfferFlow';
@@ -15,6 +16,7 @@ import { useOfferFormStore } from '../../src/store/offerForm';
 
 export default function OfferSeatsScreen(): JSX.Element {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{ returnTo?: string }>();
   const storedSeats = useOfferFormStore((state) => state.seats);
   const setStoredSeats = useOfferFormStore((state) => state.setSeats);
@@ -28,31 +30,69 @@ export default function OfferSeatsScreen(): JSX.Element {
   };
 
   return (
-    <OfferScreen footer={<OfferButton onPress={handleContinue}>Continuar</OfferButton>}>
-      <OfferHeader stepText="Paso 5 de 9" onBackPress={() => router.back()} />
-      <OfferProgressBar step={5} total={9} />
-      <OfferTitleBlock
-        title="¿Cuántos asientos ofrecés?"
-        subtitle="Contá el asiento delantero si lo querés compartir."
-      />
+    <View style={styles.screen}>
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={[styles.scrollContent, { paddingTop: insets.top + 24 }]}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
+        <OfferHeader stepText="Paso 5 de 9" onBackPress={() => router.back()} />
+        <OfferProgressBar step={5} total={9} />
+        <OfferTitleBlock
+          title="¿Cuántos asientos ofrecés?"
+          subtitle="Contá el asiento delantero si lo querés compartir."
+        />
 
-      <OfferCard style={styles.card}>
-        <Text style={styles.cardLabel}>ASIENTOS DISPONIBLES</Text>
-        <View style={styles.stepperRow}>
-          <Pressable onPress={() => setSeats(Math.max(1, seats - 1))} style={styles.stepperButton}>
-            <Text style={styles.stepperSymbol}>−</Text>
-          </Pressable>
-          <Text style={styles.seatCount}>{seats}</Text>
-          <Pressable onPress={() => setSeats(Math.min(4, seats + 1))} style={styles.stepperButton}>
-            <Text style={styles.stepperSymbol}>+</Text>
-          </Pressable>
-        </View>
-      </OfferCard>
-    </OfferScreen>
+        <OfferCard style={styles.card}>
+          <Text style={styles.cardLabel}>ASIENTOS DISPONIBLES</Text>
+          <View style={styles.stepperRow}>
+            <Pressable
+              onPress={() => setSeats(Math.max(1, seats - 1))}
+              style={styles.stepperButton}
+            >
+              <Text style={styles.stepperSymbol}>−</Text>
+            </Pressable>
+            <Text style={styles.seatCount}>{seats}</Text>
+            <Pressable
+              onPress={() => setSeats(Math.min(4, seats + 1))}
+              style={styles.stepperButton}
+            >
+              <Text style={styles.stepperSymbol}>+</Text>
+            </Pressable>
+          </View>
+        </OfferCard>
+      </ScrollView>
+
+      <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 16) + 16 }]}>
+        <PrimaryButton size="lg" onPress={handleContinue}>
+          Continuar
+        </PrimaryButton>
+      </View>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+    backgroundColor: offerColors.app,
+  },
+  scroll: {
+    flex: 1,
+    minHeight: 0,
+  },
+  scrollContent: {
+    paddingHorizontal: 24,
+    gap: 24,
+    paddingBottom: 24,
+  },
+  footer: {
+    flexShrink: 0,
+    paddingHorizontal: 24,
+    paddingTop: 12,
+    backgroundColor: offerColors.app,
+  },
   card: {
     alignItems: 'center',
     gap: 14,

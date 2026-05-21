@@ -23,12 +23,13 @@ export function isIdentityInReview(status: string | null | undefined): boolean {
   return status === 'in_review';
 }
 
-export async function resumeDiditIdentityVerification(
-  verificationUrl: string,
-): Promise<DiditSdkLaunchResult> {
+export async function resumeDiditIdentityVerification(input: {
+  sessionToken?: string | null;
+  verificationUrl: string;
+}): Promise<DiditSdkLaunchResult> {
   return await startDiditVerification({
-    sessionToken: '',
-    verificationUrl,
+    sessionToken: input.sessionToken ?? '',
+    verificationUrl: input.verificationUrl,
     languageCode: 'es',
   });
 }

@@ -1,18 +1,21 @@
 import { useQuery } from '@tanstack/react-query';
+import type { BusTripSummary, VehicleSummary } from '@car/shared';
+import { Icon, getPressedFeedbackStyle, type IconName } from '@car/ui';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { AppHeader } from '../../src/components/AppHeader';
 import { apiRequest } from '../../src/lib/api';
+import { useBusTrips } from '../../src/lib/bus';
 import { RouteMap } from '../../src/components/RouteMap';
 import { useRequestFormStore } from '../../src/store/requestForm';
 import {
-  RequestHeader,
   RequestScreen,
   SectionLabel,
-  SelectionChip,
   requestColors,
 } from '../../src/components/request/PaperRequestFlow';
+import { BusTripResultRow } from '../../src/components/BusTripResultRow';
 import { TripResultRow } from '../../src/components/TripResultRow';
 
 type RideResult = {
@@ -33,11 +36,15 @@ type RideResult = {
   driverInitials?: string;
   driverName?: string;
   driverRating?: number;
+  vehicle?: VehicleSummary;
   availableSeats?: number;
   duration?: string;
 };
 
-type ResultsFilter = 'best' | 'price' | 'departure';
+type ResultsFilter = 'price' | 'departure';
+type ResultItem =
+  | { type: 'car'; item: RideResult; sortPriceArsCents: number; departureAt: string }
+  | { type: 'bus'; item: BusTripSummary; sortPriceArsCents: number; departureAt: string };
 
 function getDepartureTimestamp(departureAt: string): number {
   const timestamp = new Date(departureAt).getTime();
@@ -46,10 +53,6 @@ function getDepartureTimestamp(departureAt: string): number {
 }
 
 function sortRides(rides: RideResult[], filter: ResultsFilter): RideResult[] {
-  if (filter === 'best') {
-    return rides;
-  }
-
   return [...rides].sort((left, right) => {
     if (filter === 'price') {
       return left.seatPriceArsCents - right.seatPriceArsCents;
@@ -59,12 +62,38 @@ function sortRides(rides: RideResult[], filter: ResultsFilter): RideResult[] {
   });
 }
 
+function getBusLowestPriceArsCents(trip: BusTripSummary): number {
+  return Math.min(...trip.seatPrices.map((seatPrice) => seatPrice.priceArsCents));
+}
+
+function sortBusTrips(trips: BusTripSummary[], filter: ResultsFilter): BusTripSummary[] {
+  return [...trips].sort((left, right) => {
+    if (filter === 'price') {
+      return getBusLowestPriceArsCents(left) - getBusLowestPriceArsCents(right);
+    }
+
+    return getDepartureTimestamp(left.departureAt) - getDepartureTimestamp(right.departureAt);
+  });
+}
+
 export default function RequestResultsScreen(): JSX.Element {
   const router = useRouter();
-  const { origin, destination, date, selectedTripId, setSelectedTripId } = useRequestFormStore();
-  const [selectedFilter, setSelectedFilter] = useState<ResultsFilter>('best');
+  const {
+    origin,
+    destination,
+    date,
+    resultsMode,
+    selectedTripId,
+    selectedBusTripId,
+    setResultsMode,
+    setSelectedTripId,
+    setSelectedBusTripId,
+    setSelectedBusSeatTypeId,
+    setSelectedBusSeatNumbers,
+  } = useRequestFormStore();
+  const [selectedFilter, setSelectedFilter] = useState<ResultsFilter>('price');
 
-  const { data, isLoading } = useQuery({
+  const ridesQuery = useQuery({
     queryKey: ['rides', 'list', origin, destination],
     queryFn: () => {
       const searchParams = new URLSearchParams();
@@ -83,98 +112,286 @@ export default function RequestResultsScreen(): JSX.Element {
         items: RideResult[];
       }>(search ? `/rides?${search}` : '/rides');
     },
+    enabled: resultsMode === 'all' || resultsMode === 'car',
+  });
+  const busTripsQuery = useBusTrips({
+    origin,
+    destination,
+    date,
+    enabled: resultsMode === 'all' || resultsMode === 'bus',
   });
 
-  const rides = data?.items ?? [];
+  const rides = ridesQuery.data?.items ?? [];
   const sortedRides = sortRides(rides, selectedFilter);
+  const busTrips = busTripsQuery.data?.items ?? [];
+  const sortedBusTrips = sortBusTrips(busTrips, selectedFilter);
+  const combinedResults = [
+    ...sortedRides.map<ResultItem>((ride) => ({
+      type: 'car',
+      item: ride,
+      sortPriceArsCents: ride.seatPriceArsCents,
+      departureAt: ride.departureAt,
+    })),
+    ...sortedBusTrips.map<ResultItem>((trip) => ({
+      type: 'bus',
+      item: trip,
+      sortPriceArsCents: getBusLowestPriceArsCents(trip),
+      departureAt: trip.departureAt,
+    })),
+  ].sort((left, right) => {
+    if (selectedFilter === 'departure') {
+      return getDepartureTimestamp(left.departureAt) - getDepartureTimestamp(right.departureAt);
+    }
+
+    return left.sortPriceArsCents - right.sortPriceArsCents;
+  });
   const selectedRide = sortedRides.find((ride) => ride.id === selectedTripId) ?? null;
   const featuredRide = selectedRide ?? sortedRides[0] ?? null;
-  const activeRideId = selectedRide?.id ?? sortedRides[0]?.id ?? null;
+  const selectedBusTrip = sortedBusTrips.find((trip) => trip.id === selectedBusTripId) ?? null;
+  const activeItems =
+    resultsMode === 'all' ? combinedResults : resultsMode === 'bus' ? sortedBusTrips : sortedRides;
+  const isLoading =
+    resultsMode === 'all'
+      ? ridesQuery.isLoading || busTripsQuery.isLoading
+      : resultsMode === 'bus'
+        ? busTripsQuery.isLoading
+        : ridesQuery.isLoading;
+  const totalResults =
+    resultsMode === 'all'
+      ? combinedResults.length
+      : resultsMode === 'bus'
+        ? sortedBusTrips.length
+        : sortedRides.length;
   const routeLabel = `${origin || 'Origen'} → ${destination || 'Destino'}`;
   const tripSummary = `${routeLabel} · ${date || 'Hoy'} · 1 asiento`;
-  const selectedFilterLabel =
-    selectedFilter === 'best'
-      ? 'mejor opción'
-      : selectedFilter === 'price'
-        ? 'menor precio'
-        : 'salida cercana';
+  const selectedFilterLabel = selectedFilter === 'price' ? 'menor precio' : 'salida cercana';
+  const contentTopSpacer = 58;
 
-  if (!isLoading && sortedRides.length === 0) {
+  if (!isLoading && activeItems.length === 0) {
     return (
-      <RequestScreen scroll={false}>
-        <RequestHeader centerLabel={routeLabel} onBackPress={() => router.back()} />
+      <View style={styles.screenFrame}>
+        <RequestScreen scroll={false}>
+          <View style={{ height: contentTopSpacer }} />
 
-        <NoTripResultsState
-          summary={tripSummary}
-          onChangeSearch={() => router.replace('/request')}
-        />
-      </RequestScreen>
+          <NoTripResultsState
+            summary={tripSummary}
+            onChangeSearch={() => router.replace('/request')}
+          />
+        </RequestScreen>
+        <ResultsTranslucentHeader routeLabel={routeLabel} onBackPress={() => router.back()} />
+      </View>
     );
   }
 
   return (
-    <RequestScreen>
-      <RequestHeader centerLabel={routeLabel} onBackPress={() => router.back()} />
+    <View style={styles.screenFrame}>
+      <RequestScreen>
+        <View style={{ height: contentTopSpacer }} />
 
-      <View style={styles.titleGroup}>
-        <Text style={styles.title}>
-          {isLoading ? 'Buscando viajes' : `${sortedRides.length} viajes encontrados`}
-        </Text>
-        <Text style={styles.subtitle}>
-          {date || 'Hoy'} · 1 asiento · ordenados por {selectedFilterLabel}.
-        </Text>
-      </View>
+        <View style={styles.titleGroup}>
+          <Text style={styles.title}>
+            {isLoading
+              ? resultsMode === 'bus'
+                ? 'Buscando pasajes'
+                : 'Buscando viajes'
+              : resultsMode === 'bus'
+                ? `${totalResults} pasajes encontrados`
+                : `${totalResults} viajes encontrados`}
+          </Text>
+          <Text style={styles.subtitle}>
+            {date || 'Hoy'} · 1 asiento · ordenados por {selectedFilterLabel}.
+          </Text>
+        </View>
 
-      <View style={styles.filters}>
-        <SelectionChip
-          selected={selectedFilter === 'best'}
-          onPress={() => setSelectedFilter('best')}
+        <View style={styles.modeFilters}>
+          <ResultsPill
+            iconName="route"
+            selected={resultsMode === 'all'}
+            onPress={() => setResultsMode('all')}
+          >
+            Todos
+          </ResultsPill>
+          <ResultsPill
+            iconName="car"
+            selected={resultsMode === 'car'}
+            onPress={() => setResultsMode('car')}
+          >
+            Autos
+          </ResultsPill>
+          <ResultsPill
+            iconName="bus"
+            selected={resultsMode === 'bus'}
+            onPress={() => setResultsMode('bus')}
+          >
+            Bus
+          </ResultsPill>
+        </View>
+
+        <View style={styles.filters}>
+          <ResultsPill
+            iconName="circleDollarSign"
+            selected={selectedFilter === 'price'}
+            onPress={() => setSelectedFilter('price')}
+          >
+            Menor precio
+          </ResultsPill>
+          <ResultsPill
+            iconName="clock"
+            selected={selectedFilter === 'departure'}
+            onPress={() => setSelectedFilter('departure')}
+          >
+            Salida cercana
+          </ResultsPill>
+        </View>
+
+        {resultsMode === 'car' ? (
+          <View style={styles.mapPreview}>
+            <RouteMap
+              origin={featuredRide?.originCoords}
+              destination={featuredRide?.destinationCoords}
+              routeCoordinates={featuredRide?.routeCoordinates}
+            />
+          </View>
+        ) : resultsMode === 'bus' ? (
+          <View style={styles.busTerminalCard}>
+            <View style={styles.busTerminalIcon}>
+              <Text style={styles.busTerminalIconText}>BUS</Text>
+            </View>
+            <View style={styles.busTerminalCopy}>
+              <Text style={styles.busTerminalTitle}>Terminales confirmadas</Text>
+              <Text style={styles.busTerminalSubtitle}>
+                {selectedBusTrip?.departureTerminal ??
+                  sortedBusTrips[0]?.departureTerminal ??
+                  'Terminal Retiro'}{' '}
+                →{' '}
+                {selectedBusTrip?.destinationTerminal ??
+                  sortedBusTrips[0]?.destinationTerminal ??
+                  'Terminal destino'}
+              </Text>
+            </View>
+          </View>
+        ) : null}
+
+        <View style={styles.listHeader}>
+          <SectionLabel>RESULTADOS</SectionLabel>
+          <Text style={styles.listMeta}>Actualizado ahora</Text>
+        </View>
+
+        <View style={styles.resultsList}>
+          {resultsMode === 'bus'
+            ? sortedBusTrips.map((trip, index) => (
+                <View key={trip.id} style={styles.resultListItem}>
+                  <BusTripResultRow
+                    trip={trip}
+                    highlighted={index === 0}
+                    onPress={() => {
+                      setSelectedBusTripId(trip.id);
+                      setSelectedBusSeatTypeId(trip.seatPrices[0]?.id ?? null);
+                      setSelectedBusSeatNumbers([]);
+                      router.push(`/request/${trip.id}`);
+                    }}
+                  />
+                </View>
+              ))
+            : resultsMode === 'car'
+              ? sortedRides.map((ride, index) => (
+                  <View key={ride.id} style={styles.resultListItem}>
+                    <TripResultRow
+                      ride={ride}
+                      highlighted={index === 0}
+                      onPress={() => {
+                        setSelectedTripId(ride.id);
+                        router.push(`/request/${ride.id}`);
+                      }}
+                      onDriverPress={() =>
+                        router.push(`/profile/public-driver?id=${ride.driverId}`)
+                      }
+                    />
+                  </View>
+                ))
+              : combinedResults.map((result, index) =>
+                  result.type === 'bus' ? (
+                    <View key={result.item.id} style={styles.resultListItem}>
+                      <BusTripResultRow
+                        trip={result.item}
+                        highlighted={index === 0}
+                        onPress={() => {
+                          setSelectedBusTripId(result.item.id);
+                          setSelectedBusSeatTypeId(result.item.seatPrices[0]?.id ?? null);
+                          setSelectedBusSeatNumbers([]);
+                          router.push(`/request/${result.item.id}`);
+                        }}
+                      />
+                    </View>
+                  ) : (
+                    <View key={result.item.id} style={styles.resultListItem}>
+                      <TripResultRow
+                        ride={result.item}
+                        highlighted={index === 0}
+                        onPress={() => {
+                          setSelectedTripId(result.item.id);
+                          router.push(`/request/${result.item.id}`);
+                        }}
+                        onDriverPress={() =>
+                          router.push(`/profile/public-driver?id=${result.item.driverId}`)
+                        }
+                      />
+                    </View>
+                  ),
+                )}
+        </View>
+      </RequestScreen>
+      <ResultsTranslucentHeader routeLabel={routeLabel} onBackPress={() => router.back()} />
+    </View>
+  );
+}
+
+function ResultsTranslucentHeader({
+  routeLabel,
+  onBackPress,
+}: {
+  routeLabel: string;
+  onBackPress: () => void;
+}): JSX.Element {
+  return <AppHeader title={routeLabel} onBackPress={onBackPress} floating safeAreaTop />;
+}
+
+function ResultsPill({
+  iconName,
+  selected,
+  onPress,
+  children,
+}: {
+  iconName: IconName;
+  selected: boolean;
+  onPress: () => void;
+  children: string;
+}): JSX.Element {
+  return (
+    <Pressable
+      onPress={onPress}
+      style={styles.resultPillHitArea}
+      accessibilityRole="button"
+      accessibilityState={{ selected }}
+    >
+      {({ pressed }) => (
+        <View
+          style={[
+            styles.resultPillShell,
+            selected ? styles.resultPillShellSelected : null,
+            getPressedFeedbackStyle(pressed),
+          ]}
         >
-          Mejor opción
-        </SelectionChip>
-        <SelectionChip
-          selected={selectedFilter === 'price'}
-          onPress={() => setSelectedFilter('price')}
-        >
-          Menor precio
-        </SelectionChip>
-        <SelectionChip
-          selected={selectedFilter === 'departure'}
-          onPress={() => setSelectedFilter('departure')}
-        >
-          Salida cercana
-        </SelectionChip>
-      </View>
-
-      <View style={styles.mapPreview}>
-        <RouteMap
-          origin={featuredRide?.originCoords}
-          destination={featuredRide?.destinationCoords}
-          routeCoordinates={featuredRide?.routeCoordinates}
-        />
-      </View>
-
-      <View style={styles.listHeader}>
-        <SectionLabel>RESULTADOS</SectionLabel>
-        <Text style={styles.listMeta}>Actualizado ahora</Text>
-      </View>
-
-      <View style={styles.resultsList}>
-        {sortedRides.map((ride, index) => (
-          <TripResultRow
-            key={ride.id}
-            ride={ride}
-            highlighted={index === 0}
-            selected={ride.id === activeRideId}
-            onPress={() => {
-              setSelectedTripId(ride.id);
-              router.push(`/request/${ride.id}`);
-            }}
-            onDriverPress={() => router.push(`/profile/public-driver?id=${ride.driverId}`)}
-          />
-        ))}
-      </View>
-    </RequestScreen>
+          <Icon name={iconName} size={13} color={requestColors.primary} strokeWidth={2.6} />
+          <Text
+            style={[styles.resultPillText, selected ? styles.resultPillTextSelected : null]}
+            numberOfLines={1}
+          >
+            {children}
+          </Text>
+        </View>
+      )}
+    </Pressable>
   );
 }
 
@@ -201,7 +418,7 @@ function NoTripResultsState({
       <View style={styles.emptyActions}>
         <Pressable
           onPress={onChangeSearch}
-          style={styles.emptyPrimaryButton}
+          style={({ pressed }) => [styles.emptyPrimaryButton, getPressedFeedbackStyle(pressed)]}
           accessibilityRole="button"
         >
           <Text style={styles.emptyPrimaryText}>Cambiar búsqueda</Text>
@@ -215,6 +432,10 @@ function NoTripResultsState({
 }
 
 const styles = StyleSheet.create({
+  screenFrame: {
+    flex: 1,
+    backgroundColor: requestColors.app,
+  },
   titleGroup: {
     gap: 6,
   },
@@ -235,6 +456,42 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     gap: 10,
   },
+  modeFilters: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 10,
+  },
+  resultPillHitArea: {
+    alignSelf: 'flex-start',
+    borderRadius: 999,
+  },
+  resultPillShell: {
+    minHeight: 32,
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderWidth: 0.5,
+    borderColor: requestColors.primary,
+    borderRadius: 999,
+    backgroundColor: requestColors.surface,
+  },
+  resultPillShellSelected: {
+    borderColor: requestColors.primary,
+    backgroundColor: requestColors.accent,
+  },
+  resultPillText: {
+    color: requestColors.primary,
+    fontSize: 12,
+    lineHeight: 15,
+    fontWeight: '900',
+  },
+  resultPillTextSelected: {
+    color: requestColors.primary,
+  },
   mapPreview: {
     height: 116,
     overflow: 'hidden',
@@ -242,6 +499,46 @@ const styles = StyleSheet.create({
     borderColor: requestColors.border,
     borderRadius: 22,
     backgroundColor: requestColors.muted,
+  },
+  busTerminalCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: requestColors.border,
+    borderRadius: 22,
+    backgroundColor: requestColors.surface,
+  },
+  busTerminalIcon: {
+    width: 50,
+    height: 50,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 16,
+    backgroundColor: requestColors.action,
+  },
+  busTerminalIconText: {
+    color: requestColors.surface,
+    fontSize: 11,
+    lineHeight: 14,
+    fontWeight: '900',
+  },
+  busTerminalCopy: {
+    flex: 1,
+    gap: 4,
+  },
+  busTerminalTitle: {
+    color: requestColors.primary,
+    fontSize: 16,
+    lineHeight: 20,
+    fontWeight: '900',
+  },
+  busTerminalSubtitle: {
+    color: requestColors.secondary,
+    fontSize: 13,
+    lineHeight: 19,
+    fontWeight: '700',
   },
   listHeader: {
     flexDirection: 'row',
@@ -255,7 +552,10 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   resultsList: {
-    gap: 12,
+    marginBottom: -14,
+  },
+  resultListItem: {
+    marginBottom: 14,
   },
   emptyState: {
     flex: 1,
@@ -298,14 +598,14 @@ const styles = StyleSheet.create({
     height: 58,
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 4,
+    borderWidth: 3,
     borderColor: requestColors.action,
     borderRadius: 16,
   },
   emptyMarkDot: {
     width: 22,
     height: 22,
-    borderWidth: 4,
+    borderWidth: 3,
     borderColor: requestColors.action,
     borderRadius: 999,
   },

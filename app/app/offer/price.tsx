@@ -1,20 +1,54 @@
 import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Pressable, StyleSheet, Text, TextInput } from 'react-native';
+import {
+  ActivityIndicator,
+  Animated,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { PrimaryButton } from '@car/ui';
 
 import {
-  OfferButton,
   OfferHeader,
   OfferProgressBar,
-  OfferScreen,
   OfferTitleBlock,
   offerColors,
 } from '../../src/components/offer/PaperOfferFlow';
+import { useCarBooleanFeatureFlag } from '../../src/lib/analytics';
+import { useBusPriceReference } from '../../src/lib/bus';
 import { formatLocalizedPriceInput, sanitizeLocalizedPriceInput } from '../../src/lib/priceFormat';
 import { useOfferFormStore } from '../../src/store/offerForm';
 
+function formatBusReferencePrice(value: number): string {
+  return `ARS ${(value / 100).toLocaleString('es-AR', { maximumFractionDigits: 0 })}`;
+}
+
+function formatBusReferenceTime(value: string): string {
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) {
+    return '';
+  }
+
+  return date.toLocaleTimeString('es-AR', {
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
 export default function OfferPriceScreen(): JSX.Element {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const busTicketsEnabled = useCarBooleanFeatureFlag('enableBusTicketsFlow');
+  const origin = useOfferFormStore((state) => state.origin);
+  const destination = useOfferFormStore((state) => state.destination);
+  const date = useOfferFormStore((state) => state.date);
   const storedPrice = useOfferFormStore((state) => state.price);
   const setStoredPrice = useOfferFormStore((state) => state.setPrice);
   const [price, setPrice] = useState(storedPrice);
@@ -22,6 +56,18 @@ export default function OfferPriceScreen(): JSX.Element {
   const numberScale = useRef(new Animated.Value(1)).current;
   const numberTranslateY = useRef(new Animated.Value(0)).current;
   const formattedPrice = formatLocalizedPriceInput(price);
+  const hasReferenceSearchInput =
+    origin.trim().length > 0 && destination.trim().length > 0 && date.trim().length > 0;
+  const busPriceReferenceQuery = useBusPriceReference({
+    origin,
+    destination,
+    date,
+    enabled: busTicketsEnabled && hasReferenceSearchInput,
+  });
+  const busPriceReference = busPriceReferenceQuery.data?.reference ?? null;
+  const busReferenceTime = busPriceReference
+    ? formatBusReferenceTime(busPriceReference.departureAt)
+    : '';
 
   useEffect(() => {
     Animated.parallel([
@@ -66,57 +112,111 @@ export default function OfferPriceScreen(): JSX.Element {
   };
 
   return (
-    <OfferScreen
-      footer={
-        <OfferButton disabled={price.trim().length === 0} onPress={handleContinue}>
-          Continuar
-        </OfferButton>
-      }
-    >
-      <OfferHeader stepText="Paso 6 de 9" onBackPress={() => router.back()} />
-      <OfferProgressBar step={6} total={9} />
-      <OfferTitleBlock
-        title="¿Cuánto querés cobrar?"
-        subtitle="El precio es por pasajero. Te recomendamos algo justo para el trayecto."
-      />
-
-      <Pressable
-        accessibilityRole="button"
-        onPress={() => inputRef.current?.focus()}
-        style={styles.amountSurface}
+    <View style={styles.screen}>
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={[styles.scrollContent, { paddingTop: insets.top + 24 }]}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
       >
-        <Text style={styles.currencyLabel}>ARS</Text>
-        <Animated.Text
-          numberOfLines={1}
-          adjustsFontSizeToFit
-          minimumFontScale={0.5}
-          style={[
-            styles.amountValue,
-            {
-              transform: [{ scale: numberScale }, { translateY: numberTranslateY }],
-            },
-          ]}
-        >
-          {formattedPrice}
-        </Animated.Text>
-        <TextInput
-          ref={inputRef}
-          value={price ? formattedPrice : ''}
-          onChangeText={handlePriceChange}
-          keyboardType="decimal-pad"
-          inputMode="decimal"
-          maxLength={16}
-          autoFocus
-          caretHidden
-          contextMenuHidden
-          style={styles.hiddenInput}
+        <OfferHeader stepText="Paso 6 de 9" onBackPress={() => router.back()} />
+        <OfferProgressBar step={6} total={9} />
+        <OfferTitleBlock
+          title="¿Cuánto querés cobrar?"
+          subtitle="El precio es por pasajero. Te recomendamos algo justo para el trayecto."
         />
-      </Pressable>
-    </OfferScreen>
+
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => inputRef.current?.focus()}
+          style={styles.amountSurface}
+        >
+          <Text style={styles.currencyLabel}>ARS</Text>
+          <Animated.Text
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.5}
+            style={[
+              styles.amountValue,
+              {
+                transform: [{ scale: numberScale }, { translateY: numberTranslateY }],
+              },
+            ]}
+          >
+            {formattedPrice}
+          </Animated.Text>
+          <TextInput
+            ref={inputRef}
+            value={price ? formattedPrice : ''}
+            onChangeText={handlePriceChange}
+            keyboardType="decimal-pad"
+            inputMode="decimal"
+            maxLength={16}
+            autoFocus
+            caretHidden
+            contextMenuHidden
+            style={styles.hiddenInput}
+          />
+        </Pressable>
+
+        {busTicketsEnabled && hasReferenceSearchInput ? (
+          <View style={styles.referenceCard}>
+            <View style={styles.referenceHeader}>
+              <Text style={styles.referenceEyebrow}>REFERENCIA BUS</Text>
+              {busPriceReferenceQuery.isLoading ? (
+                <ActivityIndicator size="small" color={offerColors.primary} />
+              ) : null}
+            </View>
+            {busPriceReferenceQuery.isLoading ? (
+              <Text style={styles.referenceSubtitle}>Buscando pasajes para ese día.</Text>
+            ) : busPriceReference ? (
+              <>
+                <Text style={styles.referenceTitle}>
+                  Bus desde {formatBusReferencePrice(busPriceReference.lowestPriceArsCents)}
+                </Text>
+                <Text style={styles.referenceSubtitle}>
+                  {busPriceReference.companyName} · {busPriceReference.seatTypeLabel}
+                  {busReferenceTime ? ` · ${busReferenceTime}` : ''}
+                </Text>
+              </>
+            ) : (
+              <Text style={styles.referenceSubtitle}>
+                No hay pasajes de bus publicados para este tramo y fecha.
+              </Text>
+            )}
+          </View>
+        ) : null}
+      </ScrollView>
+
+      <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 16) + 16 }]}>
+        <PrimaryButton size="lg" disabled={price.trim().length === 0} onPress={handleContinue}>
+          Continuar
+        </PrimaryButton>
+      </View>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+    backgroundColor: offerColors.app,
+  },
+  scroll: {
+    flex: 1,
+    minHeight: 0,
+  },
+  scrollContent: {
+    paddingHorizontal: 24,
+    gap: 24,
+    paddingBottom: 24,
+  },
+  footer: {
+    flexShrink: 0,
+    paddingHorizontal: 24,
+    paddingTop: 12,
+    backgroundColor: offerColors.app,
+  },
   amountSurface: {
     minHeight: 190,
     alignItems: 'center',
@@ -150,5 +250,43 @@ const styles = StyleSheet.create({
     width: 1,
     height: 1,
     opacity: 0,
+  },
+  referenceCard: {
+    gap: 8,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: offerColors.border,
+    backgroundColor: offerColors.surface,
+    paddingHorizontal: 18,
+    paddingVertical: 16,
+  },
+  referenceHeader: {
+    minHeight: 20,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+  },
+  referenceEyebrow: {
+    color: offerColors.secondary,
+    fontFamily: 'PlusJakartaSans-Bold',
+    fontSize: 11,
+    fontWeight: '800',
+    letterSpacing: 0.8,
+    lineHeight: 14,
+  },
+  referenceTitle: {
+    color: offerColors.primary,
+    fontFamily: 'PlusJakartaSans-Black',
+    fontSize: 22,
+    fontWeight: '900',
+    lineHeight: 28,
+  },
+  referenceSubtitle: {
+    color: offerColors.secondary,
+    fontFamily: 'PlusJakartaSans-SemiBold',
+    fontSize: 14,
+    fontWeight: '600',
+    lineHeight: 20,
   },
 });

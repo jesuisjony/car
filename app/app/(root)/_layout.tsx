@@ -11,7 +11,7 @@ export default function RootAppLayout(): JSX.Element {
   }
 
   if (!isAuthenticated) {
-    return <Redirect href="/(auth)" />;
+    return <Redirect href="/request" />;
   }
 
   return <Stack screenOptions={{ animation: 'slide_from_right', headerShown: false }} />;

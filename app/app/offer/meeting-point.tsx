@@ -1,14 +1,16 @@
 import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { PrimaryButton } from '@car/ui';
 
 import {
-  OfferButton,
   OfferField,
   OfferHeader,
   OfferProgressBar,
-  OfferScreen,
   OfferTitleBlock,
+  offerColors,
 } from '../../src/components/offer/PaperOfferFlow';
 import {
   LocationRow,
@@ -29,6 +31,7 @@ function normalizeCityName(value: string): string {
 
 export default function OfferMeetingPointScreen(): JSX.Element {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const origin = useOfferFormStore((state) => state.origin);
   const storedMeetingPoint = useOfferFormStore((state) => state.meetingPoint);
   const setStoredMeetingPoint = useOfferFormStore((state) => state.setMeetingPoint);
@@ -52,6 +55,7 @@ export default function OfferMeetingPointScreen(): JSX.Element {
     error: addressError,
     isFetching: isFetchingAddresses,
   } = useTripDropoffAddressSearch(originCityId, searchQuery, {
+    fallbackCity: originCity,
     enabled: isSheetOpen,
     limit: 8,
   });
@@ -73,26 +77,41 @@ export default function OfferMeetingPointScreen(): JSX.Element {
   };
 
   return (
-    <OfferScreen
-      footer={
-        <OfferButton disabled={meetingPoint.trim().length < 5} onPress={handleContinue}>
-          Continuar
-        </OfferButton>
-      }
-    >
-      <OfferHeader stepText="Paso 8 de 9" onBackPress={() => router.back()} />
-      <OfferProgressBar step={8} total={9} />
-      <OfferTitleBlock
-        title="¿Dónde te encuentran?"
-        subtitle="Describí el punto de encuentro para que los pasajeros lleguen sin problemas."
-      />
-      <OfferField
-        label="Punto de encuentro"
-        value={meetingPoint}
-        placeholder="Buscar calle y altura"
-        iconName="search"
-        onPress={() => setIsSheetOpen(true)}
-      />
+    <>
+      <View style={styles.screen}>
+        <ScrollView
+          style={styles.scroll}
+          contentContainerStyle={[styles.scrollContent, { paddingTop: insets.top + 24 }]}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          <OfferHeader stepText="Paso 8 de 9" onBackPress={() => router.back()} />
+          <OfferProgressBar step={8} total={9} />
+          <OfferTitleBlock
+            title="¿Dónde te encuentran?"
+            subtitle="Describí el punto de encuentro para que los pasajeros lleguen sin problemas."
+          />
+          <OfferField
+            label="Punto de encuentro"
+            value={meetingPoint}
+            placeholder="Buscar calle y altura"
+            iconName="search"
+            onPress={() => setIsSheetOpen(true)}
+          />
+        </ScrollView>
+
+        {!isSheetOpen ? (
+          <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 16) + 16 }]}>
+            <PrimaryButton
+              size="lg"
+              disabled={meetingPoint.trim().length < 5}
+              onPress={handleContinue}
+            >
+              Continuar
+            </PrimaryButton>
+          </View>
+        ) : null}
+      </View>
 
       {isSheetOpen ? (
         <RequestBottomSheet title="Punto de encuentro" onClosePress={() => setIsSheetOpen(false)}>
@@ -158,11 +177,30 @@ export default function OfferMeetingPointScreen(): JSX.Element {
           </View>
         </RequestBottomSheet>
       ) : null}
-    </OfferScreen>
+    </>
   );
 }
 
 const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+    backgroundColor: offerColors.app,
+  },
+  scroll: {
+    flex: 1,
+    minHeight: 0,
+  },
+  scrollContent: {
+    paddingHorizontal: 24,
+    gap: 24,
+    paddingBottom: 24,
+  },
+  footer: {
+    flexShrink: 0,
+    paddingHorizontal: 24,
+    paddingTop: 12,
+    backgroundColor: offerColors.app,
+  },
   loadingRow: {
     alignItems: 'center',
     paddingVertical: 20,

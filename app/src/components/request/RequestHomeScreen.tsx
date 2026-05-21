@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Alert, ScrollView, View } from 'react-native';
+import { Alert, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAuthSession } from '../../lib/auth';
@@ -9,11 +9,11 @@ import {
   isIdentityInReview,
   isIdentityVerified,
   resumeDiditIdentityVerification,
-  triggerDiditIdentityVerification,
 } from '../../lib/identityVerification';
 import { useTripsHistory, useTripsUpcoming } from '../../lib/trips';
 import { getFirstName, useCurrentUser } from '../../lib/user';
 import { getDiditKycStatus } from '../../lib/verification';
+import { useCarBooleanFeatureFlag } from '../../lib/analytics';
 import { useFlowProgressStore } from '../../store/flowProgress';
 import { useRequestFormStore } from '../../store/requestForm';
 import { TopGlassScrollOverlay, topGlassScrollPaddingTop } from '../GlassChrome';
@@ -31,11 +31,13 @@ const DEFAULT_ORIGIN = 'Buenos Aires';
 type RequestHomeScreenProps = {
   showBottomNav?: boolean;
   testID?: string;
+  onOfferModePress?: () => void;
 };
 
 export function RequestHomeScreen({
   showBottomNav = true,
   testID,
+  onOfferModePress,
 }: RequestHomeScreenProps): JSX.Element {
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -44,7 +46,9 @@ export function RequestHomeScreen({
   const { data: upcomingData } = useTripsUpcoming({ enabled: isAuthenticated });
   const { data: historyData } = useTripsHistory({ enabled: isAuthenticated });
   const incompleteDiditUserIds = useFlowProgressStore((state) => state.incompleteDiditUserIds);
-  const { origin, destination, date, setOrigin, setDestination, setDate } = useRequestFormStore();
+  const { origin, destination, date, setResultsMode, setOrigin, setDestination, setDate } =
+    useRequestFormStore();
+  const busTicketsEnabled = useCarBooleanFeatureFlag('enableBusTicketsFlow');
 
   const [activeSheet, setActiveSheet] = useState<'origin' | 'destination' | 'date' | null>(null);
   const [isStartingVerification, setIsStartingVerification] = useState(false);
@@ -102,15 +106,13 @@ export function RequestHomeScreen({
       statusVariant: 'success' as const,
     })) ?? [];
 
-  const handleCloseSheet = (): void => setActiveSheet(null);
+  const handleCloseSheet = (): void => {
+    setActiveSheet(null);
+  };
 
   const handleDestinationSelect = (value: string): void => {
     setDestination(value);
     handleCloseSheet();
-
-    if ((origin || DEFAULT_ORIGIN).trim().length > 0) {
-      router.push('/request/results');
-    }
   };
 
   const handleSearchPress = (): void => {
@@ -119,7 +121,22 @@ export function RequestHomeScreen({
       return;
     }
 
+    setResultsMode('all');
     router.push('/request/results');
+  };
+
+  const handleOfferModePress = (): void => {
+    if (!isPending && !isAuthenticated) {
+      router.push('/(auth)/sign-up');
+      return;
+    }
+
+    if (onOfferModePress) {
+      onOfferModePress();
+      return;
+    }
+
+    router.push('/offer');
   };
 
   const handleVerificationPress = async (): Promise<void> => {
@@ -136,9 +153,12 @@ export function RequestHomeScreen({
     try {
       const resumeUrl = diditStatusQuery.data?.verificationUrl;
       if (resumeUrl) {
-        await resumeDiditIdentityVerification(resumeUrl);
+        await resumeDiditIdentityVerification({
+          sessionToken: diditStatusQuery.data?.sessionToken,
+          verificationUrl: resumeUrl,
+        });
       } else {
-        await triggerDiditIdentityVerification(sessionUserId);
+        router.push('/verification/license-choice');
       }
       await diditStatusQuery.refetch();
     } catch (error) {
@@ -170,36 +190,40 @@ export function RequestHomeScreen({
           dateLabel={date || 'Hoy'}
           userName={greetingName ?? 'Viajero'}
           userInitials={user?.initials ?? '—'}
+          searchCornerPillLabel={busTicketsEnabled ? 'También pasajes de bus' : undefined}
+          searchCornerPillAccessibilityLabel="Ver pasajes de bus"
           belowSearchContent={
-            !isPending && !isAuthenticated ? (
-              <VerificationPromptBanner
-                testID="verification-prompt-sign-up"
-                title="Creá tu cuenta"
-                description="Sube tus documentos, de esta forma hacemos que los viajes sean seguros"
-                disabled={false}
-                onPress={() => router.push('/(auth)/sign-up')}
-              />
-            ) : shouldVerifyIdentity ? (
-              <VerificationPromptBanner
-                disabled={isStartingVerification}
-                title={diditIncomplete ? 'Termina tu verificación' : 'Verifica tu identidad'}
-                description={
-                  diditIncomplete
-                    ? 'Te faltaron unos pasos por completar para que te verifiquemos'
-                    : 'Sube tus documentos, de esta forma hacemos que los viajes sean seguros'
-                }
-                onPress={() => {
-                  void handleVerificationPress();
-                }}
-              />
-            ) : identityPendingReview ? (
-              <VerificationPromptBanner
-                iconName="clock"
-                testID="verification-pending-review-banner"
-                title="Verificación en revisión"
-                description="Estamos revisando tus documentos. Te avisamos cuando tu cuenta esté lista para viajar."
-              />
-            ) : null
+            <View style={styles.belowSearchStack}>
+              {!isPending && !isAuthenticated ? (
+                <VerificationPromptBanner
+                  testID="verification-prompt-sign-up"
+                  title="Creá tu cuenta"
+                  description="Sube tus documentos, de esta forma hacemos que los viajes sean seguros"
+                  disabled={false}
+                  onPress={() => router.push('/(auth)/sign-up')}
+                />
+              ) : shouldVerifyIdentity ? (
+                <VerificationPromptBanner
+                  disabled={isStartingVerification}
+                  title={diditIncomplete ? 'Termina tu verificación' : 'Verifica tu identidad'}
+                  description={
+                    diditIncomplete
+                      ? 'Te faltaron unos pasos por completar para que te verifiquemos'
+                      : 'Sube tus documentos, de esta forma hacemos que los viajes sean seguros'
+                  }
+                  onPress={() => {
+                    void handleVerificationPress();
+                  }}
+                />
+              ) : identityPendingReview ? (
+                <VerificationPromptBanner
+                  iconName="clock"
+                  testID="verification-pending-review-banner"
+                  title="Verificación en revisión"
+                  description="Estamos revisando tus documentos. Te avisamos cuando tu cuenta esté lista para viajar."
+                />
+              ) : null}
+            </View>
           }
           recentRoutes={recentRoutes}
           upcomingTrips={upcomingTrips}
@@ -207,7 +231,7 @@ export function RequestHomeScreen({
           onDestinationPress={() => setActiveSheet('destination')}
           onDatePress={() => setActiveSheet('date')}
           onSearchPress={handleSearchPress}
-          onOfferPress={() => router.push('/offer')}
+          onOfferPress={handleOfferModePress}
         />
       </ScrollView>
 
@@ -220,7 +244,7 @@ export function RequestHomeScreen({
           <OriginSheet
             onSelect={(value) => {
               setOrigin(value);
-              setActiveSheet('destination');
+              handleCloseSheet();
             }}
           />
         </RequestBottomSheet>
@@ -246,3 +270,9 @@ export function RequestHomeScreen({
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  belowSearchStack: {
+    gap: 12,
+  },
+});

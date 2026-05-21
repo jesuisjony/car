@@ -1,11 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
-import type { LuggageCapacity } from '@car/shared';
+import type { BusAmenity, BusSeatPrice, BusTripDetail, LuggageCapacity } from '@car/shared';
 import { Icon, type IconName } from '@car/ui';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { apiRequest } from '../../src/lib/api';
+import { useBusTrip } from '../../src/lib/bus';
 import { RouteMap } from '../../src/components/RouteMap';
 import { useRequestFormStore } from '../../src/store/requestForm';
 import {
@@ -60,12 +61,23 @@ function getLuggageCapacityRows(luggageCapacity: LuggageCapacity): LuggageCapaci
   return rows.length > 0 ? rows : [{ iconName: 'backpack', label: 'Sin equipaje', value: '0' }];
 }
 
+function isBusTripId(tripId: string | undefined): boolean {
+  return tripId?.startsWith('bus-') === true || tripId?.startsWith('p10:') === true;
+}
+
 export default function RequestTripDetailScreen(): JSX.Element {
   const router = useRouter();
   const { tripId } = useLocalSearchParams<{ tripId: string }>();
-  const { setSelectedTripId } = useRequestFormStore();
+  const {
+    setSelectedTripId,
+    selectedBusSeatTypeId,
+    setSelectedBusTripId,
+    setSelectedBusSeatTypeId,
+    setSelectedBusSeatNumbers,
+  } = useRequestFormStore();
   const baggageNavigationLockedRef = useRef(false);
   const [isOpeningBaggage, setIsOpeningBaggage] = useState(false);
+  const isBusTrip = isBusTripId(tripId);
 
   useFocusEffect(
     useCallback(() => {
@@ -80,8 +92,30 @@ export default function RequestTripDetailScreen(): JSX.Element {
       apiRequest<{
         ride: RideDetail;
       }>(`/rides/${tripId}`),
-    enabled: Boolean(tripId),
+    enabled: Boolean(tripId) && !isBusTrip,
   });
+  const busTripQuery = useBusTrip(isBusTrip ? tripId : null);
+
+  if (isBusTrip) {
+    return (
+      <BusTripDetailContent
+        trip={busTripQuery.data?.trip}
+        isLoading={busTripQuery.isLoading}
+        selectedSeatTypeId={selectedBusSeatTypeId}
+        onBackPress={() => router.back()}
+        onSelectSeatType={(seatTypeId) => {
+          setSelectedBusSeatTypeId(seatTypeId);
+          setSelectedBusSeatNumbers([]);
+        }}
+        onContinue={(busTrip, seatType) => {
+          setSelectedBusTripId(busTrip.id);
+          setSelectedBusSeatTypeId(seatType.id);
+          setSelectedBusSeatNumbers([]);
+          router.push('/request/bus-seats');
+        }}
+      />
+    );
+  }
 
   const ride = data?.ride;
 
@@ -212,6 +246,209 @@ export default function RequestTripDetailScreen(): JSX.Element {
         </SecondaryButton>
       </View>
     </RequestScreen>
+  );
+}
+
+function getAmenityLabel(amenity: BusAmenity): string {
+  const labels: Record<BusAmenity, string> = {
+    ticket: 'Ticket digital',
+    recline: 'Inclinación',
+    air: 'Aire',
+    bathroom: 'Baño',
+    drinks: 'Bebidas',
+  };
+
+  return labels[amenity];
+}
+
+function getAmenityIconName(amenity: BusAmenity): IconName {
+  if (amenity === 'recline') return 'armchair';
+  if (amenity === 'air') return 'wind';
+  if (amenity === 'bathroom') return 'building2';
+  if (amenity === 'drinks') return 'circleDollarSign';
+
+  return 'ticket';
+}
+
+function getSeatTypePriceLabel(seatType: BusSeatPrice): string {
+  return `ARS ${(seatType.priceArsCents / 100).toLocaleString('es-AR')}`;
+}
+
+function getCheapestSeatType(seatTypes: BusSeatPrice[]): BusSeatPrice | undefined {
+  return seatTypes.reduce<BusSeatPrice | undefined>((cheapest, seatType) => {
+    if (!cheapest || seatType.priceArsCents < cheapest.priceArsCents) {
+      return seatType;
+    }
+
+    return cheapest;
+  }, undefined);
+}
+
+function BusTripDetailContent({
+  trip,
+  isLoading,
+  selectedSeatTypeId,
+  onBackPress,
+  onSelectSeatType,
+  onContinue,
+}: {
+  trip: BusTripDetail | undefined;
+  isLoading: boolean;
+  selectedSeatTypeId: string | null;
+  onBackPress: () => void;
+  onSelectSeatType: (seatTypeId: string) => void;
+  onContinue: (trip: BusTripDetail, seatType: BusSeatPrice) => void;
+}): JSX.Element {
+  if (isLoading || !trip) {
+    return (
+      <RequestScreen centered>
+        <Text style={styles.loadingText}>Cargando pasaje...</Text>
+      </RequestScreen>
+    );
+  }
+
+  const departure = new Date(trip.departureAt);
+  const arrival = new Date(trip.arrivalAt);
+  const cheapestSeatType = getCheapestSeatType(trip.seatPrices);
+  const activeSeatType =
+    trip.seatPrices.find((seatType) => seatType.id === selectedSeatTypeId) ?? cheapestSeatType;
+
+  return (
+    <RequestScreen>
+      <RequestHeader onBackPress={onBackPress} />
+
+      <View style={styles.titleGroup}>
+        <Text style={styles.title}>
+          {trip.company.name} a {trip.destinationCity}
+        </Text>
+        <Text style={styles.subtitle}>
+          {trip.departureTerminal} → {trip.destinationTerminal}
+        </Text>
+      </View>
+
+      <View style={styles.busHeroCard}>
+        <View style={styles.busHeroLogo}>
+          <Text style={styles.busHeroLogoText}>{trip.company.logoText}</Text>
+        </View>
+        <View style={styles.busHeroCopy}>
+          <Text style={styles.busHeroTitle}>{trip.company.name}</Text>
+          <Text style={styles.busHeroSubtitle}>
+            {departure.toLocaleDateString('es-AR', {
+              weekday: 'long',
+              day: 'numeric',
+              month: 'long',
+            })}{' '}
+            · {departure.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })} -{' '}
+            {arrival.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })}
+          </Text>
+        </View>
+      </View>
+
+      <View style={styles.busSection}>
+        <Text style={styles.sectionTitle}>Tipos de asiento</Text>
+        <View style={styles.busSeatPriceList}>
+          {trip.seatPrices.map((seatType) => {
+            const selected = seatType.id === activeSeatType?.id;
+
+            return (
+              <Pressable
+                key={seatType.id}
+                onPress={() => onSelectSeatType(seatType.id)}
+                style={[styles.busSeatPriceRow, selected ? styles.busSeatPriceRowSelected : null]}
+              >
+                <View
+                  style={[styles.selectionCircle, selected ? styles.selectionCircleSelected : null]}
+                >
+                  {selected ? (
+                    <Icon name="check" size={14} color={requestColors.primary} strokeWidth={3} />
+                  ) : null}
+                </View>
+                <View style={styles.busSeatPriceCopy}>
+                  <Text style={styles.busSeatPriceTitle}>{seatType.label}</Text>
+                  <Text style={styles.busSeatPriceSubtitle}>{seatType.description}</Text>
+                  <Text style={styles.busSeatPriceAvailability}>
+                    {seatType.availableSeats} asientos disponibles
+                  </Text>
+                </View>
+                <View style={styles.busSeatPriceRight}>
+                  {seatType.promotion ? (
+                    <Text style={styles.originalPrice}>
+                      ARS {(seatType.promotion.originalPriceArsCents / 100).toLocaleString('es-AR')}
+                    </Text>
+                  ) : null}
+                  <Text style={styles.busSeatPriceValue}>{getSeatTypePriceLabel(seatType)}</Text>
+                </View>
+              </Pressable>
+            );
+          })}
+        </View>
+      </View>
+
+      <View style={styles.busSection}>
+        <Text style={styles.sectionTitle}>Amenities disponibles</Text>
+        <View style={styles.amenityGrid}>
+          {trip.amenities.map((amenity) => (
+            <View key={amenity} style={styles.amenityItem}>
+              <View style={styles.amenityIcon}>
+                <Icon
+                  name={getAmenityIconName(amenity)}
+                  size={18}
+                  color={requestColors.primary}
+                  strokeWidth={2.2}
+                />
+              </View>
+              <Text style={styles.amenityLabel}>{getAmenityLabel(amenity)}</Text>
+            </View>
+          ))}
+        </View>
+      </View>
+
+      <View style={styles.busSection}>
+        <Text style={styles.sectionTitle}>Términos y condiciones del pasaje</Text>
+        <View style={styles.termsCard}>
+          {trip.terms.map((term) => (
+            <View key={term} style={styles.termRow}>
+              <View style={styles.termDot} />
+              <Text style={styles.termText}>{term}</Text>
+            </View>
+          ))}
+        </View>
+      </View>
+
+      <View style={styles.busSection}>
+        <Text style={styles.sectionTitle}>Sobre el autobus</Text>
+        <View style={styles.priceCard}>
+          <BusCompanyInfoRow label="Pisos" value={trip.deckCount === 2 ? 'Dos pisos' : 'Un piso'} />
+          <View style={styles.priceDivider} />
+          <BusCompanyInfoRow label="Compañía" value={trip.company.name} />
+          <View style={styles.priceDivider} />
+          <BusCompanyInfoRow label="Nombre empresarial" value={trip.company.legalName} />
+          <View style={styles.priceDivider} />
+          <BusCompanyInfoRow label="Dirección fiscal" value={trip.company.fiscalAddress} />
+        </View>
+      </View>
+
+      <PrimaryButton
+        size="lg"
+        disabled={!activeSeatType}
+        onPress={() => {
+          if (activeSeatType) {
+            onContinue(trip, activeSeatType);
+          }
+        }}
+      >
+        Elegir asiento
+      </PrimaryButton>
+    </RequestScreen>
+  );
+}
+
+function BusCompanyInfoRow({ label, value }: { label: string; value: string }): JSX.Element {
+  return (
+    <View style={styles.busCompanyInfoRow}>
+      <Text style={styles.busCompanyInfoLabel}>{label}</Text>
+      <Text style={styles.busCompanyInfoValue}>{value}</Text>
+    </View>
   );
 }
 
@@ -372,6 +609,21 @@ const styles = StyleSheet.create({
     marginVertical: 12,
     backgroundColor: requestColors.border,
   },
+  busCompanyInfoRow: {
+    gap: 6,
+  },
+  busCompanyInfoLabel: {
+    color: requestColors.secondary,
+    fontSize: 14,
+    lineHeight: 18,
+    fontWeight: '700',
+  },
+  busCompanyInfoValue: {
+    color: requestColors.primary,
+    fontSize: 14,
+    lineHeight: 19,
+    fontWeight: '900',
+  },
   luggageSection: {
     gap: 12,
   },
@@ -427,5 +679,183 @@ const styles = StyleSheet.create({
   },
   actions: {
     gap: 12,
+  },
+  busHeroCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: requestColors.border,
+    borderRadius: 22,
+    backgroundColor: requestColors.surface,
+  },
+  busHeroLogo: {
+    width: 58,
+    height: 58,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 18,
+    backgroundColor: requestColors.action,
+  },
+  busHeroLogoText: {
+    color: requestColors.surface,
+    fontSize: 16,
+    lineHeight: 20,
+    fontWeight: '900',
+  },
+  busHeroCopy: {
+    flex: 1,
+    gap: 4,
+  },
+  busHeroTitle: {
+    color: requestColors.primary,
+    fontSize: 18,
+    lineHeight: 22,
+    fontWeight: '900',
+  },
+  busHeroSubtitle: {
+    color: requestColors.secondary,
+    fontSize: 13,
+    lineHeight: 19,
+    fontWeight: '700',
+  },
+  busSection: {
+    gap: 10,
+  },
+  sectionTitle: {
+    color: requestColors.primary,
+    fontSize: 17,
+    lineHeight: 22,
+    fontWeight: '900',
+  },
+  busSeatPriceList: {
+    gap: 10,
+  },
+  busSeatPriceRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 12,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: requestColors.border,
+    borderRadius: 18,
+    backgroundColor: requestColors.surface,
+  },
+  busSeatPriceRowSelected: {
+    borderColor: requestColors.action,
+    backgroundColor: requestColors.subtle,
+  },
+  selectionCircle: {
+    width: 24,
+    height: 24,
+    flexShrink: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1.5,
+    borderColor: requestColors.border,
+    borderRadius: 999,
+    backgroundColor: requestColors.surface,
+  },
+  selectionCircleSelected: {
+    borderColor: requestColors.accentBorder,
+    backgroundColor: requestColors.accent,
+  },
+  busSeatPriceCopy: {
+    flex: 1,
+    gap: 3,
+  },
+  busSeatPriceTitle: {
+    color: requestColors.primary,
+    fontSize: 16,
+    lineHeight: 20,
+    fontWeight: '900',
+  },
+  busSeatPriceSubtitle: {
+    color: requestColors.secondary,
+    fontSize: 13,
+    lineHeight: 18,
+    fontWeight: '700',
+  },
+  busSeatPriceAvailability: {
+    color: requestColors.tertiary,
+    fontSize: 12,
+    lineHeight: 16,
+    fontWeight: '800',
+  },
+  busSeatPriceRight: {
+    alignItems: 'flex-end',
+    alignSelf: 'flex-start',
+    gap: 4,
+  },
+  originalPrice: {
+    color: requestColors.tertiary,
+    fontSize: 11,
+    lineHeight: 14,
+    fontWeight: '800',
+    textDecorationLine: 'line-through',
+  },
+  busSeatPriceValue: {
+    color: requestColors.primary,
+    fontSize: 15,
+    lineHeight: 18,
+    fontWeight: '900',
+  },
+  amenityGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 10,
+  },
+  amenityItem: {
+    width: '47%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    padding: 12,
+    borderWidth: 1,
+    borderColor: requestColors.border,
+    borderRadius: 16,
+    backgroundColor: requestColors.surface,
+  },
+  amenityIcon: {
+    width: 34,
+    height: 34,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 12,
+    backgroundColor: requestColors.muted,
+  },
+  amenityLabel: {
+    flex: 1,
+    color: requestColors.primary,
+    fontSize: 13,
+    lineHeight: 17,
+    fontWeight: '800',
+  },
+  termsCard: {
+    gap: 10,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: requestColors.border,
+    borderRadius: 18,
+    backgroundColor: requestColors.surface,
+  },
+  termRow: {
+    flexDirection: 'row',
+    gap: 10,
+  },
+  termDot: {
+    width: 6,
+    height: 6,
+    marginTop: 7,
+    borderRadius: 999,
+    backgroundColor: requestColors.primary,
+  },
+  termText: {
+    flex: 1,
+    color: requestColors.secondary,
+    fontSize: 13,
+    lineHeight: 20,
+    fontWeight: '700',
   },
 });
