@@ -22,7 +22,6 @@ import {
 import { captureAnalyticsEvent, identifyAnalyticsUser } from '../../src/lib/analytics';
 import { signUpWithEmail } from '../../src/lib/auth';
 import { getAuthEntryIntent, getAuthRedirectHref } from '../../src/lib/authRedirect';
-import { triggerDiditIdentityVerification } from '../../src/lib/identityVerification';
 
 const strengthLabelByCopy: Record<PasswordStrength['label'], string> = {
   'Too weak': 'Muy débil',
@@ -83,12 +82,14 @@ export default function SignUpPasswordScreen(): JSX.Element {
         phoneNumberVerified: Boolean(response.user.phoneNumberVerified),
         verificationStatus: response.user.verificationStatus ?? null,
       });
-      try {
-        await triggerDiditIdentityVerification(response.user.id);
-      } catch {
-        // The banner on request and offer screens lets the user resume verification.
+      if (intent === 'verification') {
+        router.replace({
+          pathname: '/verification/license-choice',
+          params: { next: String(redirectHref) },
+        });
+      } else {
+        router.replace(redirectHref);
       }
-      router.replace(redirectHref);
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : 'No pudimos crear la cuenta');
     } finally {

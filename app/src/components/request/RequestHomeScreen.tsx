@@ -9,7 +9,6 @@ import {
   isIdentityInReview,
   isIdentityVerified,
   resumeDiditIdentityVerification,
-  triggerDiditIdentityVerification,
 } from '../../lib/identityVerification';
 import { useTripsHistory, useTripsUpcoming } from '../../lib/trips';
 import { getFirstName, useCurrentUser } from '../../lib/user';
@@ -168,9 +167,12 @@ export function RequestHomeScreen({
     try {
       const resumeUrl = diditStatusQuery.data?.verificationUrl;
       if (resumeUrl) {
-        await resumeDiditIdentityVerification(resumeUrl);
+        await resumeDiditIdentityVerification({
+          sessionToken: diditStatusQuery.data?.sessionToken,
+          verificationUrl: resumeUrl,
+        });
       } else {
-        await triggerDiditIdentityVerification(sessionUserId);
+        router.push('/verification/license-choice');
       }
       await diditStatusQuery.refetch();
     } catch (error) {

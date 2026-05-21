@@ -18,7 +18,6 @@ import {
   isIdentityInReview,
   isIdentityVerified,
   resumeDiditIdentityVerification,
-  triggerDiditIdentityVerification,
 } from '../../src/lib/identityVerification';
 import { getDiditKycStatus } from '../../src/lib/verification';
 import type { PaymentMethod } from '../../src/store/requestForm';
@@ -75,8 +74,16 @@ export default function RequestPaymentMethodScreen(): JSX.Element {
     try {
       const resumeUrl = diditStatusQuery.data?.verificationUrl;
       const result = resumeUrl
-        ? await resumeDiditIdentityVerification(resumeUrl)
-        : await triggerDiditIdentityVerification(user.id);
+        ? await resumeDiditIdentityVerification({
+            sessionToken: diditStatusQuery.data?.sessionToken,
+            verificationUrl: resumeUrl,
+          })
+        : null;
+
+      if (!result) {
+        router.push('/verification/license-choice');
+        return;
+      }
 
       if (result.type === 'failed') {
         Alert.alert('No pudimos abrir Didit', result.message);
@@ -84,7 +91,13 @@ export default function RequestPaymentMethodScreen(): JSX.Element {
     } finally {
       setIsStartingVerification(false);
     }
-  }, [diditStatusQuery.data?.verificationUrl, isStartingVerification, user?.id]);
+  }, [
+    diditStatusQuery.data?.sessionToken,
+    diditStatusQuery.data?.verificationUrl,
+    isStartingVerification,
+    router,
+    user?.id,
+  ]);
 
   const confirmPayment = async (): Promise<void> => {
     if (!isAuthenticated) {

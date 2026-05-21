@@ -11,7 +11,6 @@ import {
   resumeDiditIdentityVerification,
   triggerDiditDriverBackgroundCheckVerification,
   triggerDiditDriverLicenseVerification,
-  triggerDiditIdentityVerification,
 } from '../../lib/identityVerification';
 import { getDiditKycStatus } from '../../lib/verification';
 import { getFirstName, useCurrentUser } from '../../lib/user';
@@ -143,12 +142,15 @@ export function OfferHomeScreen({
         if (diditIncomplete) {
           const status = await getDiditKycStatus(sessionUserId);
           if (status.verificationUrl) {
-            await resumeDiditIdentityVerification(status.verificationUrl);
+            await resumeDiditIdentityVerification({
+              sessionToken: status.sessionToken,
+              verificationUrl: status.verificationUrl,
+            });
             return;
           }
         }
 
-        await triggerDiditIdentityVerification(sessionUserId);
+        router.push('/verification/license-choice');
       });
       return;
     }

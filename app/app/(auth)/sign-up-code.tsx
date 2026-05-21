@@ -19,13 +19,12 @@ import {
   PaperAuthHeader,
   authColors,
 } from '../../src/components/auth/PaperAuthFlow';
-import { useAuthSession, verifyPhoneOtp } from '../../src/lib/auth';
+import { verifyPhoneOtp } from '../../src/lib/auth';
 import {
   getAuthEntryIntent,
   getAuthRedirectHref,
   getAuthRedirectParam,
 } from '../../src/lib/authRedirect';
-import { triggerDiditIdentityVerification } from '../../src/lib/identityVerification';
 
 const RESEND_SECONDS = 30;
 
@@ -45,7 +44,6 @@ export default function SignUpCodeScreen(): JSX.Element {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [resendTimer, setResendTimer] = useState(RESEND_SECONDS);
-  const { user: sessionUser } = useAuthSession();
   const queryClient = useQueryClient();
 
   const isProfilePhoneUpdate = params.mode === 'profile-phone';
@@ -91,14 +89,14 @@ export default function SignUpCodeScreen(): JSX.Element {
     }
 
     if (mode === 'social') {
-      if (sessionUser?.id) {
-        try {
-          await triggerDiditIdentityVerification(sessionUser.id);
-        } catch {
-          // The request and offer banners keep verification resumable.
-        }
+      if (intent === 'verification') {
+        router.replace({
+          pathname: '/verification/license-choice',
+          params: { next: String(redirectHref) },
+        });
+      } else {
+        router.replace(redirectHref);
       }
-      router.replace(redirectHref);
       return;
     }
 
