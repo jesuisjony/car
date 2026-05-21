@@ -113,11 +113,15 @@ export const busPassengerDetailsSchema = z.object({
   }),
 });
 
+export const busPassengerSeatSchema = z.object({
+  seatNumber: z.string().min(1),
+  passenger: busPassengerDetailsSchema,
+});
+
 export const busCheckoutRequestSchema = z.object({
   tripId: z.string().min(1),
   seatTypeId: z.string().min(1),
-  seatNumber: z.string().min(1),
-  passenger: busPassengerDetailsSchema,
+  passengers: z.array(busPassengerSeatSchema).min(1).max(5),
   paymentMethod: busPaymentMethodSchema,
 });
 
@@ -141,9 +145,12 @@ export const busReservationSchema = z.object({
   status: busReservationStatusSchema,
   provider: busBookingProviderSchema,
   tripId: z.string().min(1),
+  seatNumbers: z.array(z.string().min(1)).min(1).max(5),
   seatNumber: z.string().min(1),
   seatType: z.string().min(1),
+  passengerNames: z.array(z.string().min(1)).min(1).max(5),
   passengerName: z.string().min(1),
+  passengers: z.array(busPassengerDetailsSchema).min(1).max(5),
   passenger: busPassengerDetailsSchema,
   totalArsCents: z.number().int().positive(),
   providerReservationId: z.string().min(1).nullable(),
@@ -166,6 +173,7 @@ export type BusTripDetail = z.infer<typeof busTripDetailSchema>;
 export type BusLowestPriceReference = z.infer<typeof busLowestPriceReferenceSchema>;
 export type BusPriceReferenceResponse = z.infer<typeof busPriceReferenceResponseSchema>;
 export type BusPassengerDetails = z.infer<typeof busPassengerDetailsSchema>;
+export type BusPassengerSeat = z.infer<typeof busPassengerSeatSchema>;
 export type BusCheckoutRequest = z.infer<typeof busCheckoutRequestSchema>;
 export type BusCreateReservationRequest = z.infer<typeof busCreateReservationRequestSchema>;
 export type BusBookingProviderCapabilities = z.infer<typeof busBookingProviderCapabilitiesSchema>;
