@@ -1,8 +1,12 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { createApiApp } from '../../src/app';
 
 describe('rides routes', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it('filters demo rides by origin and destination query params', async () => {
     const app = await createApiApp({ bootstrapDatabase: false });
 
@@ -26,8 +30,8 @@ describe('rides routes', () => {
       total: number;
     };
 
-    expect(body.total).toBe(1);
-    expect(body.items).toHaveLength(1);
+    expect(body.total).toBeGreaterThanOrEqual(3);
+    expect(body.items.length).toBeGreaterThanOrEqual(3);
     expect(body.items[0]).toMatchObject({
       originCity: 'Buenos Aires',
       destinationCity: 'Santa Fe',
@@ -38,6 +42,73 @@ describe('rides routes', () => {
         year: 2019,
       },
     });
+  });
+
+  it('has at least three car options for each primary demo destination', async () => {
+    const app = await createApiApp({ bootstrapDatabase: false });
+    const destinations = ['Pilar', 'Mar del Plata', 'Mar de Ajo', 'Rosario', 'Santa Fe'];
+
+    for (const destination of destinations) {
+      const searchParams = new URLSearchParams({
+        origin: 'Buenos Aires',
+        destination,
+      });
+      const response = await app.handle(new Request(`http://localhost/rides?${searchParams}`));
+
+      expect(response.status).toBe(200);
+
+      const body = (await response.json()) as {
+        items: Array<{
+          driverId?: string;
+          driverName?: string;
+          vehicle?: { brand: string; model: string; year: number };
+        }>;
+        total: number;
+      };
+
+      expect(body.total, destination).toBeGreaterThanOrEqual(3);
+      expect(body.items.every((ride) => ride.driverId && ride.driverName && ride.vehicle)).toBe(
+        true,
+      );
+    }
+  });
+
+  it('returns demo ride search results without waiting for OSRM route enrichment', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(
+      () =>
+        new Promise<Response>((resolve) => {
+          setTimeout(() => {
+            resolve(
+              new Response(JSON.stringify({ routes: [] }), {
+                headers: { 'content-type': 'application/json' },
+                status: 200,
+              }),
+            );
+          }, 1000);
+        }),
+    );
+    const app = await createApiApp({ bootstrapDatabase: false });
+
+    const startedAt = performance.now();
+    const response = await app.handle(
+      new Request('http://localhost/rides?origin=Buenos%20Aires&destination=Pinamar'),
+    );
+    const durationMs = performance.now() - startedAt;
+
+    expect(response.status).toBe(200);
+    expect(durationMs).toBeLessThan(500);
+
+    const body = (await response.json()) as {
+      items: Array<{
+        destinationCity: string;
+        routeCoordinates?: Array<{ latitude: number; longitude: number }>;
+      }>;
+    };
+
+    expect(body.items).toHaveLength(1);
+    expect(body.items[0]?.destinationCity).toBe('Pinamar');
+    expect(body.items[0]?.routeCoordinates?.length).toBeGreaterThanOrEqual(2);
+    expect(fetchSpy).not.toHaveBeenCalled();
   });
 
   it('returns driver display names for every demo search result', async () => {

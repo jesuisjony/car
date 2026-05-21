@@ -18,20 +18,6 @@ import { db } from '../../lib/db';
 
 let demoTripsSeedPromise: Promise<void> | null = null;
 
-function isMissingTripsSchemaError(error: unknown): boolean {
-  if (!(error instanceof Error)) {
-    return false;
-  }
-
-  const errorWithCode = error as Error & { code?: string };
-  return (
-    errorWithCode.code === '42P01' ||
-    error.message.includes('relation "trips" does not exist') ||
-    error.message.includes('relation "trip_participants" does not exist') ||
-    error.message.includes('relation "trip_reviews" does not exist')
-  );
-}
-
 type DemoUserEmail =
   | 'driver.verified@demo.car.test'
   | 'driver.upgrade@demo.car.test'
@@ -104,12 +90,9 @@ async function seedDemoCities(): Promise<Map<string, string>> {
   return cityMap;
 }
 
-function hoursFromNow(hours: number): Date {
-  return new Date(Date.now() + hours * 3600000);
-}
-
-function hoursAgo(hours: number): Date {
-  return new Date(Date.now() - hours * 3600000);
+function todayAt(hour: number, minute: number = 0): Date {
+  const now = new Date();
+  return new Date(now.getFullYear(), now.getMonth(), now.getDate(), hour, minute);
 }
 
 type DemoTripSeed = {
@@ -147,17 +130,17 @@ type DemoTripWithRelations = {
 };
 
 const demoTripsData: DemoTripWithRelations[] = [
-  // ── Published trips ──
+  // ── Published trips: all destinations, multiple times today ──
   {
     trip: {
       driverEmail: 'passenger.cecilia@demo.car.test',
       originCity: 'Buenos Aires',
-      destinationCity: 'La Plata',
-      pickupPointName: 'Palermo, Buenos Aires',
-      dropoffPointName: 'La Plata, Buenos Aires',
-      departureAt: hoursFromNow(2),
+      destinationCity: 'Mar del Plata',
+      pickupPointName: 'Puerto Madero, Buenos Aires',
+      dropoffPointName: 'Mar del Plata, Buenos Aires',
+      departureAt: todayAt(14, 0),
       availableSeats: 2,
-      seatPriceArsCents: 12_500_00,
+      seatPriceArsCents: 35_000_00,
       status: 'published',
     },
     participants: [
@@ -172,7 +155,7 @@ const demoTripsData: DemoTripWithRelations[] = [
       destinationCity: 'Pinamar',
       pickupPointName: 'Retiro, Buenos Aires',
       dropoffPointName: 'Pinamar, Buenos Aires',
-      departureAt: hoursFromNow(8),
+      departureAt: todayAt(16, 0),
       availableSeats: 3,
       seatPriceArsCents: 45_500_00,
       status: 'published',
@@ -186,11 +169,11 @@ const demoTripsData: DemoTripWithRelations[] = [
   {
     trip: {
       driverEmail: 'driver.upgrade@demo.car.test',
-      originCity: 'La Plata',
+      originCity: 'Buenos Aires',
       destinationCity: 'Santa Fe',
-      pickupPointName: 'La Plata, Buenos Aires',
+      pickupPointName: 'Palermo, Buenos Aires',
       dropoffPointName: 'Santa Fe, Santa Fe',
-      departureAt: hoursFromNow(14),
+      departureAt: todayAt(18, 0),
       availableSeats: 2,
       seatPriceArsCents: 68_000_00,
       status: 'published',
@@ -202,18 +185,70 @@ const demoTripsData: DemoTripWithRelations[] = [
   },
   {
     trip: {
+      driverEmail: 'passenger.marcos@demo.car.test',
+      originCity: 'Buenos Aires',
+      destinationCity: 'Rosario',
+      pickupPointName: 'Buenos Aires',
+      dropoffPointName: 'Rosario, Santa Fe',
+      departureAt: todayAt(15, 0),
+      availableSeats: 2,
+      seatPriceArsCents: 42_000_00,
+      status: 'published',
+    },
+    participants: [
+      { userEmail: 'passenger.marcos@demo.car.test', role: 'driver', status: 'confirmed' },
+      { userEmail: 'passenger.cecilia@demo.car.test', role: 'passenger', status: 'confirmed' },
+    ],
+  },
+  {
+    trip: {
       driverEmail: 'passenger.cecilia@demo.car.test',
       originCity: 'Buenos Aires',
-      destinationCity: 'Mar del Plata',
-      pickupPointName: 'Puerto Madero, Buenos Aires',
-      dropoffPointName: 'Mar del Plata, Buenos Aires',
-      departureAt: hoursFromNow(20),
+      destinationCity: 'Mar de Ajo',
+      pickupPointName: 'Belgrano, Buenos Aires',
+      dropoffPointName: 'Mar de Ajo, Buenos Aires',
+      departureAt: todayAt(17, 0),
       availableSeats: 3,
-      seatPriceArsCents: 35_000_00,
+      seatPriceArsCents: 32_000_00,
       status: 'published',
     },
     participants: [
       { userEmail: 'passenger.cecilia@demo.car.test', role: 'driver', status: 'confirmed' },
+      { userEmail: 'driver.verified@demo.car.test', role: 'passenger', status: 'confirmed' },
+    ],
+  },
+  {
+    trip: {
+      driverEmail: 'driver.verified@demo.car.test',
+      originCity: 'Buenos Aires',
+      destinationCity: 'Pilar',
+      pickupPointName: 'Villa Crespo, Buenos Aires',
+      dropoffPointName: 'Pilar, Buenos Aires',
+      departureAt: todayAt(13, 0),
+      availableSeats: 4,
+      seatPriceArsCents: 12_500_00,
+      status: 'published',
+    },
+    participants: [
+      { userEmail: 'driver.verified@demo.car.test', role: 'driver', status: 'confirmed' },
+      { userEmail: 'passenger.marcos@demo.car.test', role: 'passenger', status: 'confirmed' },
+      { userEmail: 'driver.upgrade@demo.car.test', role: 'passenger', status: 'confirmed' },
+    ],
+  },
+  {
+    trip: {
+      driverEmail: 'driver.upgrade@demo.car.test',
+      originCity: 'Buenos Aires',
+      destinationCity: 'Mar del Plata',
+      pickupPointName: 'Recoleta, Buenos Aires',
+      dropoffPointName: 'Mar del Plata, Buenos Aires',
+      departureAt: todayAt(20, 0),
+      availableSeats: 1,
+      seatPriceArsCents: 38_000_00,
+      status: 'published',
+    },
+    participants: [
+      { userEmail: 'driver.upgrade@demo.car.test', role: 'driver', status: 'confirmed' },
     ],
   },
   {
@@ -223,67 +258,82 @@ const demoTripsData: DemoTripWithRelations[] = [
       destinationCity: 'Buenos Aires',
       pickupPointName: 'Rosario, Santa Fe',
       dropoffPointName: 'Retiro, Buenos Aires',
-      departureAt: hoursFromNow(4),
+      departureAt: todayAt(19, 0),
       availableSeats: 2,
-      seatPriceArsCents: 15_000_00,
+      seatPriceArsCents: 40_000_00,
       status: 'published',
     },
     participants: [
       { userEmail: 'passenger.marcos@demo.car.test', role: 'driver', status: 'confirmed' },
-      { userEmail: 'driver.upgrade@demo.car.test', role: 'passenger', status: 'confirmed' },
+      { userEmail: 'passenger.cecilia@demo.car.test', role: 'passenger', status: 'requested' },
+    ],
+  },
+  {
+    trip: {
+      driverEmail: 'passenger.cecilia@demo.car.test',
+      originCity: 'Buenos Aires',
+      destinationCity: 'Pinamar',
+      pickupPointName: 'Aeroparque, Buenos Aires',
+      dropoffPointName: 'Pinamar, Buenos Aires',
+      departureAt: todayAt(21, 0),
+      availableSeats: 2,
+      seatPriceArsCents: 46_000_00,
+      status: 'published',
+    },
+    participants: [
+      { userEmail: 'passenger.cecilia@demo.car.test', role: 'driver', status: 'confirmed' },
+      { userEmail: 'driver.verified@demo.car.test', role: 'passenger', status: 'confirmed' },
     ],
   },
   {
     trip: {
       driverEmail: 'driver.verified@demo.car.test',
       originCity: 'Buenos Aires',
-      destinationCity: 'Córdoba',
+      destinationCity: 'Santa Fe',
       pickupPointName: 'Buenos Aires',
-      dropoffPointName: 'Córdoba, Córdoba',
-      departureAt: hoursFromNow(24),
-      availableSeats: 4,
-      seatPriceArsCents: 55_000_00,
+      dropoffPointName: 'Santa Fe, Santa Fe',
+      departureAt: todayAt(22, 0),
+      availableSeats: 3,
+      seatPriceArsCents: 65_000_00,
       status: 'published',
     },
     participants: [
       { userEmail: 'driver.verified@demo.car.test', role: 'driver', status: 'confirmed' },
-      { userEmail: 'passenger.cecilia@demo.car.test', role: 'passenger', status: 'confirmed' },
       { userEmail: 'passenger.marcos@demo.car.test', role: 'passenger', status: 'confirmed' },
     ],
   },
-  // Edge case: 1 seat left, expensive
   {
     trip: {
       driverEmail: 'driver.upgrade@demo.car.test',
       originCity: 'Buenos Aires',
-      destinationCity: 'Bariloche',
-      pickupPointName: 'Buenos Aires',
-      dropoffPointName: 'Bariloche, Río Negro',
-      departureAt: hoursFromNow(48),
-      availableSeats: 1,
-      seatPriceArsCents: 85_000_00,
+      destinationCity: 'Mar de Ajo',
+      pickupPointName: 'La Plata, Buenos Aires',
+      dropoffPointName: 'Mar de Ajo, Buenos Aires',
+      departureAt: todayAt(12, 0),
+      availableSeats: 2,
+      seatPriceArsCents: 30_000_00,
       status: 'published',
     },
     participants: [
       { userEmail: 'driver.upgrade@demo.car.test', role: 'driver', status: 'confirmed' },
+      { userEmail: 'passenger.marcos@demo.car.test', role: 'passenger', status: 'confirmed' },
     ],
   },
-  // Edge case: very expensive, long route
   {
     trip: {
-      driverEmail: 'passenger.cecilia@demo.car.test',
+      driverEmail: 'passenger.marcos@demo.car.test',
       originCity: 'Buenos Aires',
-      destinationCity: 'Mendoza',
-      pickupPointName: 'Belgrano, Buenos Aires',
-      dropoffPointName: 'Mendoza, Mendoza',
-      departureAt: hoursFromNow(72),
-      availableSeats: 2,
-      seatPriceArsCents: 120_000_00,
+      destinationCity: 'Pilar',
+      pickupPointName: 'Buenos Aires',
+      dropoffPointName: 'Pilar, Buenos Aires',
+      departureAt: todayAt(11, 0),
+      availableSeats: 3,
+      seatPriceArsCents: 11_000_00,
       status: 'published',
     },
     participants: [
-      { userEmail: 'passenger.cecilia@demo.car.test', role: 'driver', status: 'confirmed' },
-      { userEmail: 'driver.verified@demo.car.test', role: 'passenger', status: 'requested' },
+      { userEmail: 'passenger.marcos@demo.car.test', role: 'driver', status: 'confirmed' },
+      { userEmail: 'driver.upgrade@demo.car.test', role: 'passenger', status: 'confirmed' },
     ],
   },
   // ── Full trip ──
@@ -294,8 +344,8 @@ const demoTripsData: DemoTripWithRelations[] = [
       destinationCity: 'Pinamar',
       pickupPointName: 'Buenos Aires',
       dropoffPointName: 'Pinamar, Buenos Aires',
-      departureAt: hoursFromNow(10),
-      availableSeats: 1,
+      departureAt: todayAt(19, 0),
+      availableSeats: 0,
       seatPriceArsCents: 45_500_00,
       status: 'full',
     },
@@ -306,17 +356,121 @@ const demoTripsData: DemoTripWithRelations[] = [
       { userEmail: 'passenger.marcos@demo.car.test', role: 'passenger', status: 'confirmed' },
     ],
   },
-  // ── Completed trips ──
+  // ── Completed trips: morning hours ──
+  {
+    trip: {
+      driverEmail: 'passenger.cecilia@demo.car.test',
+      originCity: 'Buenos Aires',
+      destinationCity: 'Mar del Plata',
+      pickupPointName: 'Palermo, Buenos Aires',
+      dropoffPointName: 'Mar del Plata, Buenos Aires',
+      departureAt: todayAt(6, 0),
+      availableSeats: 0,
+      seatPriceArsCents: 36_000_00,
+      status: 'completed',
+    },
+    participants: [
+      { userEmail: 'passenger.cecilia@demo.car.test', role: 'driver', status: 'completed' },
+      { userEmail: 'driver.upgrade@demo.car.test', role: 'passenger', status: 'completed' },
+      { userEmail: 'passenger.marcos@demo.car.test', role: 'passenger', status: 'completed' },
+    ],
+    reviews: [
+      {
+        authorEmail: 'driver.upgrade@demo.car.test',
+        authorRole: 'passenger',
+        subjectEmail: 'passenger.cecilia@demo.car.test',
+        subjectRole: 'driver',
+        score: 5,
+        comment: 'Excelente viaje a Mar del Plata. Cecilia fue muy amable y puntual.',
+      },
+      {
+        authorEmail: 'passenger.marcos@demo.car.test',
+        authorRole: 'passenger',
+        subjectEmail: 'passenger.cecilia@demo.car.test',
+        subjectRole: 'driver',
+        score: 4,
+        comment: 'Buen conductor, auto limpio y viaje tranquilo.',
+      },
+      {
+        authorEmail: 'passenger.cecilia@demo.car.test',
+        authorRole: 'driver',
+        subjectEmail: 'driver.upgrade@demo.car.test',
+        subjectRole: 'passenger',
+        score: 4,
+        comment: 'Buena pasajera, puntual y amable.',
+      },
+      {
+        authorEmail: 'passenger.cecilia@demo.car.test',
+        authorRole: 'driver',
+        subjectEmail: 'passenger.marcos@demo.car.test',
+        subjectRole: 'passenger',
+        score: 5,
+        comment: 'Marcos es un excelente copiloto.',
+      },
+    ],
+  },
+  {
+    trip: {
+      driverEmail: 'driver.verified@demo.car.test',
+      originCity: 'Buenos Aires',
+      destinationCity: 'Pinamar',
+      pickupPointName: 'Retiro, Buenos Aires',
+      dropoffPointName: 'Pinamar, Buenos Aires',
+      departureAt: todayAt(7, 0),
+      availableSeats: 0,
+      seatPriceArsCents: 47_000_00,
+      status: 'completed',
+    },
+    participants: [
+      { userEmail: 'driver.verified@demo.car.test', role: 'driver', status: 'completed' },
+      { userEmail: 'passenger.cecilia@demo.car.test', role: 'passenger', status: 'completed' },
+      { userEmail: 'driver.upgrade@demo.car.test', role: 'passenger', status: 'completed' },
+    ],
+    reviews: [
+      {
+        authorEmail: 'passenger.cecilia@demo.car.test',
+        authorRole: 'passenger',
+        subjectEmail: 'driver.verified@demo.car.test',
+        subjectRole: 'driver',
+        score: 5,
+        comment: 'Super recomendable. Manuel es un gran conductor.',
+      },
+      {
+        authorEmail: 'driver.upgrade@demo.car.test',
+        authorRole: 'passenger',
+        subjectEmail: 'driver.verified@demo.car.test',
+        subjectRole: 'driver',
+        score: 5,
+        comment: 'Viaje impecable. Auto muy cómodo.',
+      },
+      {
+        authorEmail: 'driver.verified@demo.car.test',
+        authorRole: 'driver',
+        subjectEmail: 'passenger.cecilia@demo.car.test',
+        subjectRole: 'passenger',
+        score: 5,
+        comment: 'Cecilia es una pasajera excelente.',
+      },
+      {
+        authorEmail: 'driver.verified@demo.car.test',
+        authorRole: 'driver',
+        subjectEmail: 'driver.upgrade@demo.car.test',
+        subjectRole: 'passenger',
+        score: 4,
+        comment: 'Lucía fue muy respetuosa durante el viaje.',
+      },
+    ],
+  },
   {
     trip: {
       driverEmail: 'driver.upgrade@demo.car.test',
       originCity: 'Buenos Aires',
-      destinationCity: 'La Plata',
+      destinationCity: 'Santa Fe',
       pickupPointName: 'Buenos Aires',
-      dropoffPointName: 'La Plata, Buenos Aires',
-      departureAt: hoursAgo(48),
-      availableSeats: 1,
-      seatPriceArsCents: 12_500_00,
+      dropoffPointName: 'Santa Fe, Santa Fe',
+      departureAt: todayAt(8, 0),
+      availableSeats: 0,
+      seatPriceArsCents: 70_000_00,
       status: 'completed',
     },
     participants: [
@@ -330,24 +484,24 @@ const demoTripsData: DemoTripWithRelations[] = [
         authorRole: 'passenger',
         subjectEmail: 'driver.upgrade@demo.car.test',
         subjectRole: 'driver',
-        score: 5,
-        comment: 'Excelente viaje. Lucía fue muy amable y puntual.',
+        score: 4,
+        comment: 'Muy buen viaje. Lucía conduce muy bien.',
       },
       {
         authorEmail: 'driver.verified@demo.car.test',
         authorRole: 'passenger',
         subjectEmail: 'driver.upgrade@demo.car.test',
         subjectRole: 'driver',
-        score: 4,
-        comment: 'Muy buen conductor, recomendable.',
+        score: 5,
+        comment: 'Excelente servicio. Recomiendo.',
       },
       {
         authorEmail: 'driver.upgrade@demo.car.test',
         authorRole: 'driver',
         subjectEmail: 'passenger.cecilia@demo.car.test',
         subjectRole: 'passenger',
-        score: 4,
-        comment: 'Buena pasajera, puntual y amable.',
+        score: 5,
+        comment: 'Cecilia es una pasajera muy agradable.',
       },
       {
         authorEmail: 'driver.upgrade@demo.car.test',
@@ -355,94 +509,59 @@ const demoTripsData: DemoTripWithRelations[] = [
         subjectEmail: 'driver.verified@demo.car.test',
         subjectRole: 'passenger',
         score: 5,
-        comment: 'Manuel es un excelente copiloto.',
+        comment: 'Manuel es un gran compañero de viaje.',
       },
     ],
   },
   {
     trip: {
-      driverEmail: 'driver.verified@demo.car.test',
+      driverEmail: 'passenger.marcos@demo.car.test',
       originCity: 'Buenos Aires',
-      destinationCity: 'Pinamar',
+      destinationCity: 'Rosario',
       pickupPointName: 'Buenos Aires',
-      dropoffPointName: 'Pinamar, Buenos Aires',
-      departureAt: hoursAgo(120),
-      availableSeats: 1,
-      seatPriceArsCents: 47_000_00,
+      dropoffPointName: 'Rosario, Santa Fe',
+      departureAt: todayAt(9, 0),
+      availableSeats: 0,
+      seatPriceArsCents: 43_000_00,
       status: 'completed',
     },
     participants: [
-      { userEmail: 'driver.verified@demo.car.test', role: 'driver', status: 'completed' },
+      { userEmail: 'passenger.marcos@demo.car.test', role: 'driver', status: 'completed' },
+      { userEmail: 'passenger.cecilia@demo.car.test', role: 'passenger', status: 'completed' },
       { userEmail: 'driver.upgrade@demo.car.test', role: 'passenger', status: 'completed' },
     ],
     reviews: [
+      {
+        authorEmail: 'passenger.cecilia@demo.car.test',
+        authorRole: 'passenger',
+        subjectEmail: 'passenger.marcos@demo.car.test',
+        subjectRole: 'driver',
+        score: 4,
+        comment: 'Buen viaje. Marcos fue puntual.',
+      },
       {
         authorEmail: 'driver.upgrade@demo.car.test',
         authorRole: 'passenger',
-        subjectEmail: 'driver.verified@demo.car.test',
+        subjectEmail: 'passenger.marcos@demo.car.test',
         subjectRole: 'driver',
-        score: 5,
-        comment: 'Super recomendable. Auto impecable y viaje tranquilo.',
+        score: 3,
+        comment: 'Viaje OK, pero el auto estaba un poco sucio.',
       },
-      {
-        authorEmail: 'driver.verified@demo.car.test',
-        authorRole: 'driver',
-        subjectEmail: 'driver.upgrade@demo.car.test',
-        subjectRole: 'passenger',
-        score: 5,
-        comment: 'Gran pasajera, muy respetuosa.',
-      },
-    ],
-  },
-  {
-    trip: {
-      driverEmail: 'passenger.cecilia@demo.car.test',
-      originCity: 'Buenos Aires',
-      destinationCity: 'Santa Fe',
-      pickupPointName: 'Buenos Aires',
-      dropoffPointName: 'Santa Fe, Santa Fe',
-      departureAt: hoursAgo(240),
-      availableSeats: 1,
-      seatPriceArsCents: 72_000_00,
-      status: 'completed',
-    },
-    participants: [
-      { userEmail: 'passenger.cecilia@demo.car.test', role: 'driver', status: 'completed' },
-      { userEmail: 'passenger.marcos@demo.car.test', role: 'passenger', status: 'completed' },
-      { userEmail: 'driver.upgrade@demo.car.test', role: 'passenger', status: 'completed' },
-    ],
-    reviews: [
       {
         authorEmail: 'passenger.marcos@demo.car.test',
-        authorRole: 'passenger',
-        subjectEmail: 'passenger.cecilia@demo.car.test',
-        subjectRole: 'driver',
-        score: 4,
-        comment: 'Buen conductor, viaje seguro.',
-      },
-      {
-        authorEmail: 'driver.upgrade@demo.car.test',
-        authorRole: 'passenger',
-        subjectEmail: 'passenger.cecilia@demo.car.test',
-        subjectRole: 'driver',
-        score: 5,
-        comment: 'Increíble viaje. Cecilia es la mejor.',
-      },
-      {
-        authorEmail: 'passenger.cecilia@demo.car.test',
         authorRole: 'driver',
-        subjectEmail: 'passenger.marcos@demo.car.test',
+        subjectEmail: 'passenger.cecilia@demo.car.test',
         subjectRole: 'passenger',
-        score: 3,
-        comment: 'Llegó 10 minutos tarde al punto de encuentro.',
+        score: 5,
+        comment: 'Cecilia es una excelente pasajera.',
       },
       {
-        authorEmail: 'passenger.cecilia@demo.car.test',
+        authorEmail: 'passenger.marcos@demo.car.test',
         authorRole: 'driver',
         subjectEmail: 'driver.upgrade@demo.car.test',
         subjectRole: 'passenger',
-        score: 5,
-        comment: 'Lucía es una pasajera excelente.',
+        score: 4,
+        comment: 'Lucía fue muy amable durante el viaje.',
       },
     ],
   },
@@ -451,17 +570,18 @@ const demoTripsData: DemoTripWithRelations[] = [
     trip: {
       driverEmail: 'driver.upgrade@demo.car.test',
       originCity: 'Buenos Aires',
-      destinationCity: 'Mar del Plata',
+      destinationCity: 'Mar de Ajo',
       pickupPointName: 'Buenos Aires',
-      dropoffPointName: 'Mar del Plata, Buenos Aires',
-      departureAt: hoursAgo(72),
-      availableSeats: 1,
-      seatPriceArsCents: 36_000_00,
+      dropoffPointName: 'Mar de Ajo, Buenos Aires',
+      departureAt: todayAt(5, 0),
+      availableSeats: 0,
+      seatPriceArsCents: 31_000_00,
       status: 'cancelled',
     },
     participants: [
       { userEmail: 'driver.upgrade@demo.car.test', role: 'driver', status: 'confirmed' },
       { userEmail: 'passenger.cecilia@demo.car.test', role: 'passenger', status: 'cancelled' },
+      { userEmail: 'passenger.marcos@demo.car.test', role: 'passenger', status: 'cancelled' },
     ],
   },
   // ── Draft trip ──
@@ -469,12 +589,12 @@ const demoTripsData: DemoTripWithRelations[] = [
     trip: {
       driverEmail: 'driver.verified@demo.car.test',
       originCity: 'Buenos Aires',
-      destinationCity: 'Mendoza',
+      destinationCity: 'Pilar',
       pickupPointName: 'Buenos Aires',
-      dropoffPointName: 'Mendoza, Mendoza',
-      departureAt: hoursFromNow(96),
+      dropoffPointName: 'Pilar, Buenos Aires',
+      departureAt: todayAt(23, 0),
       availableSeats: 4,
-      seatPriceArsCents: 95_000_00,
+      seatPriceArsCents: 13_000_00,
       status: 'draft',
     },
     participants: [
@@ -590,12 +710,16 @@ async function seedDemoTripsAndRelations(): Promise<void> {
       });
     }
 
-    // Insert reviews for completed trips
+    // Insert reviews for completed trips with staggered dates
     if (item.reviews) {
+      let reviewDayOffset = 0;
       for (const review of item.reviews) {
         const authorUserId = userIdMap.get(review.authorEmail);
         const subjectUserId = userIdMap.get(review.subjectEmail);
         if (!authorUserId || !subjectUserId) continue;
+
+        const createdAt = new Date(Date.now() - reviewDayOffset * 24 * 3600000);
+        reviewDayOffset += 1;
 
         await db.insert(tripReviews).values({
           tripId: insertedTrip.id,
@@ -605,7 +729,8 @@ async function seedDemoTripsAndRelations(): Promise<void> {
           subjectRole: review.subjectRole,
           score: review.score,
           comment: review.comment,
-          editableUntil: new Date(Date.now() + 30 * 24 * 3600000),
+          createdAt,
+          editableUntil: new Date(createdAt.getTime() + 30 * 24 * 3600000),
         });
       }
     }
@@ -672,10 +797,6 @@ export async function ensureDemoTripsSeeded(): Promise<void> {
   if (!demoTripsSeedPromise) {
     demoTripsSeedPromise = seedDemoTripsAndRelations().catch((error) => {
       demoTripsSeedPromise = null;
-      if (isMissingTripsSchemaError(error)) {
-        console.warn('[demo-seed] Skipping trip seed because trip tables are not migrated yet.');
-        return;
-      }
       throw error;
     });
   }

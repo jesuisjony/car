@@ -33,7 +33,10 @@ export type DemoAuthAccount = {
     | 'superadmin'
     | 'moderator'
     | 'verified-passenger'
-    | 'unverified-passenger';
+    | 'unverified-passenger'
+    | 'driver-costa'
+    | 'driver-metro'
+    | 'driver-litoral';
   demoUserId: string;
   email: string;
   password: string;
@@ -100,6 +103,7 @@ export const demoUsers: DemoUser[] = [
     tripCount: 8,
     bio: 'Viajo seguido a la costa. Siempre puntual y con buena onda.',
     role: 'passenger',
+    vehicle: { brand: 'Ford', model: 'Focus', year: 2018 },
   },
   {
     id: 'user-superadmin',
@@ -112,6 +116,7 @@ export const demoUsers: DemoUser[] = [
     tripCount: 0,
     bio: 'Administradora del sistema. Disponible para soporte y moderación.',
     role: 'both',
+    vehicle: { brand: 'Chevrolet', model: 'Onix', year: 2022 },
   },
   {
     id: 'user-moderator',
@@ -124,6 +129,46 @@ export const demoUsers: DemoUser[] = [
     tripCount: 12,
     bio: 'Moderador de comunidad. Verifico contenido y resuelvo disputas.',
     role: 'both',
+    vehicle: { brand: 'Peugeot', model: '208', year: 2023 },
+  },
+  {
+    id: 'user-valentina',
+    name: 'Valentina Costa',
+    email: 'valentina@example.com',
+    phone: '+54 11 4444 2201',
+    initials: 'VC',
+    location: 'Caballito, Buenos Aires',
+    rating: 4.9,
+    tripCount: 36,
+    bio: 'Manejo seguido a la costa atlántica. Salgo puntual y confirmo el punto exacto por chat.',
+    role: 'driver',
+    vehicle: { brand: 'Renault', model: 'Duster', year: 2022 },
+  },
+  {
+    id: 'user-tomas',
+    name: 'Tomás Pereyra',
+    email: 'tomas@example.com',
+    phone: '+54 11 4444 2202',
+    initials: 'TP',
+    location: 'Villa Crespo, Buenos Aires',
+    rating: 4.8,
+    tripCount: 24,
+    bio: 'Hago viajes cortos y de media distancia desde CABA. Baúl amplio y espacio para equipaje.',
+    role: 'driver',
+    vehicle: { brand: 'Nissan', model: 'Versa', year: 2021 },
+  },
+  {
+    id: 'user-julian',
+    name: 'Julián Ríos',
+    email: 'julian@example.com',
+    phone: '+54 11 4444 2203',
+    initials: 'JR',
+    location: 'Nuñez, Buenos Aires',
+    rating: 4.7,
+    tripCount: 31,
+    bio: 'Viajo hacia Rosario y Santa Fe por trabajo. Prefiero coordinar paradas antes de salir.',
+    role: 'driver',
+    vehicle: { brand: 'Citroën', model: 'C4 Lounge', year: 2020 },
   },
 ];
 
@@ -156,6 +201,36 @@ export const demoVerifications = new Map([
       { label: 'Licencia de conducir', done: false },
       { label: 'Vehículo verificado', done: false },
       { label: 'Antecedentes penales', done: false },
+    ],
+  ],
+  [
+    'user-valentina',
+    [
+      { label: 'Identidad validada', done: true },
+      { label: 'Teléfono verificado', done: true },
+      { label: 'Licencia de conducir', done: true },
+      { label: 'Vehículo verificado', done: true },
+      { label: 'Antecedentes penales', done: true },
+    ],
+  ],
+  [
+    'user-tomas',
+    [
+      { label: 'Identidad validada', done: true },
+      { label: 'Teléfono verificado', done: true },
+      { label: 'Licencia de conducir', done: true },
+      { label: 'Vehículo verificado', done: true },
+      { label: 'Antecedentes penales', done: false },
+    ],
+  ],
+  [
+    'user-julian',
+    [
+      { label: 'Identidad validada', done: true },
+      { label: 'Teléfono verificado', done: true },
+      { label: 'Licencia de conducir', done: true },
+      { label: 'Vehículo verificado', done: true },
+      { label: 'Antecedentes penales', done: true },
     ],
   ],
 ]);
@@ -247,6 +322,48 @@ export const demoAuthAccounts: DemoAuthAccount[] = [
     verificationLevel: 'identity_verified',
     declaredHasArgentineLicense: false,
     driverLicenseIssuerCountry: null,
+  },
+  {
+    key: 'driver-costa',
+    demoUserId: 'user-valentina',
+    email: 'driver.costa@demo.car.test',
+    password: 'DemoCosta2026!',
+    emailVerified: true,
+    phoneNumber: '+541144442201',
+    phoneNumberVerified: true,
+    countryCode: 'AR',
+    verificationStatus: 'dni_verified',
+    verificationLevel: 'driver_license_verified',
+    declaredHasArgentineLicense: true,
+    driverLicenseIssuerCountry: 'AR',
+  },
+  {
+    key: 'driver-metro',
+    demoUserId: 'user-tomas',
+    email: 'driver.metro@demo.car.test',
+    password: 'DemoMetro2026!',
+    emailVerified: true,
+    phoneNumber: '+541144442202',
+    phoneNumberVerified: true,
+    countryCode: 'AR',
+    verificationStatus: 'dni_verified',
+    verificationLevel: 'driver_license_verified',
+    declaredHasArgentineLicense: true,
+    driverLicenseIssuerCountry: 'AR',
+  },
+  {
+    key: 'driver-litoral',
+    demoUserId: 'user-julian',
+    email: 'driver.litoral@demo.car.test',
+    password: 'DemoLitoral2026!',
+    emailVerified: true,
+    phoneNumber: '+541144442203',
+    phoneNumberVerified: true,
+    countryCode: 'AR',
+    verificationStatus: 'dni_verified',
+    verificationLevel: 'driver_license_verified',
+    declaredHasArgentineLicense: true,
+    driverLicenseIssuerCountry: 'AR',
   },
 ];
 
@@ -341,11 +458,13 @@ const demoCityCoords: Record<string, LatLng> = {
   Belgrano: { latitude: -34.5621, longitude: -58.4563 },
   'La Plata': { latitude: -34.9205, longitude: -57.9536 },
   'Mar de Ajo': { latitude: -36.7219, longitude: -56.6768 },
+  'Mar del Plata': { latitude: -38.0055, longitude: -57.5426 },
   Palermo: { latitude: -34.5889, longitude: -58.43 },
   Pilar: { latitude: -34.4587, longitude: -58.9142 },
   Pinamar: { latitude: -37.107, longitude: -56.8614 },
   Recoleta: { latitude: -34.5875, longitude: -58.3974 },
   Retiro: { latitude: -34.5924, longitude: -58.3742 },
+  Rosario: { latitude: -32.9442, longitude: -60.6505 },
   'Santa Fe': { latitude: -31.6333, longitude: -60.7 },
   'Puerto Madero': { latitude: -34.6118, longitude: -58.3636 },
   'Villa Crespo': { latitude: -34.5995, longitude: -58.4369 },
@@ -466,17 +585,51 @@ const buenosAiresLaPlataRideSeatPricesArsCents = {
   'ride-6': 1_800_000,
 } as const;
 
+function createDemoRide(input: {
+  id: string;
+  destinationCity: string;
+  departureHour: number;
+  departureMinute?: number;
+  seatPriceArsCents: number;
+  driverId: string;
+  availableSeats: number;
+  luggageCapacity: LuggageCapacity;
+}): DemoRide {
+  const driver = resolveDemoUserById(input.driverId);
+
+  if (!driver?.vehicle) {
+    throw new Error(`Demo ride ${input.id} requires a driver with a vehicle`);
+  }
+
+  return {
+    id: input.id,
+    originCity: 'Buenos Aires',
+    destinationCity: input.destinationCity,
+    departureAt: todayAt(input.departureHour, input.departureMinute ?? 0).toISOString(),
+    seatPriceArsCents: input.seatPriceArsCents,
+    driverId: driver.id,
+    driverName: driver.name,
+    driverInitials: driver.initials,
+    driverRating: driver.rating,
+    vehicle: driver.vehicle,
+    availableSeats: input.availableSeats,
+    luggageCapacity: input.luggageCapacity,
+    ...createDemoRideMapGeometry('Buenos Aires', input.destinationCity),
+  };
+}
+
 export const demoRides: DemoRide[] = [
   {
     id: 'ride-1',
     originCity: 'Buenos Aires',
     destinationCity: 'La Plata',
-    departureAt: new Date().toISOString(),
+    departureAt: todayAt(8, 0).toISOString(),
     seatPriceArsCents: buenosAiresLaPlataRideSeatPricesArsCents['ride-1'],
     driverId: 'user-cecilia',
     driverName: 'Cecilia Greirson',
     driverInitials: 'CG',
     driverRating: 4.9,
+    vehicle: { brand: 'Toyota', model: 'Corolla', year: 2019 },
     availableSeats: 1,
     luggageCapacity: standardLuggageCapacity,
     ...createDemoRideMapGeometry('Buenos Aires', 'La Plata'),
@@ -485,12 +638,13 @@ export const demoRides: DemoRide[] = [
     id: 'ride-2',
     originCity: 'Buenos Aires',
     destinationCity: 'La Plata',
-    departureAt: new Date(Date.now() + 3600000).toISOString(),
+    departureAt: todayAt(9, 0).toISOString(),
     seatPriceArsCents: buenosAiresLaPlataRideSeatPricesArsCents['ride-2'],
     driverId: 'user-manuel',
     driverName: 'Manuel Belgrano',
     driverInitials: 'MB',
     driverRating: 4.7,
+    vehicle: { brand: 'Volkswagen', model: 'Amarok', year: 2021 },
     availableSeats: 2,
     luggageCapacity: trunkFriendlyLuggageCapacity,
     ...createDemoRideMapGeometry('Buenos Aires', 'La Plata'),
@@ -499,12 +653,13 @@ export const demoRides: DemoRide[] = [
     id: 'ride-3',
     originCity: 'Buenos Aires',
     destinationCity: 'La Plata',
-    departureAt: new Date(Date.now() + 7200000).toISOString(),
+    departureAt: todayAt(10, 0).toISOString(),
     seatPriceArsCents: buenosAiresLaPlataRideSeatPricesArsCents['ride-3'],
     driverId: 'user-lucia',
     driverName: 'Lucía Herrera',
     driverInitials: 'LH',
     driverRating: 4.8,
+    vehicle: { brand: 'Fiat', model: 'Cronos', year: 2020 },
     availableSeats: 1,
     luggageCapacity: compactLuggageCapacity,
     ...createDemoRideMapGeometry('Buenos Aires', 'La Plata'),
@@ -513,12 +668,13 @@ export const demoRides: DemoRide[] = [
     id: 'ride-4',
     originCity: 'Buenos Aires',
     destinationCity: 'Santa Fe',
-    departureAt: new Date(Date.now() + 12 * 3600000).toISOString(),
+    departureAt: todayAt(14, 0).toISOString(),
     seatPriceArsCents: 6800000,
     driverId: 'user-cecilia',
     driverName: 'Cecilia Greirson',
     driverInitials: 'CG',
     driverRating: 4.9,
+    vehicle: { brand: 'Toyota', model: 'Corolla', year: 2019 },
     availableSeats: 2,
     luggageCapacity: trunkFriendlyLuggageCapacity,
     ...createDemoRideMapGeometry('Buenos Aires', 'Santa Fe'),
@@ -527,12 +683,13 @@ export const demoRides: DemoRide[] = [
     id: 'ride-5',
     originCity: 'Buenos Aires',
     destinationCity: 'Mar de Ajo',
-    departureAt: new Date(Date.now() + 6 * 3600000).toISOString(),
+    departureAt: todayAt(12, 0).toISOString(),
     seatPriceArsCents: 3500000,
     driverId: 'user-lucia',
     driverName: 'Lucía Herrera',
     driverInitials: 'LH',
     driverRating: 4.8,
+    vehicle: { brand: 'Fiat', model: 'Cronos', year: 2020 },
     availableSeats: 2,
     luggageCapacity: standardLuggageCapacity,
     ...createDemoRideMapGeometry('Buenos Aires', 'Mar de Ajo'),
@@ -541,12 +698,13 @@ export const demoRides: DemoRide[] = [
     id: 'ride-6',
     originCity: 'Buenos Aires',
     destinationCity: 'La Plata',
-    departureAt: new Date(Date.now() + 26 * 3600000).toISOString(),
+    departureAt: todayAt(16, 0).toISOString(),
     seatPriceArsCents: buenosAiresLaPlataRideSeatPricesArsCents['ride-6'],
     driverId: 'user-manuel',
     driverName: 'Manuel Belgrano',
     driverInitials: 'MB',
     driverRating: 4.7,
+    vehicle: { brand: 'Volkswagen', model: 'Amarok', year: 2021 },
     availableSeats: 1,
     luggageCapacity: compactLuggageCapacity,
     ...createDemoRideMapGeometry('Buenos Aires', 'La Plata'),
@@ -555,16 +713,147 @@ export const demoRides: DemoRide[] = [
     id: 'ride-7',
     originCity: 'Buenos Aires',
     destinationCity: 'Pinamar',
-    departureAt: new Date(Date.now() + 14 * 3600000).toISOString(),
+    departureAt: todayAt(18, 0).toISOString(),
     seatPriceArsCents: 4550000,
     driverId: 'user-marcos',
     driverName: 'Marcos Díaz',
     driverInitials: 'MD',
     driverRating: 4.6,
+    vehicle: { brand: 'Ford', model: 'Focus', year: 2018 },
     availableSeats: 2,
     luggageCapacity: trunkFriendlyLuggageCapacity,
     ...createDemoRideMapGeometry('Buenos Aires', 'Pinamar'),
   },
+  createDemoRide({
+    id: 'ride-8',
+    destinationCity: 'Pilar',
+    departureHour: 7,
+    departureMinute: 30,
+    seatPriceArsCents: 1_250_000,
+    driverId: 'user-tomas',
+    availableSeats: 3,
+    luggageCapacity: standardLuggageCapacity,
+  }),
+  createDemoRide({
+    id: 'ride-9',
+    destinationCity: 'Pilar',
+    departureHour: 12,
+    departureMinute: 45,
+    seatPriceArsCents: 1_450_000,
+    driverId: 'user-manuel',
+    availableSeats: 2,
+    luggageCapacity: trunkFriendlyLuggageCapacity,
+  }),
+  createDemoRide({
+    id: 'ride-10',
+    destinationCity: 'Pilar',
+    departureHour: 18,
+    departureMinute: 15,
+    seatPriceArsCents: 1_600_000,
+    driverId: 'user-cecilia',
+    availableSeats: 1,
+    luggageCapacity: compactLuggageCapacity,
+  }),
+  createDemoRide({
+    id: 'ride-11',
+    destinationCity: 'Mar del Plata',
+    departureHour: 8,
+    departureMinute: 15,
+    seatPriceArsCents: 3_550_000,
+    driverId: 'user-valentina',
+    availableSeats: 3,
+    luggageCapacity: trunkFriendlyLuggageCapacity,
+  }),
+  createDemoRide({
+    id: 'ride-12',
+    destinationCity: 'Mar del Plata',
+    departureHour: 14,
+    departureMinute: 30,
+    seatPriceArsCents: 3_850_000,
+    driverId: 'user-lucia',
+    availableSeats: 2,
+    luggageCapacity: standardLuggageCapacity,
+  }),
+  createDemoRide({
+    id: 'ride-13',
+    destinationCity: 'Mar del Plata',
+    departureHour: 20,
+    departureMinute: 0,
+    seatPriceArsCents: 4_100_000,
+    driverId: 'user-marcos',
+    availableSeats: 2,
+    luggageCapacity: trunkFriendlyLuggageCapacity,
+  }),
+  createDemoRide({
+    id: 'ride-14',
+    destinationCity: 'Mar de Ajo',
+    departureHour: 9,
+    departureMinute: 45,
+    seatPriceArsCents: 3_250_000,
+    driverId: 'user-valentina',
+    availableSeats: 2,
+    luggageCapacity: standardLuggageCapacity,
+  }),
+  createDemoRide({
+    id: 'ride-15',
+    destinationCity: 'Mar de Ajo',
+    departureHour: 17,
+    departureMinute: 30,
+    seatPriceArsCents: 3_650_000,
+    driverId: 'user-tomas',
+    availableSeats: 3,
+    luggageCapacity: trunkFriendlyLuggageCapacity,
+  }),
+  createDemoRide({
+    id: 'ride-16',
+    destinationCity: 'Rosario',
+    departureHour: 8,
+    departureMinute: 0,
+    seatPriceArsCents: 3_900_000,
+    driverId: 'user-julian',
+    availableSeats: 3,
+    luggageCapacity: standardLuggageCapacity,
+  }),
+  createDemoRide({
+    id: 'ride-17',
+    destinationCity: 'Rosario',
+    departureHour: 13,
+    departureMinute: 15,
+    seatPriceArsCents: 4_200_000,
+    driverId: 'user-manuel',
+    availableSeats: 2,
+    luggageCapacity: trunkFriendlyLuggageCapacity,
+  }),
+  createDemoRide({
+    id: 'ride-18',
+    destinationCity: 'Rosario',
+    departureHour: 19,
+    departureMinute: 30,
+    seatPriceArsCents: 4_450_000,
+    driverId: 'user-marcos',
+    availableSeats: 1,
+    luggageCapacity: compactLuggageCapacity,
+  }),
+  createDemoRide({
+    id: 'ride-19',
+    destinationCity: 'Santa Fe',
+    departureHour: 7,
+    departureMinute: 45,
+    seatPriceArsCents: 6_350_000,
+    driverId: 'user-julian',
+    availableSeats: 2,
+    luggageCapacity: standardLuggageCapacity,
+  }),
+  createDemoRide({
+    id: 'ride-20',
+    destinationCity: 'Santa Fe',
+    departureHour: 20,
+    departureMinute: 15,
+    seatPriceArsCents: 7_050_000,
+    driverId: 'user-valentina',
+    availableSeats: 3,
+    luggageCapacity: trunkFriendlyLuggageCapacity,
+  }),
 ];
 
 export const demoRideDetails = new Map([
@@ -574,7 +863,7 @@ export const demoRideDetails = new Map([
       id: 'ride-1',
       originCity: 'Buenos Aires',
       destinationCity: 'La Plata',
-      departureAt: new Date().toISOString(),
+      departureAt: todayAt(8, 0).toISOString(),
       seatPriceArsCents: buenosAiresLaPlataRideSeatPricesArsCents['ride-1'],
       driverId: 'user-cecilia',
       driverName: 'Cecilia Greirson',
@@ -582,6 +871,7 @@ export const demoRideDetails = new Map([
       driverRating: 4.9,
       driverTripCount: 27,
       driverLocation: 'Palermo, Buenos Aires',
+      vehicle: { brand: 'Toyota', model: 'Corolla', year: 2019 },
       seats: 2,
       availableSeats: 1,
       luggageCapacity: standardLuggageCapacity,
@@ -597,7 +887,7 @@ export const demoRideDetails = new Map([
       id: 'ride-2',
       originCity: 'Buenos Aires',
       destinationCity: 'La Plata',
-      departureAt: new Date(Date.now() + 3600000).toISOString(),
+      departureAt: todayAt(9, 0).toISOString(),
       seatPriceArsCents: buenosAiresLaPlataRideSeatPricesArsCents['ride-2'],
       driverId: 'user-manuel',
       driverName: 'Manuel Belgrano',
@@ -605,6 +895,7 @@ export const demoRideDetails = new Map([
       driverRating: 4.7,
       driverTripCount: 43,
       driverLocation: 'Retiro, Buenos Aires',
+      vehicle: { brand: 'Volkswagen', model: 'Amarok', year: 2021 },
       seats: 3,
       availableSeats: 2,
       luggageCapacity: trunkFriendlyLuggageCapacity,
@@ -620,7 +911,7 @@ export const demoRideDetails = new Map([
       id: 'ride-3',
       originCity: 'Buenos Aires',
       destinationCity: 'La Plata',
-      departureAt: new Date(Date.now() + 7200000).toISOString(),
+      departureAt: todayAt(10, 0).toISOString(),
       seatPriceArsCents: buenosAiresLaPlataRideSeatPricesArsCents['ride-3'],
       driverId: 'user-lucia',
       driverName: 'Lucía Herrera',
@@ -628,6 +919,7 @@ export const demoRideDetails = new Map([
       driverRating: 4.8,
       driverTripCount: 15,
       driverLocation: 'La Plata, Buenos Aires',
+      vehicle: { brand: 'Fiat', model: 'Cronos', year: 2020 },
       seats: 2,
       availableSeats: 1,
       luggageCapacity: compactLuggageCapacity,
@@ -643,7 +935,7 @@ export const demoRideDetails = new Map([
       id: 'ride-4',
       originCity: 'Buenos Aires',
       destinationCity: 'Santa Fe',
-      departureAt: new Date(Date.now() + 12 * 3600000).toISOString(),
+      departureAt: todayAt(14, 0).toISOString(),
       seatPriceArsCents: 6800000,
       driverId: 'user-cecilia',
       driverName: 'Cecilia Greirson',
@@ -651,6 +943,7 @@ export const demoRideDetails = new Map([
       driverRating: 4.9,
       driverTripCount: 27,
       driverLocation: 'Palermo, Buenos Aires',
+      vehicle: { brand: 'Toyota', model: 'Corolla', year: 2019 },
       seats: 4,
       availableSeats: 2,
       luggageCapacity: trunkFriendlyLuggageCapacity,
@@ -666,7 +959,7 @@ export const demoRideDetails = new Map([
       id: 'ride-5',
       originCity: 'Buenos Aires',
       destinationCity: 'Mar de Ajo',
-      departureAt: new Date(Date.now() + 6 * 3600000).toISOString(),
+      departureAt: todayAt(12, 0).toISOString(),
       seatPriceArsCents: 3500000,
       driverId: 'user-lucia',
       driverName: 'Lucía Herrera',
@@ -674,6 +967,7 @@ export const demoRideDetails = new Map([
       driverRating: 4.8,
       driverTripCount: 15,
       driverLocation: 'La Plata, Buenos Aires',
+      vehicle: { brand: 'Fiat', model: 'Cronos', year: 2020 },
       seats: 3,
       availableSeats: 2,
       luggageCapacity: standardLuggageCapacity,
@@ -689,7 +983,7 @@ export const demoRideDetails = new Map([
       id: 'ride-6',
       originCity: 'Buenos Aires',
       destinationCity: 'La Plata',
-      departureAt: new Date(Date.now() + 26 * 3600000).toISOString(),
+      departureAt: todayAt(16, 0).toISOString(),
       seatPriceArsCents: buenosAiresLaPlataRideSeatPricesArsCents['ride-6'],
       driverId: 'user-manuel',
       driverName: 'Manuel Belgrano',
@@ -697,6 +991,7 @@ export const demoRideDetails = new Map([
       driverRating: 4.7,
       driverTripCount: 43,
       driverLocation: 'Retiro, Buenos Aires',
+      vehicle: { brand: 'Volkswagen', model: 'Amarok', year: 2021 },
       seats: 2,
       availableSeats: 1,
       luggageCapacity: compactLuggageCapacity,
@@ -712,7 +1007,7 @@ export const demoRideDetails = new Map([
       id: 'ride-7',
       originCity: 'Buenos Aires',
       destinationCity: 'Pinamar',
-      departureAt: new Date(Date.now() + 14 * 3600000).toISOString(),
+      departureAt: todayAt(18, 0).toISOString(),
       seatPriceArsCents: 4550000,
       driverId: 'user-marcos',
       driverName: 'Marcos Díaz',
@@ -720,6 +1015,7 @@ export const demoRideDetails = new Map([
       driverRating: 4.6,
       driverTripCount: 8,
       driverLocation: 'Rosario, Santa Fe',
+      vehicle: { brand: 'Ford', model: 'Focus', year: 2018 },
       seats: 4,
       availableSeats: 2,
       luggageCapacity: trunkFriendlyLuggageCapacity,
@@ -733,31 +1029,51 @@ export const demoRideDetails = new Map([
 
 // ─── Bus trips (ticketing demo inventory) ───────────────────
 
-const now = Date.now();
-const retiroMarDeAjoDeparture = new Date(now + 3 * 3600000);
-const retiroMarDeAjoArrival = new Date(retiroMarDeAjoDeparture.getTime() + 5 * 3600000);
-const retiroPinamarDeparture = new Date(now + 8 * 3600000);
-const retiroPinamarArrival = new Date(retiroPinamarDeparture.getTime() + 4.75 * 3600000);
-const retiroBarilocheDeparture = new Date(now + 30 * 3600000);
-const retiroBarilocheArrival = new Date(retiroBarilocheDeparture.getTime() + 22 * 3600000);
-const retiroMarDelPlataDeparture = new Date(now + 5 * 3600000);
-const retiroMarDelPlataArrival = new Date(retiroMarDelPlataDeparture.getTime() + 5.5 * 3600000);
-const retiroCordobaDeparture = new Date(now + 12 * 3600000);
-const retiroCordobaArrival = new Date(retiroCordobaDeparture.getTime() + 8 * 3600000);
-const retiroRosarioDeparture = new Date(now + 6 * 3600000);
-const retiroRosarioArrival = new Date(retiroRosarioDeparture.getTime() + 4 * 3600000);
-const retiroMendozaDeparture = new Date(now + 18 * 3600000);
-const retiroMendozaArrival = new Date(retiroMendozaDeparture.getTime() + 14 * 3600000);
-const retiroLaPlataBusDeparture = new Date(now + 1.5 * 3600000);
-const retiroLaPlataBusArrival = new Date(retiroLaPlataBusDeparture.getTime() + 1 * 3600000);
-const retiroNeuquenDeparture = new Date(now + 36 * 3600000);
-const retiroNeuquenArrival = new Date(retiroNeuquenDeparture.getTime() + 18 * 3600000);
-const retiroSantaFeBusDeparture = new Date(now + 10 * 3600000);
-const retiroSantaFeBusArrival = new Date(retiroSantaFeBusDeparture.getTime() + 7 * 3600000);
-const cordobaRosarioDeparture = new Date(now + 20 * 3600000);
-const cordobaRosarioArrival = new Date(cordobaRosarioDeparture.getTime() + 6 * 3600000);
-const retiroPilarBusDeparture = new Date(now + 2 * 3600000);
-const retiroPilarBusArrival = new Date(retiroPilarBusDeparture.getTime() + 0.75 * 3600000);
+function todayAt(hour: number, minute: number = 0): Date {
+  const now = new Date();
+  return new Date(now.getFullYear(), now.getMonth(), now.getDate(), hour, minute);
+}
+
+function addMinutes(base: Date, minutes: number): Date {
+  return new Date(base.getTime() + minutes * 60000);
+}
+
+const retiroMarDeAjoDeparture = todayAt(8, 0);
+const retiroMarDeAjoArrival = addMinutes(retiroMarDeAjoDeparture, 300);
+const retiroPinamarDeparture = todayAt(10, 0);
+const retiroPinamarArrival = addMinutes(retiroPinamarDeparture, 285);
+const retiroBarilocheDeparture = todayAt(18, 0);
+const retiroBarilocheArrival = addMinutes(retiroBarilocheDeparture, 1320);
+const retiroMarDelPlataDeparture = todayAt(9, 0);
+const retiroMarDelPlataArrival = addMinutes(retiroMarDelPlataDeparture, 330);
+const retiroCordobaDeparture = todayAt(14, 0);
+const retiroCordobaArrival = addMinutes(retiroCordobaDeparture, 480);
+const retiroRosarioDeparture = todayAt(11, 0);
+const retiroRosarioArrival = addMinutes(retiroRosarioDeparture, 240);
+const retiroMendozaDeparture = todayAt(20, 0);
+const retiroMendozaArrival = addMinutes(retiroMendozaDeparture, 840);
+const retiroLaPlataBusDeparture = todayAt(7, 0);
+const retiroLaPlataBusArrival = addMinutes(retiroLaPlataBusDeparture, 60);
+const retiroNeuquenDeparture = todayAt(19, 0);
+const retiroNeuquenArrival = addMinutes(retiroNeuquenDeparture, 1080);
+const retiroSantaFeBusDeparture = todayAt(13, 0);
+const retiroSantaFeBusArrival = addMinutes(retiroSantaFeBusDeparture, 420);
+const cordobaRosarioDeparture = todayAt(16, 0);
+const cordobaRosarioArrival = addMinutes(cordobaRosarioDeparture, 360);
+const retiroPilarBusDeparture = todayAt(6, 30);
+const retiroPilarBusArrival = addMinutes(retiroPilarBusDeparture, 45);
+const retiroMarDeAjo2Departure = todayAt(14, 0);
+const retiroMarDeAjo2Arrival = addMinutes(retiroMarDeAjo2Departure, 300);
+const retiroPinamar2Departure = todayAt(16, 0);
+const retiroPinamar2Arrival = addMinutes(retiroPinamar2Departure, 285);
+const retiroSantaFe2Departure = todayAt(8, 0);
+const retiroSantaFe2Arrival = addMinutes(retiroSantaFe2Departure, 420);
+const retiroRosario2Departure = todayAt(20, 0);
+const retiroRosario2Arrival = addMinutes(retiroRosario2Departure, 240);
+const retiroPilar2Departure = todayAt(12, 0);
+const retiroPilar2Arrival = addMinutes(retiroPilar2Departure, 45);
+const retiroMarDelPlata3Departure = todayAt(22, 0);
+const retiroMarDelPlata3Arrival = addMinutes(retiroMarDelPlata3Departure, 330);
 
 function createBusSeats(input: {
   semiCamaId: string;
@@ -924,9 +1240,53 @@ function getBusTripUnavailableSeats(tripId: string): string[] {
     ],
     'bus-1014': ['01', '02'],
     'bus-1015': ['03', '07', '11', '15', '19', '23', '27', '31', '35', '39'],
+    'bus-1016': ['04', '09', '14', '19', '24', '29', '34', '39', '44'],
+    'bus-1017': ['02', '06', '10', '15', '20', '25', '30', '35', '40'],
+    'bus-1018': ['01', '05', '11', '17', '23', '29', '35'],
+    'bus-1019': ['03', '08', '13', '18', '23', '28', '33', '38', '43'],
+    'bus-1020': ['02', '07', '12', '17', '22', '27', '32', '37'],
+    'bus-1021': ['01', '06', '12', '18', '24', '30', '36', '42', '48'],
   };
 
   return unavailableByTrip[tripId] ?? [];
+}
+
+function createDemoBusTrip(input: {
+  id: string;
+  company: BusTripSummary['company'];
+  destinationCity: string;
+  destinationTerminal: string;
+  departureHour: number;
+  departureMinute?: number;
+  durationMinutes: number;
+  duration: string;
+  departurePlatform: string;
+  amenities: BusTripSummary['amenities'];
+  seatPrices: BusTripSummary['seatPrices'];
+  terms: string[];
+  hasPromotion?: boolean;
+  lowSeats?: boolean;
+  deckCount?: 1 | 2;
+}): BusTripSummary {
+  const departureAt = todayAt(input.departureHour, input.departureMinute ?? 0);
+
+  return {
+    id: input.id,
+    company: input.company,
+    originCity: 'Buenos Aires',
+    destinationCity: input.destinationCity,
+    departureTerminal: `Terminal Retiro, plataforma ${input.departurePlatform}`,
+    destinationTerminal: input.destinationTerminal,
+    departureAt: departureAt.toISOString(),
+    arrivalAt: addMinutes(departureAt, input.durationMinutes).toISOString(),
+    duration: input.duration,
+    amenities: input.amenities,
+    deckCount: input.deckCount ?? 2,
+    seatPrices: input.seatPrices,
+    terms: input.terms,
+    hasPromotion: input.hasPromotion ?? false,
+    lowSeats: input.lowSeats ?? false,
+  };
 }
 
 export const demoBusTrips: BusTripSummary[] = [
@@ -1445,8 +1805,8 @@ export const demoBusTrips: BusTripSummary[] = [
     destinationCity: 'Mar del Plata',
     departureTerminal: 'Terminal Retiro, plataforma 18',
     destinationTerminal: 'Terminal Mar del Plata, dársena 10',
-    departureAt: new Date(now + 7 * 3600000).toISOString(),
-    arrivalAt: new Date(now + 7 * 3600000 + 5 * 3600000).toISOString(),
+    departureAt: todayAt(15, 0).toISOString(),
+    arrivalAt: addMinutes(todayAt(15, 0), 300).toISOString(),
     duration: '5h 00m',
     amenities: ['ticket', 'recline', 'air', 'bathroom', 'drinks'],
     deckCount: 2,
@@ -1486,8 +1846,8 @@ export const demoBusTrips: BusTripSummary[] = [
     destinationCity: 'Córdoba',
     departureTerminal: 'Terminal Retiro, plataforma 36',
     destinationTerminal: 'Terminal Córdoba, boletería 14',
-    departureAt: new Date(now + 14 * 3600000).toISOString(),
-    arrivalAt: new Date(now + 14 * 3600000 + 8 * 3600000).toISOString(),
+    departureAt: todayAt(21, 0).toISOString(),
+    arrivalAt: addMinutes(todayAt(21, 0), 480).toISOString(),
     duration: '8h 00m',
     amenities: ['ticket', 'recline', 'air', 'bathroom'],
     deckCount: 2,
@@ -1527,8 +1887,8 @@ export const demoBusTrips: BusTripSummary[] = [
     destinationCity: 'Bariloche',
     departureTerminal: 'Terminal Retiro, plataforma 60',
     destinationTerminal: 'Terminal Bariloche, acceso norte',
-    departureAt: new Date(now + 40 * 3600000).toISOString(),
-    arrivalAt: new Date(now + 40 * 3600000 + 22 * 3600000).toISOString(),
+    departureAt: todayAt(17, 0).toISOString(),
+    arrivalAt: addMinutes(todayAt(17, 0), 1320).toISOString(),
     duration: '22h 00m',
     amenities: ['ticket', 'recline', 'air', 'bathroom', 'drinks'],
     deckCount: 2,
@@ -1583,6 +1943,409 @@ export const demoBusTrips: BusTripSummary[] = [
     hasPromotion: false,
     lowSeats: false,
   },
+  // ── Extra: BA → Mar de Ajó afternoon ──
+  {
+    id: 'bus-1016',
+    company: {
+      id: 'company-plusmar-4',
+      name: 'Plusmar',
+      legalName: 'Transportes Automotores Plusmar S.A.',
+      fiscalAddress: 'Av. Ramos Mejía 1680, Retiro, CABA',
+      logoText: 'PL',
+    },
+    originCity: 'Buenos Aires',
+    destinationCity: 'Mar de Ajo',
+    departureTerminal: 'Terminal Retiro, plataforma 44',
+    destinationTerminal: 'Terminal Mar de Ajó, boletería 3',
+    departureAt: retiroMarDeAjo2Departure.toISOString(),
+    arrivalAt: retiroMarDeAjo2Arrival.toISOString(),
+    duration: '5h 00m',
+    amenities: ['ticket', 'recline', 'air', 'bathroom'],
+    deckCount: 2,
+    seatPrices: [
+      {
+        id: 'bus-1016-semi',
+        type: 'semi-cama',
+        label: 'Semi cama',
+        description: 'Servicio directo tarde',
+        priceArsCents: 29_000_00,
+        availableSeats: 29,
+      },
+      {
+        id: 'bus-1016-cama',
+        type: 'cama',
+        label: 'Cama',
+        description: 'Mayor confort para la tarde',
+        priceArsCents: 36_000_00,
+        availableSeats: 17,
+      },
+    ],
+    terms: ['Pasaje nominativo. Documento obligatorio.', 'Una valija de hasta 15 kg incluida.'],
+    hasPromotion: false,
+    lowSeats: false,
+  },
+  // ── Extra: BA → Pinamar afternoon ──
+  {
+    id: 'bus-1017',
+    company: {
+      id: 'company-via-bariloche-3',
+      name: 'Via Bariloche',
+      legalName: 'Via Bariloche S.R.L.',
+      fiscalAddress: 'Av. Corrientes 980, CABA',
+      logoText: 'VB',
+    },
+    originCity: 'Buenos Aires',
+    destinationCity: 'Pinamar',
+    departureTerminal: 'Terminal Retiro, plataforma 30',
+    destinationTerminal: 'Terminal Pinamar, dársena 5',
+    departureAt: retiroPinamar2Departure.toISOString(),
+    arrivalAt: retiroPinamar2Arrival.toISOString(),
+    duration: '4h 45m',
+    amenities: ['ticket', 'recline', 'air', 'bathroom', 'drinks'],
+    deckCount: 2,
+    seatPrices: [
+      {
+        id: 'bus-1017-semi',
+        type: 'semi-cama',
+        label: 'Semi cama',
+        description: 'Servicio directo con bebidas',
+        priceArsCents: 32_500_00,
+        availableSeats: 30,
+      },
+      {
+        id: 'bus-1017-cama',
+        type: 'cama',
+        label: 'Cama',
+        description: 'Butaca reclinable 160 grados',
+        priceArsCents: 40_000_00,
+        availableSeats: 19,
+      },
+    ],
+    terms: [
+      'El pasaje queda confirmado al aprobarse el pago.',
+      'Presentate 30 minutos antes de la salida.',
+    ],
+    hasPromotion: false,
+    lowSeats: false,
+  },
+  // ── Extra: BA → Santa Fe morning ──
+  {
+    id: 'bus-1018',
+    company: {
+      id: 'company-el-rapido-4',
+      name: 'El Rápido Internacional',
+      legalName: 'El Rápido Internacional S.A.',
+      fiscalAddress: 'Av. Antártida Argentina 1165, Retiro, CABA',
+      logoText: 'ER',
+    },
+    originCity: 'Buenos Aires',
+    destinationCity: 'Santa Fe',
+    departureTerminal: 'Terminal Retiro, plataforma 12',
+    destinationTerminal: 'Terminal Santa Fe, dársena 2',
+    departureAt: retiroSantaFe2Departure.toISOString(),
+    arrivalAt: retiroSantaFe2Arrival.toISOString(),
+    duration: '7h 00m',
+    amenities: ['ticket', 'recline', 'air', 'bathroom'],
+    deckCount: 2,
+    seatPrices: [
+      {
+        id: 'bus-1018-semi',
+        type: 'semi-cama',
+        label: 'Semi cama',
+        description: 'Servicio matutino directo',
+        priceArsCents: 39_000_00,
+        availableSeats: 27,
+      },
+      {
+        id: 'bus-1018-cama',
+        type: 'cama',
+        label: 'Cama ejecutivo',
+        description: 'Confort para larga distancia',
+        priceArsCents: 49_000_00,
+        availableSeats: 18,
+      },
+    ],
+    terms: ['Pasaje nominativo. Documento obligatorio.', 'Cambios permitidos hasta 6 horas antes.'],
+    hasPromotion: false,
+    lowSeats: false,
+  },
+  // ── Extra: BA → Rosario night ──
+  {
+    id: 'bus-1019',
+    company: {
+      id: 'company-plusmar-5',
+      name: 'Plusmar',
+      legalName: 'Transportes Automotores Plusmar S.A.',
+      fiscalAddress: 'Av. Ramos Mejía 1680, Retiro, CABA',
+      logoText: 'PL',
+    },
+    originCity: 'Buenos Aires',
+    destinationCity: 'Rosario',
+    departureTerminal: 'Terminal Retiro, plataforma 22',
+    destinationTerminal: 'Terminal Rosario, dársena 6',
+    departureAt: retiroRosario2Departure.toISOString(),
+    arrivalAt: retiroRosario2Arrival.toISOString(),
+    duration: '4h 00m',
+    amenities: ['ticket', 'recline', 'air', 'bathroom', 'drinks'],
+    deckCount: 2,
+    seatPrices: [
+      {
+        id: 'bus-1019-semi',
+        type: 'semi-cama',
+        label: 'Semi cama',
+        description: 'Servicio nocturno express',
+        priceArsCents: 23_000_00,
+        availableSeats: 28,
+        promotion: {
+          label: 'Promoción',
+          originalPriceArsCents: 26_000_00,
+        },
+      },
+      {
+        id: 'bus-1019-cama',
+        type: 'cama',
+        label: 'Cama',
+        description: 'Mayor espacio nocturno',
+        priceArsCents: 29_000_00,
+        availableSeats: 19,
+      },
+    ],
+    terms: ['Presentate 20 minutos antes de la salida.', 'Una valija de hasta 15 kg incluida.'],
+    hasPromotion: true,
+    lowSeats: false,
+  },
+  // ── Extra: BA → Pilar midday ──
+  {
+    id: 'bus-1020',
+    company: {
+      id: 'company-el-rapido-5',
+      name: 'El Rápido Internacional',
+      legalName: 'El Rápido Internacional S.A.',
+      fiscalAddress: 'Av. Antártida Argentina 1165, Retiro, CABA',
+      logoText: 'ER',
+    },
+    originCity: 'Buenos Aires',
+    destinationCity: 'Pilar',
+    departureTerminal: 'Terminal Retiro, plataforma 4',
+    destinationTerminal: 'Terminal Pilar, dársena 2',
+    departureAt: retiroPilar2Departure.toISOString(),
+    arrivalAt: retiroPilar2Arrival.toISOString(),
+    duration: '45m',
+    amenities: ['ticket', 'air'],
+    deckCount: 1,
+    seatPrices: [
+      {
+        id: 'bus-1020-semi',
+        type: 'semi-cama',
+        label: 'Semi cama',
+        description: 'Servicio rápido metropolitano',
+        priceArsCents: 5_800_00,
+        availableSeats: 17,
+      },
+    ],
+    terms: ['Sin equipaje en bodega.', 'No se permiten cambios.'],
+    hasPromotion: false,
+    lowSeats: false,
+  },
+  // ── Extra: BA → Mar del Plata late night ──
+  {
+    id: 'bus-1021',
+    company: {
+      id: 'company-cata-2',
+      name: 'CATA Internacional',
+      legalName: 'CATA Internacional S.A.',
+      fiscalAddress: 'Av. 9 de Julio 1580, CABA',
+      logoText: 'CT',
+    },
+    originCity: 'Buenos Aires',
+    destinationCity: 'Mar del Plata',
+    departureTerminal: 'Terminal Retiro, plataforma 17',
+    destinationTerminal: 'Terminal Mar del Plata, dársena 11',
+    departureAt: retiroMarDelPlata3Departure.toISOString(),
+    arrivalAt: retiroMarDelPlata3Arrival.toISOString(),
+    duration: '5h 30m',
+    amenities: ['ticket', 'recline', 'air', 'bathroom', 'drinks'],
+    deckCount: 2,
+    seatPrices: [
+      {
+        id: 'bus-1021-semi',
+        type: 'semi-cama',
+        label: 'Semi cama',
+        description: 'Servicio nocturno a la costa',
+        priceArsCents: 33_000_00,
+        availableSeats: 26,
+      },
+      {
+        id: 'bus-1021-cama',
+        type: 'cama',
+        label: 'Cama',
+        description: 'Butaca amplia reclinable',
+        priceArsCents: 42_000_00,
+        availableSeats: 17,
+      },
+      {
+        id: 'bus-1021-suite',
+        type: 'suite',
+        label: 'Suite',
+        description: 'Máximo confort nocturno',
+        priceArsCents: 56_000_00,
+        availableSeats: 3,
+      },
+    ],
+    terms: [
+      'El pasaje es nominativo e intransferible.',
+      'Incluye una valija de hasta 20 kg.',
+      'Cambios sin cargo hasta 12 horas antes.',
+    ],
+    hasPromotion: false,
+    lowSeats: false,
+  },
+  createDemoBusTrip({
+    id: 'bus-1022',
+    company: {
+      id: 'company-costera-criolla',
+      name: 'Costera Criolla',
+      legalName: 'Costera Criolla S.A.',
+      fiscalAddress: 'Av. Antártida Argentina 1180, Retiro, CABA',
+      logoText: 'CC',
+    },
+    destinationCity: 'Pilar',
+    destinationTerminal: 'Terminal Pilar, dársena 3',
+    departureHour: 18,
+    departureMinute: 45,
+    durationMinutes: 50,
+    duration: '50m',
+    departurePlatform: '6',
+    amenities: ['ticket', 'air'],
+    deckCount: 1,
+    seatPrices: [
+      {
+        id: 'bus-1022-semi',
+        type: 'semi-cama',
+        label: 'Semi cama',
+        description: 'Servicio metropolitano tarde',
+        priceArsCents: 6_200_00,
+        availableSeats: 21,
+      },
+    ],
+    terms: ['Sin equipaje en bodega.', 'Presentate 15 minutos antes de la salida.'],
+  }),
+  createDemoBusTrip({
+    id: 'bus-1023',
+    company: {
+      id: 'company-rutatlantica',
+      name: 'Rutatlántica',
+      legalName: 'Rutatlántica S.A.',
+      fiscalAddress: 'Av. Ramos Mejía 1702, Retiro, CABA',
+      logoText: 'RA',
+    },
+    destinationCity: 'Mar de Ajo',
+    destinationTerminal: 'Terminal Mar de Ajó, boletería 8',
+    departureHour: 21,
+    departureMinute: 15,
+    durationMinutes: 300,
+    duration: '5h 00m',
+    departurePlatform: '46',
+    amenities: ['ticket', 'recline', 'air', 'bathroom', 'drinks'],
+    seatPrices: [
+      {
+        id: 'bus-1023-semi',
+        type: 'semi-cama',
+        label: 'Semi cama',
+        description: 'Servicio nocturno a la costa',
+        priceArsCents: 30_500_00,
+        availableSeats: 25,
+      },
+      {
+        id: 'bus-1023-cama',
+        type: 'cama',
+        label: 'Cama',
+        description: 'Butaca amplia para viaje nocturno',
+        priceArsCents: 38_500_00,
+        availableSeats: 15,
+      },
+    ],
+    terms: ['Pasaje nominativo. Documento obligatorio.', 'Incluye una valija de hasta 20 kg.'],
+  }),
+  createDemoBusTrip({
+    id: 'bus-1024',
+    company: {
+      id: 'company-general-urquiza',
+      name: 'General Urquiza',
+      legalName: 'General Urquiza S.R.L.',
+      fiscalAddress: 'Av. Antártida Argentina 1190, Retiro, CABA',
+      logoText: 'GU',
+    },
+    destinationCity: 'Rosario',
+    destinationTerminal: 'Terminal Rosario, dársena 9',
+    departureHour: 7,
+    departureMinute: 45,
+    durationMinutes: 240,
+    duration: '4h 00m',
+    departurePlatform: '21',
+    amenities: ['ticket', 'recline', 'air', 'bathroom'],
+    seatPrices: [
+      {
+        id: 'bus-1024-semi',
+        type: 'semi-cama',
+        label: 'Semi cama',
+        description: 'Servicio express mañana',
+        priceArsCents: 21_500_00,
+        availableSeats: 32,
+        promotion: {
+          label: 'Promoción',
+          originalPriceArsCents: 24_500_00,
+        },
+      },
+      {
+        id: 'bus-1024-cama',
+        type: 'cama',
+        label: 'Cama',
+        description: 'Mayor espacio para trabajar',
+        priceArsCents: 28_000_00,
+        availableSeats: 17,
+      },
+    ],
+    terms: ['Presentate 20 minutos antes de la salida.', 'Una valija de hasta 15 kg incluida.'],
+    hasPromotion: true,
+  }),
+  createDemoBusTrip({
+    id: 'bus-1025',
+    company: {
+      id: 'company-el-norte',
+      name: 'El Norte Bis',
+      legalName: 'El Norte Bis S.A.',
+      fiscalAddress: 'Av. Misiones 41, Retiro, CABA',
+      logoText: 'NB',
+    },
+    destinationCity: 'Santa Fe',
+    destinationTerminal: 'Terminal Santa Fe, dársena 7',
+    departureHour: 22,
+    departureMinute: 0,
+    durationMinutes: 420,
+    duration: '7h 00m',
+    departurePlatform: '14',
+    amenities: ['ticket', 'recline', 'air', 'bathroom', 'drinks'],
+    seatPrices: [
+      {
+        id: 'bus-1025-semi',
+        type: 'semi-cama',
+        label: 'Semi cama',
+        description: 'Servicio nocturno directo',
+        priceArsCents: 40_500_00,
+        availableSeats: 26,
+      },
+      {
+        id: 'bus-1025-cama',
+        type: 'cama',
+        label: 'Cama ejecutivo',
+        description: 'Butaca premium nocturna',
+        priceArsCents: 51_000_00,
+        availableSeats: 16,
+      },
+    ],
+    terms: ['Pasaje nominativo. Documento obligatorio.', 'Cambios permitidos hasta 6 horas antes.'],
+  }),
 ];
 
 export const demoBusTripDetails = new Map<string, BusTripDetail>(
@@ -1631,7 +2394,7 @@ export const demoUpcomingTrips = [
     driverRating: 4.7,
     seats: 4,
     availableSeats: 1,
-    date: 'Sábado 24 de mayo',
+    date: 'Hoy',
     status: 'upcoming',
     conditions: ['No fumar', 'Parada corta en Chascomus'],
   },
@@ -1669,7 +2432,7 @@ export const demoUpcomingTrips = [
     driverRating: 4.8,
     seats: 3,
     availableSeats: 1,
-    date: 'Mañana',
+    date: 'Hoy',
     status: 'upcoming',
     conditions: ['No fumar', 'Equipaje mediano'],
   },
@@ -1688,7 +2451,7 @@ export const demoUpcomingTrips = [
     driverRating: 4.9,
     seats: 4,
     availableSeats: 2,
-    date: 'Lunes 26 de mayo',
+    date: 'Hoy',
     status: 'upcoming',
     conditions: ['Aire acondicionado', 'No fumar'],
   },
@@ -1729,7 +2492,7 @@ export const demoHistoryTrips = [
     driverRating: 4.8,
     seats: 3,
     availableSeats: 0,
-    date: '15 Dic 2025',
+    date: 'Ayer',
     status: 'completed',
     conditions: [],
   },
@@ -1748,7 +2511,7 @@ export const demoHistoryTrips = [
     driverRating: 4.7,
     seats: 4,
     availableSeats: 0,
-    date: '10 Nov 2025',
+    date: 'Ayer',
     status: 'completed',
     conditions: [],
   },
@@ -1767,7 +2530,7 @@ export const demoHistoryTrips = [
     driverRating: 4.9,
     seats: 3,
     availableSeats: 0,
-    date: '5 Oct 2025',
+    date: 'Ayer',
     status: 'cancelled',
     conditions: [],
   },
@@ -1786,7 +2549,7 @@ export const demoHistoryTrips = [
     driverRating: 4.7,
     seats: 4,
     availableSeats: 0,
-    date: '2 Sep 2025',
+    date: 'Ayer',
     status: 'completed',
     conditions: [],
   },
@@ -1805,7 +2568,7 @@ export const demoHistoryTrips = [
     driverRating: 4.8,
     seats: 3,
     availableSeats: 0,
-    date: '18 Ago 2025',
+    date: 'Ayer',
     status: 'completed',
     conditions: [],
   },
@@ -1852,7 +2615,7 @@ export const demoDriverUpcoming = [
     currency: 'ARS',
     seats: 4,
     availableSeats: 2,
-    date: 'Sábado 24 de mayo',
+    date: 'Hoy',
     conditions: ['No fumar', 'Mascotas pequeñas'],
     status: 'upcoming',
   },
@@ -1867,7 +2630,7 @@ export const demoDriverUpcoming = [
     currency: 'ARS',
     seats: 4,
     availableSeats: 2,
-    date: 'Lunes 26 de mayo',
+    date: 'Hoy',
     conditions: ['Aire acondicionado', 'No fumar'],
     status: 'upcoming',
   },
@@ -1882,7 +2645,7 @@ export const demoDriverUpcoming = [
     currency: 'ARS',
     seats: 3,
     availableSeats: 1,
-    date: 'Miércoles 28 de mayo',
+    date: 'Hoy',
     conditions: ['Musica suave'],
     status: 'upcoming',
   },
@@ -1900,7 +2663,7 @@ export const demoDriverCompleted = [
     currency: 'ARS',
     seats: 4,
     availableSeats: 0,
-    date: 'Lunes 18 de mayo',
+    date: 'Ayer',
     conditions: ['No fumar', 'Una valija mediana'],
     status: 'completed',
   },
@@ -1915,7 +2678,7 @@ export const demoDriverCompleted = [
     currency: 'ARS',
     seats: 3,
     availableSeats: 0,
-    date: 'Viernes 15 de mayo',
+    date: 'Ayer',
     conditions: ['Aire acondicionado'],
     status: 'completed',
   },
@@ -1930,7 +2693,7 @@ export const demoDriverCompleted = [
     currency: 'ARS',
     seats: 4,
     availableSeats: 0,
-    date: 'Martes 12 de mayo',
+    date: 'Ayer',
     conditions: ['No fumar', 'Parada corta en Rosario'],
     status: 'completed',
   },

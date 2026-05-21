@@ -561,6 +561,20 @@ The API now integrates Better Auth as the core auth system on top of Elysia.
 5. User can continue to core app routes.
 6. Driver-level trust actions still require KYC/manual verification flows.
 
+### Local demo accounts
+
+In development, the API seeds demo email/password accounts when database bootstrapping runs.
+
+| Profile              | Email                             | Password           |
+| -------------------- | --------------------------------- | ------------------ |
+| Verified driver      | `driver.verified@demo.car.test`   | `DemoDriver2026!`  |
+| Costa driver         | `driver.costa@demo.car.test`      | `DemoCosta2026!`   |
+| Metro driver         | `driver.metro@demo.car.test`      | `DemoMetro2026!`   |
+| Litoral driver       | `driver.litoral@demo.car.test`    | `DemoLitoral2026!` |
+| Driver upgrade       | `driver.upgrade@demo.car.test`    | `DemoUpgrade2026!` |
+| Verified passenger   | `passenger.cecilia@demo.car.test` | `DemoCecilia2026!` |
+| Unverified passenger | `passenger.marcos@demo.car.test`  | `DemoMarcos2026!`  |
+
 ### Auth code structure
 
 - API auth core:

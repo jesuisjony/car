@@ -60,7 +60,7 @@ describe('bus routes', () => {
     };
 
     expect(body.enabled).toBe(true);
-    expect(body.total).toBe(1);
+    expect(body.total).toBeGreaterThanOrEqual(2);
     expect(body.items[0]).toMatchObject({
       id: 'bus-1002',
       company: { name: 'Plusmar' },
@@ -68,6 +68,38 @@ describe('bus routes', () => {
       destinationTerminal: 'Terminal Pinamar, dársena 3',
     });
     expect(body.items[0]?.seatPrices.length).toBeGreaterThan(1);
+  });
+
+  it('has at least three bus options for each primary demo destination', async () => {
+    const app = await createApiApp({ bootstrapDatabase: false });
+    const destinations = ['Pilar', 'Mar del Plata', 'Mar de Ajo', 'Rosario', 'Santa Fe'];
+
+    for (const destination of destinations) {
+      const searchParams = new URLSearchParams({
+        origin: 'Buenos Aires',
+        destination,
+      });
+      const response = await app.handle(new Request(`http://localhost/bus/trips?${searchParams}`));
+
+      expect(response.status).toBe(200);
+
+      const body = (await response.json()) as {
+        items: Array<{
+          company: { name: string };
+          seatPrices: Array<{ priceArsCents: number }>;
+        }>;
+        total: number;
+        enabled: boolean;
+      };
+
+      expect(body.enabled).toBe(true);
+      expect(body.total, destination).toBeGreaterThanOrEqual(3);
+      expect(
+        body.items.every(
+          (trip) => trip.company.name && trip.seatPrices.some((seat) => seat.priceArsCents > 0),
+        ),
+      ).toBe(true);
+    }
   });
 
   it('returns the lowest bus price reference for a route and day', async () => {
