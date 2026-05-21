@@ -154,8 +154,7 @@ describe('bus routes', () => {
         body: JSON.stringify({
           tripId: 'bus-1001',
           seatTypeId: 'bus-1001-cama',
-          seatNumber: '01',
-          passenger: demoPassenger,
+          passengers: [{ seatNumber: '01', passenger: demoPassenger }],
           paymentMethod: 'mercado_pago',
         }),
       }),
@@ -168,13 +167,16 @@ describe('bus routes', () => {
         status: string;
         tripId: string;
         seatNumber: string;
+        seatNumbers: string[];
         passenger: {
           passengerType: string;
           dateOfBirth: string;
           nationality: string;
           gender: string;
         };
+        passengers: Array<{ passengerType: string }>;
         paymentMethod: string;
+        totalArsCents: number;
       };
     };
 
@@ -182,14 +184,92 @@ describe('bus routes', () => {
       status: 'confirmed',
       tripId: 'bus-1001',
       seatNumber: '01',
+      seatNumbers: ['01'],
       passenger: {
         passengerType: 'adult',
         dateOfBirth: '1990-05-21',
         nationality: 'AR',
         gender: 'female',
       },
+      passengers: [{ passengerType: 'adult' }],
       paymentMethod: 'mercado_pago',
     });
+  });
+
+  it('accepts up to five passenger seats for demo checkout', async () => {
+    const app = await createApiApp({ bootstrapDatabase: false });
+
+    const response = await app.handle(
+      new Request('http://localhost/bus/checkout', {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+        },
+        body: JSON.stringify({
+          tripId: 'bus-1001',
+          seatTypeId: 'bus-1001-cama',
+          passengers: ['01', '03', '04'].map((seatNumber, index) => ({
+            seatNumber,
+            passenger: {
+              ...demoPassenger,
+              name: `Pasajero ${index + 1}`,
+              email: `pasajero${index + 1}@example.com`,
+              document: {
+                ...demoPassenger.document,
+                number: `3012345${index}`,
+              },
+            },
+          })),
+          paymentMethod: 'card',
+        }),
+      }),
+    );
+
+    expect(response.status).toBe(200);
+
+    const body = (await response.json()) as {
+      booking: {
+        seatNumbers: string[];
+        passengerNames: string[];
+        totalArsCents: number;
+      };
+    };
+
+    expect(body.booking.seatNumbers).toEqual(['01', '03', '04']);
+    expect(body.booking.passengerNames).toEqual(['Pasajero 1', 'Pasajero 2', 'Pasajero 3']);
+    expect(body.booking.totalArsCents).toBe(34_900_00 * 3);
+  });
+
+  it('rejects more than five passenger seats for demo checkout', async () => {
+    const app = await createApiApp({ bootstrapDatabase: false });
+
+    const response = await app.handle(
+      new Request('http://localhost/bus/checkout', {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+        },
+        body: JSON.stringify({
+          tripId: 'bus-1001',
+          seatTypeId: 'bus-1001-cama',
+          passengers: ['01', '03', '04', '07', '08', '09'].map((seatNumber, index) => ({
+            seatNumber,
+            passenger: {
+              ...demoPassenger,
+              name: `Pasajero ${index + 1}`,
+              email: `pasajero${index + 1}@example.com`,
+              document: {
+                ...demoPassenger.document,
+                number: `3012345${index}`,
+              },
+            },
+          })),
+          paymentMethod: 'card',
+        }),
+      }),
+    );
+
+    expect(response.status).toBe(400);
   });
 
   it('exposes bus booking provider capabilities', async () => {
@@ -230,8 +310,7 @@ describe('bus routes', () => {
         body: JSON.stringify({
           tripId: 'bus-1001',
           seatTypeId: 'bus-1001-cama',
-          seatNumber: '01',
-          passenger: demoPassenger,
+          passengers: [{ seatNumber: '01', passenger: demoPassenger }],
         }),
       }),
     );
@@ -244,6 +323,7 @@ describe('bus routes', () => {
         provider: string;
         tripId: string;
         seatNumber: string;
+        seatNumbers: string[];
         paymentRequired: boolean;
       };
     };
@@ -253,6 +333,7 @@ describe('bus routes', () => {
       provider: 'demo',
       tripId: 'bus-1001',
       seatNumber: '01',
+      seatNumbers: ['01'],
       paymentRequired: true,
     });
   });

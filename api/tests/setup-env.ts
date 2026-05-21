@@ -38,6 +38,7 @@ process.env.DLOCAL_WEBHOOK_MAX_SKEW_SECONDS ??= '300';
 process.env.GEOCODING_BASE_URL ??= 'http://127.0.0.1:8081';
 process.env.GEOCODING_EMAIL ??= 'geocoding@test.local';
 process.env.GEOCODING_REQUEST_TIMEOUT_MS ??= '5000';
+process.env.GEOREF_BASE_URL ??= 'https://apis.datos.gob.ar/georef/api/v2.0';
 process.env.ROUTING_BASE_URL ??= 'https://router.project-osrm.org';
 process.env.ROUTING_REQUEST_TIMEOUT_MS ??= '5000';
 process.env.API_NINJAS_API_KEY ??= '';

@@ -17,6 +17,11 @@ describe('rides routes', () => {
         originCity: string;
         destinationCity: string;
         driverName?: string;
+        vehicle?: {
+          brand: string;
+          model: string;
+          year: number;
+        };
       }>;
       total: number;
     };
@@ -27,6 +32,11 @@ describe('rides routes', () => {
       originCity: 'Buenos Aires',
       destinationCity: 'Santa Fe',
       driverName: 'Cecilia Greirson',
+      vehicle: {
+        brand: 'Toyota',
+        model: 'Corolla',
+        year: 2019,
+      },
     });
   });
 
@@ -69,6 +79,11 @@ describe('rides routes', () => {
         originCity: string;
         destinationCity: string;
         distanceMeters: number;
+        vehicle?: {
+          brand: string;
+          model: string;
+          year: number;
+        };
       }>;
       total: number;
     };
@@ -77,6 +92,11 @@ describe('rides routes', () => {
     expect(body.items[0]?.originCity).toBe('Buenos Aires');
     expect(body.items[0]?.destinationCity).toBeTruthy();
     expect(body.items[0]?.distanceMeters).toBeGreaterThanOrEqual(0);
+    expect(body.items[0]?.vehicle).toMatchObject({
+      brand: 'Toyota',
+      model: 'Corolla',
+      year: 2019,
+    });
   });
 
   it('requires authentication to publish rides', async () => {
