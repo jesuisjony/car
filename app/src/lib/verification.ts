@@ -70,6 +70,7 @@ export async function getDiditKycStatus(userId: string): Promise<{
   userId: string;
   localStatus: LocalKycStatus;
   providerStatus: string | null;
+  sessionToken: string | null;
   verificationUrl: string | null;
   updatedAt: string | null;
 }> {
