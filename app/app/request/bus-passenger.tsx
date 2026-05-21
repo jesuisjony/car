@@ -3,6 +3,7 @@ import {
   PHONE_COUNTRY_OPTIONS,
   getPhoneCountryOption,
   type BusDocumentType,
+  type BusPassengerDetails,
   type BusPassengerGender,
   type BusPassengerType,
   type SupportedPhoneCountry,
@@ -21,7 +22,7 @@ import {
 } from 'react-native';
 import { Icon } from '@car/ui';
 
-import { useRequestFormStore } from '../../src/store/requestForm';
+import { createEmptyBusPassengerDetails, useRequestFormStore } from '../../src/store/requestForm';
 import {
   PrimaryButton,
   RequestBottomSheet,
@@ -53,53 +54,51 @@ const genderOptions: Array<{ id: BusPassengerGender; label: string }> = [
 
 export default function BusPassengerDetailsScreen(): JSX.Element {
   const router = useRouter();
-  const { passengerDetails, setPassengerDetails } = useRequestFormStore();
-  const [passengerType, setPassengerType] = useState<BusPassengerType>(
-    passengerDetails.passengerType,
+  const { selectedBusSeatNumbers, passengerDetails, setPassengerDetails } = useRequestFormStore();
+  const [activePassengerIndex, setActivePassengerIndex] = useState(0);
+  const [passengerForms, setPassengerForms] = useState<BusPassengerDetails[]>(() =>
+    selectedBusSeatNumbers.map(
+      (_, index) => passengerDetails[index] ?? createEmptyBusPassengerDetails(),
+    ),
   );
-  const [name, setName] = useState(passengerDetails.name);
-  const [email, setEmail] = useState(passengerDetails.email);
-  const [phone, setPhone] = useState(passengerDetails.phone);
-  const [dateOfBirth, setDateOfBirth] = useState(passengerDetails.dateOfBirth);
   const [isDateOfBirthSheetOpen, setIsDateOfBirthSheetOpen] = useState(false);
-  const [nationality, setNationality] = useState<SupportedPhoneCountry>(
-    isSupportedPassengerCountry(passengerDetails.nationality)
-      ? passengerDetails.nationality
-      : DEFAULT_PHONE_COUNTRY,
-  );
-  const [gender, setGender] = useState<BusPassengerGender>(passengerDetails.gender);
-  const [issuanceCountry, setIssuanceCountry] = useState<SupportedPhoneCountry>(
-    isSupportedPassengerCountry(passengerDetails.document.issuanceCountry)
-      ? passengerDetails.document.issuanceCountry
-      : DEFAULT_PHONE_COUNTRY,
-  );
-  const [documentType, setDocumentType] = useState<BusDocumentType>(passengerDetails.document.type);
-  const [documentNumber, setDocumentNumber] = useState(passengerDetails.document.number);
+  const activePassenger =
+    passengerForms[activePassengerIndex] ?? passengerForms[0] ?? createEmptyBusPassengerDetails();
+  const activeSeatNumber =
+    selectedBusSeatNumbers[activePassengerIndex] ?? selectedBusSeatNumbers[0];
+  const activeNationality = isSupportedPassengerCountry(activePassenger.nationality)
+    ? activePassenger.nationality
+    : DEFAULT_PHONE_COUNTRY;
+  const activeIssuanceCountry = isSupportedPassengerCountry(
+    activePassenger.document.issuanceCountry,
+  )
+    ? activePassenger.document.issuanceCountry
+    : DEFAULT_PHONE_COUNTRY;
+
+  const updateActivePassenger = (updates: Partial<BusPassengerDetails>): void => {
+    setPassengerForms((currentForms) =>
+      currentForms.map((passenger, index) =>
+        index === activePassengerIndex
+          ? {
+              ...passenger,
+              ...updates,
+              document: {
+                ...passenger.document,
+                ...(updates.document ?? {}),
+              },
+            }
+          : passenger,
+      ),
+    );
+  };
 
   const canContinue =
-    name.trim().length >= 2 &&
-    email.includes('@') &&
-    phone.trim().length >= 8 &&
-    /^\d{4}-\d{2}-\d{2}$/.test(dateOfBirth.trim()) &&
-    nationality.trim().length === 2 &&
-    issuanceCountry.trim().length === 2 &&
-    documentNumber.trim().length >= 5;
+    passengerForms.length === selectedBusSeatNumbers.length &&
+    passengerForms.length > 0 &&
+    passengerForms.every(isPassengerDetailsComplete);
 
   const continueFlow = (): void => {
-    setPassengerDetails({
-      passengerType,
-      name: name.trim(),
-      email: email.trim(),
-      phone: phone.trim(),
-      dateOfBirth: dateOfBirth.trim(),
-      nationality: nationality.trim().toUpperCase(),
-      gender,
-      document: {
-        issuanceCountry: issuanceCountry.trim().toUpperCase(),
-        type: documentType,
-        number: documentNumber.trim(),
-      },
-    });
+    setPassengerDetails(passengerForms.map(normalizePassengerDetails));
     router.push('/request/bus-checkout');
   };
 
@@ -109,23 +108,55 @@ export default function BusPassengerDetailsScreen(): JSX.Element {
         <RequestHeader title="Pasajero" onBackPress={() => router.back()} />
 
         <View style={styles.titleGroup}>
-          <Text style={styles.eyebrow}>DATOS DEL PASAJERO</Text>
-          <Text style={styles.title}>¿Quién viaja?</Text>
+          <Text style={styles.eyebrow}>DATOS DE PASAJEROS</Text>
+          <Text style={styles.title}>¿Quiénes viajan?</Text>
           <Text style={styles.description}>
-            Estos datos se usan para emitir el pasaje. No necesitás verificar tu identidad para
-            comprar.
+            Cargá los datos de cada pasajero para emitir hasta cinco pasajes en la misma compra.
           </Text>
         </View>
 
+        <View style={styles.passengerTabs}>
+          {selectedBusSeatNumbers.map((seatNumber, index) => {
+            const selected = index === activePassengerIndex;
+            const passengerComplete = isPassengerDetailsComplete(passengerForms[index]);
+
+            return (
+              <Pressable
+                key={seatNumber}
+                onPress={() => setActivePassengerIndex(index)}
+                style={[styles.passengerTab, selected ? styles.passengerTabSelected : null]}
+              >
+                <Text
+                  style={[
+                    styles.passengerTabTitle,
+                    selected ? styles.passengerTabTitleSelected : null,
+                  ]}
+                >
+                  Pasajero {index + 1}
+                </Text>
+                <Text
+                  style={[
+                    styles.passengerTabMeta,
+                    selected ? styles.passengerTabMetaSelected : null,
+                  ]}
+                >
+                  Asiento {seatNumber} · {passengerComplete ? 'Listo' : 'Pendiente'}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+
         <View style={styles.formCard}>
+          <Text style={styles.formSeatTitle}>Asiento {activeSeatNumber ?? '—'}</Text>
           <View style={styles.documentTypeSection}>
             <Text style={styles.fieldLabel}>Tipo de pasajero</Text>
             <View style={styles.documentTypePills}>
               {passengerTypes.map((type) => (
                 <SelectionChip
                   key={type.id}
-                  selected={passengerType === type.id}
-                  onPress={() => setPassengerType(type.id)}
+                  selected={activePassenger.passengerType === type.id}
+                  onPress={() => updateActivePassenger({ passengerType: type.id })}
                 >
                   {type.label}
                 </SelectionChip>
@@ -135,35 +166,35 @@ export default function BusPassengerDetailsScreen(): JSX.Element {
 
           <PassengerField
             label="Nombre"
-            value={name}
-            onChangeText={setName}
+            value={activePassenger.name}
+            onChangeText={(name) => updateActivePassenger({ name })}
             placeholder="Cecilia Greirson"
           />
           <PassengerField
             label="Email"
-            value={email}
-            onChangeText={setEmail}
+            value={activePassenger.email}
+            onChangeText={(email) => updateActivePassenger({ email })}
             placeholder="cecilia@example.com"
             keyboardType="email-address"
             autoCapitalize="none"
           />
           <PassengerField
             label="Teléfono"
-            value={phone}
-            onChangeText={setPhone}
+            value={activePassenger.phone}
+            onChangeText={(phone) => updateActivePassenger({ phone })}
             placeholder="+54 9 11 2345-6789"
             keyboardType="phone-pad"
           />
           <PassengerDateField
             label="Fecha de nacimiento"
-            value={dateOfBirth}
+            value={activePassenger.dateOfBirth}
             placeholder="Elegí año, mes y día"
             onPress={() => setIsDateOfBirthSheetOpen(true)}
           />
           <PassengerCountryField
             label="Nacionalidad"
-            value={nationality}
-            onChange={setNationality}
+            value={activeNationality}
+            onChange={(nationality) => updateActivePassenger({ nationality })}
           />
           <View style={styles.documentTypeSection}>
             <Text style={styles.fieldLabel}>Género</Text>
@@ -171,8 +202,8 @@ export default function BusPassengerDetailsScreen(): JSX.Element {
               {genderOptions.map((option) => (
                 <SelectionChip
                   key={option.id}
-                  selected={gender === option.id}
-                  onPress={() => setGender(option.id)}
+                  selected={activePassenger.gender === option.id}
+                  onPress={() => updateActivePassenger({ gender: option.id })}
                 >
                   {option.label}
                 </SelectionChip>
@@ -181,8 +212,12 @@ export default function BusPassengerDetailsScreen(): JSX.Element {
           </View>
           <PassengerCountryField
             label="País de emisión"
-            value={issuanceCountry}
-            onChange={setIssuanceCountry}
+            value={activeIssuanceCountry}
+            onChange={(issuanceCountry) =>
+              updateActivePassenger({
+                document: { ...activePassenger.document, issuanceCountry },
+              })
+            }
           />
 
           <View style={styles.documentTypeSection}>
@@ -191,8 +226,12 @@ export default function BusPassengerDetailsScreen(): JSX.Element {
               {documentTypes.map((type) => (
                 <SelectionChip
                   key={type.id}
-                  selected={documentType === type.id}
-                  onPress={() => setDocumentType(type.id)}
+                  selected={activePassenger.document.type === type.id}
+                  onPress={() =>
+                    updateActivePassenger({
+                      document: { ...activePassenger.document, type: type.id },
+                    })
+                  }
                 >
                   {type.label}
                 </SelectionChip>
@@ -202,8 +241,12 @@ export default function BusPassengerDetailsScreen(): JSX.Element {
 
           <PassengerField
             label="Número de documento"
-            value={documentNumber}
-            onChangeText={setDocumentNumber}
+            value={activePassenger.document.number}
+            onChangeText={(number) =>
+              updateActivePassenger({
+                document: { ...activePassenger.document, number },
+              })
+            }
             placeholder="30123456"
           />
         </View>
@@ -221,9 +264,9 @@ export default function BusPassengerDetailsScreen(): JSX.Element {
           <CalendarSheet
             mode="dateOfBirth"
             outputFormat="iso"
-            initialDate={dateOfBirth || undefined}
+            initialDate={activePassenger.dateOfBirth || undefined}
             onApply={(nextDateOfBirth) => {
-              setDateOfBirth(nextDateOfBirth);
+              updateActivePassenger({ dateOfBirth: nextDateOfBirth });
               setIsDateOfBirthSheetOpen(false);
             }}
           />
@@ -231,6 +274,39 @@ export default function BusPassengerDetailsScreen(): JSX.Element {
       ) : null}
     </View>
   );
+}
+
+function isPassengerDetailsComplete(passenger: BusPassengerDetails | undefined): boolean {
+  if (!passenger) {
+    return false;
+  }
+
+  return (
+    passenger.name.trim().length >= 2 &&
+    passenger.email.includes('@') &&
+    passenger.phone.trim().length >= 8 &&
+    /^\d{4}-\d{2}-\d{2}$/.test(passenger.dateOfBirth.trim()) &&
+    passenger.nationality.trim().length === 2 &&
+    passenger.document.issuanceCountry.trim().length === 2 &&
+    passenger.document.number.trim().length >= 5
+  );
+}
+
+function normalizePassengerDetails(passenger: BusPassengerDetails): BusPassengerDetails {
+  return {
+    passengerType: passenger.passengerType,
+    name: passenger.name.trim(),
+    email: passenger.email.trim(),
+    phone: passenger.phone.trim(),
+    dateOfBirth: passenger.dateOfBirth.trim(),
+    nationality: passenger.nationality.trim().toUpperCase(),
+    gender: passenger.gender,
+    document: {
+      issuanceCountry: passenger.document.issuanceCountry.trim().toUpperCase(),
+      type: passenger.document.type,
+      number: passenger.document.number.trim(),
+    },
+  };
 }
 
 type PassengerCountryFieldProps = {
@@ -464,6 +540,44 @@ const styles = StyleSheet.create({
     lineHeight: 22,
     fontWeight: '700',
   },
+  passengerTabs: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  passengerTab: {
+    minWidth: 132,
+    flexGrow: 1,
+    gap: 2,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderWidth: 1,
+    borderColor: requestColors.border,
+    borderRadius: 16,
+    backgroundColor: requestColors.surface,
+  },
+  passengerTabSelected: {
+    borderColor: requestColors.action,
+    backgroundColor: requestColors.action,
+  },
+  passengerTabTitle: {
+    color: requestColors.primary,
+    fontSize: 13,
+    lineHeight: 17,
+    fontWeight: '900',
+  },
+  passengerTabTitleSelected: {
+    color: requestColors.primary,
+  },
+  passengerTabMeta: {
+    color: requestColors.secondary,
+    fontSize: 11,
+    lineHeight: 15,
+    fontWeight: '800',
+  },
+  passengerTabMetaSelected: {
+    color: requestColors.primary,
+  },
   formCard: {
     gap: 14,
     padding: 16,
@@ -471,6 +585,12 @@ const styles = StyleSheet.create({
     borderColor: requestColors.border,
     borderRadius: 20,
     backgroundColor: requestColors.surface,
+  },
+  formSeatTitle: {
+    color: requestColors.primary,
+    fontSize: 16,
+    lineHeight: 21,
+    fontWeight: '900',
   },
   fieldGroup: {
     gap: 7,

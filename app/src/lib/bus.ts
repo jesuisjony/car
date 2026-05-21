@@ -92,10 +92,13 @@ export function createBusCheckout(input: BusCheckoutRequest) {
       status: 'confirmed';
       provider: 'demo';
       tripId: string;
+      seatNumbers: string[];
       seatNumber: string;
       seatType: string;
+      passengerNames: string[];
       passengerName: string;
-      passenger: BusCheckoutRequest['passenger'];
+      passengers: BusCheckoutRequest['passengers'][number]['passenger'][];
+      passenger: BusCheckoutRequest['passengers'][number]['passenger'];
       paymentMethod: string;
       totalArsCents: number;
     };

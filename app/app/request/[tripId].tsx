@@ -69,7 +69,7 @@ export default function RequestTripDetailScreen(): JSX.Element {
     selectedBusSeatTypeId,
     setSelectedBusTripId,
     setSelectedBusSeatTypeId,
-    setSelectedBusSeatNumber,
+    setSelectedBusSeatNumbers,
   } = useRequestFormStore();
   const baggageNavigationLockedRef = useRef(false);
   const [isOpeningBaggage, setIsOpeningBaggage] = useState(false);
@@ -101,12 +101,12 @@ export default function RequestTripDetailScreen(): JSX.Element {
         onBackPress={() => router.back()}
         onSelectSeatType={(seatTypeId) => {
           setSelectedBusSeatTypeId(seatTypeId);
-          setSelectedBusSeatNumber(null);
+          setSelectedBusSeatNumbers([]);
         }}
         onContinue={(busTrip, seatType) => {
           setSelectedBusTripId(busTrip.id);
           setSelectedBusSeatTypeId(seatType.id);
-          setSelectedBusSeatNumber(null);
+          setSelectedBusSeatNumbers([]);
           router.push('/request/bus-seats');
         }}
       />

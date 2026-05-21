@@ -1,4 +1,4 @@
-import type { LuggageCapacity } from '@car/shared';
+import type { LuggageCapacity, VehicleSummary } from '@car/shared';
 import { Icon, getPressedFeedbackStyle, type IconName } from '@car/ui';
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
@@ -20,6 +20,7 @@ export type TripResultRide = {
   driverInitials?: string;
   driverName?: string;
   driverRating?: number;
+  vehicle?: VehicleSummary;
   availableSeats?: number;
   duration?: string;
 };
@@ -77,6 +78,14 @@ function getDriverFirstName(driverName: string | undefined): string {
   return firstName && firstName.length > 0 ? firstName : 'Conductor';
 }
 
+function formatVehicleSummary(vehicle: VehicleSummary | undefined): string | null {
+  if (!vehicle) {
+    return null;
+  }
+
+  return `${vehicle.brand} ${vehicle.model} ${vehicle.year}`;
+}
+
 export function TripResultRow({
   ride,
   highlighted,
@@ -94,6 +103,7 @@ export function TripResultRow({
   const departureTime = formatRideClockTime(ride.departureAt);
   const luggageRows = getLuggageCapacityRows(ride.luggageCapacity);
   const luggageSummary = formatLuggageCapacitySummary(luggageRows);
+  const vehicleSummary = formatVehicleSummary(ride.vehicle);
   const showsInlineLuggage = width < 640;
   const arrivalTime = formatRideClockTime(
     Number.isNaN(departure.getTime())
@@ -152,9 +162,16 @@ export function TripResultRow({
           <View style={styles.driverAvatar}>
             <Text style={styles.driverAvatarText}>{ride.driverInitials ?? 'C'}</Text>
           </View>
-          <Text style={styles.driverName} numberOfLines={1}>
-            {getDriverFirstName(ride.driverName)}
-          </Text>
+          <View style={styles.driverIdentity}>
+            <Text style={styles.driverName} numberOfLines={1}>
+              {getDriverFirstName(ride.driverName)}
+            </Text>
+            {vehicleSummary ? (
+              <Text style={styles.vehicleSummary} numberOfLines={1}>
+                {vehicleSummary}
+              </Text>
+            ) : null}
+          </View>
           <View style={styles.driverMetaPill}>
             <Icon name="star" size={13} color={requestColors.primary} strokeWidth={2.4} />
             <Text style={styles.driverMetaText}>{(ride.driverRating ?? 4.8).toFixed(1)}</Text>
@@ -211,7 +228,7 @@ const styles = StyleSheet.create({
     position: 'relative',
     gap: 12,
     padding: 16,
-    borderWidth: 2,
+    borderWidth: 1,
     borderColor: RESULT_OUTLINE_COLOR,
     borderRadius: 20,
     backgroundColor: requestColors.surface,
@@ -264,7 +281,7 @@ const styles = StyleSheet.create({
   routeDot: {
     width: 11,
     height: 11,
-    borderWidth: 3,
+    borderWidth: 2,
     borderColor: requestColors.action,
     borderRadius: 999,
     backgroundColor: requestColors.surface,
@@ -312,7 +329,7 @@ const styles = StyleSheet.create({
     right: 14,
     paddingHorizontal: 10,
     paddingVertical: 5,
-    borderWidth: 1,
+    borderWidth: 0,
     borderColor: RESULT_OUTLINE_COLOR,
     borderRadius: 999,
     backgroundColor: requestColors.accent,
@@ -345,13 +362,22 @@ const styles = StyleSheet.create({
     lineHeight: 14,
     fontWeight: '900',
   },
-  driverName: {
+  driverIdentity: {
     flex: 1,
     minWidth: 0,
+    gap: 1,
+  },
+  driverName: {
     color: requestColors.primary,
     fontSize: 15,
     lineHeight: 19,
     fontWeight: '900',
+  },
+  vehicleSummary: {
+    color: requestColors.secondary,
+    fontSize: 12,
+    lineHeight: 16,
+    fontWeight: '700',
   },
   driverMetaPill: {
     minWidth: 48,

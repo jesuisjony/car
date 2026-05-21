@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import type { BusTripSummary } from '@car/shared';
+import type { BusTripSummary, VehicleSummary } from '@car/shared';
 import { Icon, getPressedFeedbackStyle, type IconName } from '@car/ui';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
@@ -36,6 +36,7 @@ type RideResult = {
   driverInitials?: string;
   driverName?: string;
   driverRating?: number;
+  vehicle?: VehicleSummary;
   availableSeats?: number;
   duration?: string;
 };
@@ -88,7 +89,7 @@ export default function RequestResultsScreen(): JSX.Element {
     setSelectedTripId,
     setSelectedBusTripId,
     setSelectedBusSeatTypeId,
-    setSelectedBusSeatNumber,
+    setSelectedBusSeatNumbers,
   } = useRequestFormStore();
   const [selectedFilter, setSelectedFilter] = useState<ResultsFilter>('price');
 
@@ -286,7 +287,7 @@ export default function RequestResultsScreen(): JSX.Element {
                     onPress={() => {
                       setSelectedBusTripId(trip.id);
                       setSelectedBusSeatTypeId(trip.seatPrices[0]?.id ?? null);
-                      setSelectedBusSeatNumber(null);
+                      setSelectedBusSeatNumbers([]);
                       router.push(`/request/${trip.id}`);
                     }}
                   />
@@ -317,7 +318,7 @@ export default function RequestResultsScreen(): JSX.Element {
                         onPress={() => {
                           setSelectedBusTripId(result.item.id);
                           setSelectedBusSeatTypeId(result.item.seatPrices[0]?.id ?? null);
-                          setSelectedBusSeatNumber(null);
+                          setSelectedBusSeatNumbers([]);
                           router.push(`/request/${result.item.id}`);
                         }}
                       />
@@ -381,7 +382,7 @@ function ResultsPill({
             getPressedFeedbackStyle(pressed),
           ]}
         >
-          <Icon name={iconName} size={15} color={requestColors.primary} strokeWidth={2.6} />
+          <Icon name={iconName} size={13} color={requestColors.primary} strokeWidth={2.6} />
           <Text
             style={[styles.resultPillText, selected ? styles.resultPillTextSelected : null]}
             numberOfLines={1}
@@ -465,15 +466,15 @@ const styles = StyleSheet.create({
     borderRadius: 999,
   },
   resultPillShell: {
-    minHeight: 38,
+    minHeight: 32,
     alignSelf: 'flex-start',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 5,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderWidth: 1.5,
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderWidth: 0.5,
     borderColor: requestColors.primary,
     borderRadius: 999,
     backgroundColor: requestColors.surface,
@@ -484,8 +485,8 @@ const styles = StyleSheet.create({
   },
   resultPillText: {
     color: requestColors.primary,
-    fontSize: 13,
-    lineHeight: 17,
+    fontSize: 12,
+    lineHeight: 15,
     fontWeight: '900',
   },
   resultPillTextSelected: {
@@ -597,14 +598,14 @@ const styles = StyleSheet.create({
     height: 58,
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 4,
+    borderWidth: 3,
     borderColor: requestColors.action,
     borderRadius: 16,
   },
   emptyMarkDot: {
     width: 22,
     height: 22,
-    borderWidth: 4,
+    borderWidth: 3,
     borderColor: requestColors.action,
     borderRadius: 999,
   },

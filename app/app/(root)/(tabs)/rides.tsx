@@ -1,7 +1,7 @@
-import { OriginCityField } from '@car/ui';
+import { Icon, OriginCityField, getPressedFeedbackStyle, type IconName } from '@car/ui';
 import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
@@ -12,7 +12,7 @@ import { TripResultRow } from '../../../src/components/TripResultRow';
 import {
   RequestBottomNav,
   RequestBottomSheet,
-  SelectionChip,
+  requestColors,
 } from '../../../src/components/request/PaperRequestFlow';
 import { OriginSheet } from '../../../src/components/request/RequestSheets';
 import { useAuthSession } from '../../../src/lib/auth';
@@ -175,19 +175,21 @@ export function RidesScreen({ showBottomNav = false }: RidesScreenProps): JSX.El
       >
         <OriginCityField origin={departureCity} onPress={() => setIsOriginSheetOpen(true)} />
 
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-          <SelectionChip
+        <View style={styles.filters}>
+          <RideFilterPill
+            iconName="circleDollarSign"
             selected={selectedFilter === 'price'}
             onPress={() => setSelectedFilter('price')}
           >
             Menor precio
-          </SelectionChip>
-          <SelectionChip
+          </RideFilterPill>
+          <RideFilterPill
+            iconName="clock"
             selected={selectedFilter === 'departure'}
             onPress={() => setSelectedFilter('departure')}
           >
             Salida cercana
-          </SelectionChip>
+          </RideFilterPill>
         </View>
 
         <View style={{ gap: 12 }}>
@@ -268,3 +270,75 @@ export function RidesScreen({ showBottomNav = false }: RidesScreenProps): JSX.El
 export default function RidesTab(): JSX.Element {
   return <RidesScreen />;
 }
+
+function RideFilterPill({
+  iconName,
+  selected,
+  onPress,
+  children,
+}: {
+  iconName: IconName;
+  selected: boolean;
+  onPress: () => void;
+  children: string;
+}): JSX.Element {
+  return (
+    <Pressable
+      onPress={onPress}
+      style={styles.filterPillHitArea}
+      accessibilityRole="button"
+      accessibilityState={{ selected }}
+    >
+      {({ pressed }) => (
+        <View
+          style={[
+            styles.filterPillShell,
+            selected ? styles.filterPillShellSelected : null,
+            getPressedFeedbackStyle(pressed),
+          ]}
+        >
+          <Icon name={iconName} size={13} color={requestColors.primary} strokeWidth={2.6} />
+          <Text style={styles.filterPillText} numberOfLines={1}>
+            {children}
+          </Text>
+        </View>
+      )}
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  filters: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 10,
+  },
+  filterPillHitArea: {
+    alignSelf: 'flex-start',
+    borderRadius: 999,
+  },
+  filterPillShell: {
+    minHeight: 32,
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderWidth: 0.5,
+    borderColor: requestColors.primary,
+    borderRadius: 999,
+    backgroundColor: requestColors.surface,
+  },
+  filterPillShellSelected: {
+    borderColor: requestColors.primary,
+    backgroundColor: requestColors.accent,
+  },
+  filterPillText: {
+    color: requestColors.primary,
+    fontSize: 12,
+    lineHeight: 15,
+    fontWeight: '900',
+  },
+});

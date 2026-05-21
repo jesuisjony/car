@@ -5,6 +5,29 @@ import type { BusPassengerDetails, BusPaymentMethod } from '@car/shared';
 export type BaggageOption = 'backpack' | 'carry-on' | 'large-suitcase';
 export type PaymentMethod = 'dlocal' | 'card' | 'cash';
 export type RequestResultsMode = 'all' | 'car' | 'bus';
+export const MAX_BUS_PASSENGERS = 5;
+
+const emptyBusPassengerDetails: BusPassengerDetails = {
+  passengerType: 'adult',
+  name: '',
+  email: '',
+  phone: '',
+  dateOfBirth: '',
+  nationality: 'AR',
+  gender: 'prefer_not_to_say',
+  document: {
+    issuanceCountry: 'AR',
+    type: 'dni',
+    number: '',
+  },
+};
+
+export function createEmptyBusPassengerDetails(): BusPassengerDetails {
+  return {
+    ...emptyBusPassengerDetails,
+    document: { ...emptyBusPassengerDetails.document },
+  };
+}
 
 type RequestFormState = {
   date: string;
@@ -17,8 +40,8 @@ type RequestFormState = {
   selectedTripId: string | null;
   selectedBusTripId: string | null;
   selectedBusSeatTypeId: string | null;
-  selectedBusSeatNumber: string | null;
-  passengerDetails: BusPassengerDetails;
+  selectedBusSeatNumbers: string[];
+  passengerDetails: BusPassengerDetails[];
   setDate: (date: string) => void;
   setOrigin: (origin: string) => void;
   setDestination: (destination: string) => void;
@@ -29,8 +52,8 @@ type RequestFormState = {
   setSelectedTripId: (tripId: string | null) => void;
   setSelectedBusTripId: (tripId: string | null) => void;
   setSelectedBusSeatTypeId: (seatTypeId: string | null) => void;
-  setSelectedBusSeatNumber: (seatNumber: string | null) => void;
-  setPassengerDetails: (passengerDetails: BusPassengerDetails) => void;
+  setSelectedBusSeatNumbers: (seatNumbers: string[]) => void;
+  setPassengerDetails: (passengerDetails: BusPassengerDetails[]) => void;
   reset: () => void;
 };
 
@@ -45,21 +68,8 @@ const initialState = {
   selectedTripId: null as string | null,
   selectedBusTripId: null as string | null,
   selectedBusSeatTypeId: null as string | null,
-  selectedBusSeatNumber: null as string | null,
-  passengerDetails: {
-    passengerType: 'adult',
-    name: '',
-    email: '',
-    phone: '',
-    dateOfBirth: '',
-    nationality: 'AR',
-    gender: 'prefer_not_to_say',
-    document: {
-      issuanceCountry: 'AR',
-      type: 'dni',
-      number: '',
-    },
-  } satisfies BusPassengerDetails,
+  selectedBusSeatNumbers: [] as string[],
+  passengerDetails: [createEmptyBusPassengerDetails()] as BusPassengerDetails[],
 };
 
 export const useRequestFormStore = create<RequestFormState>((set) => ({
@@ -74,7 +84,8 @@ export const useRequestFormStore = create<RequestFormState>((set) => ({
   setSelectedTripId: (selectedTripId) => set({ selectedTripId }),
   setSelectedBusTripId: (selectedBusTripId) => set({ selectedBusTripId }),
   setSelectedBusSeatTypeId: (selectedBusSeatTypeId) => set({ selectedBusSeatTypeId }),
-  setSelectedBusSeatNumber: (selectedBusSeatNumber) => set({ selectedBusSeatNumber }),
+  setSelectedBusSeatNumbers: (selectedBusSeatNumbers) =>
+    set({ selectedBusSeatNumbers: selectedBusSeatNumbers.slice(0, MAX_BUS_PASSENGERS) }),
   setPassengerDetails: (passengerDetails) => set({ passengerDetails }),
   reset: () => set(initialState),
 }));

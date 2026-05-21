@@ -9,8 +9,9 @@ type BusSeat = BusTripDetail['seats'][number];
 type BusSeatMapProps = {
   trip: BusTripDetail;
   selectedSeatTypeId: string | null;
-  selectedSeatNumber: string | null;
-  onSelectSeatNumber: (seatNumber: string) => void;
+  selectedSeatNumbers: string[];
+  maxSelectable?: number;
+  onToggleSeatNumber: (seatNumber: string) => void;
 };
 
 function getSeatSortValue(seat: BusSeat): number {
@@ -39,8 +40,9 @@ function getDeckLabel(deck: number): string {
 export function BusSeatMap({
   trip,
   selectedSeatTypeId,
-  selectedSeatNumber,
-  onSelectSeatNumber,
+  selectedSeatNumbers,
+  maxSelectable = 5,
+  onToggleSeatNumber,
 }: BusSeatMapProps): JSX.Element {
   const decks = useMemo(() => {
     const seatDecks = new Set(trip.seats.map((seat) => seat.deck));
@@ -50,7 +52,7 @@ export function BusSeatMap({
       .filter((deck, index, allDecks) => allDecks.indexOf(deck) === index)
       .sort((left, right) => left - right);
   }, [trip.deckCount, trip.seats]);
-  const selectedSeat = trip.seats.find((seat) => seat.number === selectedSeatNumber);
+  const selectedSeat = trip.seats.find((seat) => seat.number === selectedSeatNumbers[0]);
   const initialDeck = selectedSeat?.deck ?? decks[0] ?? 1;
   const [activeDeck, setActiveDeck] = useState(initialDeck);
   const visibleSeats = trip.seats.filter((seat) => seat.deck === activeDeck);
@@ -66,7 +68,7 @@ export function BusSeatMap({
     <View style={styles.shell}>
       <View style={styles.legendRow}>
         <LegendItem color={requestColors.surface} label="Disponible" />
-        <LegendItem color={requestColors.action} label="Seleccionado" />
+        <LegendItem color={requestColors.action} label="Seleccionados" />
         <LegendItem color={requestColors.muted} label="No disponible" />
       </View>
 
@@ -100,11 +102,14 @@ export function BusSeatMap({
           {seatRows.map((row, rowIndex) => (
             <View key={`${activeDeck}-${rowIndex}`} style={styles.seatRow}>
               {row.map((seat, seatIndex) => {
-                const selected = seat.number === selectedSeatNumber;
+                const selected = selectedSeatNumbers.includes(seat.number);
                 const blockedByType = Boolean(
                   selectedSeatTypeId && seat.seatTypeId !== selectedSeatTypeId,
                 );
-                const disabled = !seat.available || blockedByType;
+                const disabled =
+                  !seat.available ||
+                  blockedByType ||
+                  (!selected && selectedSeatNumbers.length >= maxSelectable);
                 const aisleAfter = seatIndex === 1;
 
                 return (
@@ -113,7 +118,7 @@ export function BusSeatMap({
                     accessibilityRole="button"
                     accessibilityState={{ disabled, selected }}
                     disabled={disabled}
-                    onPress={() => onSelectSeatNumber(seat.number)}
+                    onPress={() => onToggleSeatNumber(seat.number)}
                     style={[
                       styles.seat,
                       aisleAfter ? styles.seatAisleGap : null,

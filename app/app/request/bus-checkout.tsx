@@ -1,4 +1,4 @@
-import type { BusPaymentMethod } from '@car/shared';
+import type { BusPassengerDetails, BusPaymentMethod } from '@car/shared';
 import { Icon, type IconName } from '@car/ui';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
@@ -51,13 +51,24 @@ const passengerGenderLabels: Record<string, string> = {
   prefer_not_to_say: 'Prefiere no decir',
 };
 
+type PassengerSeatSummary = {
+  seatNumber: string;
+  passenger: BusPassengerDetails | undefined;
+};
+
+function hasPassengerDetails(
+  passengerSeat: PassengerSeatSummary,
+): passengerSeat is { seatNumber: string; passenger: BusPassengerDetails } {
+  return Boolean(passengerSeat.passenger);
+}
+
 export default function BusCheckoutScreen(): JSX.Element {
   const router = useRouter();
   const { showPaymentResult } = useAppOverlay();
   const {
     selectedBusTripId,
     selectedBusSeatTypeId,
-    selectedBusSeatNumber,
+    selectedBusSeatNumbers,
     passengerDetails,
     busPaymentMethod,
     setBusPaymentMethod,
@@ -72,12 +83,26 @@ export default function BusCheckoutScreen(): JSX.Element {
   );
   const departure = trip ? new Date(trip.departureAt) : null;
   const price = selectedSeatType
-    ? `ARS ${(selectedSeatType.priceArsCents / 100).toLocaleString('es-AR')}`
+    ? `ARS ${(
+        (selectedSeatType.priceArsCents * selectedBusSeatNumbers.length) /
+        100
+      ).toLocaleString('es-AR')}`
     : '—';
+  const passengerSeatDetails = selectedBusSeatNumbers.map((seatNumber, index) => ({
+    seatNumber,
+    passenger: passengerDetails[index],
+  }));
 
   const confirmCheckout = async (): Promise<void> => {
-    if (!trip || !selectedSeatType || !selectedBusSeatNumber) {
-      Alert.alert('Falta seleccionar asiento', 'Volvé y elegí una butaca para continuar.');
+    const checkoutPassengers = passengerSeatDetails.filter(hasPassengerDetails);
+
+    if (
+      !trip ||
+      !selectedSeatType ||
+      selectedBusSeatNumbers.length === 0 ||
+      checkoutPassengers.length !== selectedBusSeatNumbers.length
+    ) {
+      Alert.alert('Faltan datos', 'Volvé y elegí asientos y pasajeros para continuar.');
       return;
     }
 
@@ -87,14 +112,14 @@ export default function BusCheckoutScreen(): JSX.Element {
       await createBusCheckout({
         tripId: trip.id,
         seatTypeId: selectedSeatType.id,
-        seatNumber: selectedBusSeatNumber,
-        passenger: passengerDetails,
+        passengers: checkoutPassengers,
         paymentMethod: selectedPaymentMethod,
       });
+      const issuedSeats = selectedBusSeatNumbers.join(', ');
       showPaymentResult({
         status: 'success',
-        title: 'Pasaje confirmado',
-        message: `Emitimos el pasaje ${trip.company.name} para el asiento ${selectedBusSeatNumber}.`,
+        title: selectedBusSeatNumbers.length === 1 ? 'Pasaje confirmado' : 'Pasajes confirmados',
+        message: `Emitimos ${selectedBusSeatNumbers.length} pasaje(s) ${trip.company.name} para los asientos ${issuedSeats}.`,
       });
       router.push('/request');
     } catch (error) {
@@ -127,33 +152,49 @@ export default function BusCheckoutScreen(): JSX.Element {
       />
 
       <View style={styles.summaryCard}>
-        <InfoRow label="Pasajero" value={passengerDetails.name || '—'} />
+        <InfoRow label="Pasajeros" value={`${selectedBusSeatNumbers.length || 0} pasajero(s)`} />
         <View style={styles.divider} />
         <InfoRow
-          label="Tipo"
-          value={
-            passengerTypeLabels[passengerDetails.passengerType] ?? passengerDetails.passengerType
-          }
+          label="Asientos"
+          value={`${selectedSeatType?.label ?? '—'} · ${selectedBusSeatNumbers.join(', ') || '—'}`}
         />
-        <View style={styles.divider} />
-        <InfoRow label="Nacimiento" value={passengerDetails.dateOfBirth || '—'} />
-        <View style={styles.divider} />
-        <InfoRow label="Nacionalidad" value={passengerDetails.nationality || '—'} />
-        <View style={styles.divider} />
-        <InfoRow
-          label="Género"
-          value={passengerGenderLabels[passengerDetails.gender] ?? passengerDetails.gender}
-        />
-        <View style={styles.divider} />
-        <InfoRow
-          label="Documento"
-          value={`${passengerDetails.document.type.toUpperCase()} ${passengerDetails.document.number || '—'}`}
-        />
-        <View style={styles.divider} />
-        <InfoRow
-          label="Asiento"
-          value={`${selectedSeatType?.label ?? '—'} · ${selectedBusSeatNumber ?? '—'}`}
-        />
+        {passengerSeatDetails.map(({ seatNumber, passenger }, index) => (
+          <View key={seatNumber} style={styles.passengerSummary}>
+            <View style={styles.divider} />
+            <InfoRow label={`Pasajero ${index + 1}`} value={passenger?.name || '—'} />
+            <View style={styles.divider} />
+            <InfoRow
+              label="Tipo"
+              value={
+                passenger
+                  ? (passengerTypeLabels[passenger.passengerType] ?? passenger.passengerType)
+                  : '—'
+              }
+            />
+            <View style={styles.divider} />
+            <InfoRow label="Nacimiento" value={passenger?.dateOfBirth || '—'} />
+            <View style={styles.divider} />
+            <InfoRow label="Nacionalidad" value={passenger?.nationality || '—'} />
+            <View style={styles.divider} />
+            <InfoRow
+              label="Género"
+              value={
+                passenger ? (passengerGenderLabels[passenger.gender] ?? passenger.gender) : '—'
+              }
+            />
+            <View style={styles.divider} />
+            <InfoRow
+              label="Documento"
+              value={
+                passenger
+                  ? `${passenger.document.type.toUpperCase()} ${passenger.document.number || '—'}`
+                  : '—'
+              }
+            />
+            <View style={styles.divider} />
+            <InfoRow label="Asiento" value={seatNumber} />
+          </View>
+        ))}
       </View>
 
       <View style={styles.section}>
@@ -212,6 +253,9 @@ const styles = StyleSheet.create({
   divider: {
     height: 1,
     backgroundColor: requestColors.border,
+  },
+  passengerSummary: {
+    gap: 12,
   },
   section: {
     gap: 8,

@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { BusSeatMap } from '../../src/components/bus/BusSeatMap';
 import { useBusTrip } from '../../src/lib/bus';
-import { useRequestFormStore } from '../../src/store/requestForm';
+import { MAX_BUS_PASSENGERS, useRequestFormStore } from '../../src/store/requestForm';
 import {
   PrimaryButton,
   RequestHeader,
@@ -16,14 +16,26 @@ export default function BusSeatPickerScreen(): JSX.Element {
   const {
     selectedBusTripId,
     selectedBusSeatTypeId,
-    selectedBusSeatNumber,
-    setSelectedBusSeatNumber,
+    selectedBusSeatNumbers,
+    setSelectedBusSeatNumbers,
   } = useRequestFormStore();
   const { data, isLoading } = useBusTrip(selectedBusTripId);
   const trip = data?.trip;
   const selectedSeatType = trip?.seatPrices.find(
     (seatType) => seatType.id === selectedBusSeatTypeId,
   );
+  const selectedSeatCount = selectedBusSeatNumbers.length;
+
+  const toggleSeatNumber = (seatNumber: string): void => {
+    if (selectedBusSeatNumbers.includes(seatNumber)) {
+      setSelectedBusSeatNumbers(selectedBusSeatNumbers.filter((number) => number !== seatNumber));
+      return;
+    }
+
+    if (selectedBusSeatNumbers.length < MAX_BUS_PASSENGERS) {
+      setSelectedBusSeatNumbers([...selectedBusSeatNumbers, seatNumber]);
+    }
+  };
 
   if (isLoading || !trip) {
     return (
@@ -42,23 +54,36 @@ export default function BusSeatPickerScreen(): JSX.Element {
         <Text style={styles.title}>Elegí piso y asiento</Text>
         <Text style={styles.description}>
           Estás viendo butacas {selectedSeatType?.label.toLowerCase() ?? 'disponibles'}. Los
-          asientos ocupados o de otra categoría aparecen bloqueados.
+          asientos ocupados o de otra categoría aparecen bloqueados. Podés elegir hasta{' '}
+          {MAX_BUS_PASSENGERS} pasajeros.
+        </Text>
+      </View>
+
+      <View style={styles.selectionSummary}>
+        <Text style={styles.selectionSummaryTitle}>
+          {selectedSeatCount === 1
+            ? '1 asiento seleccionado'
+            : `${selectedSeatCount} asientos seleccionados`}
+        </Text>
+        <Text style={styles.selectionSummaryText}>
+          {selectedSeatCount > 0 ? selectedBusSeatNumbers.join(', ') : 'Elegí al menos un asiento'}
         </Text>
       </View>
 
       <BusSeatMap
         trip={trip}
         selectedSeatTypeId={selectedBusSeatTypeId}
-        selectedSeatNumber={selectedBusSeatNumber}
-        onSelectSeatNumber={setSelectedBusSeatNumber}
+        selectedSeatNumbers={selectedBusSeatNumbers}
+        maxSelectable={MAX_BUS_PASSENGERS}
+        onToggleSeatNumber={toggleSeatNumber}
       />
 
       <PrimaryButton
         size="lg"
-        disabled={!selectedBusSeatNumber}
+        disabled={selectedSeatCount === 0}
         onPress={() => router.push('/request/bus-passenger')}
       >
-        Continuar
+        Continuar con pasajeros
       </PrimaryButton>
     </RequestScreen>
   );
@@ -91,6 +116,26 @@ const styles = StyleSheet.create({
     color: requestColors.secondary,
     fontSize: 15,
     lineHeight: 22,
+    fontWeight: '700',
+  },
+  selectionSummary: {
+    gap: 4,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: requestColors.border,
+    borderRadius: 18,
+    backgroundColor: requestColors.surface,
+  },
+  selectionSummaryTitle: {
+    color: requestColors.primary,
+    fontSize: 15,
+    lineHeight: 20,
+    fontWeight: '900',
+  },
+  selectionSummaryText: {
+    color: requestColors.secondary,
+    fontSize: 13,
+    lineHeight: 18,
     fontWeight: '700',
   },
 });
