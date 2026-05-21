@@ -211,17 +211,22 @@ function buildAdminRoute(
       throw new Error(`Admin route action "${route.action}" is not available`);
     }
 
-    const html = await controllerAction(actionRequest, response);
+    const result = await controllerAction.call(controller, actionRequest, response);
     const headers = response._getHeaders();
 
     for (const [name, value] of Object.entries(headers)) {
       ctx.set.headers[name] = value;
     }
 
-    if (html) {
-      ctx.set.headers['content-type'] = route.contentType ?? 'text/html;charset=utf-8';
+    if (result !== undefined) {
+      if (route.contentType) {
+        ctx.set.headers['content-type'] = route.contentType;
+      } else if (typeof result === 'string') {
+        ctx.set.headers['content-type'] = 'text/html;charset=utf-8';
+      }
+
       ctx.set.status = response.statusCode || 200;
-      return html;
+      return result;
     }
 
     ctx.set.status = response.statusCode || 200;
