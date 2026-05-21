@@ -51,3 +51,11 @@ Use these installed Codex skills when the user asks for the matching workflow:
 - `$github-issue-draft`: structured GitHub issue drafting.
 - `$github-repo-scaffold`: GitHub repository support files.
 - `$git-pr-command`: PR command generation from git history and diffs.
+
+For Render deployment and operations, install Render's official skill pack locally with `render skills install` and use these when relevant:
+
+- `$render-deploy`: deploy or update the Render backup API service from `render.yaml`.
+- `$render-blueprints`: validate and refine Render Blueprints, preview environments, and service wiring.
+- `$render-debug`: diagnose failed Render builds, startup errors, and runtime misconfiguration.
+- `$render-monitor`: inspect Render deployment health, logs, and runtime signals.
+- `$render-mcp`: use Render's MCP server for direct infrastructure inspection when credentials are configured locally.

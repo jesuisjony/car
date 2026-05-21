@@ -133,38 +133,63 @@ For a real installed app on a simulator or physical device, use the native run c
 
 Important note for local simulator builds: Apple Sign-In capability can force code signing even on simulator. In this repository it is opt-in with `IOS_ENABLE_APPLE_SIGN_IN=true` (default `false` in `.env.example`) so local simulator runs can work without Apple certificates.
 
-## Railway Deployment (Selected API Provider)
+## Deployment Strategy
 
-The API is intended to run on Railway using a low-cost baseline first.
+The API keeps Railway as the primary provider today and adds Render as a ready backup deployment path.
 
-- Selected provider: Railway
-- Baseline profile: one API replica, one region, Hobby plan
-- Deployment files:
-  - `railway.json`
+- Railway remains the active production provider and rollback target.
+- Render is configured from `render.yaml` as a continuously deployable backup API service.
+- GitHub includes a manual `api-validation` workflow, and Render auto-deploy stays off until CI is intentionally enabled.
 
-### Why no Docker is required on Railway
+### Railway primary path
 
-Railway can deploy this monorepo with Nixpacks directly from `railway.json`. The service now uses a Bun build command and a Bun start command, so local and hosted workflows stay aligned without Docker.
+- Deployment file: `railway.json`
+- Current operating model: one API replica, one region, low fixed cost first
 
-### API service setup summary
+Railway can deploy this monorepo with Nixpacks directly from `railway.json`. The service uses Bun build and start commands, so local and hosted workflows stay aligned without Docker.
 
-1. Create Railway project and connect this repository.
-2. Deploy API service from repository root using `railway.json`.
+Railway setup summary:
+
+1. Create a Railway project and connect this repository.
+2. Deploy the API service from the repository root using `railway.json`.
 3. Provision a PostGIS-capable database and wire private `DATABASE_URL` via Railway service variable reference. Do not use `DATABASE_PUBLIC_URL` from the API service.
-4. Configure auth and provider env vars (`JWT_*`, Didit, dLocal, CORS).
-5. Run pre-deploy migrations (already configured in `railway.json`).
-6. Verify:
-   - `GET /health`
-   - `GET /docs`
+4. Configure the hosted auth, provider, and CORS env vars.
+5. Run pre-deploy migrations through `railway.json`.
+6. Verify `GET /health` and `GET /docs`.
+
+### Render backup path
+
+- Deployment file: `render.yaml`
+- Validation gate: `.github/workflows/api-validation.yml` (manual-only while the app is in active development)
+- Preview mode: manual Render Preview Environments triggered with `[render preview]` in the PR title
+- Auto-deploy mode: off until CI is enabled
+
+Render setup summary:
+
+1. Create or sync a Render Blueprint from the repository-root `render.yaml` file.
+2. Let the Blueprint provision the `car-api-backup` service plus its managed Postgres and Key Value resources.
+3. Keep GitHub connected to Render, but leave `autoDeployTrigger: off` during active app development.
+4. Run the `api-validation` GitHub Action manually when you need deployment confidence without turning on always-on CI.
+5. When the app is ready for CI, re-enable `pull_request` and `push` triggers in `.github/workflows/api-validation.yml`, then change Render `autoDeployTrigger` to `checksPass`.
+6. Open a pull request with `[render preview]` in the title whenever you want a disposable API preview environment.
+7. Merge to `main` to trigger the production backup deploy after `api-validation` succeeds, once CI and Render auto-deploy are enabled.
+8. Verify the resulting deployment from GitHub using the Render deployment status and the service URL.
+
+Important notes for the Render path:
+
+- The committed Blueprint provisions Render-managed backup and preview data stores. It does not mirror Railway production data automatically.
+- Hosted overrides such as `CORS_ORIGIN`, `BETTER_AUTH_TRUSTED_ORIGINS`, custom-domain auth URLs, and real provider credentials should be set in the Render Dashboard after the initial sync.
+- The API can now derive `BETTER_AUTH_URL` from Render's default external URL when no explicit hosted auth URL is configured.
+- Render Preview Environments require a Pro plan or higher, so keep them manual and use them only when the cost is justified.
+- Cutover from Railway still requires an explicit data export/import, provider callback URL review, DNS update, and rollback decision.
 
 ### Cost control recommendations (cheap-first)
 
-1. Keep single replica and single region initially.
-2. Set Railway compute usage email alerts and hard usage limits.
-3. Use private networking variables for database and Redis traffic.
-4. Keep `DATABASE_POOL_MAX=5` at launch; raise it only after connection pressure shows up in metrics.
-5. Keep one API replica until CPU, latency, or availability data justifies horizontal scaling.
-6. Add extra always-on observability services only when real traffic justifies cost.
+1. Keep one API instance and one region on both providers until metrics justify more.
+2. Keep `DATABASE_POOL_MAX=5` at launch; raise it only after connection pressure shows up in metrics.
+3. Leave Render preview environments in manual mode so preview infrastructure only exists when a PR explicitly requests it.
+4. Add extra always-on observability services only when real traffic justifies cost.
+5. Treat Railway as the active path and Render as the ready backup path until you explicitly run a data migration and cutover.
 
 ## App-Specific Commands
 
