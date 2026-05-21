@@ -6,7 +6,7 @@ import { env } from './config/env';
 import { captureApiException, getApiAnalyticsContext } from './lib/analytics';
 import { ensureDatabaseMigrated } from './lib/db-migrate';
 import { sql } from './lib/db';
-import { adminRoutes } from './modules/admin/plugin';
+import { createAdminPlugin } from './modules/admin/plugin';
 import { authRoutes } from './modules/auth/routes';
 import { betterAuthPlugin } from './modules/auth/plugin';
 import { healthRoutes } from './modules/health/routes';
@@ -25,6 +25,7 @@ import { tripsRoutes } from './modules/trips/routes';
 import { chatwootWebhooksRoutes, supportRoutes } from './modules/support/routes';
 import { citiesRoutes } from './modules/cities/routes';
 import { ensureDemoAuthUsersSeeded } from './modules/auth/demo-seed';
+import { ensureDemoTripsSeeded } from './modules/trips/demo-seed';
 
 type CreateApiAppOptions = {
   bootstrapDatabase?: boolean;
@@ -151,7 +152,6 @@ export async function createApiApp(options?: CreateApiAppOptions) {
       console.log(`${methodLabel} ${path} ${statusLabel} ${durationLabel}`);
     })
     .use(betterAuthPlugin)
-    .use(adminRoutes)
     .use(healthRoutes)
     .use(authRoutes)
     .use(ridesRoutes)
@@ -200,7 +200,10 @@ export async function createApiApp(options?: CreateApiAppOptions) {
     await sql`CREATE EXTENSION IF NOT EXISTS postgis`;
     await ensureDatabaseMigrated();
     await ensureDemoAuthUsersSeeded();
+    await ensureDemoTripsSeeded();
   }
+
+  app.use(await createAdminPlugin());
 
   return app;
 }

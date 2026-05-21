@@ -25,7 +25,13 @@ type DemoUser = {
 };
 
 export type DemoAuthAccount = {
-  key: 'verified-driver' | 'driver-upgrade';
+  key:
+    | 'verified-driver'
+    | 'driver-upgrade'
+    | 'superadmin'
+    | 'moderator'
+    | 'verified-passenger'
+    | 'unverified-passenger';
   demoUserId: string;
   email: string;
   password: string;
@@ -93,6 +99,30 @@ export const demoUsers: DemoUser[] = [
     bio: 'Viajo seguido a la costa. Siempre puntual y con buena onda.',
     role: 'passenger',
   },
+  {
+    id: 'user-superadmin',
+    name: 'SofíaAdmin',
+    email: 'admin.super@demo.car.test',
+    phone: '+54 11 9999 0001',
+    initials: 'SA',
+    location: 'Retiro, Buenos Aires',
+    rating: 5.0,
+    tripCount: 0,
+    bio: 'Administradora del sistema. Disponible para soporte y moderación.',
+    role: 'both',
+  },
+  {
+    id: 'user-moderator',
+    name: 'Diego Moderador',
+    email: 'admin.moderator@demo.car.test',
+    phone: '+54 11 9999 0002',
+    initials: 'DM',
+    location: 'Palermo, Buenos Aires',
+    rating: 4.8,
+    tripCount: 12,
+    bio: 'Moderador de comunidad. Verifico contenido y resuelvo disputas.',
+    role: 'both',
+  },
 ];
 
 export const demoVerifications = new Map([
@@ -156,6 +186,62 @@ export const demoAuthAccounts: DemoAuthAccount[] = [
     phoneNumberVerified: true,
     countryCode: 'AR',
     verificationStatus: 'dni_verified',
+    verificationLevel: 'identity_verified',
+    declaredHasArgentineLicense: false,
+    driverLicenseIssuerCountry: null,
+  },
+  {
+    key: 'superadmin',
+    demoUserId: 'user-superadmin',
+    email: 'admin.super@demo.car.test',
+    password: 'DemoSuperAdmin2026!',
+    emailVerified: true,
+    phoneNumber: '+541199990001',
+    phoneNumberVerified: true,
+    countryCode: 'AR',
+    verificationStatus: 'dni_verified',
+    verificationLevel: 'driver_license_verified',
+    declaredHasArgentineLicense: true,
+    driverLicenseIssuerCountry: 'AR',
+  },
+  {
+    key: 'moderator',
+    demoUserId: 'user-moderator',
+    email: 'admin.moderator@demo.car.test',
+    password: 'DemoModerator2026!',
+    emailVerified: true,
+    phoneNumber: '+541199990002',
+    phoneNumberVerified: true,
+    countryCode: 'AR',
+    verificationStatus: 'dni_verified',
+    verificationLevel: 'driver_license_verified',
+    declaredHasArgentineLicense: true,
+    driverLicenseIssuerCountry: 'AR',
+  },
+  {
+    key: 'verified-passenger',
+    demoUserId: 'user-cecilia',
+    email: 'passenger.cecilia@demo.car.test',
+    password: 'DemoCecilia2026!',
+    emailVerified: true,
+    phoneNumber: '+541112345678',
+    phoneNumberVerified: true,
+    countryCode: 'AR',
+    verificationStatus: 'dni_verified',
+    verificationLevel: 'driver_license_verified',
+    declaredHasArgentineLicense: true,
+    driverLicenseIssuerCountry: 'AR',
+  },
+  {
+    key: 'unverified-passenger',
+    demoUserId: 'user-marcos',
+    email: 'passenger.marcos@demo.car.test',
+    password: 'DemoMarcos2026!',
+    emailVerified: true,
+    phoneNumber: '+541177773333',
+    phoneNumberVerified: false,
+    countryCode: 'AR',
+    verificationStatus: 'phone_verified',
     verificationLevel: 'identity_verified',
     declaredHasArgentineLicense: false,
     driverLicenseIssuerCountry: null,
@@ -295,6 +381,11 @@ export const demoCitySearchItems: DemoCitySearchItem[] = [
   createDemoCitySearchItem('Pinamar', 'Buenos Aires', 45000, 'PPL'),
   createDemoCitySearchItem('Santa Fe', 'Santa Fe', 391164, 'PPLA'),
   createDemoCitySearchItem('Bariloche', 'Río Negro', 108000, 'PPL'),
+  createDemoCitySearchItem('Mar del Plata', 'Buenos Aires', 593337, 'PPLA'),
+  createDemoCitySearchItem('Córdoba', 'Córdoba', 1329604, 'PPLA'),
+  createDemoCitySearchItem('Rosario', 'Santa Fe', 1193604, 'PPLA'),
+  createDemoCitySearchItem('Mendoza', 'Mendoza', 973075, 'PPLA'),
+  createDemoCitySearchItem('Neuquén', 'Neuquén', 298000, 'PPLA'),
 ];
 
 export function resolveDemoCityCoords(city: string): LatLng {
@@ -319,7 +410,15 @@ export function createDemoRideMapGeometry(
   };
 }
 
-function createDemoRouteCoordinates(originCoords: LatLng, destinationCoords: LatLng): LatLng[] {
+export function createRouteLineStringWkt(coordinates: LatLng[]): string {
+  const points = coordinates.map((c) => `${c.longitude} ${c.latitude}`).join(', ');
+  return `SRID=4326;LINESTRING(${points})`;
+}
+
+export function createDemoRouteCoordinates(
+  originCoords: LatLng,
+  destinationCoords: LatLng,
+): LatLng[] {
   const latitudeDelta = destinationCoords.latitude - originCoords.latitude;
   const longitudeDelta = destinationCoords.longitude - originCoords.longitude;
   const curveLatitudeOffset = Math.max(Math.abs(latitudeDelta), 0.08) * 0.12;
@@ -631,12 +730,31 @@ export const demoRideDetails = new Map([
 
 // ─── Bus trips (ticketing demo inventory) ───────────────────
 
-const retiroMarDeAjoDeparture = new Date(Date.now() + 3 * 3600000);
+const now = Date.now();
+const retiroMarDeAjoDeparture = new Date(now + 3 * 3600000);
 const retiroMarDeAjoArrival = new Date(retiroMarDeAjoDeparture.getTime() + 5 * 3600000);
-const retiroPinamarDeparture = new Date(Date.now() + 8 * 3600000);
+const retiroPinamarDeparture = new Date(now + 8 * 3600000);
 const retiroPinamarArrival = new Date(retiroPinamarDeparture.getTime() + 4.75 * 3600000);
-const retiroBarilocheDeparture = new Date(Date.now() + 30 * 3600000);
+const retiroBarilocheDeparture = new Date(now + 30 * 3600000);
 const retiroBarilocheArrival = new Date(retiroBarilocheDeparture.getTime() + 22 * 3600000);
+const retiroMarDelPlataDeparture = new Date(now + 5 * 3600000);
+const retiroMarDelPlataArrival = new Date(retiroMarDelPlataDeparture.getTime() + 5.5 * 3600000);
+const retiroCordobaDeparture = new Date(now + 12 * 3600000);
+const retiroCordobaArrival = new Date(retiroCordobaDeparture.getTime() + 8 * 3600000);
+const retiroRosarioDeparture = new Date(now + 6 * 3600000);
+const retiroRosarioArrival = new Date(retiroRosarioDeparture.getTime() + 4 * 3600000);
+const retiroMendozaDeparture = new Date(now + 18 * 3600000);
+const retiroMendozaArrival = new Date(retiroMendozaDeparture.getTime() + 14 * 3600000);
+const retiroLaPlataBusDeparture = new Date(now + 1.5 * 3600000);
+const retiroLaPlataBusArrival = new Date(retiroLaPlataBusDeparture.getTime() + 1 * 3600000);
+const retiroNeuquenDeparture = new Date(now + 36 * 3600000);
+const retiroNeuquenArrival = new Date(retiroNeuquenDeparture.getTime() + 18 * 3600000);
+const retiroSantaFeBusDeparture = new Date(now + 10 * 3600000);
+const retiroSantaFeBusArrival = new Date(retiroSantaFeBusDeparture.getTime() + 7 * 3600000);
+const cordobaRosarioDeparture = new Date(now + 20 * 3600000);
+const cordobaRosarioArrival = new Date(cordobaRosarioDeparture.getTime() + 6 * 3600000);
+const retiroPilarBusDeparture = new Date(now + 2 * 3600000);
+const retiroPilarBusArrival = new Date(retiroPilarBusDeparture.getTime() + 0.75 * 3600000);
 
 function createBusSeats(input: {
   semiCamaId: string;
@@ -674,7 +792,142 @@ function createBusSeats(input: {
   );
 }
 
+function getBusTripUnavailableSeats(tripId: string): string[] {
+  const unavailableByTrip: Record<string, string[]> = {
+    'bus-1001': ['02', '05', '06', '10', '17', '24', '31'],
+    'bus-1002': ['01', '08', '12', '18', '19', '33'],
+    'bus-1003': ['03', '04', '07', '11', '16', '22', '26', '29', '34'],
+    'bus-1004': ['01', '04', '09', '14', '20', '25', '30', '38', '42', '48'],
+    'bus-1005': ['03', '07', '12', '18', '23', '28', '35', '40', '44'],
+    'bus-1006': ['02', '06', '11', '15', '21', '27', '33'],
+    'bus-1007': ['01', '05', '10', '16', '22', '28', '34'],
+    'bus-1008': ['04', '08', '13', '19', '24', '31'],
+    'bus-1009': ['05', '10', '15', '20', '25', '30', '35', '40'],
+    'bus-1010': [
+      '01',
+      '02',
+      '03',
+      '04',
+      '05',
+      '06',
+      '07',
+      '08',
+      '09',
+      '10',
+      '11',
+      '12',
+      '13',
+      '14',
+      '15',
+      '16',
+      '17',
+      '18',
+      '19',
+      '20',
+      '21',
+      '22',
+      '23',
+      '24',
+      '25',
+      '26',
+      '27',
+      '28',
+      '29',
+      '30',
+      '31',
+      '32',
+      '33',
+      '34',
+      '35',
+      '36',
+      '37',
+      '38',
+      '39',
+      '40',
+      '41',
+      '42',
+      '43',
+      '44',
+      '45',
+      '46',
+      '47',
+      '48',
+      '49',
+      '51',
+      '52',
+      '53',
+      '54',
+      '55',
+      '56',
+    ],
+    'bus-1011': ['02', '08', '14', '20', '26', '32', '38', '44'],
+    'bus-1012': [],
+    'bus-1013': [
+      '01',
+      '02',
+      '03',
+      '04',
+      '05',
+      '06',
+      '07',
+      '08',
+      '09',
+      '10',
+      '11',
+      '12',
+      '13',
+      '14',
+      '16',
+      '17',
+      '18',
+      '19',
+      '20',
+      '21',
+      '22',
+      '23',
+      '24',
+      '25',
+      '26',
+      '27',
+      '28',
+      '29',
+      '30',
+      '31',
+      '32',
+      '33',
+      '34',
+      '35',
+      '36',
+      '37',
+      '38',
+      '39',
+      '40',
+      '41',
+      '42',
+      '43',
+      '44',
+      '45',
+      '46',
+      '47',
+      '48',
+      '49',
+      '50',
+      '51',
+      '52',
+      '53',
+      '54',
+      '55',
+      '56',
+    ],
+    'bus-1014': ['01', '02'],
+    'bus-1015': ['03', '07', '11', '15', '19', '23', '27', '31', '35', '39'],
+  };
+
+  return unavailableByTrip[tripId] ?? [];
+}
+
 export const demoBusTrips: BusTripSummary[] = [
+  // ── Happy path: standard 2-deck with promotion ──
   {
     id: 'bus-1001',
     company: {
@@ -724,6 +977,7 @@ export const demoBusTrips: BusTripSummary[] = [
     hasPromotion: true,
     lowSeats: false,
   },
+  // ── Happy path: no promotion, 2 seat types ──
   {
     id: 'bus-1002',
     company: {
@@ -768,6 +1022,7 @@ export const demoBusTrips: BusTripSummary[] = [
     hasPromotion: false,
     lowSeats: false,
   },
+  // ── Edge case: low seats, suite tier, long overnight ──
   {
     id: 'bus-1003',
     company: {
@@ -824,6 +1079,507 @@ export const demoBusTrips: BusTripSummary[] = [
     hasPromotion: true,
     lowSeats: true,
   },
+  // ── Happy path: 3 tiers, promotion on suite, competition route ──
+  {
+    id: 'bus-1004',
+    company: {
+      id: 'company-flecha-bus',
+      name: 'Flecha Bus',
+      legalName: 'Flecha Bus S.A.',
+      fiscalAddress: 'Av. Misiones 33, Retiro, CABA',
+      logoText: 'FB',
+    },
+    originCity: 'Buenos Aires',
+    destinationCity: 'Mar del Plata',
+    departureTerminal: 'Terminal Retiro, plataforma 15',
+    destinationTerminal: 'Terminal Mar del Plata, dársena 8',
+    departureAt: retiroMarDelPlataDeparture.toISOString(),
+    arrivalAt: retiroMarDelPlataArrival.toISOString(),
+    duration: '5h 30m',
+    amenities: ['ticket', 'recline', 'air', 'bathroom', 'drinks'],
+    deckCount: 2,
+    seatPrices: [
+      {
+        id: 'bus-1004-semi',
+        type: 'semi-cama',
+        label: 'Semi cama',
+        description: 'Servicio estándar con aire acondicionado',
+        priceArsCents: 32_000_00,
+        availableSeats: 27,
+      },
+      {
+        id: 'bus-1004-cama',
+        type: 'cama',
+        label: 'Cama',
+        description: 'Butaca reclinable 160 grados',
+        priceArsCents: 41_000_00,
+        availableSeats: 16,
+      },
+      {
+        id: 'bus-1004-suite',
+        type: 'suite',
+        label: 'Suite',
+        description: 'Máximo confort con servicio a bordo',
+        priceArsCents: 55_000_00,
+        availableSeats: 3,
+        promotion: {
+          label: 'Promoción',
+          originalPriceArsCents: 60_000_00,
+        },
+      },
+    ],
+    terms: [
+      'El pasaje es nominativo e intransferible.',
+      'Equipaje permitido: bolso de mano y una valija de hasta 20 kg.',
+      'Cambios sin cargo hasta 12 horas antes de la salida.',
+    ],
+    hasPromotion: true,
+    lowSeats: false,
+  },
+  // ── Happy path: medium route, no promotion ──
+  {
+    id: 'bus-1005',
+    company: {
+      id: 'company-el-rapido',
+      name: 'El Rápido Internacional',
+      legalName: 'El Rápido Internacional S.A.',
+      fiscalAddress: 'Av. Antártida Argentina 1165, Retiro, CABA',
+      logoText: 'ER',
+    },
+    originCity: 'Buenos Aires',
+    destinationCity: 'Córdoba',
+    departureTerminal: 'Terminal Retiro, plataforma 33',
+    destinationTerminal: 'Terminal Córdoba, boletería 12',
+    departureAt: retiroCordobaDeparture.toISOString(),
+    arrivalAt: retiroCordobaArrival.toISOString(),
+    duration: '8h 00m',
+    amenities: ['ticket', 'recline', 'air', 'bathroom'],
+    deckCount: 2,
+    seatPrices: [
+      {
+        id: 'bus-1005-semi',
+        type: 'semi-cama',
+        label: 'Semi cama',
+        description: 'Servicio directo día',
+        priceArsCents: 45_000_00,
+        availableSeats: 28,
+      },
+      {
+        id: 'bus-1005-cama',
+        type: 'cama',
+        label: 'Cama ejecutivo',
+        description: 'Butaca premium reclinable',
+        priceArsCents: 58_000_00,
+        availableSeats: 19,
+      },
+    ],
+    terms: [
+      'Pasaje nominativo. Documento obligatorio.',
+      'Cambios sujetos a disponibilidad y política vigente.',
+    ],
+    hasPromotion: false,
+    lowSeats: false,
+  },
+  // ── Happy path: short route, promotion on cama ──
+  {
+    id: 'bus-1006',
+    company: {
+      id: 'company-cata',
+      name: 'CATA Internacional',
+      legalName: 'CATA Internacional S.A.',
+      fiscalAddress: 'Av. 9 de Julio 1580, CABA',
+      logoText: 'CT',
+    },
+    originCity: 'Buenos Aires',
+    destinationCity: 'Rosario',
+    departureTerminal: 'Terminal Retiro, plataforma 19',
+    destinationTerminal: 'Terminal Rosario, dársena 5',
+    departureAt: retiroRosarioDeparture.toISOString(),
+    arrivalAt: retiroRosarioArrival.toISOString(),
+    duration: '4h 00m',
+    amenities: ['ticket', 'recline', 'air', 'bathroom', 'drinks'],
+    deckCount: 2,
+    seatPrices: [
+      {
+        id: 'bus-1006-semi',
+        type: 'semi-cama',
+        label: 'Semi cama',
+        description: 'Servicio express',
+        priceArsCents: 22_000_00,
+        availableSeats: 30,
+      },
+      {
+        id: 'bus-1006-cama',
+        type: 'cama',
+        label: 'Cama',
+        description: 'Mayor espacio y confort',
+        priceArsCents: 28_500_00,
+        availableSeats: 19,
+        promotion: {
+          label: 'Promoción',
+          originalPriceArsCents: 32_000_00,
+        },
+      },
+    ],
+    terms: ['Presentate 20 minutos antes de la salida.', 'Una valija de hasta 15 kg incluida.'],
+    hasPromotion: true,
+    lowSeats: false,
+  },
+  // ── Happy path: premium-only tiers, long route ──
+  {
+    id: 'bus-1007',
+    company: {
+      id: 'company-andesmar-2',
+      name: 'Andesmar',
+      legalName: 'Andesmar S.A.',
+      fiscalAddress: 'Av. Antártida Argentina 1175, Retiro, CABA',
+      logoText: 'AN',
+    },
+    originCity: 'Buenos Aires',
+    destinationCity: 'Mendoza',
+    departureTerminal: 'Terminal Retiro, plataforma 55',
+    destinationTerminal: 'Terminal Mendoza, boletería 3',
+    departureAt: retiroMendozaDeparture.toISOString(),
+    arrivalAt: retiroMendozaArrival.toISOString(),
+    duration: '14h 00m',
+    amenities: ['ticket', 'recline', 'air', 'bathroom', 'drinks'],
+    deckCount: 2,
+    seatPrices: [
+      {
+        id: 'bus-1007-cama',
+        type: 'cama',
+        label: 'Cama',
+        description: 'Servicio nocturno premium',
+        priceArsCents: 95_000_00,
+        availableSeats: 16,
+      },
+      {
+        id: 'bus-1007-suite',
+        type: 'suite',
+        label: 'Suite',
+        description: 'Máximo confort para larga distancia',
+        priceArsCents: 120_000_00,
+        availableSeats: 3,
+      },
+    ],
+    terms: ['Incluye cena y desayuno a bordo.', 'Dos valijas de hasta 20 kg cada una.'],
+    hasPromotion: false,
+    lowSeats: false,
+  },
+  // ── Happy path: inter-city (not from BA), no promotion ──
+  {
+    id: 'bus-1008',
+    company: {
+      id: 'company-plusmar-2',
+      name: 'Plusmar',
+      legalName: 'Transportes Automotores Plusmar S.A.',
+      fiscalAddress: 'Av. Ramos Mejía 1680, Retiro, CABA',
+      logoText: 'PL',
+    },
+    originCity: 'Córdoba',
+    destinationCity: 'Rosario',
+    departureTerminal: 'Terminal Córdoba, plataforma 7',
+    destinationTerminal: 'Terminal Rosario, dársena 2',
+    departureAt: cordobaRosarioDeparture.toISOString(),
+    arrivalAt: cordobaRosarioArrival.toISOString(),
+    duration: '6h 00m',
+    amenities: ['ticket', 'recline', 'air', 'bathroom'],
+    deckCount: 2,
+    seatPrices: [
+      {
+        id: 'bus-1008-semi',
+        type: 'semi-cama',
+        label: 'Semi cama',
+        description: 'Servicio regional',
+        priceArsCents: 35_000_00,
+        availableSeats: 31,
+      },
+      {
+        id: 'bus-1008-cama',
+        type: 'cama',
+        label: 'Cama',
+        description: 'Mayor reclinación',
+        priceArsCents: 44_000_00,
+        availableSeats: 19,
+      },
+    ],
+    terms: ['Pasaje nominativo. Documento obligatorio.', 'Una valija de hasta 15 kg incluida.'],
+    hasPromotion: false,
+    lowSeats: false,
+  },
+  // ── Edge case: single deck, semi-only, very cheap, very short ──
+  {
+    id: 'bus-1009',
+    company: {
+      id: 'company-el-rapido-2',
+      name: 'El Rápido Internacional',
+      legalName: 'El Rápido Internacional S.A.',
+      fiscalAddress: 'Av. Antártida Argentina 1165, Retiro, CABA',
+      logoText: 'ER',
+    },
+    originCity: 'Buenos Aires',
+    destinationCity: 'La Plata',
+    departureTerminal: 'Terminal Retiro, plataforma 2',
+    destinationTerminal: 'Terminal La Plata, dársena 1',
+    departureAt: retiroLaPlataBusDeparture.toISOString(),
+    arrivalAt: retiroLaPlataBusArrival.toISOString(),
+    duration: '1h 00m',
+    amenities: ['ticket', 'air'],
+    deckCount: 1,
+    seatPrices: [
+      {
+        id: 'bus-1009-semi',
+        type: 'semi-cama',
+        label: 'Semi cama',
+        description: 'Servicio económico rápido',
+        priceArsCents: 8_500_00,
+        availableSeats: 16,
+      },
+    ],
+    terms: [
+      'Sin equipaje en bodega. Solo bolso de mano.',
+      'No se permiten cambios ni devoluciones.',
+    ],
+    hasPromotion: false,
+    lowSeats: false,
+  },
+  // ── Edge case: very expensive, very long, only 1 seat left ──
+  {
+    id: 'bus-1010',
+    company: {
+      id: 'company-don-otto',
+      name: 'Don Otto',
+      legalName: 'Don Otto S.R.L.',
+      fiscalAddress: 'Av. Corrientes 1450, CABA',
+      logoText: 'DO',
+    },
+    originCity: 'Buenos Aires',
+    destinationCity: 'Neuquén',
+    departureTerminal: 'Terminal Retiro, plataforma 62',
+    destinationTerminal: 'Terminal Neuquén, acceso sur',
+    departureAt: retiroNeuquenDeparture.toISOString(),
+    arrivalAt: retiroNeuquenArrival.toISOString(),
+    duration: '18h 00m',
+    amenities: ['ticket', 'recline', 'air', 'bathroom', 'drinks'],
+    deckCount: 2,
+    seatPrices: [
+      {
+        id: 'bus-1010-semi',
+        type: 'semi-cama',
+        label: 'Semi cama',
+        description: 'Servicio nocturno estándar',
+        priceArsCents: 145_000_00,
+        availableSeats: 1,
+      },
+      {
+        id: 'bus-1010-cama',
+        type: 'cama',
+        label: 'Cama',
+        description: 'Butaca premium para larga distancia',
+        priceArsCents: 168_000_00,
+        availableSeats: 0,
+      },
+    ],
+    terms: [
+      'El pasaje incluye dos valijas de hasta 20 kg.',
+      'Cambios permitidos hasta 24 horas antes.',
+    ],
+    hasPromotion: false,
+    lowSeats: true,
+  },
+  // ── Edge case: minimal amenities, medium route ──
+  {
+    id: 'bus-1011',
+    company: {
+      id: 'company-flecha-bus-2',
+      name: 'Flecha Bus',
+      legalName: 'Flecha Bus S.A.',
+      fiscalAddress: 'Av. Misiones 33, Retiro, CABA',
+      logoText: 'FB',
+    },
+    originCity: 'Buenos Aires',
+    destinationCity: 'Santa Fe',
+    departureTerminal: 'Terminal Retiro, plataforma 11',
+    destinationTerminal: 'Terminal Santa Fe, dársena 4',
+    departureAt: retiroSantaFeBusDeparture.toISOString(),
+    arrivalAt: retiroSantaFeBusArrival.toISOString(),
+    duration: '7h 00m',
+    amenities: ['ticket', 'bathroom'],
+    deckCount: 2,
+    seatPrices: [
+      {
+        id: 'bus-1011-semi',
+        type: 'semi-cama',
+        label: 'Semi cama',
+        description: 'Servicio básico',
+        priceArsCents: 38_000_00,
+        availableSeats: 28,
+      },
+      {
+        id: 'bus-1011-cama',
+        type: 'cama',
+        label: 'Cama',
+        description: 'Mayor confort',
+        priceArsCents: 48_000_00,
+        availableSeats: 20,
+      },
+    ],
+    terms: ['Servicio básico. Sin comidas incluidas.', 'Una valija de hasta 15 kg.'],
+    hasPromotion: false,
+    lowSeats: false,
+  },
+  // ── Edge case: all seats available, premium only ──
+  {
+    id: 'bus-1012',
+    company: {
+      id: 'company-via-bariloche-2',
+      name: 'Via Bariloche',
+      legalName: 'Via Bariloche S.R.L.',
+      fiscalAddress: 'Av. Corrientes 980, CABA',
+      logoText: 'VB',
+    },
+    originCity: 'Buenos Aires',
+    destinationCity: 'Mar del Plata',
+    departureTerminal: 'Terminal Retiro, plataforma 18',
+    destinationTerminal: 'Terminal Mar del Plata, dársena 10',
+    departureAt: new Date(now + 7 * 3600000).toISOString(),
+    arrivalAt: new Date(now + 7 * 3600000 + 5 * 3600000).toISOString(),
+    duration: '5h 00m',
+    amenities: ['ticket', 'recline', 'air', 'bathroom', 'drinks'],
+    deckCount: 2,
+    seatPrices: [
+      {
+        id: 'bus-1012-cama',
+        type: 'cama',
+        label: 'Cama',
+        description: 'Butaca reclinable 160 grados',
+        priceArsCents: 42_000_00,
+        availableSeats: 20,
+      },
+      {
+        id: 'bus-1012-suite',
+        type: 'suite',
+        label: 'Suite',
+        description: 'Máximo confort',
+        priceArsCents: 58_000_00,
+        availableSeats: 4,
+      },
+    ],
+    terms: ['Todos los asientos disponibles.', 'Incluye una valija de hasta 20 kg.'],
+    hasPromotion: false,
+    lowSeats: false,
+  },
+  // ── Edge case: very low seats (2 total), medium route ──
+  {
+    id: 'bus-1013',
+    company: {
+      id: 'company-andesmar-3',
+      name: 'Andesmar',
+      legalName: 'Andesmar S.A.',
+      fiscalAddress: 'Av. Antártida Argentina 1175, Retiro, CABA',
+      logoText: 'AN',
+    },
+    originCity: 'Buenos Aires',
+    destinationCity: 'Córdoba',
+    departureTerminal: 'Terminal Retiro, plataforma 36',
+    destinationTerminal: 'Terminal Córdoba, boletería 14',
+    departureAt: new Date(now + 14 * 3600000).toISOString(),
+    arrivalAt: new Date(now + 14 * 3600000 + 8 * 3600000).toISOString(),
+    duration: '8h 00m',
+    amenities: ['ticket', 'recline', 'air', 'bathroom'],
+    deckCount: 2,
+    seatPrices: [
+      {
+        id: 'bus-1013-semi',
+        type: 'semi-cama',
+        label: 'Semi cama',
+        description: 'Servicio estándar',
+        priceArsCents: 42_000_00,
+        availableSeats: 1,
+      },
+      {
+        id: 'bus-1013-cama',
+        type: 'cama',
+        label: 'Cama ejecutivo',
+        description: 'Butaca premium',
+        priceArsCents: 55_000_00,
+        availableSeats: 1,
+      },
+    ],
+    terms: ['Últimos asientos disponibles.', 'Cambios no permitidos para esta tarifa.'],
+    hasPromotion: false,
+    lowSeats: true,
+  },
+  // ── Edge case: suite-only, extremely expensive, very long ──
+  {
+    id: 'bus-1014',
+    company: {
+      id: 'company-el-rapido-3',
+      name: 'El Rápido Internacional',
+      legalName: 'El Rápido Internacional S.A.',
+      fiscalAddress: 'Av. Antártida Argentina 1165, Retiro, CABA',
+      logoText: 'ER',
+    },
+    originCity: 'Buenos Aires',
+    destinationCity: 'Bariloche',
+    departureTerminal: 'Terminal Retiro, plataforma 60',
+    destinationTerminal: 'Terminal Bariloche, acceso norte',
+    departureAt: new Date(now + 40 * 3600000).toISOString(),
+    arrivalAt: new Date(now + 40 * 3600000 + 22 * 3600000).toISOString(),
+    duration: '22h 00m',
+    amenities: ['ticket', 'recline', 'air', 'bathroom', 'drinks'],
+    deckCount: 2,
+    seatPrices: [
+      {
+        id: 'bus-1014-suite',
+        type: 'suite',
+        label: 'Suite Premium',
+        description: 'Experiencia de lujo con cama completa',
+        priceArsCents: 185_000_00,
+        availableSeats: 2,
+      },
+    ],
+    terms: [
+      'Servicio exclusivo suite. Mínimo 2 asientos por reserva.',
+      'Incluye todas las comidas y bebidas.',
+      'Tres valijas de hasta 25 kg.',
+    ],
+    hasPromotion: false,
+    lowSeats: false,
+  },
+  // ── Edge case: single deck, cheapest price, very short ──
+  {
+    id: 'bus-1015',
+    company: {
+      id: 'company-plusmar-3',
+      name: 'Plusmar',
+      legalName: 'Transportes Automotores Plusmar S.A.',
+      fiscalAddress: 'Av. Ramos Mejía 1680, Retiro, CABA',
+      logoText: 'PL',
+    },
+    originCity: 'Buenos Aires',
+    destinationCity: 'Pilar',
+    departureTerminal: 'Terminal Retiro, plataforma 5',
+    destinationTerminal: 'Terminal Pilar, dársena 1',
+    departureAt: retiroPilarBusDeparture.toISOString(),
+    arrivalAt: retiroPilarBusArrival.toISOString(),
+    duration: '45m',
+    amenities: ['ticket'],
+    deckCount: 1,
+    seatPrices: [
+      {
+        id: 'bus-1015-semi',
+        type: 'semi-cama',
+        label: 'Semi cama',
+        description: 'Servicio metropolitano',
+        priceArsCents: 5_500_00,
+        availableSeats: 16,
+      },
+    ],
+    terms: ['Sin equipaje en bodega.', 'No se permiten cambios.'],
+    hasPromotion: false,
+    lowSeats: false,
+  },
 ];
 
 export const demoBusTripDetails = new Map<string, BusTripDetail>(
@@ -847,12 +1603,7 @@ export const demoBusTripDetails = new Map<string, BusTripDetail>(
           camaId: cama?.id ?? fallbackSeat.id,
           suiteId: suite?.id,
           deckCount: trip.deckCount,
-          unavailable:
-            trip.id === 'bus-1001'
-              ? ['02', '05', '06', '10', '17', '24', '31']
-              : trip.id === 'bus-1002'
-                ? ['01', '08', '12', '18', '19', '33']
-                : ['03', '04', '07', '11', '16', '22', '26', '29', '34'],
+          unavailable: getBusTripUnavailableSeats(trip.id),
         }),
       },
     ];
