@@ -10,10 +10,12 @@ import {
 } from '../../../src/components/GlassChrome';
 import { TripResultRow } from '../../../src/components/TripResultRow';
 import {
+  RequestBottomNav,
   RequestBottomSheet,
   SelectionChip,
 } from '../../../src/components/request/PaperRequestFlow';
 import { OriginSheet } from '../../../src/components/request/RequestSheets';
+import { useAuthSession } from '../../../src/lib/auth';
 import { useNearbyRides } from '../../../src/lib/rides';
 import { useCurrentUser } from '../../../src/lib/user';
 
@@ -108,10 +110,15 @@ function getDepartureTimestamp(departureAt: string): number {
   return Number.isNaN(timestamp) ? Number.MAX_SAFE_INTEGER : timestamp;
 }
 
-export default function RidesTab(): JSX.Element {
+type RidesScreenProps = {
+  showBottomNav?: boolean;
+};
+
+export function RidesScreen({ showBottomNav = false }: RidesScreenProps): JSX.Element {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { data: userData } = useCurrentUser();
+  const { isAuthenticated } = useAuthSession();
+  const { data: userData } = useCurrentUser({ enabled: isAuthenticated });
   const user = userData?.user;
   const profileLocationContext = useMemo(
     () => (__DEV__ ? fallbackRideSearchLocation : resolveRideSearchLocation(user?.location)),
@@ -248,6 +255,8 @@ export default function RidesTab(): JSX.Element {
 
       <TopGlassScrollOverlay title="Buscar viajes" titleTestID="rides-screen-title" />
 
+      {showBottomNav ? <RequestBottomNav /> : null}
+
       {isOriginSheetOpen ? (
         <RequestBottomSheet
           title="Ciudad de origen"
@@ -263,4 +272,8 @@ export default function RidesTab(): JSX.Element {
       ) : null}
     </View>
   );
+}
+
+export default function RidesTab(): JSX.Element {
+  return <RidesScreen />;
 }
