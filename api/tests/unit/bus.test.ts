@@ -23,6 +23,21 @@ function getDateKey(value: string): string {
 }
 
 describe('bus routes', () => {
+  const demoPassenger = {
+    passengerType: 'adult',
+    name: 'Cecilia Greirson',
+    email: 'cecilia@example.com',
+    phone: '+54 9 11 2345-6789',
+    dateOfBirth: '1990-05-21',
+    nationality: 'AR',
+    gender: 'female',
+    document: {
+      issuanceCountry: 'AR',
+      type: 'dni',
+      number: '30123456',
+    },
+  };
+
   it('filters demo bus trips by origin and destination query params', async () => {
     const app = await createApiApp({ bootstrapDatabase: false });
 
@@ -140,20 +155,7 @@ describe('bus routes', () => {
           tripId: 'bus-1001',
           seatTypeId: 'bus-1001-cama',
           seatNumber: '01',
-          passenger: {
-            passengerType: 'adult',
-            name: 'Cecilia Greirson',
-            email: 'cecilia@example.com',
-            phone: '+54 9 11 2345-6789',
-            dateOfBirth: '1990-05-21',
-            nationality: 'AR',
-            gender: 'female',
-            document: {
-              issuanceCountry: 'AR',
-              type: 'dni',
-              number: '30123456',
-            },
-          },
+          passenger: demoPassenger,
           paymentMethod: 'mercado_pago',
         }),
       }),
@@ -187,6 +189,71 @@ describe('bus routes', () => {
         gender: 'female',
       },
       paymentMethod: 'mercado_pago',
+    });
+  });
+
+  it('exposes bus booking provider capabilities', async () => {
+    const app = await createApiApp({ bootstrapDatabase: false });
+
+    const response = await app.handle(new Request('http://localhost/bus/provider-capabilities'));
+
+    expect(response.status).toBe(200);
+
+    const body = (await response.json()) as {
+      provider: string;
+      capabilities: {
+        searchTrips: boolean;
+        createReservation: boolean;
+        payment: boolean;
+      };
+    };
+
+    expect(body).toMatchObject({
+      provider: 'demo',
+      capabilities: {
+        searchTrips: true,
+        createReservation: true,
+        payment: true,
+      },
+    });
+  });
+
+  it('creates a pending-payment reservation before checkout', async () => {
+    const app = await createApiApp({ bootstrapDatabase: false });
+
+    const response = await app.handle(
+      new Request('http://localhost/bus/reservations', {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+        },
+        body: JSON.stringify({
+          tripId: 'bus-1001',
+          seatTypeId: 'bus-1001-cama',
+          seatNumber: '01',
+          passenger: demoPassenger,
+        }),
+      }),
+    );
+
+    expect(response.status).toBe(200);
+
+    const body = (await response.json()) as {
+      reservation: {
+        status: string;
+        provider: string;
+        tripId: string;
+        seatNumber: string;
+        paymentRequired: boolean;
+      };
+    };
+
+    expect(body.reservation).toMatchObject({
+      status: 'pending_payment',
+      provider: 'demo',
+      tripId: 'bus-1001',
+      seatNumber: '01',
+      paymentRequired: true,
     });
   });
 });

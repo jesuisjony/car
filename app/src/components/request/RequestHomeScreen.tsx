@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAuthSession } from '../../lib/auth';
@@ -32,11 +32,13 @@ const DEFAULT_ORIGIN = 'Buenos Aires';
 type RequestHomeScreenProps = {
   showBottomNav?: boolean;
   testID?: string;
+  onOfferModePress?: () => void;
 };
 
 export function RequestHomeScreen({
   showBottomNav = true,
   testID,
+  onOfferModePress,
 }: RequestHomeScreenProps): JSX.Element {
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -133,6 +135,25 @@ export function RequestHomeScreen({
     setActiveSheet('date');
   };
 
+  const handleBusTicketsPress = (): void => {
+    setResultsMode('bus');
+    router.push('/request/results');
+  };
+
+  const handleOfferModePress = (): void => {
+    if (!isPending && !isAuthenticated) {
+      router.push('/(auth)/sign-up');
+      return;
+    }
+
+    if (onOfferModePress) {
+      onOfferModePress();
+      return;
+    }
+
+    router.push('/offer');
+  };
+
   const handleVerificationPress = async (): Promise<void> => {
     if (!isAuthenticated || !sessionUserId) {
       router.push('/(auth)/sign-up');
@@ -181,29 +202,11 @@ export function RequestHomeScreen({
           dateLabel={date || 'Hoy'}
           userName={greetingName ?? 'Viajero'}
           userInitials={user?.initials ?? '—'}
+          searchCornerPillLabel={busTicketsEnabled ? 'También pasajes de bus' : undefined}
+          searchCornerPillAccessibilityLabel="Ver pasajes de bus"
+          onSearchCornerPillPress={handleBusTicketsPress}
           belowSearchContent={
             <View style={styles.belowSearchStack}>
-              {busTicketsEnabled ? (
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => {
-                    setResultsMode('bus');
-                    router.push('/request/results');
-                  }}
-                  style={styles.busBanner}
-                >
-                  <View style={styles.busBannerCopy}>
-                    <Text style={styles.busBannerTitle}>Pasajes de bus</Text>
-                    <Text style={styles.busBannerDescription}>
-                      Comprá rápido. Elegí viaje, butaca y método de pago.
-                    </Text>
-                  </View>
-                  <View style={styles.busBannerPill}>
-                    <Text style={styles.busBannerPillText}>Nuevo</Text>
-                  </View>
-                </Pressable>
-              ) : null}
-
               {!isPending && !isAuthenticated ? (
                 <VerificationPromptBanner
                   testID="verification-prompt-sign-up"
@@ -241,7 +244,7 @@ export function RequestHomeScreen({
           onDestinationPress={() => setActiveSheet('destination')}
           onDatePress={() => setActiveSheet('date')}
           onSearchPress={handleSearchPress}
-          onOfferPress={() => router.push('/offer')}
+          onOfferPress={handleOfferModePress}
         />
       </ScrollView>
 
@@ -290,43 +293,5 @@ export function RequestHomeScreen({
 const styles = StyleSheet.create({
   belowSearchStack: {
     gap: 12,
-  },
-  busBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 14,
-    padding: 16,
-    borderWidth: 1,
-    borderColor: requestColors.border,
-    borderRadius: 20,
-    backgroundColor: requestColors.surface,
-  },
-  busBannerCopy: {
-    flex: 1,
-    gap: 4,
-  },
-  busBannerTitle: {
-    color: requestColors.primary,
-    fontSize: 18,
-    lineHeight: 22,
-    fontWeight: '900',
-  },
-  busBannerDescription: {
-    color: requestColors.secondary,
-    fontSize: 13,
-    lineHeight: 19,
-    fontWeight: '700',
-  },
-  busBannerPill: {
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 999,
-    backgroundColor: requestColors.accent,
-  },
-  busBannerPillText: {
-    color: requestColors.primary,
-    fontSize: 11,
-    lineHeight: 14,
-    fontWeight: '900',
   },
 });

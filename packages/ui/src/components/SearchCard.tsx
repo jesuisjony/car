@@ -13,8 +13,11 @@ type SearchCardProps = {
   seatsLabel?: string;
   actionLabel?: string;
   actionDisabled?: boolean;
+  cornerPillLabel?: string;
+  cornerPillAccessibilityLabel?: string;
   statusLabel?: string;
   onSearchPress?: () => void;
+  onCornerPillPress?: () => void;
   onDatePress?: () => void;
   onSeatsPress?: () => void;
   onOriginPress?: () => void;
@@ -30,7 +33,10 @@ export function SearchCard({
   seatsLabel = '1 asiento',
   actionLabel = 'Buscar viajes',
   actionDisabled = false,
+  cornerPillLabel,
+  cornerPillAccessibilityLabel,
   onSearchPress,
+  onCornerPillPress,
   onDatePress,
   onSeatsPress,
   onOriginPress,
@@ -38,6 +44,20 @@ export function SearchCard({
 }: SearchCardProps): JSX.Element {
   return (
     <View className="gap-stack-sm rounded-[20px] border border-gray-200 bg-surface p-card shadow-card">
+      {cornerPillLabel ? (
+        <View className="flex-row justify-end">
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={cornerPillAccessibilityLabel ?? cornerPillLabel}
+            onPress={onCornerPillPress}
+            className="h-8 flex-row items-center gap-1.5 rounded-full border border-gray-200 bg-accent-50 px-3"
+          >
+            <Icon name="bus" size={14} className="text-gray-800" strokeWidth={2.5} />
+            <Text className="text-[12px] font-extrabold text-gray-800">{cornerPillLabel}</Text>
+          </Pressable>
+        </View>
+      ) : null}
+
       {/* Route */}
       <View className="flex-row gap-3">
         <RouteIndicator />

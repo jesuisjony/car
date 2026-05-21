@@ -23,6 +23,7 @@
     "@adminjs/sql": "^2.2.6",
     "@better-auth/expo": "latest",
     "@car/integrations": "workspace:*",
+    "@car/integrations-ar": "workspace:*",
     "@car/shared": "workspace:*",
     "@elysiajs/cors": "^1.2.0",
     "@elysiajs/jwt": "^1.2.0",

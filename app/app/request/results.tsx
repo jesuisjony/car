@@ -118,6 +118,7 @@ export default function RequestResultsScreen(): JSX.Element {
   const busTripsQuery = useBusTrips({
     origin,
     destination,
+    date,
     enabled: resultsMode === 'all' || resultsMode === 'bus',
   });
 

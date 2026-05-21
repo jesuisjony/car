@@ -10,6 +10,19 @@ export const busPaymentMethodSchema = z.enum(['card', 'mercado_pago', 'modo', 't
 
 export const busPassengerTypeSchema = z.enum(['adult', 'kid', 'older']);
 
+export const busBookingProviderSchema = z.enum(['demo', 'p10', 'official']);
+
+export const busReservationStatusSchema = z.enum([
+  'draft',
+  'seat_held',
+  'passenger_data_loaded',
+  'pending_payment',
+  'handoff_required',
+  'confirmed',
+  'expired',
+  'failed',
+]);
+
 export const busPassengerGenderSchema = z.enum([
   'female',
   'male',
@@ -42,6 +55,7 @@ export const busCompanySchema = z.object({
 
 export const busTripSummarySchema = z.object({
   id: z.string().min(1),
+  provider: busBookingProviderSchema.optional(),
   company: busCompanySchema,
   originCity: z.string().min(1),
   destinationCity: z.string().min(1),
@@ -107,11 +121,43 @@ export const busCheckoutRequestSchema = z.object({
   paymentMethod: busPaymentMethodSchema,
 });
 
+export const busCreateReservationRequestSchema = busCheckoutRequestSchema.omit({
+  paymentMethod: true,
+});
+
+export const busBookingProviderCapabilitiesSchema = z.object({
+  provider: busBookingProviderSchema,
+  searchTrips: z.boolean(),
+  tripDetails: z.boolean(),
+  seatMap: z.boolean(),
+  createReservation: z.boolean(),
+  loadPassengerData: z.boolean(),
+  payment: z.boolean(),
+  officialIntegrationRequired: z.boolean(),
+});
+
+export const busReservationSchema = z.object({
+  id: z.string().min(1),
+  status: busReservationStatusSchema,
+  provider: busBookingProviderSchema,
+  tripId: z.string().min(1),
+  seatNumber: z.string().min(1),
+  seatType: z.string().min(1),
+  passengerName: z.string().min(1),
+  passenger: busPassengerDetailsSchema,
+  totalArsCents: z.number().int().positive(),
+  providerReservationId: z.string().min(1).nullable(),
+  handoffUrl: z.string().url().nullable(),
+  paymentRequired: z.boolean(),
+});
+
 export type BusSeatType = z.infer<typeof busSeatTypeSchema>;
 export type BusAmenity = z.infer<typeof busAmenitySchema>;
 export type BusDocumentType = z.infer<typeof busDocumentTypeSchema>;
 export type BusPaymentMethod = z.infer<typeof busPaymentMethodSchema>;
 export type BusPassengerType = z.infer<typeof busPassengerTypeSchema>;
+export type BusBookingProvider = z.infer<typeof busBookingProviderSchema>;
+export type BusReservationStatus = z.infer<typeof busReservationStatusSchema>;
 export type BusPassengerGender = z.infer<typeof busPassengerGenderSchema>;
 export type BusSeatPrice = z.infer<typeof busSeatPriceSchema>;
 export type BusCompany = z.infer<typeof busCompanySchema>;
@@ -121,3 +167,6 @@ export type BusLowestPriceReference = z.infer<typeof busLowestPriceReferenceSche
 export type BusPriceReferenceResponse = z.infer<typeof busPriceReferenceResponseSchema>;
 export type BusPassengerDetails = z.infer<typeof busPassengerDetailsSchema>;
 export type BusCheckoutRequest = z.infer<typeof busCheckoutRequestSchema>;
+export type BusCreateReservationRequest = z.infer<typeof busCreateReservationRequestSchema>;
+export type BusBookingProviderCapabilities = z.infer<typeof busBookingProviderCapabilitiesSchema>;
+export type BusReservation = z.infer<typeof busReservationSchema>;

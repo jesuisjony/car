@@ -9,13 +9,18 @@ import type {
 
 import { apiRequest } from './api';
 
-export function useBusTrips(input: { origin: string; destination: string; enabled?: boolean }) {
+export function useBusTrips(input: {
+  origin: string;
+  destination: string;
+  date?: string;
+  enabled?: boolean;
+}) {
   return useQuery<{
     items: BusTripSummary[];
     total: number;
     enabled: boolean;
   }>({
-    queryKey: ['bus', 'trips', input.origin, input.destination],
+    queryKey: ['bus', 'trips', input.origin, input.destination, input.date],
     queryFn: () => {
       const searchParams = new URLSearchParams();
 
@@ -25,6 +30,10 @@ export function useBusTrips(input: { origin: string; destination: string; enable
 
       if (input.destination.trim()) {
         searchParams.set('destination', input.destination.trim());
+      }
+
+      if (input.date?.trim()) {
+        searchParams.set('date', input.date.trim());
       }
 
       const search = searchParams.toString();

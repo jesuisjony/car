@@ -30,6 +30,12 @@ const DEFAULT_ORIGIN = 'Buenos Aires';
 
 type OfferSheet = 'origin' | 'destination' | 'date' | null;
 
+type OfferHomeScreenProps = {
+  showBottomNav?: boolean;
+  testID?: string;
+  onRequestModePress?: () => void;
+};
+
 function formatCurrency(currency: string | undefined, value: number | undefined): string {
   return `${currency ?? 'ARS'} ${(value ?? 0).toLocaleString('es-AR')}`;
 }
@@ -52,7 +58,11 @@ function formatHomeDateLabel(value: string): string {
   return value;
 }
 
-export function OfferHomeScreen(): JSX.Element {
+export function OfferHomeScreen({
+  showBottomNav = true,
+  testID,
+  onRequestModePress,
+}: OfferHomeScreenProps): JSX.Element {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { user: sessionUser } = useAuthSession();
@@ -179,6 +189,15 @@ export function OfferHomeScreen(): JSX.Element {
     setActiveSheet('date');
   };
 
+  const handleRequestModePress = (): void => {
+    if (onRequestModePress) {
+      onRequestModePress();
+      return;
+    }
+
+    router.push('/request');
+  };
+
   const banner = (() => {
     if (nextAction === 'create_driver_profile' || nextAction === 'start_identity_verification') {
       return (
@@ -217,14 +236,16 @@ export function OfferHomeScreen(): JSX.Element {
   })();
 
   return (
-    <View style={styles.screen}>
+    <View testID={testID} style={styles.screen}>
       <ScrollView
         style={{ flex: 1 }}
         contentContainerStyle={{
           paddingTop: topGlassScrollPaddingTop(insets.top),
           paddingHorizontal: 24,
           gap: 16,
-          paddingBottom: Math.max(insets.bottom, 16) + 112,
+          paddingBottom: showBottomNav
+            ? Math.max(insets.bottom, 16) + 112
+            : Math.max(insets.bottom, 16) + 32,
         }}
       >
         <UserGreeting
@@ -268,7 +289,7 @@ export function OfferHomeScreen(): JSX.Element {
           value="offer"
           onChange={(value) => {
             if (value === 'request') {
-              router.push('/request');
+              handleRequestModePress();
             }
           }}
         />
@@ -334,7 +355,7 @@ export function OfferHomeScreen(): JSX.Element {
 
       <TopGlassScrollOverlay />
 
-      <RequestBottomNav />
+      {showBottomNav ? <RequestBottomNav /> : null}
 
       {activeSheet === 'origin' && (
         <RequestBottomSheet title="Ciudad de origen" onClosePress={handleCloseSheet}>

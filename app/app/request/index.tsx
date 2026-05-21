@@ -1,5 +1,5 @@
-import { RequestHomeScreen } from '../../src/components/request/RequestHomeScreen';
+import { HomeModeScreen } from '../../src/components/home/HomeModeScreen';
 
 export default function RequestIndexScreen(): JSX.Element {
-  return <RequestHomeScreen />;
+  return <HomeModeScreen initialMode="request" />;
 }

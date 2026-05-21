@@ -169,6 +169,8 @@ type RequestHomeContentProps = {
   seatsLabel?: string;
   userName?: string;
   userInitials?: string;
+  searchCornerPillLabel?: string;
+  searchCornerPillAccessibilityLabel?: string;
   belowSearchContent?: ReactNode;
   recentRoutes?: Array<{ id: string; from: string; to: string; subtitle: string; price: string }>;
   upcomingTrips?: Array<{
@@ -185,6 +187,7 @@ type RequestHomeContentProps = {
   onDatePress?: () => void;
   onSeatsPress?: () => void;
   onSearchPress?: () => void;
+  onSearchCornerPillPress?: () => void;
   onOfferPress?: () => void;
 };
 
@@ -195,6 +198,8 @@ export function RequestHomeContent({
   seatsLabel = '1 asiento',
   userName = 'Viajero',
   userInitials = '—',
+  searchCornerPillLabel,
+  searchCornerPillAccessibilityLabel,
   belowSearchContent,
   recentRoutes,
   upcomingTrips,
@@ -203,6 +208,7 @@ export function RequestHomeContent({
   onDatePress,
   onSeatsPress,
   onSearchPress,
+  onSearchCornerPillPress,
   onOfferPress,
 }: RequestHomeContentProps): JSX.Element {
   return (
@@ -227,11 +233,14 @@ export function RequestHomeContent({
         destination={destination}
         dateLabel={dateLabel}
         seatsLabel={seatsLabel}
+        cornerPillLabel={searchCornerPillLabel}
+        cornerPillAccessibilityLabel={searchCornerPillAccessibilityLabel}
         onOriginPress={onOriginPress}
         onDestinationPress={onDestinationPress}
         onDatePress={onDatePress}
         onSeatsPress={onSeatsPress}
         onSearchPress={onSearchPress}
+        onCornerPillPress={onSearchCornerPillPress}
       />
 
       {belowSearchContent}
