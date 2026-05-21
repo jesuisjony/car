@@ -1,0 +1,176 @@
+import { describe, expect, it } from 'vitest';
+
+import { createApiApp } from '../../src/app';
+import { demoBusTrips } from '../../src/fixtures/demo-data';
+
+function getDateKey(value: string): string {
+  const date = new Date(value);
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'America/Argentina/Buenos_Aires',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(date);
+  const year = parts.find((part) => part.type === 'year')?.value;
+  const month = parts.find((part) => part.type === 'month')?.value;
+  const day = parts.find((part) => part.type === 'day')?.value;
+
+  if (!year || !month || !day) {
+    throw new Error('Could not format bus trip departure date');
+  }
+
+  return [year, month, day].join('-');
+}
+
+describe('bus routes', () => {
+  it('filters demo bus trips by origin and destination query params', async () => {
+    const app = await createApiApp({ bootstrapDatabase: false });
+
+    const response = await app.handle(
+      new Request('http://localhost/bus/trips?origin=Buenos%20Aires&destination=Pinamar'),
+    );
+
+    expect(response.status).toBe(200);
+
+    const body = (await response.json()) as {
+      items: Array<{
+        id: string;
+        company: { name: string };
+        departureTerminal: string;
+        destinationTerminal: string;
+        seatPrices: Array<{ label: string; priceArsCents: number }>;
+      }>;
+      total: number;
+      enabled: boolean;
+    };
+
+    expect(body.enabled).toBe(true);
+    expect(body.total).toBe(1);
+    expect(body.items[0]).toMatchObject({
+      id: 'bus-1002',
+      company: { name: 'Plusmar' },
+      departureTerminal: 'Terminal Retiro, plataforma 28',
+      destinationTerminal: 'Terminal Pinamar, dársena 3',
+    });
+    expect(body.items[0]?.seatPrices.length).toBeGreaterThan(1);
+  });
+
+  it('returns the lowest bus price reference for a route and day', async () => {
+    const app = await createApiApp({ bootstrapDatabase: false });
+    const pinamarTrip = demoBusTrips.find((trip) => trip.id === 'bus-1002');
+
+    if (!pinamarTrip) {
+      throw new Error('Demo Pinamar bus trip is missing');
+    }
+
+    const date = getDateKey(pinamarTrip.departureAt);
+    const response = await app.handle(
+      new Request(
+        `http://localhost/bus/price-reference?origin=Buenos%20Aires&destination=Pinamar&date=${date}`,
+      ),
+    );
+
+    expect(response.status).toBe(200);
+
+    const body = (await response.json()) as {
+      enabled: boolean;
+      reference: {
+        lowestPriceArsCents: number;
+        companyName: string;
+        seatTypeLabel: string;
+        date: string;
+      } | null;
+    };
+
+    expect(body.enabled).toBe(true);
+    expect(body.reference).toMatchObject({
+      lowestPriceArsCents: 31_200_00,
+      companyName: 'Plusmar',
+      seatTypeLabel: 'Semi cama',
+      date,
+    });
+  });
+
+  it('returns bus trip details with seat inventory', async () => {
+    const app = await createApiApp({ bootstrapDatabase: false });
+
+    const response = await app.handle(new Request('http://localhost/bus/trips/bus-1001'));
+
+    expect(response.status).toBe(200);
+
+    const body = (await response.json()) as {
+      trip: {
+        id: string;
+        amenities: string[];
+        terms: string[];
+        deckCount: number;
+        seats: Array<{ number: string; deck: number; available: boolean }>;
+      };
+    };
+
+    expect(body.trip.id).toBe('bus-1001');
+    expect(body.trip.deckCount).toBe(2);
+    expect(body.trip.amenities).toContain('bathroom');
+    expect(body.trip.terms.length).toBeGreaterThan(2);
+    expect(body.trip.seats).toContainEqual({
+      number: '02',
+      seatTypeId: 'bus-1001-cama',
+      deck: 1,
+      available: false,
+    });
+    expect(body.trip.seats).toContainEqual({
+      number: '25',
+      seatTypeId: 'bus-1001-semi',
+      deck: 2,
+      available: true,
+    });
+    expect(body.trip.seats.length).toBe(56);
+  });
+
+  it('accepts a valid demo checkout without KYC', async () => {
+    const app = await createApiApp({ bootstrapDatabase: false });
+
+    const response = await app.handle(
+      new Request('http://localhost/bus/checkout', {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+        },
+        body: JSON.stringify({
+          tripId: 'bus-1001',
+          seatTypeId: 'bus-1001-cama',
+          seatNumber: '01',
+          passenger: {
+            name: 'Cecilia Greirson',
+            email: 'cecilia@example.com',
+            phone: '+54 9 11 2345-6789',
+            document: {
+              issuanceCountry: 'AR',
+              type: 'dni',
+              number: '30123456',
+            },
+          },
+          paymentMethod: 'mercado_pago',
+        }),
+      }),
+    );
+
+    expect(response.status).toBe(200);
+
+    const body = (await response.json()) as {
+      booking: {
+        status: string;
+        tripId: string;
+        seatNumber: string;
+        paymentMethod: string;
+      };
+    };
+
+    expect(body.booking).toMatchObject({
+      status: 'confirmed',
+      tripId: 'bus-1001',
+      seatNumber: '01',
+      paymentMethod: 'mercado_pago',
+    });
+  });
+});

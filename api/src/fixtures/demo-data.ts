@@ -4,7 +4,7 @@
 // When real DB queries replace these, only the route handlers change.
 // ─────────────────────────────────────────────────────────────
 
-import type { LatLng, LuggageCapacity } from '@car/shared';
+import type { BusTripDetail, BusTripSummary, LatLng, LuggageCapacity } from '@car/shared';
 
 type DemoUser = {
   id: string;
@@ -628,6 +628,236 @@ export const demoRideDetails = new Map([
     },
   ],
 ]);
+
+// ─── Bus trips (ticketing demo inventory) ───────────────────
+
+const retiroMarDeAjoDeparture = new Date(Date.now() + 3 * 3600000);
+const retiroMarDeAjoArrival = new Date(retiroMarDeAjoDeparture.getTime() + 5 * 3600000);
+const retiroPinamarDeparture = new Date(Date.now() + 8 * 3600000);
+const retiroPinamarArrival = new Date(retiroPinamarDeparture.getTime() + 4.75 * 3600000);
+const retiroBarilocheDeparture = new Date(Date.now() + 30 * 3600000);
+const retiroBarilocheArrival = new Date(retiroBarilocheDeparture.getTime() + 22 * 3600000);
+
+function createBusSeats(input: {
+  semiCamaId: string;
+  camaId: string;
+  suiteId?: string;
+  unavailable: string[];
+  deckCount?: number;
+}): BusTripDetail['seats'] {
+  const unavailableSeats = new Set(input.unavailable);
+  const deckCount = input.deckCount === 1 ? 1 : 2;
+  const seatsPerDeck = deckCount === 2 ? [12, 44] : [44];
+  let nextSeatNumber = 1;
+
+  return seatsPerDeck.flatMap((seatCount, deckIndex) =>
+    Array.from({ length: seatCount }, () => {
+      const numericSeat = nextSeatNumber;
+      const number = String(nextSeatNumber).padStart(2, '0');
+      const deck = deckIndex + 1;
+      nextSeatNumber += 1;
+
+      const seatTypeId =
+        input.suiteId && numericSeat <= 4
+          ? input.suiteId
+          : numericSeat <= 24
+            ? input.camaId
+            : input.semiCamaId;
+
+      return {
+        number,
+        seatTypeId,
+        deck,
+        available: !unavailableSeats.has(number),
+      };
+    }),
+  );
+}
+
+export const demoBusTrips: BusTripSummary[] = [
+  {
+    id: 'bus-1001',
+    company: {
+      id: 'company-andesmar',
+      name: 'Andesmar',
+      legalName: 'Andesmar S.A.',
+      fiscalAddress: 'Av. Antártida Argentina 1175, Retiro, CABA',
+      logoText: 'AN',
+    },
+    originCity: 'Buenos Aires',
+    destinationCity: 'Mar de Ajo',
+    departureTerminal: 'Terminal Retiro, plataforma 42',
+    destinationTerminal: 'Terminal Mar de Ajó, boletería 6',
+    departureAt: retiroMarDeAjoDeparture.toISOString(),
+    arrivalAt: retiroMarDeAjoArrival.toISOString(),
+    duration: '5h 00m',
+    amenities: ['ticket', 'recline', 'air', 'bathroom', 'drinks'],
+    deckCount: 2,
+    seatPrices: [
+      {
+        id: 'bus-1001-semi',
+        type: 'semi-cama',
+        label: 'Semi cama',
+        description: 'Butaca reclinable 140 grados',
+        priceArsCents: 28_500_00,
+        availableSeats: 31,
+        promotion: {
+          label: 'Promoción',
+          originalPriceArsCents: 32_000_00,
+        },
+      },
+      {
+        id: 'bus-1001-cama',
+        type: 'cama',
+        label: 'Cama ejecutivo',
+        description: 'Butaca amplia reclinable 160 grados',
+        priceArsCents: 34_900_00,
+        availableSeats: 18,
+      },
+    ],
+    terms: [
+      'El pasaje es nominativo e intransferible.',
+      'Presentá documento físico o digital antes de abordar.',
+      'Cambios permitidos hasta 6 horas antes de la salida, sujetos a disponibilidad.',
+      'El equipaje incluido es un bolso de mano y una valija en bodega.',
+    ],
+    hasPromotion: true,
+    lowSeats: false,
+  },
+  {
+    id: 'bus-1002',
+    company: {
+      id: 'company-plusmar',
+      name: 'Plusmar',
+      legalName: 'Transportes Automotores Plusmar S.A.',
+      fiscalAddress: 'Av. Ramos Mejía 1680, Retiro, CABA',
+      logoText: 'PL',
+    },
+    originCity: 'Buenos Aires',
+    destinationCity: 'Pinamar',
+    departureTerminal: 'Terminal Retiro, plataforma 28',
+    destinationTerminal: 'Terminal Pinamar, dársena 3',
+    departureAt: retiroPinamarDeparture.toISOString(),
+    arrivalAt: retiroPinamarArrival.toISOString(),
+    duration: '4h 45m',
+    amenities: ['ticket', 'recline', 'air', 'bathroom'],
+    deckCount: 2,
+    seatPrices: [
+      {
+        id: 'bus-1002-semi',
+        type: 'semi-cama',
+        label: 'Semi cama',
+        description: 'Servicio directo con aire',
+        priceArsCents: 31_200_00,
+        availableSeats: 31,
+      },
+      {
+        id: 'bus-1002-cama',
+        type: 'cama',
+        label: 'Cama',
+        description: 'Mayor inclinación y apoyo de piernas',
+        priceArsCents: 39_500_00,
+        availableSeats: 19,
+      },
+    ],
+    terms: [
+      'El pasaje queda confirmado al aprobarse el pago.',
+      'La empresa puede solicitar DNI, pasaporte o documento extranjero vigente.',
+      'Presentate 30 minutos antes de la salida.',
+    ],
+    hasPromotion: false,
+    lowSeats: false,
+  },
+  {
+    id: 'bus-1003',
+    company: {
+      id: 'company-via-bariloche',
+      name: 'Via Bariloche',
+      legalName: 'Via Bariloche S.R.L.',
+      fiscalAddress: 'Av. Corrientes 980, CABA',
+      logoText: 'VB',
+    },
+    originCity: 'Buenos Aires',
+    destinationCity: 'Bariloche',
+    departureTerminal: 'Terminal Retiro, plataforma 51',
+    destinationTerminal: 'Terminal Bariloche, acceso norte',
+    departureAt: retiroBarilocheDeparture.toISOString(),
+    arrivalAt: retiroBarilocheArrival.toISOString(),
+    duration: '22h 00m',
+    amenities: ['ticket', 'recline', 'air', 'bathroom', 'drinks'],
+    deckCount: 2,
+    seatPrices: [
+      {
+        id: 'bus-1003-semi',
+        type: 'semi-cama',
+        label: 'Semi cama',
+        description: 'Servicio nocturno estándar',
+        priceArsCents: 82_000_00,
+        availableSeats: 29,
+      },
+      {
+        id: 'bus-1003-cama',
+        type: 'cama',
+        label: 'Cama',
+        description: 'Butaca cama con manta',
+        priceArsCents: 98_500_00,
+        availableSeats: 16,
+      },
+      {
+        id: 'bus-1003-suite',
+        type: 'suite',
+        label: 'Suite',
+        description: 'Máxima reclinación y servicio abordo',
+        priceArsCents: 126_000_00,
+        availableSeats: 2,
+        promotion: {
+          label: 'Promoción',
+          originalPriceArsCents: 138_000_00,
+        },
+      },
+    ],
+    terms: [
+      'El pasaje incluye una valija en bodega de hasta 15 kg.',
+      'Cambios y devoluciones dependen de la política vigente de la empresa.',
+      'Menores de edad deben viajar con autorización correspondiente.',
+    ],
+    hasPromotion: true,
+    lowSeats: true,
+  },
+];
+
+export const demoBusTripDetails = new Map<string, BusTripDetail>(
+  demoBusTrips.map((trip) => {
+    const fallbackSeat = trip.seatPrices[0];
+
+    if (!fallbackSeat) {
+      throw new Error(`Demo bus trip ${trip.id} must define at least one seat price`);
+    }
+
+    const semiCama = trip.seatPrices.find((seat) => seat.type === 'semi-cama');
+    const cama = trip.seatPrices.find((seat) => seat.type === 'cama');
+    const suite = trip.seatPrices.find((seat) => seat.type === 'suite');
+
+    return [
+      trip.id,
+      {
+        ...trip,
+        seats: createBusSeats({
+          semiCamaId: semiCama?.id ?? fallbackSeat.id,
+          camaId: cama?.id ?? fallbackSeat.id,
+          suiteId: suite?.id,
+          deckCount: trip.deckCount,
+          unavailable:
+            trip.id === 'bus-1001'
+              ? ['02', '05', '06', '10', '17', '24', '31']
+              : trip.id === 'bus-1002'
+                ? ['01', '08', '12', '18', '19', '33']
+                : ['03', '04', '07', '11', '16', '22', '26', '29', '34'],
+        }),
+      },
+    ];
+  }),
+);
 
 // ─── Trips (passenger bookings) ─────────────────────────────
 
