@@ -245,6 +245,7 @@ export const busRoutes = new Elysia({ prefix: '/bus' })
         seatNumber: resolved.seat.number,
         seatType: resolved.seatType.label,
         passengerName: parsed.data.passenger.name,
+        passenger: parsed.data.passenger,
         paymentMethod: parsed.data.paymentMethod,
         totalArsCents: resolved.seatType.priceArsCents,
       },

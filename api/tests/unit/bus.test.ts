@@ -141,9 +141,13 @@ describe('bus routes', () => {
           seatTypeId: 'bus-1001-cama',
           seatNumber: '01',
           passenger: {
+            passengerType: 'adult',
             name: 'Cecilia Greirson',
             email: 'cecilia@example.com',
             phone: '+54 9 11 2345-6789',
+            dateOfBirth: '1990-05-21',
+            nationality: 'AR',
+            gender: 'female',
             document: {
               issuanceCountry: 'AR',
               type: 'dni',
@@ -162,6 +166,12 @@ describe('bus routes', () => {
         status: string;
         tripId: string;
         seatNumber: string;
+        passenger: {
+          passengerType: string;
+          dateOfBirth: string;
+          nationality: string;
+          gender: string;
+        };
         paymentMethod: string;
       };
     };
@@ -170,6 +180,12 @@ describe('bus routes', () => {
       status: 'confirmed',
       tripId: 'bus-1001',
       seatNumber: '01',
+      passenger: {
+        passengerType: 'adult',
+        dateOfBirth: '1990-05-21',
+        nationality: 'AR',
+        gender: 'female',
+      },
       paymentMethod: 'mercado_pago',
     });
   });

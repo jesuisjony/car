@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@car/ui';
 
@@ -186,6 +186,13 @@ function formatShortDate(value: Date): string {
     .padStart(2, '0')}/${value.getFullYear().toString().slice(-2)}`;
 }
 
+function formatIsoDate(value: Date): string {
+  return `${value.getFullYear()}-${(value.getMonth() + 1).toString().padStart(2, '0')}-${value
+    .getDate()
+    .toString()
+    .padStart(2, '0')}`;
+}
+
 function formatLabelDate(value: Date, today: Date): string {
   if (isSameLocalDay(value, today)) {
     return 'Hoy';
@@ -230,6 +237,20 @@ function parseCalendarDate(value: string | undefined, today: Date): Date {
     return startOfLocalDay(new Date(year, month, day));
   }
 
+  const isoDateMatch = value.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+
+  if (isoDateMatch) {
+    const yearValue = isoDateMatch[1];
+    const monthValue = isoDateMatch[2];
+    const dayValue = isoDateMatch[3];
+
+    if (!yearValue || !monthValue || !dayValue) {
+      return today;
+    }
+
+    return startOfLocalDay(new Date(Number(yearValue), Number(monthValue) - 1, Number(dayValue)));
+  }
+
   const labelDateMatch = value.toLowerCase().match(/(\d{1,2}) de ([a-záéíóúñ]+)/);
 
   if (labelDateMatch) {
@@ -271,10 +292,12 @@ export function CalendarSheet({
   initialDate,
   onApply,
   outputFormat = 'label',
+  mode = 'trip',
 }: {
   initialDate?: string;
   onApply: (date: string) => void;
-  outputFormat?: 'label' | 'short';
+  outputFormat?: 'label' | 'short' | 'iso';
+  mode?: 'trip' | 'dateOfBirth';
 }): JSX.Element {
   const [today] = useState(() => startOfLocalDay(new Date()));
   const initialSelectedDate = parseCalendarDate(initialDate, today);
@@ -300,12 +323,19 @@ export function CalendarSheet({
   const [quickPick, setQuickPick] = useState<'today' | 'tomorrow' | 'weekend' | null>(
     getQuickPickForDate(initialSelectedDate),
   );
+  const [birthPickerStep, setBirthPickerStep] = useState<'year' | 'month' | 'day'>(
+    mode === 'dateOfBirth' ? 'year' : 'day',
+  );
   const calendarCells = createMonthCells(visibleMonth.getFullYear(), visibleMonth.getMonth());
   const calendarRows = Array.from({ length: Math.ceil(calendarCells.length / 7) }, (_, index) =>
     calendarCells.slice(index * 7, index * 7 + 7),
   );
   const formatDate = (value: Date): string =>
-    outputFormat === 'short' ? formatShortDate(value) : formatLabelDate(value, today);
+    outputFormat === 'iso'
+      ? formatIsoDate(value)
+      : outputFormat === 'short'
+        ? formatShortDate(value)
+        : formatLabelDate(value, today);
   const handleSelectDate = (
     nextDate: Date,
     value: string,
@@ -321,53 +351,177 @@ export function CalendarSheet({
       return new Date(currentMonth.getFullYear(), currentMonth.getMonth() + offset, 1);
     });
   };
+  const handleSelectBirthYear = (year: number): void => {
+    setVisibleMonth((currentMonth) => new Date(year, currentMonth.getMonth(), 1));
+    setBirthPickerStep('month');
+  };
+  const handleSelectBirthMonth = (month: number): void => {
+    setVisibleMonth((currentMonth) => new Date(currentMonth.getFullYear(), month, 1));
+    setBirthPickerStep('day');
+  };
   const tomorrow = addDays(today, 1);
   const weekend = getNextSaturday(today);
   const visibleMonthName = monthNames[visibleMonth.getMonth()] ?? '';
   const monthTitle = `${visibleMonthName.replace(/^./, (letter) =>
     letter.toUpperCase(),
   )} ${visibleMonth.getFullYear()}`;
+  const birthYearOptions = Array.from({ length: 110 }, (_, index) => today.getFullYear() - index);
+
+  if (mode === 'dateOfBirth' && birthPickerStep === 'year') {
+    return (
+      <>
+        <Text style={calendarStyles.stepDescription}>Primero elegí el año de nacimiento.</Text>
+        <ScrollView
+          style={calendarStyles.yearList}
+          contentContainerStyle={calendarStyles.yearListContent}
+          showsVerticalScrollIndicator={false}
+        >
+          <View style={calendarStyles.yearGrid}>
+            {birthYearOptions.map((year) => {
+              const selected = year === visibleMonth.getFullYear();
+
+              return (
+                <Pressable
+                  key={year}
+                  accessibilityRole="button"
+                  onPress={() => handleSelectBirthYear(year)}
+                  style={[
+                    calendarStyles.yearCell,
+                    selected ? calendarStyles.optionCellSelected : null,
+                  ]}
+                >
+                  <Text
+                    style={[
+                      calendarStyles.optionCellText,
+                      selected ? calendarStyles.optionCellTextSelected : null,
+                    ]}
+                  >
+                    {year}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        </ScrollView>
+      </>
+    );
+  }
+
+  if (mode === 'dateOfBirth' && birthPickerStep === 'month') {
+    return (
+      <>
+        <Text style={calendarStyles.stepDescription}>
+          Año {visibleMonth.getFullYear()} seleccionado. Ahora elegí el mes.
+        </Text>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => setBirthPickerStep('year')}
+          style={calendarStyles.backStepButton}
+        >
+          <Icon name="chevronLeft" size={16} color={requestColors.secondary} strokeWidth={2.5} />
+          <Text style={calendarStyles.backStepText}>Cambiar año</Text>
+        </Pressable>
+        <View style={calendarStyles.monthGrid}>
+          {monthNames.map((monthName, month) => {
+            const selected = month === visibleMonth.getMonth();
+
+            return (
+              <Pressable
+                key={monthName}
+                accessibilityRole="button"
+                onPress={() => handleSelectBirthMonth(month)}
+                style={[
+                  calendarStyles.monthCell,
+                  selected ? calendarStyles.optionCellSelected : null,
+                ]}
+              >
+                <Text
+                  style={[
+                    calendarStyles.optionCellText,
+                    selected ? calendarStyles.optionCellTextSelected : null,
+                  ]}
+                >
+                  {monthName.replace(/^./, (letter) => letter.toUpperCase())}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      </>
+    );
+  }
 
   return (
     <>
-      <View style={calendarStyles.quickRow}>
-        <SelectionChip
-          selected={quickPick === 'today'}
-          onPress={() => handleSelectDate(today, formatDate(today), 'today')}
-        >
-          Hoy
-        </SelectionChip>
-        <SelectionChip
-          selected={quickPick === 'tomorrow'}
-          onPress={() => handleSelectDate(tomorrow, formatDate(tomorrow), 'tomorrow')}
-        >
-          Mañana
-        </SelectionChip>
-        <SelectionChip
-          selected={quickPick === 'weekend'}
-          onPress={() => handleSelectDate(weekend, formatDate(weekend), 'weekend')}
-        >
-          Este finde
-        </SelectionChip>
-      </View>
+      {mode === 'trip' ? (
+        <View style={calendarStyles.quickRow}>
+          <SelectionChip
+            selected={quickPick === 'today'}
+            onPress={() => handleSelectDate(today, formatDate(today), 'today')}
+          >
+            Hoy
+          </SelectionChip>
+          <SelectionChip
+            selected={quickPick === 'tomorrow'}
+            onPress={() => handleSelectDate(tomorrow, formatDate(tomorrow), 'tomorrow')}
+          >
+            Mañana
+          </SelectionChip>
+          <SelectionChip
+            selected={quickPick === 'weekend'}
+            onPress={() => handleSelectDate(weekend, formatDate(weekend), 'weekend')}
+          >
+            Este finde
+          </SelectionChip>
+        </View>
+      ) : (
+        <View style={calendarStyles.dayStepHeader}>
+          <Text style={calendarStyles.stepDescription}>
+            {visibleMonth.getFullYear()} ·{' '}
+            {visibleMonthName.replace(/^./, (letter) => letter.toUpperCase())}. Ahora elegí el día.
+          </Text>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => setBirthPickerStep('month')}
+            style={calendarStyles.backStepButton}
+          >
+            <Icon name="chevronLeft" size={16} color={requestColors.secondary} strokeWidth={2.5} />
+            <Text style={calendarStyles.backStepText}>Cambiar mes</Text>
+          </Pressable>
+        </View>
+      )}
 
       <View style={calendarStyles.monthHeader}>
         <Text style={calendarStyles.monthTitle}>{monthTitle}</Text>
         <View style={calendarStyles.monthControls}>
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => handleMonthChange(-1)}
-            style={calendarStyles.monthArrowButton}
-          >
-            <Icon name="chevronLeft" size={17} color={requestColors.secondary} strokeWidth={2.5} />
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => handleMonthChange(1)}
-            style={calendarStyles.monthArrowButton}
-          >
-            <Icon name="chevronRight" size={17} color={requestColors.secondary} strokeWidth={2.5} />
-          </Pressable>
+          {mode === 'trip' ? (
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => handleMonthChange(-1)}
+              style={calendarStyles.monthArrowButton}
+            >
+              <Icon
+                name="chevronLeft"
+                size={17}
+                color={requestColors.secondary}
+                strokeWidth={2.5}
+              />
+            </Pressable>
+          ) : null}
+          {mode === 'trip' ? (
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => handleMonthChange(1)}
+              style={calendarStyles.monthArrowButton}
+            >
+              <Icon
+                name="chevronRight"
+                size={17}
+                color={requestColors.secondary}
+                strokeWidth={2.5}
+              />
+            </Pressable>
+          ) : null}
         </View>
       </View>
 
@@ -440,6 +594,81 @@ const calendarStyles = StyleSheet.create({
   quickRow: {
     flexDirection: 'row',
     gap: 8,
+  },
+  stepDescription: {
+    color: requestColors.secondary,
+    fontSize: 13,
+    lineHeight: 18,
+    fontWeight: '800',
+  },
+  dayStepHeader: {
+    gap: 8,
+  },
+  backStepButton: {
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingVertical: 2,
+  },
+  backStepText: {
+    color: requestColors.secondary,
+    fontSize: 13,
+    lineHeight: 18,
+    fontWeight: '900',
+  },
+  yearList: {
+    flex: 1,
+    minHeight: 0,
+  },
+  yearListContent: {
+    paddingBottom: 20,
+  },
+  yearGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    paddingBottom: 4,
+  },
+  yearCell: {
+    width: '23%',
+    minWidth: 66,
+    height: 42,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: requestColors.border,
+    borderRadius: 12,
+    backgroundColor: requestColors.surface,
+  },
+  monthGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  monthCell: {
+    width: '31%',
+    minWidth: 92,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: requestColors.border,
+    borderRadius: 12,
+    backgroundColor: requestColors.surface,
+  },
+  optionCellSelected: {
+    borderColor: requestColors.primary,
+    backgroundColor: requestColors.primary,
+  },
+  optionCellText: {
+    color: requestColors.primary,
+    fontSize: 14,
+    lineHeight: 18,
+    fontWeight: '900',
+  },
+  optionCellTextSelected: {
+    color: requestColors.surface,
   },
   monthHeader: {
     height: 32,

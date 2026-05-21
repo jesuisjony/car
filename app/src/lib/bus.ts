@@ -86,6 +86,7 @@ export function createBusCheckout(input: BusCheckoutRequest) {
       seatNumber: string;
       seatType: string;
       passengerName: string;
+      passenger: BusCheckoutRequest['passenger'];
       paymentMethod: string;
       totalArsCents: number;
     };
