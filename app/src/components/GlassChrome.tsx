@@ -1,28 +1,42 @@
 import { BlurView } from 'expo-blur';
 import type { PropsWithChildren } from 'react';
-import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Platform, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 type GlassSurfaceProps = PropsWithChildren<{
   className?: string;
+  fallbackColor?: string;
   intensity?: number;
   overlayColor?: string;
   style?: StyleProp<ViewStyle>;
 }>;
 
+const isAndroid = Platform.OS === 'android';
+
 export function GlassSurface({
   children,
   className,
+  fallbackColor = 'rgba(248, 246, 240, 0.76)',
   intensity = 48,
   overlayColor = 'rgba(255, 255, 255, 0.22)',
   style,
 }: GlassSurfaceProps): JSX.Element {
   return (
     <View className={className} style={[styles.surface, style]}>
-      <BlurView intensity={intensity} tint="light" style={StyleSheet.absoluteFill} />
+      {isAndroid ? (
+        <View
+          pointerEvents="none"
+          style={[StyleSheet.absoluteFill, { backgroundColor: fallbackColor }]}
+        />
+      ) : (
+        <BlurView intensity={intensity} tint="light" style={StyleSheet.absoluteFill} />
+      )}
       <View
         pointerEvents="none"
-        style={[StyleSheet.absoluteFill, { backgroundColor: overlayColor }]}
+        style={[
+          StyleSheet.absoluteFill,
+          { backgroundColor: isAndroid ? 'transparent' : overlayColor },
+        ]}
       />
       {children}
     </View>
@@ -51,9 +65,13 @@ export function TopGlassScrollOverlay({
 
   return (
     <View pointerEvents="none" style={[styles.topOverlay, { height: insets.top + chromeHeight }]}>
-      <BlurView intensity={34} tint="light" style={StyleSheet.absoluteFill} />
-      <View style={styles.topTint} />
-      <View style={styles.topSheen} />
+      {isAndroid ? (
+        <View style={[StyleSheet.absoluteFill, styles.androidTopFill]} />
+      ) : (
+        <BlurView intensity={34} tint="light" style={StyleSheet.absoluteFill} />
+      )}
+      <View style={isAndroid ? styles.androidTopTint : styles.topTint} />
+      <View style={isAndroid ? styles.androidTopSheen : styles.topSheen} />
       <View style={styles.topBorder} />
       {title ? (
         <View style={[styles.topTitleRow, { height: chromeHeight }]}>
@@ -75,6 +93,9 @@ const styles = StyleSheet.create({
   surface: {
     overflow: 'hidden',
   },
+  androidTopFill: {
+    backgroundColor: 'rgba(248, 246, 240, 0.74)',
+  },
   topOverlay: {
     position: 'absolute',
     top: 0,
@@ -87,6 +108,10 @@ const styles = StyleSheet.create({
     ...StyleSheet.absoluteFillObject,
     backgroundColor: 'rgba(248, 246, 240, 0.16)',
   },
+  androidTopTint: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(255, 255, 255, 0.2)',
+  },
   topSheen: {
     position: 'absolute',
     left: 0,
@@ -94,6 +119,14 @@ const styles = StyleSheet.create({
     bottom: 0,
     height: 22,
     backgroundColor: 'rgba(255, 255, 255, 0.1)',
+  },
+  androidTopSheen: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    height: 22,
+    backgroundColor: 'rgba(255, 255, 255, 0.16)',
   },
   topBorder: {
     position: 'absolute',

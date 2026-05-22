@@ -764,8 +764,15 @@ export function RequestBottomNav(): JSX.Element {
       style={[styles.bottomNavShell, { paddingBottom: Math.max(insets.bottom, 14) }]}
     >
       <View style={styles.bottomNav}>
-        <BlurView intensity={24} tint="default" style={StyleSheet.absoluteFill} />
-        <View pointerEvents="none" style={styles.bottomNavSheen} />
+        {Platform.OS === 'android' ? (
+          <View pointerEvents="none" style={styles.androidBottomNavFill} />
+        ) : (
+          <BlurView intensity={24} tint="default" style={StyleSheet.absoluteFill} />
+        )}
+        <View
+          pointerEvents="none"
+          style={Platform.OS === 'android' ? styles.androidBottomNavSheen : styles.bottomNavSheen}
+        />
         {items.map((item) => {
           const active =
             item.href === '/request'
@@ -791,21 +798,21 @@ export function RequestBottomNav(): JSX.Element {
 
                 router.push(item.href);
               }}
-              style={({ pressed }) => [
-                styles.navItem,
-                active ? styles.navItemActive : null,
-                getPressedFeedbackStyle(pressed),
-              ]}
+              style={({ pressed }) => [styles.navItem, getPressedFeedbackStyle(pressed)]}
             >
-              <Icon
-                name={item.iconName}
-                size={18}
-                color={active ? requestColors.primary : requestColors.secondary}
-                strokeWidth={2.25}
-              />
-              <Text style={[styles.navLabel, active ? styles.navLabelActive : null]}>
-                {item.label}
-              </Text>
+              <View style={styles.navItemContent}>
+                <View style={styles.navIconSlot}>
+                  <Icon
+                    name={item.iconName}
+                    size={18}
+                    color={active ? requestColors.primary : requestColors.secondary}
+                    strokeWidth={2.25}
+                  />
+                </View>
+                <Text style={[styles.navLabel, active ? styles.navLabelActive : null]}>
+                  {item.label}
+                </Text>
+              </View>
             </Pressable>
           );
         })}
@@ -1149,6 +1156,19 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     backgroundColor: 'rgba(255, 255, 255, 0.04)',
   },
+  androidBottomNavFill: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(244, 241, 234, 0.94)',
+  },
+  androidBottomNavSheen: {
+    position: 'absolute',
+    top: 0,
+    left: 18,
+    right: 18,
+    height: 24,
+    borderRadius: 999,
+    backgroundColor: 'rgba(255, 255, 255, 0.12)',
+  },
   navItem: {
     height: 52,
     minWidth: 0,
@@ -1157,16 +1177,22 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     borderRadius: 16,
   },
-  navItemActive: {
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.5)',
-    backgroundColor: 'rgba(236, 243, 158, 0.24)',
+  navItemContent: {
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  navIconSlot: {
+    width: 24,
+    height: 21,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   navLabel: {
     color: requestColors.secondary,
     fontSize: 12,
     lineHeight: 14,
     fontWeight: '600',
+    textAlign: 'center',
   },
   navLabelActive: {
     color: requestColors.primary,

@@ -13,7 +13,11 @@ import {
 import { createP10Client, UnsupportedProviderOperationError } from '@car/integrations-ar';
 
 import { demoBusTripDetails, demoBusTrips } from '../../fixtures/demo-data';
-import { getApiAnalyticsContext, getApiBooleanFeatureFlag } from '../../lib/analytics';
+import {
+  captureApiEvent,
+  getApiAnalyticsContext,
+  getApiBooleanFeatureFlag,
+} from '../../lib/analytics';
 import { normalizeSearchText } from '../trips/search-text';
 
 const SHORT_DATE_PATTERN = /^(\d{1,2})\/(\d{1,2})\/(\d{2}|\d{4})$/;
@@ -382,6 +386,15 @@ export const busRoutes = new Elysia({ prefix: '/bus' })
       );
 
       if (!enabled) {
+        captureApiEvent({
+          distinctId: analyticsContext.distinctId,
+          event: 'bus trips blocked by feature flag',
+          properties: {
+            provider: getBusTicketsProviderMode(),
+          },
+          sessionId: analyticsContext.sessionId,
+          sendFeatureFlags: true,
+        });
         return { items: [], total: 0, enabled };
       }
 
@@ -426,6 +439,20 @@ export const busRoutes = new Elysia({ prefix: '/bus' })
           liveBusTripCache.set(trip.id, trip);
         }
 
+        captureApiEvent({
+          distinctId: analyticsContext.distinctId,
+          event: 'bus trips searched',
+          properties: {
+            provider: result.provider,
+            origin_provided: Boolean(query.origin?.trim()),
+            destination_provided: Boolean(query.destination?.trim()),
+            date_provided: Boolean(query.date?.trim()),
+            result_count: result.total,
+          },
+          sessionId: analyticsContext.sessionId,
+          sendFeatureFlags: true,
+        });
+
         return {
           items: result.items,
           total: result.total,
@@ -440,6 +467,20 @@ export const busRoutes = new Elysia({ prefix: '/bus' })
           matchesBusCityFilter(trip.destinationCity, query.destination) &&
           matchesBusDateFilter(trip.departureAt, query.date),
       );
+
+      captureApiEvent({
+        distinctId: analyticsContext.distinctId,
+        event: 'bus trips searched',
+        properties: {
+          provider: 'demo',
+          origin_provided: Boolean(query.origin?.trim()),
+          destination_provided: Boolean(query.destination?.trim()),
+          date_provided: Boolean(query.date?.trim()),
+          result_count: items.length,
+        },
+        sessionId: analyticsContext.sessionId,
+        sendFeatureFlags: true,
+      });
 
       return {
         items,
@@ -465,6 +506,15 @@ export const busRoutes = new Elysia({ prefix: '/bus' })
       );
 
       if (!enabled) {
+        captureApiEvent({
+          distinctId: analyticsContext.distinctId,
+          event: 'bus price reference blocked by feature flag',
+          properties: {
+            provider: getBusTicketsProviderMode(),
+          },
+          sessionId: analyticsContext.sessionId,
+          sendFeatureFlags: true,
+        });
         return { enabled, reference: null };
       }
 
@@ -508,6 +558,20 @@ export const busRoutes = new Elysia({ prefix: '/bus' })
           liveBusTripCache.set(trip.id, trip);
         }
 
+        captureApiEvent({
+          distinctId: analyticsContext.distinctId,
+          event: 'bus price reference requested',
+          properties: {
+            provider: result.provider,
+            origin_provided: Boolean(query.origin?.trim()),
+            destination_provided: Boolean(query.destination?.trim()),
+            date_provided: Boolean(query.date?.trim()),
+            result_count: result.total,
+          },
+          sessionId: analyticsContext.sessionId,
+          sendFeatureFlags: true,
+        });
+
         return {
           enabled,
           reference: getLowestBusPriceReferenceFromTrips(result.items),
@@ -515,13 +579,29 @@ export const busRoutes = new Elysia({ prefix: '/bus' })
         };
       }
 
+      const reference = getLowestBusPriceReference({
+        origin: query.origin,
+        destination: query.destination,
+        date: query.date,
+      });
+
+      captureApiEvent({
+        distinctId: analyticsContext.distinctId,
+        event: 'bus price reference requested',
+        properties: {
+          provider: 'demo',
+          origin_provided: Boolean(query.origin?.trim()),
+          destination_provided: Boolean(query.destination?.trim()),
+          date_provided: Boolean(query.date?.trim()),
+          has_reference: Boolean(reference),
+        },
+        sessionId: analyticsContext.sessionId,
+        sendFeatureFlags: true,
+      });
+
       return {
         enabled,
-        reference: getLowestBusPriceReference({
-          origin: query.origin,
-          destination: query.destination,
-          date: query.date,
-        }),
+        reference,
       };
     },
     {
@@ -555,7 +635,8 @@ export const busRoutes = new Elysia({ prefix: '/bus' })
       }),
     },
   )
-  .post('/reservations', async ({ body, status }) => {
+  .post('/reservations', async ({ body, request, status }) => {
+    const analyticsContext = getApiAnalyticsContext(request, 'bus-reservation-anonymous');
     const parsed = busCreateReservationRequestSchema.safeParse(body);
 
     if (!parsed.success) {
@@ -568,6 +649,17 @@ export const busRoutes = new Elysia({ prefix: '/bus' })
     const resolved = resolveTripSeats(parsed.data);
 
     if (resolved) {
+      captureApiEvent({
+        distinctId: analyticsContext.distinctId,
+        event: 'bus reservation created',
+        properties: {
+          provider: 'demo',
+          passenger_count: parsed.data.passengers.length,
+          total_ars_cents: resolved.seatType.priceArsCents * resolved.seats.length,
+        },
+        sessionId: analyticsContext.sessionId,
+      });
+
       return {
         reservation: createDemoReservation(parsed.data, resolved),
         capabilities: getProviderCapabilities('demo'),
@@ -584,6 +676,17 @@ export const busRoutes = new Elysia({ prefix: '/bus' })
     );
 
     if (liveResolved) {
+      captureApiEvent({
+        distinctId: analyticsContext.distinctId,
+        event: 'bus reservation handoff required',
+        properties: {
+          provider: 'p10',
+          passenger_count: parsed.data.passengers.length,
+          total_ars_cents: liveResolved.seatType.priceArsCents * passengers.length,
+        },
+        sessionId: analyticsContext.sessionId,
+      });
+
       return status(202, {
         reservation: {
           id: `handoff-${liveResolved.trip.id}-${seatNumbers.join('-')}`,
@@ -619,6 +722,16 @@ export const busRoutes = new Elysia({ prefix: '/bus' })
         await client.createReservation(parsed.data);
       } catch (error) {
         if (error instanceof UnsupportedProviderOperationError) {
+          captureApiEvent({
+            distinctId: analyticsContext.distinctId,
+            event: 'bus reservation unsupported by provider',
+            properties: {
+              provider: error.provider,
+              operation: error.operation,
+            },
+            sessionId: analyticsContext.sessionId,
+          });
+
           return status(501, {
             message: error.message,
             provider: error.provider,
@@ -635,7 +748,8 @@ export const busRoutes = new Elysia({ prefix: '/bus' })
       message: 'Seat is no longer available',
     });
   })
-  .post('/checkout', async ({ body, status }) => {
+  .post('/checkout', async ({ body, request, status }) => {
+    const analyticsContext = getApiAnalyticsContext(request, 'bus-checkout-anonymous');
     const parsed = busCheckoutRequestSchema.safeParse(body);
 
     if (!parsed.success) {
@@ -657,6 +771,19 @@ export const busRoutes = new Elysia({ prefix: '/bus' })
     const passengers = parsed.data.passengers.map((passengerSeat) => passengerSeat.passenger);
     const passengerNames = passengers.map((passenger) => passenger.name);
     const firstPassenger = firstOrThrow(passengers, 'Bus checkout requires at least one passenger');
+    const totalArsCents = resolved.seatType.priceArsCents * resolved.seats.length;
+
+    captureApiEvent({
+      distinctId: analyticsContext.distinctId,
+      event: 'bus checkout confirmed',
+      properties: {
+        provider: 'demo',
+        passenger_count: passengers.length,
+        payment_method: parsed.data.paymentMethod,
+        total_ars_cents: totalArsCents,
+      },
+      sessionId: analyticsContext.sessionId,
+    });
 
     return {
       booking: {
@@ -672,7 +799,7 @@ export const busRoutes = new Elysia({ prefix: '/bus' })
         passengers,
         passenger: firstPassenger,
         paymentMethod: parsed.data.paymentMethod,
-        totalArsCents: resolved.seatType.priceArsCents * resolved.seats.length,
+        totalArsCents,
       },
     };
   });

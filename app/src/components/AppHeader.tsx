@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { BlurView } from 'expo-blur';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import type { StyleProp, ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -10,9 +10,13 @@ const headerColors = {
   primary: '#1C1C1C',
   border: 'rgba(229, 227, 217, 0.82)',
   tint: 'rgba(248, 246, 240, 0.42)',
+  androidTint: 'rgba(248, 246, 240, 0.78)',
+  androidFloatingTint: 'rgba(248, 246, 240, 0.72)',
   button: 'rgba(255, 255, 255, 0.86)',
   hairline: 'rgba(255, 255, 255, 0.68)',
 };
+
+const isAndroid = Platform.OS === 'android';
 
 type AppHeaderProps = {
   title?: string;
@@ -42,8 +46,18 @@ export function AppHeader({
           { paddingTop: safeAreaTop ? insets.top + 6 : 0 },
         ]}
       >
-        <BlurView intensity={42} tint="light" style={StyleSheet.absoluteFill} />
-        <View pointerEvents="none" style={styles.tint} />
+        {isAndroid ? (
+          <View
+            pointerEvents="none"
+            style={[
+              StyleSheet.absoluteFill,
+              floating ? styles.androidFloatingTint : styles.androidTint,
+            ]}
+          />
+        ) : (
+          <BlurView intensity={42} tint="light" style={StyleSheet.absoluteFill} />
+        )}
+        <View pointerEvents="none" style={isAndroid ? styles.androidSheen : styles.tint} />
         <View pointerEvents="none" style={floating ? styles.bottomBorder : styles.inlineBorder} />
         <View style={styles.content}>
           <Pressable
@@ -96,6 +110,16 @@ const styles = StyleSheet.create({
   tint: {
     ...StyleSheet.absoluteFillObject,
     backgroundColor: headerColors.tint,
+  },
+  androidTint: {
+    backgroundColor: headerColors.androidTint,
+  },
+  androidFloatingTint: {
+    backgroundColor: headerColors.androidFloatingTint,
+  },
+  androidSheen: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(255, 255, 255, 0.18)',
   },
   bottomBorder: {
     position: 'absolute',
