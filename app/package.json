@@ -34,7 +34,7 @@
     "@car/integrations-ar": "workspace:*",
     "@car/shared": "workspace:*",
     "@car/ui": "workspace:*",
-    "@didit-protocol/sdk-react-native": "latest",
+    "@didit-protocol/sdk-react-native": "3.3.2",
     "@hookform/resolvers": "^3.9.1",
     "@react-native-community/datetimepicker": "8.6.0",
     "@tanstack/react-query": "^5.66.0",

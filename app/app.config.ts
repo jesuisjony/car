@@ -40,7 +40,14 @@ const config: ExpoConfig = {
   },
   plugins: [
     'expo-router',
-    '@didit-protocol/sdk-react-native',
+    [
+      '@didit-protocol/sdk-react-native',
+      {
+        androidNfcEnabled: true,
+        iosNfcEnabled: true,
+      },
+    ],
+    './plugins/withScopedAndroidMavenRepositories.cjs',
     [
       'expo-notifications',
       {
