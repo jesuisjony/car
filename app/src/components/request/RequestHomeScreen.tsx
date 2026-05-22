@@ -48,7 +48,7 @@ export function RequestHomeScreen({
   const incompleteDiditUserIds = useFlowProgressStore((state) => state.incompleteDiditUserIds);
   const { origin, destination, date, setResultsMode, setOrigin, setDestination, setDate } =
     useRequestFormStore();
-  const busTicketsEnabled = useCarBooleanFeatureFlag('enableBusTicketsFlow');
+  const busTicketsEnabled = useCarBooleanFeatureFlag('busTrips');
 
   const [activeSheet, setActiveSheet] = useState<'origin' | 'destination' | 'date' | null>(null);
   const [isStartingVerification, setIsStartingVerification] = useState(false);

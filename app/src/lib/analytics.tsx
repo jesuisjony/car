@@ -9,14 +9,7 @@ import {
 import PostHog from 'posthog-react-native';
 import { Text, View } from 'react-native';
 
-import {
-  featureFlagDefaults,
-  isBooleanFeatureFlagKey,
-  isVariantFeatureFlagKey,
-  type BooleanFeatureFlagKey,
-  type FeatureFlagDefaults,
-  type VariantFeatureFlagKey,
-} from '@car/shared';
+import { featureFlagDefaults, type BooleanFeatureFlagKey } from '@car/shared';
 
 type PrimitiveProperty = string | number | boolean | null;
 
@@ -35,6 +28,11 @@ const posthogHost = process.env.EXPO_PUBLIC_POSTHOG_HOST ?? 'https://us.i.postho
 const apiBaseUrl = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:3007';
 const posthogDisabled = toBoolean(process.env.EXPO_PUBLIC_POSTHOG_DISABLED, false) || !posthogKey;
 const posthogDebug = toBoolean(process.env.EXPO_PUBLIC_POSTHOG_DEBUG, false);
+const analyticsEnvironment = process.env.NODE_ENV === 'production' ? 'production' : 'development';
+const analyticsBaseProperties = {
+  environment: analyticsEnvironment,
+  service: 'app',
+} as const;
 
 function getHostname(value: string): string | null {
   try {
@@ -63,10 +61,18 @@ if (posthogDebug) {
   posthogClient.debug();
 }
 
+function registerAnalyticsSuperProperties(): void {
+  void posthogClient.register(analyticsBaseProperties);
+}
+
+registerAnalyticsSuperProperties();
+
 function withDefinedProperties(
   properties?: AnalyticsProperties,
 ): Record<string, PrimitiveProperty> {
-  const clean: Record<string, PrimitiveProperty> = {};
+  const clean: Record<string, PrimitiveProperty> = {
+    ...analyticsBaseProperties,
+  };
 
   if (!properties) {
     return clean;
@@ -156,6 +162,7 @@ export function identifyAnalyticsUser(distinctId: string, properties?: Analytics
 export function resetAnalyticsUser(): void {
   try {
     posthogClient.reset();
+    registerAnalyticsSuperProperties();
   } catch {
     // noop
   }
@@ -165,21 +172,8 @@ export function useCarBooleanFeatureFlag(flagKey: BooleanFeatureFlagKey): boolea
   const remoteValue = useFeatureFlag(flagKey);
   const fallback = featureFlagDefaults[flagKey];
 
-  if (isBooleanFeatureFlagKey(flagKey) && typeof remoteValue === 'boolean') {
+  if (typeof remoteValue === 'boolean') {
     return remoteValue;
-  }
-
-  return fallback;
-}
-
-export function useCarVariantFeatureFlag<K extends VariantFeatureFlagKey>(
-  flagKey: K,
-): FeatureFlagDefaults[K] {
-  const remoteValue = useFeatureFlag(flagKey);
-  const fallback = featureFlagDefaults[flagKey] as FeatureFlagDefaults[K];
-
-  if (isVariantFeatureFlagKey(flagKey) && typeof remoteValue === 'string') {
-    return remoteValue as FeatureFlagDefaults[K];
   }
 
   return fallback;
@@ -193,6 +187,6 @@ export function useCaptureScreen(pathname: string): void {
       return;
     }
 
-    posthog?.screen(pathname);
+    void posthog?.screen(pathname, analyticsBaseProperties);
   }, [pathname, posthog]);
 }

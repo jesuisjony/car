@@ -4,7 +4,7 @@ import { verifyMercadoPagoWebhookSignature } from '@car/integrations';
 
 import { env } from '../../config/env';
 import { demoPaymentMethods, demoWallet } from '../../fixtures/demo-data';
-import { captureApiEvent, getApiBooleanFeatureFlag } from '../../lib/analytics';
+import { captureApiEvent } from '../../lib/analytics';
 import { auth } from '../auth/better-auth';
 import { handleDlocalWebhook } from './dlocal.webhook.handler';
 import {
@@ -59,14 +59,6 @@ export const paymentsRoutes = new Elysia({ prefix: '/payments' })
 
     if (!actorUserId) {
       return status(401, { message: 'Unauthorized' });
-    }
-
-    const checkoutEnabled = await getApiBooleanFeatureFlag('enableDlocalPayments', actorUserId);
-
-    if (!checkoutEnabled) {
-      return status(503, {
-        message: 'dLocal payments are temporarily disabled',
-      });
     }
 
     try {
@@ -204,17 +196,6 @@ export const paymentsRoutes = new Elysia({ prefix: '/payments' })
 export const dlocalWebhooksRoutes = new Elysia().post(
   '/webhooks/dlocal',
   async ({ request, headers, status }) => {
-    const checkoutEnabled = await getApiBooleanFeatureFlag(
-      'enableDlocalPayments',
-      'payments-webhook-dlocal',
-    );
-
-    if (!checkoutEnabled) {
-      return status(503, {
-        message: 'dLocal payments are temporarily disabled',
-      });
-    }
-
     const rawBody = await request.text();
     const result = await handleDlocalWebhook({
       rawBody,

@@ -1,18 +1,17 @@
-import { useFeatureFlagEnabled, useFeatureFlagVariantKey } from '@posthog/react';
+import { useFeatureFlagEnabled } from '@posthog/react';
 import posthog from 'posthog-js';
 
-import {
-  featureFlagDefaults,
-  isBooleanFeatureFlagKey,
-  isVariantFeatureFlagKey,
-  type BooleanFeatureFlagKey,
-  type FeatureFlagDefaults,
-  type VariantFeatureFlagKey,
-} from '@car/shared';
+import { featureFlagDefaults, type BooleanFeatureFlagKey } from '@car/shared';
 
 type PrimitiveProperty = string | number | boolean | null;
 
 type AnalyticsProperties = Record<string, PrimitiveProperty | undefined>;
+
+const analyticsEnvironment = import.meta.env.PROD ? 'production' : 'development';
+const analyticsBaseProperties = {
+  environment: analyticsEnvironment,
+  service: 'web',
+} as const;
 
 function toBoolean(value: string | undefined, fallback: boolean): boolean {
   if (!value) {
@@ -23,7 +22,9 @@ function toBoolean(value: string | undefined, fallback: boolean): boolean {
 }
 
 function compactProperties(properties?: AnalyticsProperties): Record<string, PrimitiveProperty> {
-  const clean: Record<string, PrimitiveProperty> = {};
+  const clean: Record<string, PrimitiveProperty> = {
+    ...analyticsBaseProperties,
+  };
 
   if (!properties) {
     return clean;
@@ -57,6 +58,8 @@ posthog.init(posthogToken ?? 'phc_disabled', {
   capture_pageview: !posthogDisabled,
   capture_pageleave: !posthogDisabled,
   loaded: (client) => {
+    client.register(analyticsBaseProperties);
+
     if (posthogDisabled || !posthogToken) {
       client.opt_out_capturing();
     }
@@ -77,21 +80,8 @@ export function useCarBooleanFeatureFlag(flagKey: BooleanFeatureFlagKey): boolea
   const remoteValue = useFeatureFlagEnabled(flagKey);
   const fallback = featureFlagDefaults[flagKey];
 
-  if (isBooleanFeatureFlagKey(flagKey) && typeof remoteValue === 'boolean') {
+  if (typeof remoteValue === 'boolean') {
     return remoteValue;
-  }
-
-  return fallback;
-}
-
-export function useCarVariantFeatureFlag<K extends VariantFeatureFlagKey>(
-  flagKey: K,
-): FeatureFlagDefaults[K] {
-  const remoteValue = useFeatureFlagVariantKey(flagKey);
-  const fallback = featureFlagDefaults[flagKey] as FeatureFlagDefaults[K];
-
-  if (isVariantFeatureFlagKey(flagKey) && typeof remoteValue === 'string') {
-    return remoteValue as FeatureFlagDefaults[K];
   }
 
   return fallback;

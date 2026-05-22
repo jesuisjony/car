@@ -94,5 +94,13 @@ envVarGroups:
         value: console
       - key: EMAIL_OTP_PROVIDER
         value: console
+      - key: POSTHOG_KEY
+        sync: false
+      - key: POSTHOG_HOST
+        value: https://us.i.posthog.com
       - key: POSTHOG_DISABLED
+        value: 'false'
+      - key: POSTHOG_DEBUG
+        value: 'false'
+      - key: POSTHOG_ENABLE_EXCEPTION_AUTOCAPTURE
         value: 'true'

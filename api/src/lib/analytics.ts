@@ -1,14 +1,6 @@
 import { PostHog } from 'posthog-node';
 
-import {
-  featureFlagDefaults,
-  isBooleanFeatureFlagKey,
-  isVariantFeatureFlagKey,
-  type BooleanFeatureFlagKey,
-  type FeatureFlagDefaults,
-  type FeatureFlagKey,
-  type VariantFeatureFlagKey,
-} from '@car/shared';
+import { featureFlagDefaults, type BooleanFeatureFlagKey, type FeatureFlagKey } from '@car/shared';
 
 import { env } from '../config/env';
 
@@ -163,34 +155,15 @@ export async function getApiBooleanFeatureFlag(
   }
 }
 
-export async function getApiVariantFeatureFlag<K extends VariantFeatureFlagKey>(
-  flagKey: K,
-  distinctId: string,
-): Promise<FeatureFlagDefaults[K]> {
-  const fallback = featureFlagDefaults[flagKey] as FeatureFlagDefaults[K];
-
-  if (!posthog) {
-    return fallback;
-  }
-
-  try {
-    const result = await posthog.getFeatureFlag(flagKey, distinctId);
-    return typeof result === 'string' ? (result as FeatureFlagDefaults[K]) : fallback;
-  } catch (error) {
-    console.error('[posthog-node] variant flag evaluation failed', error);
-    return fallback;
-  }
-}
-
 export async function getAllApiFeatureFlags(
   distinctId: string,
-): Promise<Record<FeatureFlagKey, FeatureFlagDefaults[FeatureFlagKey]>> {
-  const flags: Partial<Record<FeatureFlagKey, FeatureFlagDefaults[FeatureFlagKey]>> = {
+): Promise<Record<FeatureFlagKey, boolean>> {
+  const flags: Partial<Record<FeatureFlagKey, boolean>> = {
     ...featureFlagDefaults,
   };
 
   if (!posthog) {
-    return flags as Record<FeatureFlagKey, FeatureFlagDefaults[FeatureFlagKey]>;
+    return flags as Record<FeatureFlagKey, boolean>;
   }
 
   try {
@@ -199,19 +172,15 @@ export async function getAllApiFeatureFlags(
     for (const key of Object.keys(featureFlagDefaults) as FeatureFlagKey[]) {
       const remoteValue = resolved[key];
 
-      if (isBooleanFeatureFlagKey(key) && typeof remoteValue === 'boolean') {
+      if (typeof remoteValue === 'boolean') {
         flags[key] = remoteValue;
-      }
-
-      if (isVariantFeatureFlagKey(key) && typeof remoteValue === 'string') {
-        flags[key] = remoteValue as FeatureFlagDefaults[typeof key];
       }
     }
   } catch (error) {
     console.error('[posthog-node] all flags evaluation failed', error);
   }
 
-  return flags as Record<FeatureFlagKey, FeatureFlagDefaults[FeatureFlagKey]>;
+  return flags as Record<FeatureFlagKey, boolean>;
 }
 
 export async function shutdownAnalytics(): Promise<void> {

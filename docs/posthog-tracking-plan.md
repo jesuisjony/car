@@ -22,6 +22,8 @@ Sources:
 
 - Track high-signal product actions, not every tap.
 - Keep page and screen views automatic unless a view starts a core conversion funnel.
+- Include `environment` on emitted events so dashboards can filter `development` and `production`
+  traffic in the same PostHog project.
 - Never send DNI, phone numbers, payment provider tokens, raw emails, addresses, or chat message
   bodies as event properties.
 - Prefer booleans and counts over sensitive raw values, such as `hasPhone` instead of `phone`.
@@ -78,15 +80,11 @@ Sources:
 - Retention: weekly active users, returning users, screen/session activity, repeated searchers, and
   repeated ride publishers once real ride persistence is live.
 
-## Feature Flags Created In PostHog
+## Feature Flag Created In PostHog
 
-| Flag                        | Runtime | Default rollout   | Purpose                                                             |
-| --------------------------- | ------- | ----------------- | ------------------------------------------------------------------- |
-| `enableRidesNearbyInsights` | Server  | 0%                | Turn on high-volume nearby-search event capture only when needed.   |
-| `enableDiditKycFlow`        | Server  | 100%              | Kill switch for Didit verification.                                 |
-| `enableDlocalPayments`      | Server  | 100%              | Kill switch for dLocal payins, payouts, and webhook processing.     |
-| `enableRidePublishFlow`     | Server  | 100%              | Kill switch for driver ride publishing.                             |
-| `marketingHeroExperiment`   | Client  | `control` at 100% | Reserved waitlist hero experiment with disabled alternate variants. |
+| Flag       | Runtime           | Default rollout | Purpose                                                                                             |
+| ---------- | ----------------- | --------------- | --------------------------------------------------------------------------------------------------- |
+| `busTrips` | Client and Server | 100%            | Gate bus-ticket discovery, price reference, and bus entry points while provider behavior is tested. |
 
 ## Dashboard Plan
 
@@ -104,8 +102,10 @@ Create these PostHog dashboards after live traffic starts:
    `VITE_PUBLIC_POSTHOG_TOKEN`.
 2. Keep `POSTHOG_HOST`, `EXPO_PUBLIC_POSTHOG_HOST`, and `VITE_PUBLIC_POSTHOG_HOST` pointed at the
    correct cloud region, currently `https://us.i.posthog.com` for this project.
-3. Leave `enableRidesNearbyInsights` at 0% until there is a concrete question about search
-   behavior; nearby search can become high-volume quickly.
-4. Keep session replay off or sampled low on mobile until the free recording budget is needed for a
+3. Build dashboard filters and breakdowns around the `environment` event property when comparing
+   local development traffic with production traffic.
+4. Keep only `busTrips` as a PostHog feature flag. Product flows such as rides, KYC, and dLocal
+   payments should emit analytics but should not be gated by PostHog flags.
+5. Keep session replay off or sampled low on mobile until the free recording budget is needed for a
    specific support or onboarding investigation.
-5. Use billing limits in PostHog before increasing rollout or enabling high-volume captures.
+6. Use billing limits in PostHog before increasing rollout or enabling high-volume captures.

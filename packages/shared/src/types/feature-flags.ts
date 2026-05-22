@@ -1,43 +1,11 @@
-export type MarketingHeroExperimentVariant = 'control' | 'value-focused' | 'trust-focused';
-
 export type FeatureFlagDefaults = {
-  enableRidesNearbyInsights: boolean;
-  enableDiditKycFlow: boolean;
-  enableDlocalPayments: boolean;
-  enableRidePublishFlow: boolean;
-  enableBusTicketsFlow: boolean;
-  marketingHeroExperiment: MarketingHeroExperimentVariant;
+  busTrips: boolean;
 };
 
 export const featureFlagDefaults: FeatureFlagDefaults = {
-  enableRidesNearbyInsights: false,
-  enableDiditKycFlow: true,
-  enableDlocalPayments: true,
-  enableRidePublishFlow: true,
-  enableBusTicketsFlow: true,
-  marketingHeroExperiment: 'control',
+  busTrips: true,
 };
-
-export type BooleanFeatureFlagKey = Exclude<
-  {
-    [K in keyof FeatureFlagDefaults]: FeatureFlagDefaults[K] extends boolean ? K : never;
-  }[keyof FeatureFlagDefaults],
-  undefined
->;
-
-export type VariantFeatureFlagKey = Exclude<
-  {
-    [K in keyof FeatureFlagDefaults]: FeatureFlagDefaults[K] extends string ? K : never;
-  }[keyof FeatureFlagDefaults],
-  undefined
->;
 
 export type FeatureFlagKey = keyof FeatureFlagDefaults;
 
-export function isBooleanFeatureFlagKey(key: FeatureFlagKey): key is BooleanFeatureFlagKey {
-  return typeof featureFlagDefaults[key] === 'boolean';
-}
-
-export function isVariantFeatureFlagKey(key: FeatureFlagKey): key is VariantFeatureFlagKey {
-  return typeof featureFlagDefaults[key] === 'string';
-}
+export type BooleanFeatureFlagKey = FeatureFlagKey;

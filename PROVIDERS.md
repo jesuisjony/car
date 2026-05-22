@@ -444,15 +444,15 @@ Status in codebase: active integration across API (`posthog-node`), app (`postho
    - `bun --cwd api run dev`
    - `bun --cwd app run dev`
    - `bun --cwd web run dev`
-7. In PostHog project settings:
+7. Production config is blueprint-ready but not auto-deployed:
+   - `render.yaml` keeps `autoDeployTrigger: off`.
+   - `POSTHOG_KEY` is marked `sync: false` and must be set in Render before a manual deploy.
+   - `POSTHOG_DISABLED=false` means analytics turns on once `POSTHOG_KEY` is present.
+8. In PostHog project settings:
    - Enable web exception autocapture for web SDK.
    - Validate error tracking settings for mobile and node pipelines.
-8. Create feature flags matching shared keys used in code:
-   - `enableRidesNearbyInsights`
-   - `enableDiditKycFlow`
-   - `enableDlocalPayments`
-   - `enableRidePublishFlow`
-   - `marketingHeroExperiment`
+9. Create the single feature flag matching the shared key used in code:
+   - `busTrips`
 
 ### Notes
 
@@ -462,6 +462,10 @@ Status in codebase: active integration across API (`posthog-node`), app (`postho
   - Logs: 50GB/month
   - Session replay: 5K recordings/month
 - Current implementation keeps session replay and logs disabled by default to control cost and privacy scope.
+- `busTrips` is the only PostHog rollout control. Rides, KYC, and payments should emit analytics
+  without being gated by PostHog feature flags.
+- API, app, and web events include an `environment` property so dashboards can filter development
+  traffic away from production traffic in the same PostHog project.
 - Feature flags are rollout/experimentation controls, not authorization checks.
 - Keep all secrets and PII out of event properties (tokens, passwords, KYC raw payloads, bank details).
 

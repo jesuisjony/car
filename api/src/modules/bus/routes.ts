@@ -380,10 +380,7 @@ export const busRoutes = new Elysia({ prefix: '/bus' })
     '/trips',
     async ({ query, request, status }) => {
       const analyticsContext = getApiAnalyticsContext(request, 'bus-trips-anonymous');
-      const enabled = await getApiBooleanFeatureFlag(
-        'enableBusTicketsFlow',
-        analyticsContext.distinctId,
-      );
+      const enabled = await getApiBooleanFeatureFlag('busTrips', analyticsContext.distinctId);
 
       if (!enabled) {
         captureApiEvent({
@@ -500,10 +497,7 @@ export const busRoutes = new Elysia({ prefix: '/bus' })
     '/price-reference',
     async ({ query, request, status }) => {
       const analyticsContext = getApiAnalyticsContext(request, 'bus-price-reference-anonymous');
-      const enabled = await getApiBooleanFeatureFlag(
-        'enableBusTicketsFlow',
-        analyticsContext.distinctId,
-      );
+      const enabled = await getApiBooleanFeatureFlag('busTrips', analyticsContext.distinctId);
 
       if (!enabled) {
         captureApiEvent({

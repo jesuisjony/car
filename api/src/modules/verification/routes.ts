@@ -11,11 +11,7 @@ import {
   validateDiditWebhookSignature,
 } from './service';
 import { env } from '../../config/env';
-import {
-  captureApiEvent,
-  captureApiException,
-  getApiBooleanFeatureFlag,
-} from '../../lib/analytics';
+import { captureApiEvent, captureApiException } from '../../lib/analytics';
 import { auth } from '../auth/better-auth';
 
 async function resolveSessionUserId(request: Request): Promise<string | null> {
@@ -41,14 +37,6 @@ export const verificationRoutes = new Elysia({ prefix: '/verification' })
         });
       }
 
-      const verificationEnabled = await getApiBooleanFeatureFlag('enableDiditKycFlow', body.userId);
-
-      if (!verificationEnabled) {
-        return status(503, {
-          message: 'Didit KYC flow is temporarily disabled',
-        });
-      }
-
       try {
         // Branches onboarding verification by declared AR driver-license availability.
         const created = await startVerification({
@@ -69,7 +57,6 @@ export const verificationRoutes = new Elysia({ prefix: '/verification' })
             purpose: created.purpose,
             hasArgentineDriversLicense: body.hasArgentineDriversLicense,
           },
-          sendFeatureFlags: true,
         });
 
         return created;
@@ -121,14 +108,6 @@ export const verificationRoutes = new Elysia({ prefix: '/verification' })
         });
       }
 
-      const kycEnabled = await getApiBooleanFeatureFlag('enableDiditKycFlow', body.userId);
-
-      if (!kycEnabled) {
-        return status(503, {
-          message: 'Didit KYC flow is temporarily disabled',
-        });
-      }
-
       try {
         const created = await createKycSession({
           userId: body.userId,
@@ -144,7 +123,6 @@ export const verificationRoutes = new Elysia({ prefix: '/verification' })
           properties: {
             provider: 'didit',
           },
-          sendFeatureFlags: true,
         });
 
         return created;
@@ -238,14 +216,6 @@ export const verificationRoutes = new Elysia({ prefix: '/verification' })
         });
       }
 
-      const verificationEnabled = await getApiBooleanFeatureFlag('enableDiditKycFlow', body.userId);
-
-      if (!verificationEnabled) {
-        return status(503, {
-          message: 'Didit KYC flow is temporarily disabled',
-        });
-      }
-
       try {
         const created = await startDriverBackgroundCheck({
           userId: body.userId,
@@ -262,7 +232,6 @@ export const verificationRoutes = new Elysia({ prefix: '/verification' })
             provider: 'didit',
             purpose: created.purpose,
           },
-          sendFeatureFlags: true,
         });
 
         return created;
