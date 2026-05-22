@@ -2,6 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 
+import { captureWebEvent } from '../../../lib/posthog';
 import { submitLead } from '../api';
 import { toWaitlistPayload, waitlistFormSchema, type WaitlistFormValues } from '../schema';
 import { CityAutocompleteField } from './CityAutocompleteField';
@@ -27,8 +28,16 @@ export function WaitlistForm({ onSuccess }: WaitlistFormProps): JSX.Element {
 
   const onSubmit = form.handleSubmit(async (values) => {
     setSubmitError(null);
+    captureWebEvent('waitlist form submitted', {
+      form: 'hero_waitlist',
+      has_city: Boolean(values.city.trim()),
+    });
 
     if (!isCitySelected) {
+      captureWebEvent('waitlist form rejected', {
+        form: 'hero_waitlist',
+        reason: 'city_not_selected',
+      });
       form.setError('city', {
         type: 'manual',
         message: 'Select a city from the list',
@@ -39,10 +48,16 @@ export function WaitlistForm({ onSuccess }: WaitlistFormProps): JSX.Element {
     try {
       await submitLead(toWaitlistPayload(values));
     } catch (error) {
+      captureWebEvent('waitlist form failed', {
+        form: 'hero_waitlist',
+      });
       setSubmitError(error instanceof Error ? error.message : 'No pudimos guardar tus datos.');
       return;
     }
 
+    captureWebEvent('waitlist form succeeded', {
+      form: 'hero_waitlist',
+    });
     form.reset();
     setIsCitySelected(false);
     onSuccess();

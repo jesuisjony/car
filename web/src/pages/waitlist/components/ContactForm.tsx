@@ -2,6 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 
+import { captureWebEvent } from '../../../lib/posthog';
 import { submitLead } from '../api';
 import { contactFormSchema, toContactPayload, type ContactFormValues } from '../schema';
 import { CityAutocompleteField } from './CityAutocompleteField';
@@ -28,14 +29,25 @@ export function ContactForm({ onSuccess }: ContactFormProps): JSX.Element {
 
   const onSubmit = form.handleSubmit(async (values) => {
     setSubmitError(null);
+    captureWebEvent('waitlist form submitted', {
+      form: 'contact',
+      has_phone: Boolean(values.phone?.trim()),
+      has_message: Boolean(values.message?.trim()),
+    });
 
     try {
       await submitLead(toContactPayload(values));
     } catch (error) {
+      captureWebEvent('waitlist form failed', {
+        form: 'contact',
+      });
       setSubmitError(error instanceof Error ? error.message : 'No pudimos guardar tus datos.');
       return;
     }
 
+    captureWebEvent('waitlist form succeeded', {
+      form: 'contact',
+    });
     form.reset();
     onSuccess();
   });
