@@ -2,6 +2,7 @@ import type { LuggageCapacity, VehicleSummary } from '@car/shared';
 import { Icon, getPressedFeedbackStyle, type IconName } from '@car/ui';
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
+import { useAppThemeColors } from '../lib/themeColors';
 import { requestColors } from './request/PaperRequestFlow';
 
 const RESULT_OUTLINE_COLOR = requestColors.action;
@@ -97,6 +98,7 @@ export function TripResultRow({
   onPress: () => void;
   onDriverPress: () => void;
 }): JSX.Element {
+  const colors = useAppThemeColors();
   const { width } = useWindowDimensions();
   const departure = new Date(ride.departureAt);
   const durationMinutes = getDurationMinutes(ride.duration);
@@ -116,38 +118,62 @@ export function TripResultRow({
       onPress={onPress}
       style={({ pressed }) => [styles.resultCardPressable, getPressedFeedbackStyle(pressed)]}
     >
-      <View style={[styles.resultCard, highlighted ? styles.resultCardHighlighted : null]}>
+      <View
+        style={[
+          styles.resultCard,
+          {
+            backgroundColor: colors.surface,
+            borderColor: highlighted ? colors.action : colors.border,
+            shadowColor: colors.action,
+          },
+          highlighted ? styles.resultCardHighlighted : null,
+        ]}
+      >
         <View style={styles.resultTop}>
           <View style={styles.timeColumn}>
-            <Text style={styles.timeText}>{departureTime}</Text>
-            <Text style={styles.durationText}>{durationMinutes}m</Text>
-            <Text style={styles.timeText}>{arrivalTime}</Text>
+            <Text style={[styles.timeText, { color: colors.primary }]}>{departureTime}</Text>
+            <Text style={[styles.durationText, { color: colors.tertiary }]}>
+              {durationMinutes}m
+            </Text>
+            <Text style={[styles.timeText, { color: colors.primary }]}>{arrivalTime}</Text>
           </View>
           <View style={styles.routeRail}>
-            <View style={styles.routeDot} />
-            <View style={styles.routeStem} />
-            <View style={styles.routeDot} />
+            <View
+              style={[
+                styles.routeDot,
+                { backgroundColor: colors.surface, borderColor: colors.action },
+              ]}
+            />
+            <View style={[styles.routeStem, { backgroundColor: colors.action }]} />
+            <View
+              style={[
+                styles.routeDot,
+                { backgroundColor: colors.surface, borderColor: colors.action },
+              ]}
+            />
           </View>
           <View style={styles.routeColumn}>
-            <Text style={styles.routeCity} numberOfLines={1}>
+            <Text style={[styles.routeCity, { color: colors.primary }]} numberOfLines={1}>
               {ride.originCity}
             </Text>
-            <Text style={styles.routeCity} numberOfLines={1}>
+            <Text style={[styles.routeCity, { color: colors.primary }]} numberOfLines={1}>
               {ride.destinationCity}
             </Text>
           </View>
         </View>
 
         <View style={styles.priceRow}>
-          <View style={styles.pricePill}>
-            <Text style={styles.pricePillText} numberOfLines={1}>
+          <View style={[styles.pricePill, { backgroundColor: colors.action }]}>
+            <Text style={[styles.pricePillText, { color: colors.inverse }]} numberOfLines={1}>
               ARS {(ride.seatPriceArsCents / 100).toLocaleString('es-AR')}
             </Text>
           </View>
         </View>
         {highlighted ? (
-          <View style={styles.bestPricePill}>
-            <Text style={styles.bestPricePillText}>Mejor precio</Text>
+          <View style={[styles.bestPricePill, { backgroundColor: colors.accent }]}>
+            <Text style={[styles.bestPricePillText, { color: colors.accentText }]}>
+              Mejor precio
+            </Text>
           </View>
         ) : null}
         <Pressable
@@ -159,34 +185,59 @@ export function TripResultRow({
           }}
           style={styles.driverRow}
         >
-          <View style={styles.driverAvatar}>
-            <Text style={styles.driverAvatarText}>{ride.driverInitials ?? 'C'}</Text>
+          <View
+            style={[
+              styles.driverAvatar,
+              { backgroundColor: colors.subtle, borderColor: colors.border },
+            ]}
+          >
+            <Text style={[styles.driverAvatarText, { color: colors.primary }]}>
+              {ride.driverInitials ?? 'C'}
+            </Text>
           </View>
           <View style={styles.driverIdentity}>
-            <Text style={styles.driverName} numberOfLines={1}>
+            <Text style={[styles.driverName, { color: colors.primary }]} numberOfLines={1}>
               {getDriverFirstName(ride.driverName)}
             </Text>
             {vehicleSummary ? (
-              <Text style={styles.vehicleSummary} numberOfLines={1}>
+              <Text style={[styles.vehicleSummary, { color: colors.secondary }]} numberOfLines={1}>
                 {vehicleSummary}
               </Text>
             ) : null}
           </View>
-          <View style={styles.driverMetaPill}>
-            <Icon name="star" size={13} color={requestColors.primary} strokeWidth={2.4} />
-            <Text style={styles.driverMetaText}>{(ride.driverRating ?? 4.8).toFixed(1)}</Text>
+          <View style={[styles.driverMetaPill, { backgroundColor: colors.muted }]}>
+            <Icon name="star" size={13} color={colors.primary} strokeWidth={2.4} />
+            <Text style={[styles.driverMetaText, { color: colors.primary }]}>
+              {(ride.driverRating ?? 4.8).toFixed(1)}
+            </Text>
           </View>
-          <View style={styles.driverMetaPill}>
-            <Icon name="user" size={13} color={requestColors.primary} strokeWidth={2.4} />
-            <Text style={styles.driverMetaText}>{ride.availableSeats ?? 2}</Text>
+          <View style={[styles.driverMetaPill, { backgroundColor: colors.muted }]}>
+            <Icon name="user" size={13} color={colors.primary} strokeWidth={2.4} />
+            <Text style={[styles.driverMetaText, { color: colors.primary }]}>
+              {ride.availableSeats ?? 2}
+            </Text>
           </View>
         </Pressable>
         {showsInlineLuggage ? (
           <View style={styles.luggageInlineRow}>
-            <View style={styles.luggageIconSlot}>
-              <Icon name="luggage" size={15} color={requestColors.primary} strokeWidth={2.2} />
+            <View
+              style={[
+                styles.luggageIconSlot,
+                { backgroundColor: colors.accent, borderColor: colors.border },
+              ]}
+            >
+              <Icon
+                name="luggage"
+                size={15}
+                color={colors.accentText}
+                preserveColor
+                strokeWidth={2.2}
+              />
             </View>
-            <Text style={styles.luggageSummaryText} numberOfLines={1}>
+            <Text
+              style={[styles.luggageSummaryText, { color: colors.secondary }]}
+              numberOfLines={1}
+            >
               {luggageSummary}
             </Text>
           </View>
@@ -195,19 +246,28 @@ export function TripResultRow({
             {luggageRows.map((row) => (
               <View key={row.label} style={styles.luggageRow}>
                 <View style={styles.luggageLabelGroup}>
-                  <View style={styles.luggageIconSlot}>
+                  <View
+                    style={[
+                      styles.luggageIconSlot,
+                      { backgroundColor: colors.accent, borderColor: colors.border },
+                    ]}
+                  >
                     <Icon
                       name={row.iconName}
                       size={15}
-                      color={requestColors.primary}
+                      color={colors.accentText}
+                      preserveColor
                       strokeWidth={2.2}
                     />
                   </View>
-                  <Text style={styles.luggageLabel} numberOfLines={1}>
+                  <Text
+                    style={[styles.luggageLabel, { color: colors.secondary }]}
+                    numberOfLines={1}
+                  >
                     {row.label}
                   </Text>
                 </View>
-                <Text style={styles.luggageValue} numberOfLines={1}>
+                <Text style={[styles.luggageValue, { color: colors.primary }]} numberOfLines={1}>
                   × {row.value}
                 </Text>
               </View>

@@ -2,6 +2,7 @@ import type { BusTripSummary } from '@car/shared';
 import { Icon, getPressedFeedbackStyle } from '@car/ui';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { useAppThemeColors } from '../lib/themeColors';
 import { requestColors } from './request/PaperRequestFlow';
 
 const RESULT_OUTLINE_COLOR = '#55610E';
@@ -39,6 +40,7 @@ export function BusTripResultRow({
   highlighted: boolean;
   onPress: () => void;
 }): JSX.Element {
+  const colors = useAppThemeColors();
   const lowestPriceArsCents = getLowestSeatPriceArsCents(trip);
 
   return (
@@ -46,14 +48,26 @@ export function BusTripResultRow({
       onPress={onPress}
       style={({ pressed }) => [styles.resultCardPressable, getPressedFeedbackStyle(pressed)]}
     >
-      <View style={[styles.resultCard, highlighted ? styles.resultCardHighlighted : null]}>
+      <View
+        style={[
+          styles.resultCard,
+          {
+            backgroundColor: colors.surface,
+            borderColor: highlighted ? colors.accentBorder : colors.border,
+            shadowColor: colors.action,
+          },
+          highlighted ? styles.resultCardHighlighted : null,
+        ]}
+      >
         <View style={styles.companyRow}>
-          <View style={styles.companyLogo}>
-            <Text style={styles.companyLogoText}>{trip.company.logoText}</Text>
+          <View style={[styles.companyLogo, { backgroundColor: colors.action }]}>
+            <Text style={[styles.companyLogoText, { color: colors.inverse }]}>
+              {trip.company.logoText}
+            </Text>
           </View>
           <View style={styles.companyTextGroup}>
-            <Text style={styles.companyName}>{trip.company.name}</Text>
-            <Text style={styles.companySubtitle} numberOfLines={1}>
+            <Text style={[styles.companyName, { color: colors.primary }]}>{trip.company.name}</Text>
+            <Text style={[styles.companySubtitle, { color: colors.secondary }]} numberOfLines={1}>
               {getPrimarySeatLabel(trip)}
             </Text>
           </View>
@@ -61,29 +75,43 @@ export function BusTripResultRow({
 
         <View style={styles.tripRow}>
           <View style={styles.timeColumn}>
-            <Text style={styles.timeText}>{formatClockTime(trip.departureAt)}</Text>
-            <Text style={styles.durationText}>{trip.duration}</Text>
-            <Text style={styles.timeText}>{formatClockTime(trip.arrivalAt)}</Text>
+            <Text style={[styles.timeText, { color: colors.primary }]}>
+              {formatClockTime(trip.departureAt)}
+            </Text>
+            <Text style={[styles.durationText, { color: colors.tertiary }]}>{trip.duration}</Text>
+            <Text style={[styles.timeText, { color: colors.primary }]}>
+              {formatClockTime(trip.arrivalAt)}
+            </Text>
           </View>
           <View style={styles.routeRail}>
-            <View style={styles.routeDot} />
-            <View style={styles.routeStem} />
-            <View style={styles.routeDot} />
+            <View
+              style={[
+                styles.routeDot,
+                { backgroundColor: colors.surface, borderColor: colors.action },
+              ]}
+            />
+            <View style={[styles.routeStem, { backgroundColor: colors.border }]} />
+            <View
+              style={[
+                styles.routeDot,
+                { backgroundColor: colors.surface, borderColor: colors.action },
+              ]}
+            />
           </View>
           <View style={styles.routeColumn}>
             <View style={styles.routeStop}>
-              <Text style={styles.routeCity} numberOfLines={1}>
+              <Text style={[styles.routeCity, { color: colors.primary }]} numberOfLines={1}>
                 {trip.originCity}
               </Text>
-              <Text style={styles.routeTerminal} numberOfLines={1}>
+              <Text style={[styles.routeTerminal, { color: colors.secondary }]} numberOfLines={1}>
                 {trip.departureTerminal}
               </Text>
             </View>
             <View style={styles.routeStop}>
-              <Text style={styles.routeCity} numberOfLines={1}>
+              <Text style={[styles.routeCity, { color: colors.primary }]} numberOfLines={1}>
                 {trip.destinationCity}
               </Text>
-              <Text style={styles.routeTerminal} numberOfLines={1}>
+              <Text style={[styles.routeTerminal, { color: colors.secondary }]} numberOfLines={1}>
                 {trip.destinationTerminal}
               </Text>
             </View>
@@ -91,39 +119,62 @@ export function BusTripResultRow({
         </View>
 
         <View style={styles.metaRow}>
-          <View style={styles.pricePill}>
-            <Text style={styles.pricePrefix}>Desde</Text>
-            <Text style={styles.pricePillText}>
+          <View style={[styles.pricePill, { backgroundColor: colors.muted }]}>
+            <Text style={[styles.pricePrefix, { color: colors.secondary }]}>Desde</Text>
+            <Text style={[styles.pricePillText, { color: colors.primary }]}>
               ARS {(lowestPriceArsCents / 100).toLocaleString('es-AR')}
             </Text>
           </View>
 
           <View style={styles.badges}>
             {trip.hasPromotion ? (
-              <View style={styles.badge}>
-                <Text style={styles.badgeText}>Promoción</Text>
+              <View
+                style={[
+                  styles.badge,
+                  { backgroundColor: colors.accent, borderColor: colors.accentBorder },
+                ]}
+              >
+                <Text style={[styles.badgeText, { color: colors.accentText }]}>Promoción</Text>
               </View>
             ) : null}
             {trip.lowSeats ? (
-              <View style={styles.badge}>
-                <Text style={styles.badgeText}>Pocos asientos</Text>
+              <View
+                style={[
+                  styles.badge,
+                  { backgroundColor: colors.accent, borderColor: colors.accentBorder },
+                ]}
+              >
+                <Text style={[styles.badgeText, { color: colors.accentText }]}>Pocos asientos</Text>
               </View>
             ) : null}
           </View>
         </View>
         {highlighted ? (
-          <View style={styles.bestPricePill}>
-            <Text style={styles.bestPricePillText}>Mejor precio</Text>
+          <View
+            style={[
+              styles.bestPricePill,
+              { backgroundColor: colors.accent, borderColor: colors.accentBorder },
+            ]}
+          >
+            <Text style={[styles.bestPricePillText, { color: colors.accentText }]}>
+              Mejor precio
+            </Text>
           </View>
         ) : null}
 
         <View style={styles.amenityRow}>
           {trip.amenities.slice(0, 4).map((amenity) => (
-            <View key={amenity} style={styles.amenityPill}>
+            <View
+              key={amenity}
+              style={[
+                styles.amenityPill,
+                { backgroundColor: colors.subtle, borderColor: colors.border },
+              ]}
+            >
               <Icon
                 name={amenity === 'air' ? 'wind' : amenity === 'recline' ? 'armchair' : 'ticket'}
                 size={14}
-                color={requestColors.primary}
+                color={colors.primary}
                 strokeWidth={2.2}
               />
             </View>

@@ -135,6 +135,15 @@ export function TabBar(props: TabBarProps): JSX.Element {
                     name={tab.iconName}
                     size={20}
                     strokeWidth={2}
+                    color={
+                      isDark
+                        ? isFocused
+                          ? '#F8F6F0'
+                          : '#D6D2C8'
+                        : isFocused
+                          ? '#1C1C1C'
+                          : '#555555'
+                    }
                     className={
                       isFocused
                         ? 'text-primary-600 dark:text-dark-primary'

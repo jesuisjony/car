@@ -6,6 +6,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon, getPressedFeedbackStyle } from '@car/ui';
 
+import { useAppThemeColors, useResolvedAppTheme } from '../lib/themeColors';
+
 const headerColors = {
   primary: '#1C1C1C',
   border: 'rgba(229, 227, 217, 0.82)',
@@ -36,6 +38,8 @@ export function AppHeader({
   style,
 }: AppHeaderProps): JSX.Element {
   const insets = useSafeAreaInsets();
+  const colors = useAppThemeColors();
+  const isDark = useResolvedAppTheme() === 'dark';
 
   return (
     <View pointerEvents="box-none" style={[floating ? styles.floatingLayer : null, style]}>
@@ -51,14 +55,41 @@ export function AppHeader({
             pointerEvents="none"
             style={[
               StyleSheet.absoluteFill,
-              floating ? styles.androidFloatingTint : styles.androidTint,
+              isDark
+                ? floating
+                  ? styles.androidFloatingTintDark
+                  : styles.androidTintDark
+                : floating
+                  ? styles.androidFloatingTint
+                  : styles.androidTint,
             ]}
           />
         ) : (
-          <BlurView intensity={42} tint="light" style={StyleSheet.absoluteFill} />
+          <BlurView
+            intensity={42}
+            tint={isDark ? 'dark' : 'light'}
+            style={StyleSheet.absoluteFill}
+          />
         )}
-        <View pointerEvents="none" style={isAndroid ? styles.androidSheen : styles.tint} />
-        <View pointerEvents="none" style={floating ? styles.bottomBorder : styles.inlineBorder} />
+        <View
+          pointerEvents="none"
+          style={
+            isAndroid
+              ? isDark
+                ? styles.androidSheenDark
+                : styles.androidSheen
+              : isDark
+                ? styles.tintDark
+                : styles.tint
+          }
+        />
+        <View
+          pointerEvents="none"
+          style={[
+            floating ? styles.bottomBorder : styles.inlineBorder,
+            { borderColor: colors.border, backgroundColor: floating ? colors.border : undefined },
+          ]}
+        />
         <View style={styles.content}>
           <Pressable
             onPress={onBackPress}
@@ -67,14 +98,18 @@ export function AppHeader({
               styles.backButton,
               !onBackPress ? styles.backButtonDisabled : null,
               getPressedFeedbackStyle(pressed, !onBackPress),
+              {
+                borderColor: colors.border,
+                backgroundColor: isDark ? colors.surface : headerColors.button,
+              },
             ]}
             accessibilityLabel="Volver"
             accessibilityRole="button"
             hitSlop={10}
           >
-            <Icon name="chevronLeft" size={22} color={headerColors.primary} strokeWidth={2.7} />
+            <Icon name="chevronLeft" size={22} color={colors.primary} strokeWidth={2.7} />
           </Pressable>
-          <Text numberOfLines={1} style={styles.title}>
+          <Text numberOfLines={1} style={[styles.title, { color: colors.primary }]}>
             {title}
           </Text>
           <View style={styles.rightSlot}>{rightSlot}</View>
@@ -111,15 +146,29 @@ const styles = StyleSheet.create({
     ...StyleSheet.absoluteFillObject,
     backgroundColor: headerColors.tint,
   },
+  tintDark: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(21, 21, 18, 0.28)',
+  },
   androidTint: {
     backgroundColor: headerColors.androidTint,
+  },
+  androidTintDark: {
+    backgroundColor: 'rgba(32, 32, 28, 0.82)',
   },
   androidFloatingTint: {
     backgroundColor: headerColors.androidFloatingTint,
   },
+  androidFloatingTintDark: {
+    backgroundColor: 'rgba(21, 21, 18, 0.82)',
+  },
   androidSheen: {
     ...StyleSheet.absoluteFillObject,
     backgroundColor: 'rgba(255, 255, 255, 0.18)',
+  },
+  androidSheenDark: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(248, 246, 240, 0.04)',
   },
   bottomBorder: {
     position: 'absolute',
@@ -148,16 +197,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     flexShrink: 0,
     borderWidth: 1,
-    borderColor: headerColors.border,
     borderRadius: 20,
-    backgroundColor: headerColors.button,
   },
   backButtonDisabled: {
     opacity: 0.56,
   },
   title: {
     flex: 1,
-    color: headerColors.primary,
     textAlign: 'center',
     fontSize: 15,
     lineHeight: 20,
