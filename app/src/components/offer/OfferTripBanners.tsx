@@ -4,6 +4,7 @@ import type { DriverDashboardTrip } from '@car/shared';
 import { getPressedFeedbackStyle, Icon } from '@car/ui';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { useAppThemeColors } from '../../lib/themeColors';
 import { offerColors } from './PaperOfferFlow';
 
 type OfferTripBannerProps = {
@@ -91,6 +92,7 @@ function getPendingRequestLabel(count: number): string {
 }
 
 function ChevronCircle({ tone }: { tone: 'dark' | 'accent' }): JSX.Element {
+  const colors = useAppThemeColors();
   const accent = tone === 'accent';
 
   return (
@@ -99,14 +101,14 @@ function ChevronCircle({ tone }: { tone: 'dark' | 'accent' }): JSX.Element {
       style={[
         styles.chevronCircle,
         {
-          backgroundColor: accent ? ACCENT : offerColors.primary,
+          backgroundColor: accent ? colors.bannerIconBackground : colors.bannerDarkIconBackground,
         },
       ]}
     >
       <Icon
         name="chevronRight"
         size={20}
-        color={accent ? offerColors.primary : ACCENT}
+        color={accent ? colors.bannerIcon : colors.bannerIconOnDark}
         strokeWidth={3}
       />
     </View>
@@ -140,14 +142,16 @@ function BannerPressable({
 }
 
 export function OfferTripSection({ title, meta, children }: OfferTripSectionProps): JSX.Element {
+  const colors = useAppThemeColors();
+
   return (
     <View style={styles.section}>
       <View style={styles.sectionHeader}>
-        <BannerText numberOfLines={1} style={styles.sectionTitle}>
+        <BannerText numberOfLines={1} style={[styles.sectionTitle, { color: colors.primary }]}>
           {title}
         </BannerText>
         {meta ? (
-          <BannerText numberOfLines={1} style={styles.sectionMeta}>
+          <BannerText numberOfLines={1} style={[styles.sectionMeta, { color: colors.tertiary }]}>
             {meta}
           </BannerText>
         ) : null}
@@ -158,6 +162,7 @@ export function OfferTripSection({ title, meta, children }: OfferTripSectionProp
 }
 
 export function NextTripBanner({ trip, onPress }: OfferTripBannerProps): JSX.Element {
+  const colors = useAppThemeColors();
   const variant = getNextTripVariant(trip);
   const amount = formatCurrency(trip.currency, getUpcomingTotalAmount(trip));
   const timeLabel = `${trip.date} · ${trip.departureTime}`;
@@ -173,27 +178,36 @@ export function NextTripBanner({ trip, onPress }: OfferTripBannerProps): JSX.Ele
         accessibilityLabel={`Revisar ${getPendingRequestLabel(pendingRequestCount)} para viaje a ${
           destinationCity
         }`}
-        style={styles.pendingCard}
+        style={[styles.pendingCard, { backgroundColor: colors.bannerStrong }]}
       >
         <View style={styles.pendingStatusRow}>
-          <View style={styles.pendingDot} />
-          <BannerText numberOfLines={1} style={styles.pendingStatus}>
+          <View style={[styles.pendingDot, { backgroundColor: colors.accent }]} />
+          <BannerText numberOfLines={1} style={[styles.pendingStatus, { color: colors.accent }]}>
             {getPendingRequestLabel(pendingRequestCount)}
           </BannerText>
         </View>
 
-        <BannerText numberOfLines={1} style={styles.pendingAmount}>
+        <BannerText
+          numberOfLines={1}
+          style={[styles.pendingAmount, { color: colors.bannerStrongText }]}
+        >
           {amount}
         </BannerText>
 
         <View style={styles.pendingTextColumn}>
-          <BannerText numberOfLines={1} style={styles.pendingTitle}>
+          <BannerText
+            numberOfLines={1}
+            style={[styles.pendingTitle, { color: colors.bannerStrongText }]}
+          >
             Viaje a {destinationCity}
           </BannerText>
-          <BannerText numberOfLines={1} style={styles.pendingTime}>
+          <BannerText numberOfLines={1} style={[styles.pendingTime, { color: colors.secondary }]}>
             {timeLabel}
           </BannerText>
-          <BannerText numberOfLines={1} style={styles.pendingAction}>
+          <BannerText
+            numberOfLines={1}
+            style={[styles.pendingAction, { color: colors.bannerStrongText }]}
+          >
             Revisar solicitudes
           </BannerText>
         </View>
@@ -213,25 +227,34 @@ export function NextTripBanner({ trip, onPress }: OfferTripBannerProps): JSX.Ele
         trip={trip}
         onPress={onPress}
         accessibilityLabel={`Viaje completo a ${destinationCity}`}
-        style={styles.fullCard}
+        style={[
+          styles.fullCard,
+          { backgroundColor: colors.accent, borderColor: colors.accentBorder },
+        ]}
       >
         <View style={styles.fullTextColumn}>
-          <BannerText numberOfLines={1} style={styles.fullStatus}>
+          <BannerText numberOfLines={1} style={[styles.fullStatus, { color: colors.accentText }]}>
             Completo
           </BannerText>
-          <BannerText numberOfLines={2} style={styles.fullTitle}>
+          <BannerText numberOfLines={2} style={[styles.fullTitle, { color: colors.accentText }]}>
             Viaje a {destinationCity}
           </BannerText>
-          <BannerText numberOfLines={1} style={styles.fullTime}>
+          <BannerText
+            numberOfLines={1}
+            style={[styles.fullTime, { color: colors.accentMutedText }]}
+          >
             {timeLabel}
           </BannerText>
         </View>
 
         <View style={styles.fullMetricColumn}>
-          <BannerText numberOfLines={1} style={styles.fullAmount}>
+          <BannerText numberOfLines={1} style={[styles.fullAmount, { color: colors.accentText }]}>
             {amount}
           </BannerText>
-          <BannerText numberOfLines={1} style={styles.fullSeats}>
+          <BannerText
+            numberOfLines={1}
+            style={[styles.fullSeats, { color: colors.accentMutedText }]}
+          >
             {seatLabel}
           </BannerText>
         </View>
@@ -248,22 +271,31 @@ export function NextTripBanner({ trip, onPress }: OfferTripBannerProps): JSX.Ele
       trip={trip}
       onPress={onPress}
       accessibilityLabel={`Abrir viaje a ${destinationCity}`}
-      style={styles.defaultCard}
+      style={[
+        styles.defaultCard,
+        { backgroundColor: colors.bannerSoft, borderColor: colors.border },
+      ]}
     >
       <View style={styles.defaultTextColumn}>
-        <BannerText numberOfLines={2} style={styles.defaultTitle}>
+        <BannerText
+          numberOfLines={2}
+          style={[styles.defaultTitle, { color: colors.bannerSoftText }]}
+        >
           Viaje a {destinationCity}
         </BannerText>
-        <BannerText numberOfLines={1} style={styles.defaultTime}>
+        <BannerText numberOfLines={1} style={[styles.defaultTime, { color: colors.secondary }]}>
           {timeLabel}
         </BannerText>
       </View>
 
       <View style={styles.defaultMetricColumn}>
-        <BannerText numberOfLines={1} style={styles.defaultAmount}>
+        <BannerText
+          numberOfLines={1}
+          style={[styles.defaultAmount, { color: colors.bannerSoftText }]}
+        >
           {amount}
         </BannerText>
-        <BannerText numberOfLines={1} style={styles.defaultSeats}>
+        <BannerText numberOfLines={1} style={[styles.defaultSeats, { color: colors.tertiary }]}>
           {trip.availableSeats} libres
         </BannerText>
       </View>
@@ -276,6 +308,7 @@ export function NextTripBanner({ trip, onPress }: OfferTripBannerProps): JSX.Ele
 }
 
 export function LatestTripBanner({ trip, onPress }: OfferTripBannerProps): JSX.Element {
+  const colors = useAppThemeColors();
   const amount = formatIncome(trip.currency, trip.totalAmount ?? trip.price);
 
   return (
@@ -283,17 +316,20 @@ export function LatestTripBanner({ trip, onPress }: OfferTripBannerProps): JSX.E
       trip={trip}
       onPress={onPress}
       accessibilityLabel={`Abrir último viaje del ${trip.date}`}
-      style={styles.latestCard}
+      style={[
+        styles.latestCard,
+        { backgroundColor: colors.bannerSoft, borderColor: colors.border },
+      ]}
     >
       <View style={styles.latestTextColumn}>
-        <BannerText numberOfLines={1} style={styles.latestDate}>
+        <BannerText numberOfLines={1} style={[styles.latestDate, { color: colors.bannerSoftText }]}>
           {trip.date}
         </BannerText>
-        <BannerText numberOfLines={1} style={styles.latestRoute}>
+        <BannerText numberOfLines={1} style={[styles.latestRoute, { color: colors.secondary }]}>
           {formatTripRoute(trip)}
         </BannerText>
       </View>
-      <BannerText numberOfLines={1} style={styles.latestAmount}>
+      <BannerText numberOfLines={1} style={[styles.latestAmount, { color: colors.positive }]}>
         {amount}
       </BannerText>
     </BannerPressable>

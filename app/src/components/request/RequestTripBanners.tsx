@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { getPressedFeedbackStyle, Icon } from '@car/ui';
 
+import { useAppThemeColors } from '../../lib/themeColors';
 import type { TripItem } from '../../lib/trips';
 import { requestColors } from './PaperRequestFlow';
 
@@ -48,9 +49,14 @@ function formatCurrency(currency: string, value: number): string {
 }
 
 function ChevronCircle(): JSX.Element {
+  const colors = useAppThemeColors();
+
   return (
-    <View pointerEvents="none" style={styles.chevronCircle}>
-      <Icon name="chevronRight" size={20} color={requestColors.primary} strokeWidth={3} />
+    <View
+      pointerEvents="none"
+      style={[styles.chevronCircle, { backgroundColor: colors.bannerIconBackground }]}
+    >
+      <Icon name="chevronRight" size={20} color={colors.bannerIcon} strokeWidth={3} />
     </View>
   );
 }
@@ -86,14 +92,16 @@ export function RequestTripSection({
   meta,
   children,
 }: RequestTripSectionProps): JSX.Element {
+  const colors = useAppThemeColors();
+
   return (
     <View style={styles.section}>
       <View style={styles.sectionHeader}>
-        <BannerText numberOfLines={1} style={styles.sectionTitle}>
+        <BannerText numberOfLines={1} style={[styles.sectionTitle, { color: colors.primary }]}>
           {title}
         </BannerText>
         {meta ? (
-          <BannerText numberOfLines={1} style={styles.sectionMeta}>
+          <BannerText numberOfLines={1} style={[styles.sectionMeta, { color: colors.tertiary }]}>
             {meta}
           </BannerText>
         ) : null}
@@ -104,6 +112,7 @@ export function RequestTripSection({
 }
 
 export function RequestUpcomingTripBanner({ trip, onPress }: RequestTripBannerProps): JSX.Element {
+  const colors = useAppThemeColors();
   const destinationCity = formatCityName(trip.destination);
   const timeLabel = `${trip.date} · ${trip.departureTime}`;
 
@@ -112,27 +121,36 @@ export function RequestUpcomingTripBanner({ trip, onPress }: RequestTripBannerPr
       trip={trip}
       onPress={onPress}
       accessibilityLabel={`Abrir próximo viaje a ${destinationCity}`}
-      style={styles.upcomingCard}
+      style={[styles.upcomingCard, { backgroundColor: colors.bannerStrong }]}
     >
       <View style={styles.upcomingStatusRow}>
-        <View style={styles.upcomingDot} />
-        <BannerText numberOfLines={1} style={styles.upcomingStatus}>
+        <View style={[styles.upcomingDot, { backgroundColor: colors.accent }]} />
+        <BannerText numberOfLines={1} style={[styles.upcomingStatus, { color: colors.accent }]}>
           Próximo viaje
         </BannerText>
       </View>
 
-      <BannerText numberOfLines={1} style={styles.upcomingPrice}>
+      <BannerText
+        numberOfLines={1}
+        style={[styles.upcomingPrice, { color: colors.bannerStrongText }]}
+      >
         {formatCurrency(trip.currency, trip.price)}
       </BannerText>
 
       <View style={styles.upcomingTextColumn}>
-        <BannerText numberOfLines={2} style={styles.upcomingTitle}>
+        <BannerText
+          numberOfLines={2}
+          style={[styles.upcomingTitle, { color: colors.bannerStrongText }]}
+        >
           Viaje a {destinationCity}
         </BannerText>
-        <BannerText numberOfLines={1} style={styles.upcomingTime}>
+        <BannerText numberOfLines={1} style={[styles.upcomingTime, { color: colors.secondary }]}>
           {timeLabel}
         </BannerText>
-        <BannerText numberOfLines={1} style={styles.upcomingRoute}>
+        <BannerText
+          numberOfLines={1}
+          style={[styles.upcomingRoute, { color: colors.bannerStrongText }]}
+        >
           {formatTripRoute(trip)}
         </BannerText>
       </View>
@@ -145,22 +163,27 @@ export function RequestUpcomingTripBanner({ trip, onPress }: RequestTripBannerPr
 }
 
 export function RequestLatestTripBanner({ trip, onPress }: RequestTripBannerProps): JSX.Element {
+  const colors = useAppThemeColors();
+
   return (
     <BannerPressable
       trip={trip}
       onPress={onPress}
       accessibilityLabel={`Abrir último viaje del ${trip.date}`}
-      style={styles.latestCard}
+      style={[
+        styles.latestCard,
+        { backgroundColor: colors.bannerSoft, borderColor: colors.border },
+      ]}
     >
       <View style={styles.latestTextColumn}>
-        <BannerText numberOfLines={1} style={styles.latestDate}>
+        <BannerText numberOfLines={1} style={[styles.latestDate, { color: colors.bannerSoftText }]}>
           {trip.date}
         </BannerText>
-        <BannerText numberOfLines={1} style={styles.latestRoute}>
+        <BannerText numberOfLines={1} style={[styles.latestRoute, { color: colors.secondary }]}>
           {formatTripRoute(trip)}
         </BannerText>
       </View>
-      <BannerText numberOfLines={1} style={styles.latestPrice}>
+      <BannerText numberOfLines={1} style={[styles.latestPrice, { color: colors.bannerSoftText }]}>
         {formatCurrency(trip.currency, trip.price)}
       </BannerText>
     </BannerPressable>
@@ -168,6 +191,7 @@ export function RequestLatestTripBanner({ trip, onPress }: RequestTripBannerProp
 }
 
 export function RequestCompletedTripBanner({ trip, onPress }: RequestTripBannerProps): JSX.Element {
+  const colors = useAppThemeColors();
   const destinationCity = formatCityName(trip.destination);
   const timeLabel = `${trip.date} · ${trip.departureTime}`;
 
@@ -176,22 +200,36 @@ export function RequestCompletedTripBanner({ trip, onPress }: RequestTripBannerP
       trip={trip}
       onPress={onPress}
       accessibilityLabel={`Calificar viaje completado a ${destinationCity}`}
-      style={styles.completedCard}
+      style={[
+        styles.completedCard,
+        { backgroundColor: colors.accent, borderColor: colors.accentBorder },
+      ]}
     >
       <View style={styles.completedTextColumn}>
-        <BannerText numberOfLines={1} style={styles.completedStatus}>
+        <BannerText
+          numberOfLines={1}
+          style={[styles.completedStatus, { color: colors.accentText }]}
+        >
           Completo
         </BannerText>
-        <BannerText numberOfLines={2} style={styles.completedTitle}>
+        <BannerText numberOfLines={2} style={[styles.completedTitle, { color: colors.accentText }]}>
           Viaje a {destinationCity}
         </BannerText>
-        <BannerText numberOfLines={1} style={styles.completedTime}>
+        <BannerText
+          numberOfLines={1}
+          style={[styles.completedTime, { color: colors.accentMutedText }]}
+        >
           {timeLabel}
         </BannerText>
       </View>
 
-      <View style={styles.completedActionPill}>
-        <BannerText numberOfLines={1} style={styles.completedActionText}>
+      <View
+        style={[styles.completedActionPill, { backgroundColor: colors.bannerDarkIconBackground }]}
+      >
+        <BannerText
+          numberOfLines={1}
+          style={[styles.completedActionText, { color: colors.accent }]}
+        >
           Calificar
         </BannerText>
       </View>

@@ -14,6 +14,7 @@ import {
 } from '../../lib/identityVerification';
 import { getDiditKycStatus } from '../../lib/verification';
 import { getFirstName, useCurrentUser } from '../../lib/user';
+import { useAppThemeColors } from '../../lib/themeColors';
 import { useFlowProgressStore } from '../../store/flowProgress';
 import { useOfferFormStore } from '../../store/offerForm';
 import { TopGlassScrollOverlay, topGlassScrollPaddingTop } from '../GlassChrome';
@@ -24,7 +25,6 @@ import {
   VerificationPromptBanner,
 } from '../request/PaperRequestFlow';
 import { CalendarSheet, DestinationSheet, OriginSheet } from '../request/RequestSheets';
-import { offerColors } from './PaperOfferFlow';
 import { LatestTripBanner, NextTripBanner, OfferTripSection } from './OfferTripBanners';
 
 const DEFAULT_ORIGIN = 'Buenos Aires';
@@ -65,6 +65,7 @@ export function OfferHomeScreen({
   const shouldReserveBottomTabSpace = reserveBottomTabSpace ?? showBottomNav;
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const colors = useAppThemeColors();
   const { user: sessionUser } = useAuthSession();
   const { data: userData } = useCurrentUser();
   const { data: dashboardData, refetch: refetchDriverDashboard } = useDriverDashboard();
@@ -265,9 +266,11 @@ export function OfferHomeScreen({
           name={greetingName ?? 'Conductor'}
         />
 
-        <View style={styles.balanceCard}>
+        <View style={[styles.balanceCard, { backgroundColor: colors.action }]}>
           <View style={styles.balanceHeader}>
-            <Text style={styles.balanceLabel}>SALDO DISPONIBLE</Text>
+            <Text style={[styles.balanceLabel, { color: colors.actionText }]}>
+              SALDO DISPONIBLE
+            </Text>
             <Pressable
               accessibilityRole="button"
               onPress={() => router.push('/payments/wallet')}
@@ -277,16 +280,19 @@ export function OfferHomeScreen({
               <Text
                 style={[
                   styles.balanceLinkText,
+                  { color: colors.actionText },
                   (dashboard?.balance.isLocked ?? true) ? styles.balanceLinkTextDisabled : null,
                 ]}
               >
                 Ver todo
               </Text>
-              <Icon name="chevronRight" size={16} color={offerColors.surface} strokeWidth={2.6} />
+              <Icon name="chevronRight" size={16} color={colors.actionText} strokeWidth={2.6} />
             </Pressable>
           </View>
-          <Text style={styles.balanceValue}>{dashboard?.balance.displayValue ?? 'ARS ****'}</Text>
-          <Text style={styles.balanceMeta}>
+          <Text style={[styles.balanceValue, { color: colors.actionText }]}>
+            {dashboard?.balance.displayValue ?? 'ARS ****'}
+          </Text>
+          <Text style={[styles.balanceMeta, { color: colors.actionText }]}>
             {dashboard?.balance.subtitle ??
               'Verificá tu perfil como conductor para habilitar balance.'}
           </Text>
@@ -396,7 +402,6 @@ const styles = StyleSheet.create({
   balanceCard: {
     overflow: 'hidden',
     borderRadius: 22,
-    backgroundColor: offerColors.action,
     padding: 20,
     gap: 8,
   },
@@ -407,7 +412,6 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   balanceLabel: {
-    color: 'rgba(255,255,255,0.76)',
     fontFamily: 'PlusJakartaSans-Black',
     fontSize: 11,
     letterSpacing: 1,
@@ -419,7 +423,6 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   balanceLinkText: {
-    color: offerColors.surface,
     fontFamily: 'PlusJakartaSans-Bold',
     fontSize: 12,
     lineHeight: 16,
@@ -428,13 +431,11 @@ const styles = StyleSheet.create({
     opacity: 0.45,
   },
   balanceValue: {
-    color: offerColors.surface,
     fontFamily: 'PlusJakartaSans-Black',
     fontSize: 32,
     lineHeight: 38,
   },
   balanceMeta: {
-    color: 'rgba(255,255,255,0.72)',
     fontFamily: 'PlusJakartaSans-Medium',
     fontSize: 13,
     lineHeight: 18,
