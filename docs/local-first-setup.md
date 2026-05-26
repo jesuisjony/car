@@ -73,6 +73,8 @@ bun run dev:bootstrap
 bun run dev
 ```
 
+The Expo task runs as a development-build server on port 8083 and is marked interactive in Turbo, so Expo shortcuts such as `i` are forwarded from the Turbo process. If a development build is already installed on the iOS simulator, manually opening it should connect to this running Metro server.
+
 If you want the mobile app installed as a normal development build on a simulator or physical device instead of Expo Go, use one of these commands from the repo root:
 
 ```bash

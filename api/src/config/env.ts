@@ -104,6 +104,7 @@ const envSchema = z.object({
   CHAT_STORAGE_SIGNED_URL_TTL_SECONDS: z.coerce.number().int().min(60).max(3600).default(900),
   POSTHOG_KEY: z.string().optional(),
   POSTHOG_HOST: z.string().url().default('https://us.i.posthog.com'),
+  POSTHOG_ENVIRONMENT: z.enum(['development', 'production']).optional(),
   POSTHOG_DEBUG: z.coerce.boolean().default(false),
   POSTHOG_DISABLED: z.coerce.boolean().default(false),
   POSTHOG_ENABLE_EXCEPTION_AUTOCAPTURE: z.coerce.boolean().default(true),
@@ -229,4 +230,7 @@ export const env = {
   BETTER_AUTH_URL:
     parsedEnv.BETTER_AUTH_URL ?? parsedEnv.RENDER_EXTERNAL_URL ?? 'http://localhost:3007',
   CHAT_MASTER_KEYS_JSON: resolvedChatMasterKeysJson,
+  POSTHOG_ENVIRONMENT:
+    parsedEnv.POSTHOG_ENVIRONMENT ??
+    (parsedEnv.NODE_ENV === 'production' ? 'production' : 'development'),
 };

@@ -45,7 +45,7 @@ function formatBusReferenceTime(value: string): string {
 export default function OfferPriceScreen(): JSX.Element {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const busTicketsEnabled = useCarBooleanFeatureFlag('enableBusTicketsFlow');
+  const busTicketsEnabled = useCarBooleanFeatureFlag('busTrips');
   const origin = useOfferFormStore((state) => state.origin);
   const destination = useOfferFormStore((state) => state.destination);
   const date = useOfferFormStore((state) => state.date);

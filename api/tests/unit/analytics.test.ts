@@ -6,7 +6,6 @@ import {
   getApiAnalyticsContext,
   getAllApiFeatureFlags,
   getApiBooleanFeatureFlag,
-  getApiVariantFeatureFlag,
   shutdownAnalytics,
 } from '../../src/lib/analytics';
 
@@ -55,23 +54,14 @@ describe('analytics adapter', () => {
   });
 
   it('returns boolean flag fallback values when provider is disabled', async () => {
-    const enabled = await getApiBooleanFeatureFlag('enableRidesNearbyInsights', 'test-user');
-    expect(enabled).toBe(false);
-  });
-
-  it('returns variant flag fallback values when provider is disabled', async () => {
-    const variant = await getApiVariantFeatureFlag('marketingHeroExperiment', 'test-user');
-    expect(variant).toBe('control');
+    const enabled = await getApiBooleanFeatureFlag('busTrips', 'test-user');
+    expect(enabled).toBe(true);
   });
 
   it('returns all fallback flags when provider is disabled', async () => {
     const flags = await getAllApiFeatureFlags('test-user');
 
-    expect(flags.enableDiditKycFlow).toBe(true);
-    expect(flags.enableDlocalPayments).toBe(true);
-    expect(flags.enableRidePublishFlow).toBe(true);
-    expect(flags.enableRidesNearbyInsights).toBe(false);
-    expect(flags.marketingHeroExperiment).toBe('control');
+    expect(flags.busTrips).toBe(true);
   });
 
   it('shuts down safely without throwing when provider is disabled', async () => {

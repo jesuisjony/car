@@ -76,6 +76,7 @@ export function TabBar(props: TabBarProps): JSX.Element {
     >
       <GlassSurface
         className="h-16 flex-row items-center justify-around overflow-hidden rounded-3xl border border-white/70"
+        fallbackColor="rgba(244, 241, 234, 0.94)"
         intensity={50}
         overlayColor="rgba(255, 255, 255, 0.04)"
         style={styles.tabPill}
@@ -116,36 +117,28 @@ export function TabBar(props: TabBarProps): JSX.Element {
               onPressIn={triggerNavItemHaptic}
               onPress={onPress}
               onLongPress={onLongPress}
-              className={`h-13 flex-1 items-center justify-center gap-1 rounded-2xl ${
-                isFocused ? 'bg-white/60' : 'bg-transparent'
-              }`}
-              style={({ pressed }) => [
-                isFocused
-                  ? {
-                      shadowColor: '#111111',
-                      shadowOffset: { width: 0, height: 8 },
-                      shadowOpacity: 0.08,
-                      shadowRadius: 16,
-                      elevation: 4,
-                    }
-                  : undefined,
-                getPressedFeedbackStyle(pressed),
-              ]}
+              className="h-13 flex-1 items-center justify-center gap-1 rounded-2xl bg-transparent"
+              style={({ pressed }) => [getPressedFeedbackStyle(pressed)]}
             >
-              <Icon
-                name={tab.iconName}
-                size={20}
-                strokeWidth={2}
-                className={isFocused ? 'text-primary-600' : 'text-gray-500'}
-              />
-              <Text
-                numberOfLines={1}
-                className={`text-xs ${
-                  isFocused ? 'font-bold text-primary-600' : 'font-semibold text-gray-600'
-                }`}
-              >
-                {tab.label}
-              </Text>
+              <View style={styles.tabItemContent}>
+                <View style={styles.tabIconSlot}>
+                  <Icon
+                    name={tab.iconName}
+                    size={20}
+                    strokeWidth={2}
+                    className={isFocused ? 'text-primary-600' : 'text-gray-500'}
+                  />
+                </View>
+                <Text
+                  numberOfLines={1}
+                  className={`text-xs ${
+                    isFocused ? 'font-bold text-primary-600' : 'font-semibold text-gray-600'
+                  }`}
+                  style={styles.tabLabel}
+                >
+                  {tab.label}
+                </Text>
+              </View>
             </Pressable>
           );
         })}
@@ -161,5 +154,18 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.08,
     shadowRadius: 24,
     elevation: 14,
+  },
+  tabItemContent: {
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  tabIconSlot: {
+    width: 24,
+    height: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  tabLabel: {
+    textAlign: 'center',
   },
 });

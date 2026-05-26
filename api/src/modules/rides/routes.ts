@@ -3,12 +3,7 @@ import { Elysia, t } from 'elysia';
 import { buildWhatsAppRideLink } from '@car/integrations-ar';
 import { ridePublishSchema, type RidePublishInput, type VehicleSummary } from '@car/shared';
 
-import {
-  captureApiEvent,
-  captureApiException,
-  getApiAnalyticsContext,
-  getApiBooleanFeatureFlag,
-} from '../../lib/analytics';
+import { captureApiEvent, captureApiException, getApiAnalyticsContext } from '../../lib/analytics';
 import { sql } from '../../lib/db';
 import { auth } from '../auth/better-auth';
 import { normalizeSearchText } from '../trips/search-text';
@@ -427,23 +422,15 @@ export const ridesRoutes = new Elysia({ prefix: '/rides' })
               }))
             : buildDemoFallbackPayload().items;
 
-        const shouldCaptureSearchInsights = await getApiBooleanFeatureFlag(
-          'enableRidesNearbyInsights',
-          analyticsContext.distinctId,
-        );
-
-        if (shouldCaptureSearchInsights) {
-          captureApiEvent({
-            ...analyticsContext,
-            event: 'rides searched',
-            properties: {
-              radiusMeters,
-              resultCount: items.length,
-              hasLimit: !Number.isNaN(limit) && limit > 0,
-            },
-            sendFeatureFlags: true,
-          });
-        }
+        captureApiEvent({
+          ...analyticsContext,
+          event: 'rides searched',
+          properties: {
+            radiusMeters,
+            resultCount: items.length,
+            hasLimit: !Number.isNaN(limit) && limit > 0,
+          },
+        });
 
         return {
           items,
@@ -479,14 +466,6 @@ export const ridesRoutes = new Elysia({ prefix: '/rides' })
       if (!actorUser) {
         return status(401, {
           message: 'Unauthorized',
-        });
-      }
-
-      const publishEnabled = await getApiBooleanFeatureFlag('enableRidePublishFlow', actorUser.id);
-
-      if (!publishEnabled) {
-        return status(503, {
-          message: 'Ride publish flow is temporarily disabled',
         });
       }
 
@@ -528,7 +507,6 @@ export const ridesRoutes = new Elysia({ prefix: '/rides' })
           luggageLargeCount: ride.luggageCapacity.large,
           seatPriceArsCents: ride.seatPriceArsCents,
         },
-        sendFeatureFlags: true,
       });
 
       return {

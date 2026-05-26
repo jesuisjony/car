@@ -104,7 +104,6 @@ Let's trace a real request through the system using **POST /rides** (publish a n
    ```
 
 6. **Business logic** — The route handler checks if the user can publish:
-   - Feature flag check (`enableRidePublishFlow`)
    - Driver verification check (`computeCanDrive`)
    - Schema validation with Zod from `@car/shared`
 
@@ -374,20 +373,18 @@ All env vars are centralized in `api/src/config/env.ts`.
 
 ## 10. Feature Flags
 
-The app uses **PostHog** for feature flags. Example from rides:
+The app uses **PostHog** for one rollout flag, `busTrips`. Core flows such as rides, KYC, and
+payments should emit analytics events but should not be gated by PostHog feature flags.
 
 ```ts
-const publishEnabled = await getApiBooleanFeatureFlag('enableRidePublishFlow', actorUserId);
-if (!publishEnabled) {
-  return status(503, { message: 'Ride publish flow is temporarily disabled' });
-}
+const busTripsEnabled = await getApiBooleanFeatureFlag('busTrips', distinctId);
 ```
 
 This lets you:
 
-- Gradually roll out features
-- Kill-switch broken features without deploying
-- A/B test flows
+- Gradually roll out bus-trip discovery
+- Keep provider testing reversible without deploying
+- Avoid turning analytics flags into authorization checks
 
 ---
 

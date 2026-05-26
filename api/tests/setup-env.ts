@@ -52,6 +52,7 @@ process.env.DIDIT_API_BASE_URL ??= 'https://verification.didit.me/v3';
 process.env.DIDIT_CALLBACK_URL ??= 'http://localhost:8083/verification/complete';
 process.env.POSTHOG_KEY ??= '';
 process.env.POSTHOG_HOST ??= 'https://us.i.posthog.com';
+process.env.POSTHOG_ENVIRONMENT ??= 'development';
 process.env.POSTHOG_DEBUG ??= 'false';
 process.env.POSTHOG_DISABLED ??= 'true';
 process.env.POSTHOG_ENABLE_EXCEPTION_AUTOCAPTURE ??= 'false';
