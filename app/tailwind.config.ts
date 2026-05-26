@@ -1,6 +1,8 @@
 import type { Config } from 'tailwindcss';
 import nativewindPreset from 'nativewind/preset';
 
+import { tailwindColorExtensions } from '../packages/ui/src/theme/tokens';
+
 const config: Config = {
   content: [
     './app/**/*.{ts,tsx}',
@@ -12,68 +14,7 @@ const config: Config = {
   presets: [nativewindPreset],
   theme: {
     extend: {
-      colors: {
-        primary: {
-          50: '#FAF9F5',
-          100: '#F1EFE7',
-          200: '#E5E3D9',
-          300: '#D6D2C8',
-          400: '#8A8A8A',
-          500: '#555555',
-          600: '#1C1C1C',
-          700: '#111111',
-          800: '#111111',
-          900: '#0B0B0B',
-          DEFAULT: '#111111',
-        },
-        accent: {
-          50: '#FCFDEB',
-          100: '#F7F9C7',
-          200: '#ECF39E',
-          300: '#DDEB6F',
-          700: '#55610E',
-          DEFAULT: '#ECF39E',
-        },
-        // Compatibility aliases removed: brand, mint, peach, warm.
-        // Use accent-* and gray-* instead per DESIGN.md §1.5.
-        cream: {
-          50: '#F8F6F0',
-          100: '#F1EFE7',
-          200: '#E5E3D9',
-        },
-        gray: {
-          50: '#FAF9F5',
-          100: '#F1EFE7',
-          200: '#E5E3D9',
-          300: '#D6D2C8',
-          400: '#8A8A8A',
-          500: '#8A8A8A',
-          600: '#555555',
-          700: '#3A3A3A',
-          800: '#1C1C1C',
-          900: '#111111',
-        },
-        success: '#55610E',
-        warning: '#8A6A18',
-        error: '#A13D3D',
-        info: '#555555',
-        selection: '#111111',
-        bg: '#F8F6F0',
-        surface: '#FFFFFF',
-        muted: '#F1EFE7',
-        dark: {
-          bg: '#151512',
-          surface: '#20201C',
-          elevated: '#27261F',
-          muted: '#2E2D27',
-          border: '#3A3830',
-          primary: '#F8F6F0',
-          secondary: '#D6D2C8',
-          tertiary: '#A9A59A',
-          inverse: '#111111',
-          action: '#D6D2C8',
-        },
-      },
+      colors: tailwindColorExtensions,
       fontSize: {
         display: [
           '2.25rem',

@@ -1,17 +1,15 @@
-import { useColorScheme as useNativeColorScheme } from 'react-native';
 import { useColorScheme as useNativeWindColorScheme } from 'nativewind';
 import type { PropsWithChildren } from 'react';
 import { useEffect } from 'react';
 import { StatusBar } from 'expo-status-bar';
 
-import { hydrateThemeStore, resolveThemeMode, useThemeStore } from '../store/theme';
+import { useResolvedAppTheme } from '../lib/themeColors';
+import { hydrateThemeStore, useThemeStore } from '../store/theme';
 
 export function ThemeProvider({ children }: PropsWithChildren): JSX.Element {
   const { setColorScheme } = useNativeWindColorScheme();
-  const systemScheme = useNativeColorScheme();
-  const hydrated = useThemeStore((state) => state.hydrated);
   const mode = useThemeStore((state) => state.mode);
-  const resolvedTheme = resolveThemeMode(mode, systemScheme);
+  const resolvedTheme = useResolvedAppTheme();
 
   useEffect(() => {
     void hydrateThemeStore();
@@ -24,7 +22,7 @@ export function ThemeProvider({ children }: PropsWithChildren): JSX.Element {
   return (
     <>
       <StatusBar style={resolvedTheme === 'dark' ? 'light' : 'dark'} />
-      {hydrated ? children : null}
+      {children}
     </>
   );
 }

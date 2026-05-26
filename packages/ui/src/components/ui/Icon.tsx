@@ -4,29 +4,33 @@ import type { ComponentRef } from 'react';
 import type { ColorValue } from 'react-native';
 import type { LucideProps, LucideIcon } from 'lucide-react-native';
 
+import { designTokens } from '../../theme/tokens';
 import { iconRegistry, type IconName } from './icons';
 
 const configuredIcons = new WeakSet<object>();
-const DARK_ICON_COLOR = '#D6D2C8';
 const LIGHT_ICON_FALLBACK_CLASS = 'text-gray-700 dark:text-dark-secondary';
 const DARK_CLASS_PATTERN = /(?:^|\s)dark:/;
-const LIGHT_BRAND_COLORS = new Set([
-  '#000000',
-  '#000',
-  '#0B0B0B',
-  '#111111',
-  '#1C1C1C',
-  '#3A3A3A',
-  '#555555',
-]);
-const DARK_CLASS_COLOR_MAP: Array<[string, string]> = [
-  ['dark:text-dark-inverse', '#111111'],
-  ['dark:text-dark-primary', '#F8F6F0'],
-  ['dark:text-dark-secondary', '#D6D2C8'],
-  ['dark:text-dark-tertiary', '#A9A59A'],
-  ['dark:text-white', '#F8F6F0'],
-  ['dark:text-accent-200', '#ECF39E'],
-];
+
+const LIGHT_BRAND_COLORS = new Set(
+  [
+    designTokens.light.action,
+    designTokens.light.primary,
+    designTokens.light.secondary,
+    '#000000',
+    '#000',
+    '#0B0B0B',
+    '#3A3A3A',
+  ].map((value) => value.toUpperCase()),
+);
+
+const DARK_CLASS_ICON_COLORS: Record<string, string> = {
+  'dark:text-dark-inverse': designTokens.dark.inverse,
+  'dark:text-dark-primary': designTokens.dark.primary,
+  'dark:text-dark-secondary': designTokens.dark.secondary,
+  'dark:text-dark-tertiary': designTokens.dark.tertiary,
+  'dark:text-white': designTokens.dark.primary,
+  'dark:text-accent-200': designTokens.dark.accent,
+};
 
 function ensureNativeWindInterop(icon: LucideIcon): void {
   if (configuredIcons.has(icon)) {
@@ -74,23 +78,17 @@ function getDarkClassColor(className: string | undefined): string | undefined {
     return undefined;
   }
 
-  return DARK_CLASS_COLOR_MAP.find(([token]) => className.includes(token))?.[1];
+  const token = Object.keys(DARK_CLASS_ICON_COLORS).find((entry) => className.includes(entry));
+  return token ? DARK_CLASS_ICON_COLORS[token] : undefined;
 }
 
 /**
  * Typed Lucide wrapper with NativeWind support for React Native + React Native Web.
- *
- * Usage with string names:
- * <Icon name="car" className="text-primary-700" />
- *
- * Usage with direct icon imports:
- * <Icon icon={Car} className="text-gray-700" size={20} strokeWidth={1.75} />
  */
 export const Icon = forwardRef<IconRef, IconProps>(function Icon(
   { className, color, preserveColor = false, size = 24, strokeWidth = 2, ...restProps },
   ref,
 ) {
-  // Lucide icons do not expose a stable native element ref across platforms.
   void ref;
 
   const IconComponent = (restProps.icon ??
@@ -107,8 +105,8 @@ export const Icon = forwardRef<IconRef, IconProps>(function Icon(
     colorScheme === 'dark' && !preserveColor
       ? (darkClassColor ??
         (typeof color === 'string' && LIGHT_BRAND_COLORS.has(color.toUpperCase())
-          ? DARK_ICON_COLOR
-          : (color ?? DARK_ICON_COLOR)))
+          ? designTokens.dark.iconOnDark
+          : (color ?? designTokens.dark.iconOnDark)))
       : color;
 
   return (

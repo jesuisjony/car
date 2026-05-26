@@ -250,7 +250,43 @@ needs immediate attention.
 | `info`      | `#555555` | Informational notes                       |
 | `selection` | `#111111` | Selected outline / selected radio control |
 
-### 1.5 Compatibility Aliases
+### 1.5 Banner accent vs product accent
+
+Two greens are intentional in the shipped app:
+
+| Token                   | Hex       | Usage                                                          |
+| ----------------------- | --------- | -------------------------------------------------------------- |
+| `accent` / `accent-200` | `#ECF39E` | Buttons, chips, tabs, selected pills, general emphasis         |
+| `bannerAccent`          | `#E9F56E` | Home offer/request trip banner cards (brighter card fill cues) |
+| `bannerAccentBorder`    | `#DCE979` | Banner card borders on full/completed variants                 |
+| `bannerMuted`           | `#6D685F` | Muted banner metadata on light surfaces                        |
+| `bannerMeta`            | `#77736A` | Section meta labels on banner lists                            |
+
+Do not replace `bannerAccent` with `accent` globally; they serve different
+surfaces.
+
+### 1.6 Design tokens in code (single source of truth)
+
+Implementation lives in one module:
+
+- [`packages/ui/src/theme/tokens.ts`](packages/ui/src/theme/tokens.ts) — `designTokens`, `tailwindColorExtensions`, Paper palette re-exports
+- [`app/tailwind.config.ts`](app/tailwind.config.ts) — NativeWind color keys derived from tokens
+- [`app/src/lib/themeColors.ts`](app/src/lib/themeColors.ts) — `useAppThemeColors()`, `useResolvedAppTheme()`
+
+**When to use which API:**
+
+| Case                                     | Authority                                    |
+| ---------------------------------------- | -------------------------------------------- |
+| Layout and text in JSX                   | Tailwind classes + `dark:` variants          |
+| `StyleSheet`, Lucide `color`, blur tints | `useAppThemeColors()`                        |
+| New feature UI                           | Tokens above; no new raw hex in feature code |
+
+**Paper request/offer flows (legacy):** `offerColors` / `requestColors` are thin
+re-exports of `designTokens.light` for StyleSheet-heavy screens. They are not
+themed for dark mode until those flows are redesigned; do not expand Paper styling
+during unrelated work.
+
+### 1.7 Compatibility Aliases
 
 Existing code may still reference older token families. Until all screens are
 normalized, map them into the minimalist palette instead of preserving old hues.
