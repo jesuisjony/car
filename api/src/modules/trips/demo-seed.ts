@@ -1,4 +1,4 @@
-import { eq, inArray } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 
 import { env } from '../../config/env';
 import {
@@ -129,7 +129,7 @@ type DemoTripWithRelations = {
   reviews?: DemoReviewSeed[];
 };
 
-const demoTripsData: DemoTripWithRelations[] = [
+export const demoTripsData: DemoTripWithRelations[] = [
   // ── Published trips: all destinations, multiple times today ──
   {
     trip: {
@@ -647,7 +647,7 @@ function buildTripInsertValues(
     routeDistanceMeters: approxDistanceMeters,
     routeDurationSeconds: approxDurationSeconds,
     departureAt: seed.departureAt,
-    availableSeats: seed.availableSeats,
+    availableSeats: Math.max(1, seed.availableSeats),
     seatPriceArsCents: seed.seatPriceArsCents,
   };
 }
@@ -664,24 +664,31 @@ async function seedDemoTripsAndRelations(): Promise<void> {
     return;
   }
 
-  // Check if demo trips already exist (idempotency)
-  const existingDriverIds = Array.from(userIdMap.values());
-  const existingTrips = await db
-    .select({ id: trips.id })
-    .from(trips)
-    .where(inArray(trips.driverUserId, existingDriverIds))
-    .limit(1);
-
-  if (existingTrips.length > 0) {
-    return;
-  }
-
   const cityIdMap = await seedDemoCities();
 
   for (const item of demoTripsData) {
+    const tripInsertValues = buildTripInsertValues(item.trip, userIdMap, cityIdMap);
+    const existingTrip = await db
+      .select({ id: trips.id })
+      .from(trips)
+      .where(
+        and(
+          eq(trips.driverUserId, tripInsertValues.driverUserId),
+          eq(trips.pickupPointName, tripInsertValues.pickupPointName),
+          eq(trips.dropoffPointName, tripInsertValues.dropoffPointName),
+          eq(trips.departureAt, tripInsertValues.departureAt),
+          eq(trips.status, tripInsertValues.status),
+        ),
+      )
+      .limit(1);
+
+    if (existingTrip[0]) {
+      continue;
+    }
+
     const [insertedTrip] = await db
       .insert(trips)
-      .values(buildTripInsertValues(item.trip, userIdMap, cityIdMap))
+      .values(tripInsertValues)
       .returning({ id: trips.id });
 
     if (!insertedTrip) {

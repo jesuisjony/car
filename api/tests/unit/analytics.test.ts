@@ -62,6 +62,7 @@ describe('analytics adapter', () => {
     const flags = await getAllApiFeatureFlags('test-user');
 
     expect(flags.busTrips).toBe(true);
+    expect(flags.freeDriverRidePosting).toBe(false);
   });
 
   it('shuts down safely without throwing when provider is disabled', async () => {

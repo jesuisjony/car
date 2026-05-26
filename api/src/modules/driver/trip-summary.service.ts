@@ -1,0 +1,213 @@
+import type { DriverDashboardResponse, DriverDashboardTrip } from '@car/shared';
+
+import { demoDriverCompleted, demoDriverUpcoming } from '../../fixtures/demo-data';
+import { sql } from '../../lib/db';
+
+type DriverTripRow = {
+  id: string;
+  status: string;
+  pickupPointName: string;
+  dropoffPointName: string;
+  routeDurationSeconds: number;
+  routeDistanceMeters: number;
+  departureAt: string;
+  availableSeats: number;
+  seatPriceArsCents: number;
+  passengerSeats: number;
+};
+
+export type DriverDashboardTripWithRevenue = DriverDashboardTrip & {
+  revenueArs: number;
+  routeDistanceMeters: number;
+};
+
+export type DriverDashboardSnapshot = {
+  upcoming: DriverDashboardTripWithRevenue[];
+  completed: DriverDashboardTripWithRevenue[];
+};
+
+function isUuid(value: string): boolean {
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
+}
+
+function formatDuration(seconds: number): string {
+  const totalMinutes = Math.max(1, Math.round(seconds / 60));
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
+
+  if (hours === 0) {
+    return `${minutes} min`;
+  }
+
+  if (minutes === 0) {
+    return `${hours} h`;
+  }
+
+  return `${hours} h ${minutes} min`;
+}
+
+function formatTripDate(date: Date): string {
+  return new Intl.DateTimeFormat('es-AR', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    timeZone: 'America/Argentina/Buenos_Aires',
+  }).format(date);
+}
+
+function formatTripTime(date: Date): string {
+  return new Intl.DateTimeFormat('es-AR', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+    timeZone: 'America/Argentina/Buenos_Aires',
+  }).format(date);
+}
+
+function mapDriverTrip(row: DriverTripRow): DriverDashboardTripWithRevenue {
+  const departureAt = new Date(row.departureAt);
+  const arrivalAt = new Date(departureAt.getTime() + row.routeDurationSeconds * 1000);
+  const passengerSeats = Math.max(0, row.passengerSeats);
+  const seatPriceArs = Math.round(row.seatPriceArsCents / 100);
+  const revenueArs = row.status === 'completed' ? seatPriceArs * passengerSeats : 0;
+
+  return {
+    id: row.id,
+    origin: row.pickupPointName,
+    destination: row.dropoffPointName,
+    departureTime: formatTripTime(departureAt),
+    arrivalTime: formatTripTime(arrivalAt),
+    duration: formatDuration(row.routeDurationSeconds),
+    price: row.status === 'completed' ? revenueArs : seatPriceArs,
+    currency: 'ARS',
+    seats: row.status === 'completed' ? passengerSeats : row.availableSeats,
+    availableSeats: row.availableSeats,
+    date: formatTripDate(departureAt),
+    conditions: [],
+    status: row.status === 'completed' ? 'completed' : 'upcoming',
+    revenueArs,
+    routeDistanceMeters: row.routeDistanceMeters,
+  };
+}
+
+function isMissingTripsSchemaError(error: unknown): boolean {
+  if (!(error instanceof Error)) {
+    return false;
+  }
+
+  const errorWithCode = error as Error & { code?: string };
+  return (
+    errorWithCode.code === '42P01' ||
+    error.message.includes('relation "trips" does not exist') ||
+    error.message.includes('relation "trip_participants" does not exist')
+  );
+}
+
+export async function listDriverTrips(
+  userId: string,
+  timeframe: 'upcoming' | 'completed',
+): Promise<DriverDashboardTripWithRevenue[]> {
+  if (!isUuid(userId)) {
+    return [];
+  }
+
+  const statusFilter =
+    timeframe === 'upcoming'
+      ? sql`AND t.status IN ('published', 'full') AND t.departure_at >= now()`
+      : sql`AND t.status = 'completed'`;
+  const orderDirection = timeframe === 'upcoming' ? sql`ASC` : sql`DESC`;
+
+  const rows = await sql<DriverTripRow[]>`
+    SELECT
+      t.id::text AS id,
+      t.status::text AS status,
+      t.pickup_point_name AS "pickupPointName",
+      t.dropoff_point_name AS "dropoffPointName",
+      t.route_duration_seconds AS "routeDurationSeconds",
+      t.route_distance_meters AS "routeDistanceMeters",
+      t.departure_at::text AS "departureAt",
+      t.available_seats AS "availableSeats",
+      t.seat_price_ars_cents AS "seatPriceArsCents",
+      COALESCE(SUM(
+        CASE
+          WHEN p.role = 'passenger' AND p.status = 'completed'
+          THEN p.seats_reserved
+          ELSE 0
+        END
+      ), 0)::int AS "passengerSeats"
+    FROM trips t
+    LEFT JOIN trip_participants p ON p.trip_id = t.id
+    WHERE t.driver_user_id = ${userId}::uuid
+      ${statusFilter}
+    GROUP BY t.id
+    ORDER BY t.departure_at ${orderDirection}
+    LIMIT 20
+  `;
+
+  return rows.map(mapDriverTrip);
+}
+
+export async function getDriverDashboardSnapshot(userId: string): Promise<DriverDashboardSnapshot> {
+  try {
+    const [upcoming, completed] = await Promise.all([
+      listDriverTrips(userId, 'upcoming'),
+      listDriverTrips(userId, 'completed'),
+    ]);
+
+    return { upcoming, completed };
+  } catch (error) {
+    if (isMissingTripsSchemaError(error)) {
+      return {
+        upcoming: demoDriverUpcoming.map((trip) => ({
+          ...trip,
+          revenueArs: 0,
+          routeDistanceMeters: 0,
+        })),
+        completed: demoDriverCompleted.map((trip) => ({
+          ...trip,
+          revenueArs: trip.price,
+          routeDistanceMeters: 0,
+        })),
+      };
+    }
+
+    throw error;
+  }
+}
+
+export function calculateDriverBalanceAmount(
+  completedTrips: Array<Pick<DriverDashboardTripWithRevenue, 'revenueArs'>>,
+): number {
+  return completedTrips.reduce((total, trip) => total + trip.revenueArs, 0);
+}
+
+export function buildDriverStatsFromTrips(
+  completedTrips: Array<Pick<DriverDashboardTripWithRevenue, 'revenueArs' | 'routeDistanceMeters'>>,
+): DriverDashboardResponse['stats'] {
+  const weeklyEarnings = calculateDriverBalanceAmount(completedTrips);
+  const totalDistanceMeters = completedTrips.reduce(
+    (total, trip) => total + trip.routeDistanceMeters,
+    0,
+  );
+
+  return {
+    weeklyEarnings,
+    weeklyChangePercent: 0,
+    weeklyTrips: completedTrips.length,
+    co2SavedKg: Number(((totalDistanceMeters / 1000) * 0.12).toFixed(1)),
+  };
+}
+
+export function buildDriverBalanceFromCompletedTrips(
+  completedTrips: Array<Pick<DriverDashboardTripWithRevenue, 'revenueArs'>>,
+): DriverDashboardResponse['balance'] {
+  const amount = calculateDriverBalanceAmount(completedTrips);
+
+  return {
+    isLocked: false,
+    displayValue: `ARS ${amount.toLocaleString('es-AR')}`,
+    currency: 'ARS',
+    amount,
+    subtitle: `${completedTrips.length} viajes completados disponibles para liquidar`,
+  };
+}

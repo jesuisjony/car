@@ -6,7 +6,7 @@ import {
   resolveDemoUserById,
   type DemoAuthAccount,
 } from '../../fixtures/demo-data';
-import { accounts, userRoles, users } from '../../db/schema';
+import { accounts, userRoles, users, userVerifications } from '../../db/schema';
 import { db } from '../../lib/db';
 import { auth } from './better-auth';
 
@@ -35,6 +35,22 @@ async function hasCredentialAccount(userId: string): Promise<boolean> {
     .select({ id: accounts.id })
     .from(accounts)
     .where(and(eq(accounts.userId, userId), eq(accounts.providerId, 'credential')))
+    .limit(1);
+
+  return existing.length > 0;
+}
+
+async function hasApprovedDemoBackgroundCheck(userId: string): Promise<boolean> {
+  const existing = await db
+    .select({ id: userVerifications.id })
+    .from(userVerifications)
+    .where(
+      and(
+        eq(userVerifications.userId, userId),
+        eq(userVerifications.purpose, 'driver_background_check'),
+        eq(userVerifications.status, 'approved'),
+      ),
+    )
     .limit(1);
 
   return existing.length > 0;
@@ -146,6 +162,27 @@ async function ensureDemoAuthAccount(account: DemoAuthAccount): Promise<void> {
       .onConflictDoNothing({
         target: [userRoles.userId, userRoles.role],
       });
+  }
+
+  if (
+    account.driverBackgroundCheckStatus === 'approved' &&
+    !(await hasApprovedDemoBackgroundCheck(user.id))
+  ) {
+    await db.insert(userVerifications).values({
+      userId: user.id,
+      provider: 'manual',
+      purpose: 'driver_background_check',
+      targetLevel: account.verificationLevel,
+      achievedLevel: account.verificationLevel,
+      status: 'approved',
+      countryCode: account.countryCode,
+      metadata: {
+        source: 'demo_auth_seed',
+        demoAccountKey: account.key,
+      },
+      reviewedAt: new Date(),
+      updatedAt: new Date(),
+    });
   }
 }
 

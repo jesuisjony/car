@@ -48,6 +48,7 @@ export type DemoAuthAccount = {
   verificationLevel: 'identity_verified' | 'driver_license_verified';
   declaredHasArgentineLicense: boolean;
   driverLicenseIssuerCountry: 'AR' | null;
+  driverBackgroundCheckStatus: 'approved' | null;
 };
 
 // ─── Users ──────────────────────────────────────────────────
@@ -252,6 +253,7 @@ export const demoAuthAccounts: DemoAuthAccount[] = [
     verificationLevel: 'driver_license_verified',
     declaredHasArgentineLicense: true,
     driverLicenseIssuerCountry: 'AR',
+    driverBackgroundCheckStatus: 'approved',
   },
   {
     key: 'driver-upgrade',
@@ -266,6 +268,7 @@ export const demoAuthAccounts: DemoAuthAccount[] = [
     verificationLevel: 'identity_verified',
     declaredHasArgentineLicense: false,
     driverLicenseIssuerCountry: null,
+    driverBackgroundCheckStatus: null,
   },
   {
     key: 'superadmin',
@@ -280,6 +283,7 @@ export const demoAuthAccounts: DemoAuthAccount[] = [
     verificationLevel: 'driver_license_verified',
     declaredHasArgentineLicense: true,
     driverLicenseIssuerCountry: 'AR',
+    driverBackgroundCheckStatus: 'approved',
   },
   {
     key: 'moderator',
@@ -294,6 +298,7 @@ export const demoAuthAccounts: DemoAuthAccount[] = [
     verificationLevel: 'driver_license_verified',
     declaredHasArgentineLicense: true,
     driverLicenseIssuerCountry: 'AR',
+    driverBackgroundCheckStatus: 'approved',
   },
   {
     key: 'verified-passenger',
@@ -308,6 +313,7 @@ export const demoAuthAccounts: DemoAuthAccount[] = [
     verificationLevel: 'driver_license_verified',
     declaredHasArgentineLicense: true,
     driverLicenseIssuerCountry: 'AR',
+    driverBackgroundCheckStatus: 'approved',
   },
   {
     key: 'unverified-passenger',
@@ -322,6 +328,7 @@ export const demoAuthAccounts: DemoAuthAccount[] = [
     verificationLevel: 'identity_verified',
     declaredHasArgentineLicense: false,
     driverLicenseIssuerCountry: null,
+    driverBackgroundCheckStatus: null,
   },
   {
     key: 'driver-costa',
@@ -336,6 +343,7 @@ export const demoAuthAccounts: DemoAuthAccount[] = [
     verificationLevel: 'driver_license_verified',
     declaredHasArgentineLicense: true,
     driverLicenseIssuerCountry: 'AR',
+    driverBackgroundCheckStatus: 'approved',
   },
   {
     key: 'driver-metro',
@@ -350,6 +358,7 @@ export const demoAuthAccounts: DemoAuthAccount[] = [
     verificationLevel: 'driver_license_verified',
     declaredHasArgentineLicense: true,
     driverLicenseIssuerCountry: 'AR',
+    driverBackgroundCheckStatus: 'approved',
   },
   {
     key: 'driver-litoral',
@@ -364,6 +373,7 @@ export const demoAuthAccounts: DemoAuthAccount[] = [
     verificationLevel: 'driver_license_verified',
     declaredHasArgentineLicense: true,
     driverLicenseIssuerCountry: 'AR',
+    driverBackgroundCheckStatus: 'approved',
   },
 ];
 
@@ -2811,40 +2821,32 @@ export const demoMessages = new Map([
 // ─── Payments ───────────────────────────────────────────────
 
 export const demoWallet = {
-  balance: 45200,
+  balance: 253000,
   currency: 'ARS',
   transactions: [
     {
       id: 'tx-1',
       description: 'Viaje a Pinamar',
-      amount: -2500,
+      amount: 75000,
       currency: 'ARS',
-      date: '15 Dic 2025',
-      type: 'debit' as const,
-    },
-    {
-      id: 'tx-2',
-      description: 'Retiro a Palermo',
-      amount: -2200,
-      currency: 'ARS',
-      date: '12 Dic 2025',
-      type: 'debit' as const,
-    },
-    {
-      id: 'tx-3',
-      description: 'Recarga de saldo',
-      amount: 10000,
-      currency: 'ARS',
-      date: '10 Dic 2025',
+      date: 'Ayer',
       type: 'credit' as const,
     },
     {
-      id: 'tx-4',
-      description: 'Viaje La Plata - Córdoba',
-      amount: -28000,
+      id: 'tx-2',
+      description: 'Viaje a La Plata',
+      amount: 42000,
       currency: 'ARS',
-      date: '10 Nov 2025',
-      type: 'debit' as const,
+      date: 'Ayer',
+      type: 'credit' as const,
+    },
+    {
+      id: 'tx-3',
+      description: 'Viaje a Santa Fe',
+      amount: 136000,
+      currency: 'ARS',
+      date: 'Ayer',
+      type: 'credit' as const,
     },
   ],
 };

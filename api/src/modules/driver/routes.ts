@@ -10,15 +10,16 @@ import {
 import { auth } from '../auth/better-auth';
 import { driverDocuments, driverPreferences, userVerifications, users } from '../../db/schema';
 import {
-  demoDriverCompleted,
-  demoDriverStats,
-  demoDriverUpcoming,
-  demoWallet,
   resolveDemoAuthAccountByEmail,
   resolveDemoUserByEmail,
   resolveDemoUserById,
 } from '../../fixtures/demo-data';
 import { db } from '../../lib/db';
+import {
+  buildDriverBalanceFromCompletedTrips,
+  buildDriverStatsFromTrips,
+  getDriverDashboardSnapshot,
+} from './trip-summary.service';
 
 type SessionUser = {
   id: string;
@@ -77,16 +78,6 @@ function buildLockedBalance(input: {
     currency: input.currency ?? 'ARS',
     amount: null,
     subtitle: input.subtitle,
-  };
-}
-
-function buildUnlockedBalance(): DriverDashboardResponse['balance'] {
-  return {
-    isLocked: false,
-    displayValue: `${demoWallet.currency} ${demoWallet.balance.toLocaleString('es-AR')}`,
-    currency: demoWallet.currency,
-    amount: demoWallet.balance,
-    subtitle: `${demoDriverStats.weeklyTrips} viajes esta semana · ${demoDriverStats.co2SavedKg} kg CO2 evitados`,
   };
 }
 
@@ -171,7 +162,13 @@ async function buildDriverDashboard(sessionUser: SessionUser): Promise<DriverDas
   const latestDriverDocumentStatus = await getLatestDriverDocumentStatus(sessionUser.id);
   const latestBackgroundCheckStatus = await getLatestBackgroundCheckStatus(sessionUser.id);
   const vehicleComplete = Boolean(demoProfile?.vehicle) && licenseComplete;
-  const backgroundCheckComplete = latestBackgroundCheckStatus === 'approved';
+  const demoBackgroundCheckComplete =
+    (demoProfile?.role === 'driver' || demoProfile?.role === 'both') &&
+    verification.verificationLevel === 'driver_license_verified' &&
+    verification.driverLicenseIssuerCountry === 'AR';
+  const backgroundCheckComplete =
+    latestBackgroundCheckStatus === 'approved' ||
+    (latestBackgroundCheckStatus === null && demoBackgroundCheckComplete);
   const backgroundCheckPending =
     latestBackgroundCheckStatus === 'pending' || latestBackgroundCheckStatus === 'requires_review';
   const missingRequirements: DriverDashboardResponse['profile']['missingRequirements'] = [];
@@ -236,13 +233,17 @@ async function buildDriverDashboard(sessionUser: SessionUser): Promise<DriverDas
   }
 
   const canCreateTrips = nextAction === 'none';
+  const dashboardSnapshot = canCreateTrips
+    ? await getDriverDashboardSnapshot(sessionUser.id)
+    : { upcoming: [], completed: [] };
   const balance = canCreateTrips
-    ? buildUnlockedBalance()
+    ? buildDriverBalanceFromCompletedTrips(dashboardSnapshot.completed)
     : buildLockedBalance({
         subtitle: hasDriverProfile
           ? statusDescription
           : 'Verificá tu perfil como conductor para habilitar balance.',
       });
+  const stats = canCreateTrips ? buildDriverStatsFromTrips(dashboardSnapshot.completed) : null;
 
   return driverDashboardResponseSchema.parse({
     profile: {
@@ -254,10 +255,10 @@ async function buildDriverDashboard(sessionUser: SessionUser): Promise<DriverDas
       statusDescription,
     },
     balance,
-    stats: canCreateTrips ? demoDriverStats : null,
+    stats,
     trips: {
-      upcoming: canCreateTrips ? demoDriverUpcoming : [],
-      completed: canCreateTrips ? demoDriverCompleted : [],
+      upcoming: dashboardSnapshot.upcoming,
+      completed: dashboardSnapshot.completed,
     },
   });
 }
@@ -279,7 +280,8 @@ export const driverRoutes = new Elysia({ prefix: '/driver' })
       return status(401, { message: 'Unauthorized' });
     }
 
-    return { stats: demoDriverStats };
+    const snapshot = await getDriverDashboardSnapshot(sessionUser.id);
+    return { stats: buildDriverStatsFromTrips(snapshot.completed) };
   })
   .get('/upcoming', async ({ request, status }) => {
     const sessionUser = await resolveSessionUser(request);
@@ -288,7 +290,8 @@ export const driverRoutes = new Elysia({ prefix: '/driver' })
       return status(401, { message: 'Unauthorized' });
     }
 
-    return { items: demoDriverUpcoming, total: demoDriverUpcoming.length };
+    const items = (await getDriverDashboardSnapshot(sessionUser.id)).upcoming;
+    return { items, total: items.length };
   })
   .get('/completed', async ({ request, status }) => {
     const sessionUser = await resolveSessionUser(request);
@@ -297,5 +300,6 @@ export const driverRoutes = new Elysia({ prefix: '/driver' })
       return status(401, { message: 'Unauthorized' });
     }
 
-    return { items: demoDriverCompleted, total: demoDriverCompleted.length };
+    const items = (await getDriverDashboardSnapshot(sessionUser.id)).completed;
+    return { items, total: items.length };
   });
