@@ -33,7 +33,7 @@ export default function MessagesTripContextScreen(): JSX.Element {
 
   return (
     <ScrollView
-      className="flex-1 bg-cream-50"
+      className="flex-1 bg-cream-50 dark:bg-dark-bg"
       contentContainerStyle={{
         paddingTop: insets.top + 24,
         paddingBottom: Math.max(insets.bottom, 16) + 32,
@@ -45,29 +45,32 @@ export default function MessagesTripContextScreen(): JSX.Element {
 
       <View style={{ gap: 8 }}>
         <Text
-          className="text-2xl font-black text-primary-600"
+          className="text-2xl font-black text-primary-600 dark:text-dark-primary"
           style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
         >
           Detalle del viaje
         </Text>
         <Text
-          className="text-body text-gray-600"
+          className="text-body text-gray-600 dark:text-dark-secondary"
           style={{ fontFamily: 'PlusJakartaSans-Regular', lineHeight: 22 }}
         >
           Información sobre el viaje asociado a esta conversación.
         </Text>
       </View>
 
-      <View className="rounded-2xl border border-gray-200 bg-white p-4" style={{ gap: 12 }}>
+      <View
+        className="rounded-2xl border border-gray-200 bg-white p-4 dark:border-dark-border dark:bg-dark-surface"
+        style={{ gap: 12 }}
+      >
         <View className="flex-row items-center justify-between">
           <Text
-            className="text-sm font-bold text-gray-600"
+            className="text-sm font-bold text-gray-600 dark:text-dark-secondary"
             style={{ fontFamily: 'PlusJakartaSans-Bold' }}
           >
             Origen
           </Text>
           <Text
-            className="text-base font-extrabold text-primary-600"
+            className="text-base font-extrabold text-primary-600 dark:text-dark-primary"
             style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
           >
             {thread?.originCity ?? '—'}
@@ -75,13 +78,13 @@ export default function MessagesTripContextScreen(): JSX.Element {
         </View>
         <View className="flex-row items-center justify-between">
           <Text
-            className="text-sm font-bold text-gray-600"
+            className="text-sm font-bold text-gray-600 dark:text-dark-secondary"
             style={{ fontFamily: 'PlusJakartaSans-Bold' }}
           >
             Destino
           </Text>
           <Text
-            className="text-base font-extrabold text-primary-600"
+            className="text-base font-extrabold text-primary-600 dark:text-dark-primary"
             style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
           >
             {thread?.destinationCity ?? '—'}
@@ -89,13 +92,13 @@ export default function MessagesTripContextScreen(): JSX.Element {
         </View>
         <View className="flex-row items-center justify-between">
           <Text
-            className="text-sm font-bold text-gray-600"
+            className="text-sm font-bold text-gray-600 dark:text-dark-secondary"
             style={{ fontFamily: 'PlusJakartaSans-Bold' }}
           >
             Fecha
           </Text>
           <Text
-            className="text-base font-extrabold text-primary-600"
+            className="text-base font-extrabold text-primary-600 dark:text-dark-primary"
             style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
           >
             {formatTripDate(thread?.departureAt)}
@@ -103,13 +106,13 @@ export default function MessagesTripContextScreen(): JSX.Element {
         </View>
         <View className="flex-row items-center justify-between">
           <Text
-            className="text-sm font-bold text-gray-600"
+            className="text-sm font-bold text-gray-600 dark:text-dark-secondary"
             style={{ fontFamily: 'PlusJakartaSans-Bold' }}
           >
             Conversación
           </Text>
           <Text
-            className="text-base font-extrabold text-primary-600"
+            className="text-base font-extrabold text-primary-600 dark:text-dark-primary"
             style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
           >
             {thread?.participantName ?? '—'}

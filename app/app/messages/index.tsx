@@ -34,15 +34,15 @@ function MessageThreadRow({ thread, isLast, onPress }: MessageThreadRowProps): J
   return (
     <Pressable
       onPress={onPress}
-      className={`rounded-2xl border border-gray-200 bg-white p-4 ${isLast ? '' : 'mb-3'}`}
+      className={`rounded-2xl border border-gray-200 bg-white p-4 dark:border-dark-border dark:bg-dark-surface ${isLast ? '' : 'mb-3'}`}
     >
       <View className="flex-row items-center" style={{ gap: 12 }}>
         <View
-          className="flex size-12 items-center justify-center rounded-full border-2 border-primary-600 bg-primary-100"
+          className="flex size-12 items-center justify-center rounded-full border-2 border-primary-600 bg-primary-100 dark:border-dark-action dark:bg-dark-muted"
           style={{ flexShrink: 0 }}
         >
           <Text
-            className="text-sm font-black text-primary-600"
+            className="text-sm font-black text-primary-600 dark:text-dark-primary"
             style={{
               fontFamily: 'PlusJakartaSans-Black',
               fontVariationSettings: "'wght' 900",
@@ -55,7 +55,7 @@ function MessageThreadRow({ thread, isLast, onPress }: MessageThreadRowProps): J
         <View className="flex-1 flex-row items-start" style={{ minWidth: 0, gap: 12 }}>
           <View className="flex-1" style={{ minWidth: 0, gap: 2 }}>
             <Text
-              className="text-base font-extrabold text-primary-600"
+              className="text-base font-extrabold text-primary-600 dark:text-dark-primary"
               numberOfLines={1}
               ellipsizeMode="tail"
               style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
@@ -63,7 +63,11 @@ function MessageThreadRow({ thread, isLast, onPress }: MessageThreadRowProps): J
               {thread.participantName}
             </Text>
             <Text
-              className={`text-sm ${thread.unread ? 'font-bold text-primary-600' : 'text-gray-500'}`}
+              className={`text-sm ${
+                thread.unread
+                  ? 'font-bold text-primary-600 dark:text-dark-primary'
+                  : 'text-gray-500 dark:text-dark-tertiary'
+              }`}
               numberOfLines={1}
               ellipsizeMode="tail"
               style={{
@@ -76,13 +80,15 @@ function MessageThreadRow({ thread, isLast, onPress }: MessageThreadRowProps): J
 
           <View className="items-end" style={{ flexShrink: 0, gap: 6, minWidth: 42 }}>
             <Text
-              className="text-xs font-semibold text-gray-500"
+              className="text-xs font-semibold text-gray-500 dark:text-dark-tertiary"
               numberOfLines={1}
               style={{ fontFamily: 'PlusJakartaSans-SemiBold' }}
             >
               {formatThreadTime(thread.lastMessageAt)}
             </Text>
-            {thread.unread ? <View className="size-2.5 rounded-full bg-gray-500" /> : null}
+            {thread.unread ? (
+              <View className="size-2.5 rounded-full bg-gray-500 dark:bg-dark-primary" />
+            ) : null}
           </View>
         </View>
       </View>
@@ -98,13 +104,13 @@ export default function MessagesScreen(): JSX.Element {
 
   if (isLoading) {
     return (
-      <View className="flex-1 bg-cream-50">
+      <View className="flex-1 bg-cream-50 dark:bg-dark-bg">
         <View
           className="flex-1 items-center justify-center"
           style={{ paddingTop: topGlassScrollPaddingTop(insets.top) }}
         >
           <Text
-            className="text-base font-bold text-gray-500"
+            className="text-base font-bold text-gray-500 dark:text-dark-tertiary"
             style={{ fontFamily: 'PlusJakartaSans-Bold' }}
           >
             Cargando...
@@ -117,7 +123,7 @@ export default function MessagesScreen(): JSX.Element {
 
   if (threads.length === 0) {
     return (
-      <View className="flex-1 bg-cream-50">
+      <View className="flex-1 bg-cream-50 dark:bg-dark-bg">
         <ScrollView
           style={{ flex: 1 }}
           contentContainerStyle={{
@@ -130,13 +136,13 @@ export default function MessagesScreen(): JSX.Element {
         >
           <View className="flex-1 items-center justify-center" style={{ gap: 16, minHeight: 320 }}>
             <Text
-              className="text-center text-lg font-extrabold text-gray-500"
+              className="text-center text-lg font-extrabold text-gray-500 dark:text-dark-tertiary"
               style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
             >
               No tenés mensajes aún
             </Text>
             <Text
-              className="text-center text-body text-gray-600"
+              className="text-center text-body text-gray-600 dark:text-dark-secondary"
               style={{ fontFamily: 'PlusJakartaSans-Regular', lineHeight: 22 }}
             >
               Cuando confirmes un viaje vas a poder chatear con el conductor o pasajero.
@@ -149,7 +155,7 @@ export default function MessagesScreen(): JSX.Element {
   }
 
   return (
-    <View className="flex-1 bg-cream-50">
+    <View className="flex-1 bg-cream-50 dark:bg-dark-bg">
       <ScrollView
         style={{ flex: 1 }}
         contentContainerStyle={{
