@@ -3,9 +3,6 @@ import { Icon, getPressedFeedbackStyle } from '@car/ui';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useAppThemeColors } from '../lib/themeColors';
-import { requestColors } from './request/PaperRequestFlow';
-
-const RESULT_OUTLINE_COLOR = '#55610E';
 
 function formatClockTime(value: string): string {
   const date = new Date(value);
@@ -56,7 +53,7 @@ export function BusTripResultRow({
             borderColor: highlighted ? colors.accentBorder : colors.border,
             shadowColor: colors.action,
           },
-          highlighted ? styles.resultCardHighlighted : null,
+          highlighted ? { borderColor: colors.positive } : null,
         ]}
       >
         <View style={styles.companyRow}>
@@ -195,17 +192,11 @@ const styles = StyleSheet.create({
     gap: 14,
     padding: 16,
     borderWidth: 2,
-    borderColor: RESULT_OUTLINE_COLOR,
     borderRadius: 20,
-    backgroundColor: requestColors.surface,
-    shadowColor: requestColors.action,
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.04,
     shadowRadius: 18,
     elevation: 2,
-  },
-  resultCardHighlighted: {
-    borderColor: RESULT_OUTLINE_COLOR,
   },
   companyRow: {
     maxWidth: '88%',
@@ -219,10 +210,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: 14,
-    backgroundColor: requestColors.action,
   },
   companyLogoText: {
-    color: requestColors.surface,
     fontSize: 14,
     lineHeight: 18,
     fontWeight: '900',
@@ -232,13 +221,11 @@ const styles = StyleSheet.create({
     gap: 3,
   },
   companyName: {
-    color: requestColors.primary,
     fontSize: 17,
     lineHeight: 22,
     fontWeight: '900',
   },
   companySubtitle: {
-    color: requestColors.secondary,
     fontSize: 12,
     lineHeight: 16,
     fontWeight: '700',
@@ -257,7 +244,6 @@ const styles = StyleSheet.create({
   timeText: {
     width: 62,
     paddingRight: 2,
-    color: requestColors.primary,
     textAlign: 'right',
     fontSize: 16,
     lineHeight: 20,
@@ -266,7 +252,6 @@ const styles = StyleSheet.create({
   durationText: {
     width: 62,
     paddingRight: 2,
-    color: requestColors.tertiary,
     textAlign: 'right',
     fontSize: 11,
     lineHeight: 15,
@@ -282,14 +267,11 @@ const styles = StyleSheet.create({
     width: 8,
     height: 8,
     borderWidth: 2,
-    borderColor: requestColors.action,
     borderRadius: 999,
-    backgroundColor: requestColors.surface,
   },
   routeStem: {
     flex: 1,
     width: 2,
-    backgroundColor: requestColors.border,
   },
   routeColumn: {
     flex: 1,
@@ -301,13 +283,11 @@ const styles = StyleSheet.create({
     gap: 3,
   },
   routeCity: {
-    color: requestColors.primary,
     fontSize: 16,
     lineHeight: 20,
     fontWeight: '900',
   },
   routeTerminal: {
-    color: requestColors.secondary,
     fontSize: 12,
     lineHeight: 16,
     fontWeight: '700',
@@ -326,16 +306,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: 999,
-    backgroundColor: requestColors.muted,
   },
   pricePrefix: {
-    color: requestColors.secondary,
     fontSize: 11,
     lineHeight: 14,
     fontWeight: '800',
   },
   pricePillText: {
-    color: requestColors.primary,
     fontSize: 15,
     lineHeight: 18,
     fontWeight: '900',
@@ -347,12 +324,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderWidth: 1,
-    borderColor: RESULT_OUTLINE_COLOR,
     borderRadius: 999,
-    backgroundColor: requestColors.accent,
   },
   bestPricePillText: {
-    color: requestColors.primary,
     fontSize: 12,
     lineHeight: 16,
     fontWeight: '900',
@@ -366,12 +340,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderWidth: 1,
-    borderColor: requestColors.accentBorder,
     borderRadius: 999,
-    backgroundColor: requestColors.accent,
   },
   badgeText: {
-    color: requestColors.primary,
     fontSize: 11,
     lineHeight: 14,
     fontWeight: '900',
@@ -386,8 +357,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
-    borderColor: requestColors.border,
     borderRadius: 999,
-    backgroundColor: requestColors.subtle,
   },
 });

@@ -1,6 +1,9 @@
 import type { LatLng } from '@car/shared';
+import type { DesignTokenSet } from '@car/ui';
 import { useEffect, useMemo, useRef } from 'react';
 import { NativeModules, Platform, StyleSheet, Text, UIManager, View } from 'react-native';
+
+import { useAppThemeColors } from '../lib/themeColors';
 
 type MapHandle = {
   fitToCoordinates?: (
@@ -173,6 +176,8 @@ function decimateCoordinates(coordinates: LatLng[], threshold = 0.002): LatLng[]
 }
 
 function StaticRoutePreview({ coordinates }: { coordinates: LatLng[] }): JSX.Element {
+  const colors = useAppThemeColors();
+  const styles = useMemo(() => createRouteMapStyles(colors), [colors]);
   const visibleCoordinates = useMemo(() => decimateCoordinates(coordinates), [coordinates]);
   const bounds = getCoordinateBounds(visibleCoordinates);
   const latitudeSpan = Math.max(bounds.maxLatitude - bounds.minLatitude, 0.01);
@@ -230,6 +235,8 @@ function StaticRoutePreview({ coordinates }: { coordinates: LatLng[] }): JSX.Ele
 }
 
 export function RouteMap({ origin, destination, routeCoordinates }: RouteMapProps): JSX.Element {
+  const colors = useAppThemeColors();
+  const styles = useMemo(() => createRouteMapStyles(colors), [colors]);
   const mapRef = useRef<MapHandle | null>(null);
   const mapComponents = useMemo(() => loadMapComponents(), []);
   const coordinates = useMemo(
@@ -305,79 +312,81 @@ export function RouteMap({ origin, destination, routeCoordinates }: RouteMapProp
     >
       <Polyline
         coordinates={coordinates}
-        strokeColor="#111111"
+        strokeColor={colors.action}
         strokeWidth={4}
         lineCap="round"
         lineJoin="round"
       />
-      <Marker coordinate={origin} pinColor="#111111" />
-      <Marker coordinate={destination} pinColor="#DDE884" />
+      <Marker coordinate={origin} pinColor={colors.action} />
+      <Marker coordinate={destination} pinColor={colors.accentBorder} />
     </MapView>
   );
 }
 
-const styles = StyleSheet.create({
-  fallback: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#F1EFE7',
-    paddingHorizontal: 20,
-  },
-  fallbackText: {
-    color: '#555555',
-    textAlign: 'center',
-    fontSize: 13,
-    lineHeight: 18,
-    fontWeight: '700',
-  },
-  staticMap: {
-    flex: 1,
-    backgroundColor: '#F1EFE7',
-    overflow: 'hidden',
-  },
-  staticMapGrid: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: '#F1EFE7',
-    borderRadius: 16,
-    opacity: 0.9,
-  },
-  staticRouteSegment: {
-    position: 'absolute',
-    height: 4,
-    marginTop: -2,
-    borderRadius: 999,
-    backgroundColor: '#111111',
-    transformOrigin: 'left center',
-  },
-  staticOriginPoint: {
-    position: 'absolute',
-    width: 12,
-    height: 12,
-    marginLeft: -6,
-    marginTop: -6,
-    borderRadius: 999,
-    backgroundColor: '#111111',
-    borderWidth: 2,
-    borderColor: '#F8F6EF',
-  },
-  staticWaypointPoint: {
-    position: 'absolute',
-    width: 10,
-    height: 10,
-    marginLeft: -5,
-    marginTop: -5,
-    borderRadius: 999,
-    backgroundColor: '#111111',
-    opacity: 0.85,
-  },
-  staticDestinationPoint: {
-    width: 14,
-    height: 14,
-    marginLeft: -7,
-    marginTop: -7,
-    backgroundColor: '#DDE884',
-    borderWidth: 2,
-    borderColor: '#111111',
-  },
-});
+function createRouteMapStyles(colors: DesignTokenSet) {
+  return StyleSheet.create({
+    fallback: {
+      flex: 1,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: colors.muted,
+      paddingHorizontal: 20,
+    },
+    fallbackText: {
+      color: colors.secondary,
+      textAlign: 'center',
+      fontSize: 13,
+      lineHeight: 18,
+      fontWeight: '700',
+    },
+    staticMap: {
+      flex: 1,
+      backgroundColor: colors.muted,
+      overflow: 'hidden',
+    },
+    staticMapGrid: {
+      ...StyleSheet.absoluteFillObject,
+      backgroundColor: colors.muted,
+      borderRadius: 16,
+      opacity: 0.9,
+    },
+    staticRouteSegment: {
+      position: 'absolute',
+      height: 4,
+      marginTop: -2,
+      borderRadius: 999,
+      backgroundColor: colors.action,
+      transformOrigin: 'left center',
+    },
+    staticOriginPoint: {
+      position: 'absolute',
+      width: 12,
+      height: 12,
+      marginLeft: -6,
+      marginTop: -6,
+      borderRadius: 999,
+      backgroundColor: colors.action,
+      borderWidth: 2,
+      borderColor: colors.app,
+    },
+    staticWaypointPoint: {
+      position: 'absolute',
+      width: 10,
+      height: 10,
+      marginLeft: -5,
+      marginTop: -5,
+      borderRadius: 999,
+      backgroundColor: colors.action,
+      opacity: 0.85,
+    },
+    staticDestinationPoint: {
+      width: 14,
+      height: 14,
+      marginLeft: -7,
+      marginTop: -7,
+      backgroundColor: colors.accentBorder,
+      borderWidth: 2,
+      borderColor: colors.action,
+    },
+  });
+}

@@ -5,7 +5,6 @@ import { getPressedFeedbackStyle, Icon } from '@car/ui';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useAppThemeColors } from '../../lib/themeColors';
-import { offerColors } from './PaperOfferFlow';
 
 type OfferTripBannerProps = {
   trip: DriverDashboardTrip;
@@ -24,9 +23,6 @@ type BannerTextProps = TextProps & {
 
 type NextTripBannerVariant = 'pending' | 'full' | 'default';
 
-const ACCENT = '#E9F56E';
-const BORDER = '#E5E3D9';
-const MUTED = '#6D685F';
 const CARD_RADIUS = 22;
 const CHEVRON_SIZE = 36;
 
@@ -151,7 +147,7 @@ export function OfferTripSection({ title, meta, children }: OfferTripSectionProp
           {title}
         </BannerText>
         {meta ? (
-          <BannerText numberOfLines={1} style={[styles.sectionMeta, { color: colors.tertiary }]}>
+          <BannerText numberOfLines={1} style={[styles.sectionMeta, { color: colors.bannerMeta }]}>
             {meta}
           </BannerText>
         ) : null}
@@ -201,7 +197,10 @@ export function NextTripBanner({ trip, onPress }: OfferTripBannerProps): JSX.Ele
           >
             Viaje a {destinationCity}
           </BannerText>
-          <BannerText numberOfLines={1} style={[styles.pendingTime, { color: colors.secondary }]}>
+          <BannerText
+            numberOfLines={1}
+            style={[styles.pendingTime, { color: colors.bannerOnDarkMuted }]}
+          >
             {timeLabel}
           </BannerText>
           <BannerText
@@ -283,7 +282,7 @@ export function NextTripBanner({ trip, onPress }: OfferTripBannerProps): JSX.Ele
         >
           Viaje a {destinationCity}
         </BannerText>
-        <BannerText numberOfLines={1} style={[styles.defaultTime, { color: colors.secondary }]}>
+        <BannerText numberOfLines={1} style={[styles.defaultTime, { color: colors.bannerMuted }]}>
           {timeLabel}
         </BannerText>
       </View>
@@ -295,7 +294,7 @@ export function NextTripBanner({ trip, onPress }: OfferTripBannerProps): JSX.Ele
         >
           {amount}
         </BannerText>
-        <BannerText numberOfLines={1} style={[styles.defaultSeats, { color: colors.tertiary }]}>
+        <BannerText numberOfLines={1} style={[styles.defaultSeats, { color: colors.bannerMeta }]}>
           {trip.availableSeats} libres
         </BannerText>
       </View>
@@ -325,7 +324,7 @@ export function LatestTripBanner({ trip, onPress }: OfferTripBannerProps): JSX.E
         <BannerText numberOfLines={1} style={[styles.latestDate, { color: colors.bannerSoftText }]}>
           {trip.date}
         </BannerText>
-        <BannerText numberOfLines={1} style={[styles.latestRoute, { color: colors.secondary }]}>
+        <BannerText numberOfLines={1} style={[styles.latestRoute, { color: colors.bannerMuted }]}>
           {formatTripRoute(trip)}
         </BannerText>
       </View>
@@ -352,14 +351,12 @@ const styles = StyleSheet.create({
     gap: 16,
   },
   sectionTitle: {
-    color: offerColors.primary,
     fontFamily: 'PlusJakartaSans-Black',
     fontVariationSettings: "'wght' 900",
     fontSize: 24,
     lineHeight: 30,
   },
   sectionMeta: {
-    color: '#77736A',
     fontFamily: 'PlusJakartaSans-ExtraBold',
     fontVariationSettings: "'wght' 800",
     fontSize: 11,
@@ -385,7 +382,6 @@ const styles = StyleSheet.create({
   pendingCard: {
     height: 150,
     borderRadius: CARD_RADIUS,
-    backgroundColor: offerColors.primary,
     paddingHorizontal: 18,
     paddingVertical: 16,
   },
@@ -402,12 +398,10 @@ const styles = StyleSheet.create({
     width: 10,
     height: 10,
     borderRadius: 5,
-    backgroundColor: ACCENT,
     marginRight: 10,
   },
   pendingStatus: {
     flex: 1,
-    color: ACCENT,
     fontFamily: 'PlusJakartaSans-ExtraBold',
     fontVariationSettings: "'wght' 800",
     fontSize: 12,
@@ -420,7 +414,6 @@ const styles = StyleSheet.create({
     top: 14,
     right: 18,
     width: 144,
-    color: '#FFFFFF',
     fontFamily: 'PlusJakartaSans-Black',
     fontVariationSettings: "'wght' 900",
     fontSize: 22,
@@ -434,14 +427,12 @@ const styles = StyleSheet.create({
     top: 48,
   },
   pendingTitle: {
-    color: '#FFFFFF',
     fontFamily: 'PlusJakartaSans-Black',
     fontVariationSettings: "'wght' 900",
     fontSize: 17,
     lineHeight: 22,
   },
   pendingTime: {
-    color: 'rgba(255, 255, 255, 0.72)',
     fontFamily: 'PlusJakartaSans-Bold',
     fontVariationSettings: "'wght' 700",
     fontSize: 14,
@@ -449,7 +440,6 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   pendingAction: {
-    color: '#FFFFFF',
     fontFamily: 'PlusJakartaSans-ExtraBold',
     fontVariationSettings: "'wght' 800",
     fontSize: 13,
@@ -465,8 +455,6 @@ const styles = StyleSheet.create({
     height: 134,
     borderRadius: CARD_RADIUS,
     borderWidth: 1,
-    borderColor: '#DCE979',
-    backgroundColor: ACCENT,
     paddingHorizontal: 18,
     paddingVertical: 16,
   },
@@ -477,7 +465,6 @@ const styles = StyleSheet.create({
     top: 16,
   },
   fullStatus: {
-    color: offerColors.primary,
     fontFamily: 'PlusJakartaSans-ExtraBold',
     fontVariationSettings: "'wght' 800",
     fontSize: 12,
@@ -486,7 +473,6 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
   },
   fullTitle: {
-    color: offerColors.primary,
     fontFamily: 'PlusJakartaSans-Black',
     fontVariationSettings: "'wght' 900",
     fontSize: 18,
@@ -494,7 +480,6 @@ const styles = StyleSheet.create({
     marginTop: 5,
   },
   fullTime: {
-    color: '#3C3C33',
     fontFamily: 'PlusJakartaSans-Bold',
     fontVariationSettings: "'wght' 700",
     fontSize: 14,
@@ -502,7 +487,6 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   fullAmount: {
-    color: offerColors.primary,
     fontFamily: 'PlusJakartaSans-Black',
     fontVariationSettings: "'wght' 900",
     fontSize: 22,
@@ -524,7 +508,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   fullSeats: {
-    color: offerColors.primary,
     fontFamily: 'PlusJakartaSans-ExtraBold',
     fontVariationSettings: "'wght' 800",
     fontSize: 13,
@@ -536,8 +519,6 @@ const styles = StyleSheet.create({
     height: 124,
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: BORDER,
-    backgroundColor: '#FFFFFF',
     paddingHorizontal: 18,
     paddingVertical: 16,
   },
@@ -548,14 +529,12 @@ const styles = StyleSheet.create({
     top: 18,
   },
   defaultTitle: {
-    color: offerColors.primary,
     fontFamily: 'PlusJakartaSans-Black',
     fontVariationSettings: "'wght' 900",
     fontSize: 17,
     lineHeight: 22,
   },
   defaultTime: {
-    color: MUTED,
     fontFamily: 'PlusJakartaSans-Bold',
     fontVariationSettings: "'wght' 700",
     fontSize: 14,
@@ -570,7 +549,6 @@ const styles = StyleSheet.create({
     alignItems: 'flex-end',
   },
   defaultAmount: {
-    color: offerColors.primary,
     fontFamily: 'PlusJakartaSans-Black',
     fontVariationSettings: "'wght' 900",
     fontSize: 19,
@@ -578,7 +556,6 @@ const styles = StyleSheet.create({
     textAlign: 'right',
   },
   defaultSeats: {
-    color: '#77736A',
     fontFamily: 'PlusJakartaSans-Bold',
     fontVariationSettings: "'wght' 700",
     fontSize: 12,
@@ -595,8 +572,6 @@ const styles = StyleSheet.create({
     height: 88,
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: BORDER,
-    backgroundColor: '#FFFFFF',
     paddingHorizontal: 18,
     paddingVertical: 16,
   },
@@ -607,14 +582,12 @@ const styles = StyleSheet.create({
     top: 15,
   },
   latestDate: {
-    color: offerColors.primary,
     fontFamily: 'PlusJakartaSans-Black',
     fontVariationSettings: "'wght' 900",
     fontSize: 17,
     lineHeight: 22,
   },
   latestRoute: {
-    color: MUTED,
     fontFamily: 'PlusJakartaSans-Bold',
     fontVariationSettings: "'wght' 700",
     fontSize: 13,
@@ -626,7 +599,6 @@ const styles = StyleSheet.create({
     right: 18,
     top: 31,
     width: 128,
-    color: '#2F6B4F',
     fontFamily: 'PlusJakartaSans-Black',
     fontVariationSettings: "'wght' 900",
     fontSize: 19,

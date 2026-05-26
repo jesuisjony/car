@@ -3,9 +3,6 @@ import { Icon, getPressedFeedbackStyle, type IconName } from '@car/ui';
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
 import { useAppThemeColors } from '../lib/themeColors';
-import { requestColors } from './request/PaperRequestFlow';
-
-const RESULT_OUTLINE_COLOR = requestColors.action;
 
 export type TripResultRide = {
   id: string;
@@ -170,7 +167,12 @@ export function TripResultRow({
           </View>
         </View>
         {highlighted ? (
-          <View style={[styles.bestPricePill, { backgroundColor: colors.accent }]}>
+          <View
+            style={[
+              styles.bestPricePill,
+              { backgroundColor: colors.accent, borderColor: colors.action },
+            ]}
+          >
             <Text style={[styles.bestPricePillText, { color: colors.accentText }]}>
               Mejor precio
             </Text>
@@ -289,18 +291,13 @@ const styles = StyleSheet.create({
     gap: 12,
     padding: 16,
     borderWidth: 1,
-    borderColor: RESULT_OUTLINE_COLOR,
     borderRadius: 20,
-    backgroundColor: requestColors.surface,
-    shadowColor: requestColors.action,
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.04,
     shadowRadius: 18,
     elevation: 2,
   },
-  resultCardHighlighted: {
-    borderColor: RESULT_OUTLINE_COLOR,
-  },
+  resultCardHighlighted: {},
   resultTop: {
     flexDirection: 'row',
     alignItems: 'stretch',
@@ -315,7 +312,6 @@ const styles = StyleSheet.create({
   timeText: {
     width: 62,
     paddingRight: 2,
-    color: requestColors.primary,
     textAlign: 'right',
     fontSize: 16,
     lineHeight: 22,
@@ -325,7 +321,6 @@ const styles = StyleSheet.create({
   durationText: {
     width: 62,
     paddingRight: 2,
-    color: requestColors.tertiary,
     textAlign: 'right',
     fontSize: 11,
     lineHeight: 16,
@@ -342,14 +337,11 @@ const styles = StyleSheet.create({
     width: 11,
     height: 11,
     borderWidth: 2,
-    borderColor: requestColors.action,
     borderRadius: 999,
-    backgroundColor: requestColors.surface,
   },
   routeStem: {
     width: 2,
     height: 42,
-    backgroundColor: requestColors.action,
   },
   routeColumn: {
     flex: 1,
@@ -358,7 +350,6 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   routeCity: {
-    color: requestColors.primary,
     fontSize: 16,
     lineHeight: 20,
     fontWeight: '900',
@@ -375,10 +366,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 999,
-    backgroundColor: requestColors.primary,
   },
   pricePillText: {
-    color: requestColors.surface,
     fontSize: 16,
     lineHeight: 20,
     fontWeight: '900',
@@ -390,12 +379,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderWidth: 0,
-    borderColor: RESULT_OUTLINE_COLOR,
     borderRadius: 999,
-    backgroundColor: requestColors.accent,
   },
   bestPricePillText: {
-    color: requestColors.primary,
     fontSize: 12,
     lineHeight: 16,
     fontWeight: '900',
@@ -411,13 +397,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
-    borderColor: requestColors.border,
     borderRadius: 999,
-    backgroundColor: requestColors.subtle,
     flexShrink: 0,
   },
   driverAvatarText: {
-    color: requestColors.primary,
     fontSize: 11,
     lineHeight: 14,
     fontWeight: '900',
@@ -428,13 +411,11 @@ const styles = StyleSheet.create({
     gap: 1,
   },
   driverName: {
-    color: requestColors.primary,
     fontSize: 15,
     lineHeight: 19,
     fontWeight: '900',
   },
   vehicleSummary: {
-    color: requestColors.secondary,
     fontSize: 12,
     lineHeight: 16,
     fontWeight: '700',
@@ -448,11 +429,9 @@ const styles = StyleSheet.create({
     gap: 4,
     paddingHorizontal: 7,
     borderRadius: 999,
-    backgroundColor: requestColors.muted,
     flexShrink: 0,
   },
   driverMetaText: {
-    color: requestColors.primary,
     fontSize: 12,
     lineHeight: 14,
     fontWeight: '900',
@@ -488,21 +467,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
-    borderColor: requestColors.border,
     borderRadius: 9,
-    backgroundColor: requestColors.subtle,
     flexShrink: 0,
   },
   luggageLabel: {
     flex: 1,
     minWidth: 0,
-    color: requestColors.secondary,
     fontSize: 13,
     lineHeight: 18,
     fontWeight: '700',
   },
   luggageValue: {
-    color: requestColors.primary,
     textAlign: 'right',
     fontSize: 13,
     lineHeight: 18,
@@ -512,7 +487,6 @@ const styles = StyleSheet.create({
   luggageSummaryText: {
     flex: 1,
     minWidth: 0,
-    color: requestColors.secondary,
     fontSize: 13,
     lineHeight: 18,
     fontWeight: '700',
