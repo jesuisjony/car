@@ -1,31 +1,48 @@
+import type { DesignTokenSet } from '@car/ui';
+import { paperAuthColors } from '@car/ui';
 import type { PropsWithChildren, ReactNode } from 'react';
-import { useRef, useState } from 'react';
+import { createContext, useContext, useMemo, useRef, useState } from 'react';
 import { Animated, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import type { KeyboardTypeOptions, TextInputProps } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 
+import { useAppThemeColors } from '../../lib/themeColors';
 import { AppHeader } from '../AppHeader';
 
 function digitsOnly(value: string): string {
   return value.replace(/\D/g, '');
 }
 
-export const authColors = {
-  app: '#F8F6F0',
-  surface: '#FFFFFF',
-  muted: '#F1EFE7',
-  subtle: '#FAF9F5',
-  border: '#E5E3D9',
-  disabledBorder: '#D6D2C8',
-  primary: '#1C1C1C',
-  secondary: '#555555',
-  tertiary: '#8A8A8A',
-  action: '#111111',
-  accent: '#ECF39E',
-  accentBorder: '#DDE884',
-  error: '#9F2D20',
+export const authColors = paperAuthColors;
+
+type AuthFlowThemeContextValue = {
+  colors: DesignTokenSet;
+  styles: ReturnType<typeof createAuthFlowStyles>;
 };
+
+const AuthFlowThemeContext = createContext<AuthFlowThemeContextValue | null>(null);
+
+function useAuthFlowTheme(): AuthFlowThemeContextValue {
+  const context = useContext(AuthFlowThemeContext);
+  if (!context) {
+    throw new Error('AuthFlowThemeProvider is required');
+  }
+  return context;
+}
+
+export function AuthFlowThemeProvider({ children }: PropsWithChildren): JSX.Element {
+  const colors = useAppThemeColors();
+  const value = useMemo(
+    () => ({
+      colors,
+      styles: createAuthFlowStyles(colors),
+    }),
+    [colors],
+  );
+
+  return <AuthFlowThemeContext.Provider value={value}>{children}</AuthFlowThemeContext.Provider>;
+}
 
 type AuthScreenProps = PropsWithChildren<{
   footer?: ReactNode;
@@ -33,6 +50,7 @@ type AuthScreenProps = PropsWithChildren<{
 }>;
 
 export function AuthScreen({ children, footer, scroll = false }: AuthScreenProps): JSX.Element {
+  const { styles } = useAuthFlowTheme();
   const insets = useSafeAreaInsets();
   const contentStyle = {
     paddingTop: insets.top + 18,
@@ -76,6 +94,7 @@ type AuthTitleBlockProps = {
 };
 
 export function AuthTitleBlock({ title, subtitle, compact }: AuthTitleBlockProps): JSX.Element {
+  const { styles } = useAuthFlowTheme();
   return (
     <View style={[styles.titleBlock, compact ? styles.titleBlockCompact : null]}>
       <Text style={styles.title}>{title}</Text>
@@ -85,6 +104,7 @@ export function AuthTitleBlock({ title, subtitle, compact }: AuthTitleBlockProps
 }
 
 export function AuthProgressBar({ step, total }: { step: number; total: number }): JSX.Element {
+  const { styles } = useAuthFlowTheme();
   const progress = Math.max(0, Math.min(1, step / total));
 
   return (
@@ -110,6 +130,7 @@ export function AuthButton({
   leading,
   testID,
 }: AuthButtonProps): JSX.Element {
+  const { styles } = useAuthFlowTheme();
   const isSecondary = variant === 'secondary';
 
   return (
@@ -133,6 +154,7 @@ export function AuthButton({
 }
 
 export function AuthDivider(): JSX.Element {
+  const { styles } = useAuthFlowTheme();
   return (
     <View style={styles.dividerRow}>
       <View style={styles.dividerLine} />
@@ -165,6 +187,7 @@ export function AuthInput({
   textAlign,
   testID,
 }: AuthInputProps): JSX.Element {
+  const { styles, colors } = useAuthFlowTheme();
   const [isPasswordVisible, setIsPasswordVisible] = useState(false);
   const iconScale = useRef(new Animated.Value(1)).current;
 
@@ -196,7 +219,7 @@ export function AuthInput({
           keyboardType={keyboardType}
           secureTextEntry={!isPasswordVisible}
           placeholder={placeholder}
-          placeholderTextColor={authColors.tertiary}
+          placeholderTextColor={colors.tertiary}
           maxLength={maxLength}
           textAlign={textAlign}
           style={[styles.inputInFrame, textAlign === 'center' ? styles.centeredInput : null]}
@@ -211,7 +234,11 @@ export function AuthInput({
           style={styles.visibilityButton}
         >
           <Animated.View style={[styles.visibilityIcon, { transform: [{ scale: iconScale }] }]}>
-            {isPasswordVisible ? <AuthEyeOffIcon /> : <AuthEyeIcon />}
+            {isPasswordVisible ? (
+              <AuthEyeOffIcon color={colors.secondary} />
+            ) : (
+              <AuthEyeIcon color={colors.secondary} />
+            )}
           </Animated.View>
         </Pressable>
       </View>
@@ -227,7 +254,7 @@ export function AuthInput({
       keyboardType={keyboardType}
       secureTextEntry={secureTextEntry}
       placeholder={placeholder}
-      placeholderTextColor={authColors.tertiary}
+      placeholderTextColor={colors.tertiary}
       maxLength={maxLength}
       textAlign={textAlign}
       style={[styles.input, textAlign === 'center' ? styles.centeredInput : null]}
@@ -235,19 +262,19 @@ export function AuthInput({
   );
 }
 
-function AuthEyeIcon(): JSX.Element {
+function AuthEyeIcon({ color }: { color: string }): JSX.Element {
   return (
     <Svg width={22} height={22} viewBox="0 0 24 24" fill="none">
       <Path
         d="M2.25 12s3.55-6.25 9.75-6.25S21.75 12 21.75 12 18.2 18.25 12 18.25 2.25 12 2.25 12Z"
-        stroke={authColors.secondary}
+        stroke={color}
         strokeWidth={1.8}
         strokeLinecap="round"
         strokeLinejoin="round"
       />
       <Path
         d="M12 15.25a3.25 3.25 0 1 0 0-6.5 3.25 3.25 0 0 0 0 6.5Z"
-        stroke={authColors.secondary}
+        stroke={color}
         strokeWidth={1.8}
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -256,32 +283,27 @@ function AuthEyeIcon(): JSX.Element {
   );
 }
 
-function AuthEyeOffIcon(): JSX.Element {
+function AuthEyeOffIcon({ color }: { color: string }): JSX.Element {
   return (
     <Svg width={22} height={22} viewBox="0 0 24 24" fill="none">
-      <Path
-        d="M3.25 3.25 20.75 20.75"
-        stroke={authColors.secondary}
-        strokeWidth={1.8}
-        strokeLinecap="round"
-      />
+      <Path d="M3.25 3.25 20.75 20.75" stroke={color} strokeWidth={1.8} strokeLinecap="round" />
       <Path
         d="M9.4 5.95A9.06 9.06 0 0 1 12 5.57c6.18 0 9.75 6.25 9.75 6.25a16.43 16.43 0 0 1-3.05 3.74"
-        stroke={authColors.secondary}
+        stroke={color}
         strokeWidth={1.8}
         strokeLinecap="round"
         strokeLinejoin="round"
       />
       <Path
         d="M14.3 14.12a3.25 3.25 0 0 1-4.42-4.42"
-        stroke={authColors.secondary}
+        stroke={color}
         strokeWidth={1.8}
         strokeLinecap="round"
         strokeLinejoin="round"
       />
       <Path
         d="M6.65 7.62C3.85 9.5 2.25 12 2.25 12S5.8 18.25 12 18.25c1.6 0 3.04-.42 4.31-1.04"
-        stroke={authColors.secondary}
+        stroke={color}
         strokeWidth={1.8}
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -303,6 +325,7 @@ export function AuthCodeInput({
   length = 6,
   testID,
 }: AuthCodeInputProps): JSX.Element {
+  const { styles } = useAuthFlowTheme();
   const inputRef = useRef<TextInput>(null);
   const characters = Array.from({ length }, (_, index) => value[index] ?? '');
 
@@ -335,10 +358,12 @@ export function AuthCodeInput({
 }
 
 export function AuthErrorMessage({ children }: PropsWithChildren): JSX.Element {
+  const { styles } = useAuthFlowTheme();
   return <Text style={styles.errorText}>{children}</Text>;
 }
 
 export function AuthNotice({ children }: PropsWithChildren): JSX.Element {
+  const { styles } = useAuthFlowTheme();
   return (
     <View style={styles.notice}>
       <Text style={styles.noticeText}>{children}</Text>
@@ -347,6 +372,7 @@ export function AuthNotice({ children }: PropsWithChildren): JSX.Element {
 }
 
 export function AuthLogoMark(): JSX.Element {
+  const { styles } = useAuthFlowTheme();
   return (
     <View style={styles.logoMark}>
       <Text style={styles.logoText}>C</Text>
@@ -355,6 +381,7 @@ export function AuthLogoMark(): JSX.Element {
 }
 
 export function AuthMiniMark({ label }: { label: string }): JSX.Element {
+  const { styles } = useAuthFlowTheme();
   return (
     <View style={styles.miniMark}>
       <Text style={styles.miniMarkText}>{label}</Text>
@@ -363,7 +390,8 @@ export function AuthMiniMark({ label }: { label: string }): JSX.Element {
 }
 
 export function AuthAppleIcon({ inverted = false }: { inverted?: boolean }): JSX.Element {
-  const color = inverted ? authColors.surface : authColors.primary;
+  const { colors, styles } = useAuthFlowTheme();
+  const color = inverted ? colors.inverse : colors.primary;
 
   return (
     <View style={styles.providerIcon}>
@@ -382,6 +410,8 @@ export function AuthAppleIcon({ inverted = false }: { inverted?: boolean }): JSX
 }
 
 export function AuthGoogleIcon(): JSX.Element {
+  const { styles } = useAuthFlowTheme();
+
   return (
     <View style={styles.providerIcon}>
       <Svg width={18} height={18} viewBox="0 0 24 24" fill="none">
@@ -406,215 +436,217 @@ export function AuthGoogleIcon(): JSX.Element {
   );
 }
 
-const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: authColors.app,
-  },
-  spacer: {
-    flex: 1,
-  },
-  titleBlock: {
-    gap: 8,
-    paddingTop: 6,
-  },
-  titleBlockCompact: {
-    paddingTop: 24,
-  },
-  title: {
-    color: authColors.primary,
-    fontSize: 34,
-    lineHeight: 40,
-    fontWeight: '900',
-  },
-  subtitle: {
-    color: authColors.secondary,
-    fontSize: 15,
-    lineHeight: 22,
-    fontWeight: '700',
-  },
-  progressTrack: {
-    height: 3,
-    overflow: 'hidden',
-    borderRadius: 999,
-    backgroundColor: authColors.border,
-  },
-  progressFill: {
-    height: 3,
-    borderRadius: 999,
-    backgroundColor: authColors.action,
-  },
-  button: {
-    minHeight: 54,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 10,
-    paddingHorizontal: 18,
-    borderRadius: 16,
-  },
-  primaryButton: {
-    backgroundColor: authColors.action,
-  },
-  secondaryButton: {
-    borderWidth: 1,
-    borderColor: authColors.border,
-    backgroundColor: authColors.surface,
-  },
-  disabledButton: {
-    opacity: 0.42,
-  },
-  buttonText: {
-    color: authColors.surface,
-    textAlign: 'center',
-    fontSize: 16,
-    lineHeight: 20,
-    fontWeight: '900',
-  },
-  secondaryButtonText: {
-    color: authColors.primary,
-  },
-  dividerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-  },
-  dividerLine: {
-    flex: 1,
-    height: 1,
-    backgroundColor: authColors.border,
-  },
-  dividerText: {
-    color: authColors.tertiary,
-    fontSize: 12,
-    lineHeight: 16,
-    fontWeight: '900',
-  },
-  input: {
-    height: 60,
-    paddingHorizontal: 16,
-    borderWidth: 1,
-    borderColor: authColors.action,
-    borderRadius: 16,
-    backgroundColor: authColors.surface,
-    color: authColors.primary,
-    fontSize: 18,
-    lineHeight: 24,
-    fontWeight: '900',
-  },
-  inputFrame: {
-    minHeight: 60,
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: authColors.action,
-    borderRadius: 16,
-    backgroundColor: authColors.surface,
-  },
-  inputInFrame: {
-    height: 58,
-    flex: 1,
-    paddingLeft: 16,
-    paddingRight: 8,
-    color: authColors.primary,
-    fontSize: 18,
-    lineHeight: 24,
-    fontWeight: '900',
-  },
-  visibilityButton: {
-    width: 52,
-    height: 58,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  visibilityIcon: {
-    width: 28,
-    height: 28,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  centeredInput: {
-    letterSpacing: 8,
-  },
-  codeInputWrap: {
-    position: 'relative',
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    gap: 8,
-  },
-  codeBox: {
-    width: 48,
-    height: 56,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: authColors.action,
-    borderRadius: 12,
-    backgroundColor: authColors.surface,
-  },
-  codeText: {
-    color: authColors.primary,
-    fontSize: 24,
-    lineHeight: 30,
-    fontWeight: '900',
-  },
-  hiddenCodeInput: {
-    ...StyleSheet.absoluteFillObject,
-    opacity: 0,
-  },
-  errorText: {
-    color: authColors.error,
-    fontSize: 14,
-    lineHeight: 20,
-    fontWeight: '700',
-  },
-  notice: {
-    padding: 16,
-    borderWidth: 1,
-    borderColor: authColors.accentBorder,
-    borderRadius: 20,
-    backgroundColor: authColors.accent,
-  },
-  noticeText: {
-    color: authColors.primary,
-    fontSize: 13,
-    lineHeight: 18,
-    fontWeight: '900',
-  },
-  logoMark: {
-    width: 96,
-    height: 96,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 26,
-    backgroundColor: authColors.action,
-  },
-  logoText: {
-    color: authColors.surface,
-    fontSize: 34,
-    lineHeight: 40,
-    fontWeight: '900',
-  },
-  miniMark: {
-    width: 28,
-    height: 28,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: authColors.border,
-    borderRadius: 999,
-    backgroundColor: authColors.subtle,
-  },
-  providerIcon: {
-    width: 28,
-    height: 28,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  miniMarkText: {
-    color: authColors.primary,
-    fontSize: 13,
-    lineHeight: 16,
-    fontWeight: '900',
-  },
-});
+function createAuthFlowStyles(colors: DesignTokenSet) {
+  return StyleSheet.create({
+    screen: {
+      flex: 1,
+      backgroundColor: colors.app,
+    },
+    spacer: {
+      flex: 1,
+    },
+    titleBlock: {
+      gap: 8,
+      paddingTop: 6,
+    },
+    titleBlockCompact: {
+      paddingTop: 24,
+    },
+    title: {
+      color: colors.primary,
+      fontSize: 34,
+      lineHeight: 40,
+      fontWeight: '900',
+    },
+    subtitle: {
+      color: colors.secondary,
+      fontSize: 15,
+      lineHeight: 22,
+      fontWeight: '700',
+    },
+    progressTrack: {
+      height: 3,
+      overflow: 'hidden',
+      borderRadius: 999,
+      backgroundColor: colors.border,
+    },
+    progressFill: {
+      height: 3,
+      borderRadius: 999,
+      backgroundColor: colors.action,
+    },
+    button: {
+      minHeight: 54,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 10,
+      paddingHorizontal: 18,
+      borderRadius: 16,
+    },
+    primaryButton: {
+      backgroundColor: colors.action,
+    },
+    secondaryButton: {
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.surface,
+    },
+    disabledButton: {
+      opacity: 0.42,
+    },
+    buttonText: {
+      color: colors.surface,
+      textAlign: 'center',
+      fontSize: 16,
+      lineHeight: 20,
+      fontWeight: '900',
+    },
+    secondaryButtonText: {
+      color: colors.primary,
+    },
+    dividerRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 12,
+    },
+    dividerLine: {
+      flex: 1,
+      height: 1,
+      backgroundColor: colors.border,
+    },
+    dividerText: {
+      color: colors.tertiary,
+      fontSize: 12,
+      lineHeight: 16,
+      fontWeight: '900',
+    },
+    input: {
+      height: 60,
+      paddingHorizontal: 16,
+      borderWidth: 1,
+      borderColor: colors.action,
+      borderRadius: 16,
+      backgroundColor: colors.surface,
+      color: colors.primary,
+      fontSize: 18,
+      lineHeight: 24,
+      fontWeight: '900',
+    },
+    inputFrame: {
+      minHeight: 60,
+      flexDirection: 'row',
+      alignItems: 'center',
+      borderWidth: 1,
+      borderColor: colors.action,
+      borderRadius: 16,
+      backgroundColor: colors.surface,
+    },
+    inputInFrame: {
+      height: 58,
+      flex: 1,
+      paddingLeft: 16,
+      paddingRight: 8,
+      color: colors.primary,
+      fontSize: 18,
+      lineHeight: 24,
+      fontWeight: '900',
+    },
+    visibilityButton: {
+      width: 52,
+      height: 58,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    visibilityIcon: {
+      width: 28,
+      height: 28,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    centeredInput: {
+      letterSpacing: 8,
+    },
+    codeInputWrap: {
+      position: 'relative',
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      gap: 8,
+    },
+    codeBox: {
+      width: 48,
+      height: 56,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderWidth: 1,
+      borderColor: colors.action,
+      borderRadius: 12,
+      backgroundColor: colors.surface,
+    },
+    codeText: {
+      color: colors.primary,
+      fontSize: 24,
+      lineHeight: 30,
+      fontWeight: '900',
+    },
+    hiddenCodeInput: {
+      ...StyleSheet.absoluteFillObject,
+      opacity: 0,
+    },
+    errorText: {
+      color: colors.danger,
+      fontSize: 14,
+      lineHeight: 20,
+      fontWeight: '700',
+    },
+    notice: {
+      padding: 16,
+      borderWidth: 1,
+      borderColor: colors.accentBorder,
+      borderRadius: 20,
+      backgroundColor: colors.accent,
+    },
+    noticeText: {
+      color: colors.primary,
+      fontSize: 13,
+      lineHeight: 18,
+      fontWeight: '900',
+    },
+    logoMark: {
+      width: 96,
+      height: 96,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderRadius: 26,
+      backgroundColor: colors.action,
+    },
+    logoText: {
+      color: colors.surface,
+      fontSize: 34,
+      lineHeight: 40,
+      fontWeight: '900',
+    },
+    miniMark: {
+      width: 28,
+      height: 28,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: 999,
+      backgroundColor: colors.subtle,
+    },
+    providerIcon: {
+      width: 28,
+      height: 28,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    miniMarkText: {
+      color: colors.primary,
+      fontSize: 13,
+      lineHeight: 16,
+      fontWeight: '900',
+    },
+  });
+}

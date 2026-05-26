@@ -10,8 +10,8 @@ import {
   PrimaryButton,
   SecondaryButton,
   SheetHandle,
-  requestColors,
 } from '../components/request/PaperRequestFlow';
+import { useAppThemeColors } from '../lib/themeColors';
 import { FloatingGlassBottomSheetBackground } from '../components/sheets/FloatingGlassBottomSheetBackground';
 import {
   floatingBottomSheetMetrics,
@@ -44,7 +44,131 @@ type AppOverlayContextValue = {
 
 const AppOverlayContext = createContext<AppOverlayContextValue | null>(null);
 
+function createOverlayStyles(colors: ReturnType<typeof useAppThemeColors>) {
+  return StyleSheet.create({
+    overlay: {
+      flex: 1,
+      justifyContent: 'flex-end',
+      backgroundColor: 'rgba(28, 28, 28, 0.28)',
+    },
+    sheet: {
+      minHeight: 560,
+      paddingTop: floatingBottomSheetMetrics.paddingTop,
+      paddingHorizontal: floatingBottomSheetMetrics.paddingHorizontal,
+      paddingBottom: floatingBottomSheetMetrics.paddingBottom,
+      ...floatingBottomSheetSurfaceStyle,
+    },
+    messageSheet: {
+      paddingTop: floatingBottomSheetMetrics.paddingTop,
+      paddingHorizontal: floatingBottomSheetMetrics.paddingHorizontal,
+      paddingBottom: floatingBottomSheetMetrics.paddingBottom,
+      ...floatingBottomSheetSurfaceStyle,
+    },
+    sheetContent: {
+      gap: 16,
+    },
+    messageSheetContent: {
+      gap: 12,
+    },
+    header: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+    },
+    title: {
+      flex: 1,
+      color: colors.primary,
+      fontSize: 22,
+      lineHeight: 28,
+      fontWeight: '800',
+    },
+    visual: {
+      height: 142,
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 12,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: 20,
+      backgroundColor: colors.subtle,
+    },
+    successVisual: {
+      borderColor: colors.accent,
+    },
+    visualIcon: {
+      width: 54,
+      height: 54,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderRadius: 999,
+      backgroundColor: colors.muted,
+    },
+    successIcon: {
+      backgroundColor: colors.accent,
+    },
+    visualTitle: {
+      color: colors.primary,
+      fontSize: 17,
+      lineHeight: 22,
+      fontWeight: '800',
+    },
+    message: {
+      color: colors.secondary,
+      fontSize: 15,
+      lineHeight: 21,
+      fontWeight: '500',
+    },
+    detailCard: {
+      gap: 10,
+      paddingHorizontal: 16,
+      paddingVertical: 14,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: 16,
+      backgroundColor: colors.subtle,
+    },
+    divider: {
+      height: 1,
+      backgroundColor: colors.border,
+    },
+    detailNote: {
+      color: colors.secondary,
+      fontSize: 14,
+      lineHeight: 20,
+      fontWeight: '500',
+    },
+    receiptNote: {
+      paddingHorizontal: 16,
+      paddingVertical: 14,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: 16,
+      backgroundColor: colors.subtle,
+    },
+    spacer: {
+      flexGrow: 1,
+    },
+    actionRow: {
+      minHeight: 52,
+      justifyContent: 'center',
+      borderBottomWidth: 1,
+      borderBottomColor: colors.border,
+    },
+    actionRowText: {
+      color: colors.primary,
+      fontSize: 16,
+      lineHeight: 22,
+      fontWeight: '700',
+    },
+    destructiveText: {
+      color: colors.danger,
+    },
+  });
+}
+
 export function AppOverlayProvider({ children }: PropsWithChildren): JSX.Element {
+  const colors = useAppThemeColors();
+  const styles = useMemo(() => createOverlayStyles(colors), [colors]);
   const insets = useSafeAreaInsets();
   const [paymentResult, setPaymentResult] = useState<PaymentResultPayload | null>(null);
   const [messageActions, setMessageActions] = useState<MessageActionsPayload | null>(null);
@@ -107,7 +231,7 @@ export function AppOverlayProvider({ children }: PropsWithChildren): JSX.Element
                     (isSuccess ? 'Pago procesado' : 'No pudimos procesar el pago')}
                 </Text>
                 <Pressable onPress={hidePaymentResult} accessibilityRole="button">
-                  <Icon name="x" size={22} color={requestColors.secondary} strokeWidth={2.5} />
+                  <Icon name="x" size={22} color={colors.secondary} strokeWidth={2.5} />
                 </Pressable>
               </View>
 
@@ -116,7 +240,7 @@ export function AppOverlayProvider({ children }: PropsWithChildren): JSX.Element
                   <Icon
                     name={isSuccess ? 'circleCheck' : 'circleAlert'}
                     size={32}
-                    color={requestColors.primary}
+                    color={colors.primary}
                     strokeWidth={2.25}
                   />
                 </View>
@@ -177,7 +301,7 @@ export function AppOverlayProvider({ children }: PropsWithChildren): JSX.Element
               <View style={styles.header}>
                 <Text style={styles.title}>Acciones del mensaje</Text>
                 <Pressable onPress={hideMessageActions} accessibilityRole="button">
-                  <Icon name="x" size={22} color={requestColors.secondary} strokeWidth={2.5} />
+                  <Icon name="x" size={22} color={colors.secondary} strokeWidth={2.5} />
                 </Pressable>
               </View>
               {messageActions?.participantName ? (
@@ -186,6 +310,7 @@ export function AppOverlayProvider({ children }: PropsWithChildren): JSX.Element
                 </Text>
               ) : null}
               <MessageActionRow
+                styles={styles}
                 label="Ver contexto del viaje"
                 onPress={() => {
                   hideMessageActions();
@@ -193,6 +318,7 @@ export function AppOverlayProvider({ children }: PropsWithChildren): JSX.Element
                 }}
               />
               <MessageActionRow
+                styles={styles}
                 label="Reportar conversación"
                 onPress={() => {
                   hideMessageActions();
@@ -200,6 +326,7 @@ export function AppOverlayProvider({ children }: PropsWithChildren): JSX.Element
                 }}
               />
               <MessageActionRow
+                styles={styles}
                 label="Bloquear contacto"
                 destructive
                 onPress={() => {
@@ -216,10 +343,12 @@ export function AppOverlayProvider({ children }: PropsWithChildren): JSX.Element
 }
 
 function MessageActionRow({
+  styles,
   label,
   destructive,
   onPress,
 }: {
+  styles: ReturnType<typeof createOverlayStyles>;
   label: string;
   destructive?: boolean;
   onPress: () => void;
@@ -242,123 +371,3 @@ export function useAppOverlay(): AppOverlayContextValue {
 
   return context;
 }
-
-const styles = StyleSheet.create({
-  overlay: {
-    flex: 1,
-    justifyContent: 'flex-end',
-    backgroundColor: 'rgba(28, 28, 28, 0.28)',
-  },
-  sheet: {
-    minHeight: 560,
-    paddingTop: floatingBottomSheetMetrics.paddingTop,
-    paddingHorizontal: floatingBottomSheetMetrics.paddingHorizontal,
-    paddingBottom: floatingBottomSheetMetrics.paddingBottom,
-    ...floatingBottomSheetSurfaceStyle,
-  },
-  messageSheet: {
-    paddingTop: floatingBottomSheetMetrics.paddingTop,
-    paddingHorizontal: floatingBottomSheetMetrics.paddingHorizontal,
-    paddingBottom: floatingBottomSheetMetrics.paddingBottom,
-    ...floatingBottomSheetSurfaceStyle,
-  },
-  sheetContent: {
-    gap: 16,
-  },
-  messageSheetContent: {
-    gap: 12,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  title: {
-    flex: 1,
-    color: requestColors.primary,
-    fontSize: 22,
-    lineHeight: 28,
-    fontWeight: '800',
-  },
-  visual: {
-    height: 142,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 12,
-    borderWidth: 1,
-    borderColor: requestColors.border,
-    borderRadius: 20,
-    backgroundColor: requestColors.subtle,
-  },
-  successVisual: {
-    borderColor: requestColors.accent,
-  },
-  visualIcon: {
-    width: 54,
-    height: 54,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 999,
-    backgroundColor: requestColors.muted,
-  },
-  successIcon: {
-    backgroundColor: requestColors.accent,
-  },
-  visualTitle: {
-    color: requestColors.primary,
-    fontSize: 17,
-    lineHeight: 22,
-    fontWeight: '800',
-  },
-  message: {
-    color: requestColors.secondary,
-    fontSize: 15,
-    lineHeight: 21,
-    fontWeight: '500',
-  },
-  detailCard: {
-    gap: 10,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    borderWidth: 1,
-    borderColor: requestColors.border,
-    borderRadius: 16,
-    backgroundColor: requestColors.subtle,
-  },
-  divider: {
-    height: 1,
-    backgroundColor: requestColors.border,
-  },
-  detailNote: {
-    color: requestColors.secondary,
-    fontSize: 14,
-    lineHeight: 20,
-    fontWeight: '500',
-  },
-  receiptNote: {
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    borderWidth: 1,
-    borderColor: requestColors.border,
-    borderRadius: 16,
-    backgroundColor: requestColors.subtle,
-  },
-  spacer: {
-    flexGrow: 1,
-  },
-  actionRow: {
-    minHeight: 52,
-    justifyContent: 'center',
-    borderBottomWidth: 1,
-    borderBottomColor: requestColors.border,
-  },
-  actionRowText: {
-    color: requestColors.primary,
-    fontSize: 16,
-    lineHeight: 22,
-    fontWeight: '700',
-  },
-  destructiveText: {
-    color: '#A13D3D',
-  },
-});

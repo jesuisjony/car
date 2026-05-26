@@ -1,15 +1,13 @@
 import { BlurView } from 'expo-blur';
-import { Platform, StyleSheet, useColorScheme as useNativeColorScheme, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 
-import { resolveThemeMode, useThemeStore } from '../../store/theme';
+import { useResolvedAppTheme } from '../../lib/themeColors';
 import { floatingBottomSheetGlassMetrics } from './floatingBottomSheet';
 
 const isAndroid = Platform.OS === 'android';
 
 export function FloatingGlassBottomSheetBackground(): JSX.Element {
-  const themeMode = useThemeStore((state) => state.mode);
-  const systemScheme = useNativeColorScheme();
-  const isDark = resolveThemeMode(themeMode, systemScheme) === 'dark';
+  const isDark = useResolvedAppTheme() === 'dark';
 
   return (
     <>

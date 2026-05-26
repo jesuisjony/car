@@ -1,16 +1,19 @@
-import { useState } from 'react';
+import type { DesignTokenSet } from '@car/ui';
+import { useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@car/ui';
 
 import { useCitySearch } from '../../lib/cities';
-import {
-  LocationRow,
-  SectionLabel,
-  SelectionChip,
-  SheetSearchField,
-  requestColors,
-} from './PaperRequestFlow';
+import { useAppThemeColors } from '../../lib/themeColors';
+import { LocationRow, SectionLabel, SelectionChip, SheetSearchField } from './PaperRequestFlow';
+
+function useRequestSheetTheme() {
+  const colors = useAppThemeColors();
+  const styles = useMemo(() => createRequestSheetStyles(colors), [colors]);
+  const calendarStyles = useMemo(() => createCalendarStyles(colors), [colors]);
+  return { colors, styles, calendarStyles };
+}
 
 const CURRENT_CITY = 'Buenos Aires';
 const CURRENT_CITY_SUBTITLE = 'Argentina';
@@ -62,6 +65,7 @@ export function CitySearchSheet({
   idleLocations?: IdleLocation[];
   onSelect: (value: string) => void;
 }): JSX.Element {
+  const { colors, styles } = useRequestSheetTheme();
   const [query, setQuery] = useState(initialQuery);
   const { data, isLoading } = useCitySearch(query, { limit: 8 });
   const hasQuery = query.trim().length > 0;
@@ -96,7 +100,7 @@ export function CitySearchSheet({
 
       {hasQuery && isLoading && (
         <View style={styles.loadingRow}>
-          <ActivityIndicator size="small" color={requestColors.primary} />
+          <ActivityIndicator size="small" color={colors.primary} />
         </View>
       )}
 
@@ -303,6 +307,7 @@ export function CalendarSheet({
   outputFormat?: 'label' | 'short' | 'iso';
   mode?: 'trip' | 'dateOfBirth';
 }): JSX.Element {
+  const { colors, calendarStyles } = useRequestSheetTheme();
   const [today] = useState(() => startOfLocalDay(new Date()));
   const parsedInitialSelectedDate = parseCalendarDate(initialDate, today);
   const initialSelectedDate =
@@ -430,7 +435,7 @@ export function CalendarSheet({
           onPress={() => setBirthPickerStep('year')}
           style={calendarStyles.backStepButton}
         >
-          <Icon name="chevronLeft" size={16} color={requestColors.secondary} strokeWidth={2.5} />
+          <Icon name="chevronLeft" size={16} color={colors.secondary} strokeWidth={2.5} />
           <Text style={calendarStyles.backStepText}>Cambiar año</Text>
         </Pressable>
         <View style={calendarStyles.monthGrid}>
@@ -497,7 +502,7 @@ export function CalendarSheet({
             onPress={() => setBirthPickerStep('month')}
             style={calendarStyles.backStepButton}
           >
-            <Icon name="chevronLeft" size={16} color={requestColors.secondary} strokeWidth={2.5} />
+            <Icon name="chevronLeft" size={16} color={colors.secondary} strokeWidth={2.5} />
             <Text style={calendarStyles.backStepText}>Cambiar mes</Text>
           </Pressable>
         </View>
@@ -520,7 +525,7 @@ export function CalendarSheet({
               <Icon
                 name="chevronLeft"
                 size={17}
-                color={isPreviousMonthDisabled ? requestColors.tertiary : requestColors.secondary}
+                color={isPreviousMonthDisabled ? colors.tertiary : colors.secondary}
                 strokeWidth={2.5}
               />
             </Pressable>
@@ -531,12 +536,7 @@ export function CalendarSheet({
               onPress={() => handleMonthChange(1)}
               style={calendarStyles.monthArrowButton}
             >
-              <Icon
-                name="chevronRight"
-                size={17}
-                color={requestColors.secondary}
-                strokeWidth={2.5}
-              />
+              <Icon name="chevronRight" size={17} color={colors.secondary} strokeWidth={2.5} />
             </Pressable>
           ) : null}
         </View>
@@ -594,201 +594,205 @@ export function CalendarSheet({
   );
 }
 
-const styles = StyleSheet.create({
-  loadingRow: {
-    paddingVertical: 24,
-    alignItems: 'center',
-  },
-  emptyRow: {
-    paddingVertical: 24,
-    alignItems: 'center',
-  },
-  emptyText: {
-    color: requestColors.secondary,
-    fontSize: 14,
-    lineHeight: 18,
-    fontWeight: '700',
-  },
-});
+function createRequestSheetStyles(colors: DesignTokenSet) {
+  return StyleSheet.create({
+    loadingRow: {
+      paddingVertical: 24,
+      alignItems: 'center',
+    },
+    emptyRow: {
+      paddingVertical: 24,
+      alignItems: 'center',
+    },
+    emptyText: {
+      color: colors.secondary,
+      fontSize: 14,
+      lineHeight: 18,
+      fontWeight: '700',
+    },
+  });
+}
 
-const calendarStyles = StyleSheet.create({
-  quickRow: {
-    flexDirection: 'row',
-    gap: 8,
-  },
-  stepDescription: {
-    color: requestColors.secondary,
-    fontSize: 13,
-    lineHeight: 18,
-    fontWeight: '800',
-  },
-  dayStepHeader: {
-    gap: 8,
-  },
-  backStepButton: {
-    alignSelf: 'flex-start',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    paddingVertical: 2,
-  },
-  backStepText: {
-    color: requestColors.secondary,
-    fontSize: 13,
-    lineHeight: 18,
-    fontWeight: '900',
-  },
-  yearList: {
-    flex: 1,
-    minHeight: 0,
-  },
-  yearListContent: {
-    paddingBottom: 20,
-  },
-  yearGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-    paddingBottom: 4,
-  },
-  yearCell: {
-    width: '23%',
-    minWidth: 66,
-    height: 42,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: requestColors.border,
-    borderRadius: 12,
-    backgroundColor: requestColors.surface,
-  },
-  monthGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-  },
-  monthCell: {
-    width: '31%',
-    minWidth: 92,
-    height: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: requestColors.border,
-    borderRadius: 12,
-    backgroundColor: requestColors.surface,
-  },
-  optionCellSelected: {
-    borderColor: requestColors.primary,
-    backgroundColor: requestColors.primary,
-  },
-  optionCellText: {
-    color: requestColors.primary,
-    fontSize: 14,
-    lineHeight: 18,
-    fontWeight: '900',
-  },
-  optionCellTextSelected: {
-    color: requestColors.surface,
-  },
-  monthHeader: {
-    height: 32,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  monthTitle: {
-    color: requestColors.primary,
-    fontSize: 16,
-    lineHeight: 20,
-    fontWeight: '900',
-  },
-  monthControls: {
-    flexDirection: 'row',
-    gap: 8,
-  },
-  monthArrowButton: {
-    width: 30,
-    height: 30,
-    alignItems: 'center',
-    justifyContent: 'center',
-    overflow: 'hidden',
-    borderWidth: 1,
-    borderColor: requestColors.border,
-    borderRadius: 10,
-    backgroundColor: requestColors.surface,
-  },
-  monthArrowButtonDisabled: {
-    opacity: 0.45,
-  },
-  weekRow: {
-    flexDirection: 'row',
-    gap: 6,
-  },
-  weekLabel: {
-    flex: 1,
-    color: requestColors.secondary,
-    textAlign: 'center',
-    fontSize: 11,
-    lineHeight: 14,
-    fontWeight: '900',
-  },
-  calendarGrid: {
-    gap: 8,
-  },
-  calendarRow: {
-    flexDirection: 'row',
-    gap: 6,
-  },
-  dayCell: {
-    flex: 1,
-    height: 38,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 12,
-    backgroundColor: requestColors.surface,
-  },
-  dayCellSelected: {
-    backgroundColor: requestColors.primary,
-  },
-  dayCellDisabled: {
-    backgroundColor: requestColors.subtle,
-    opacity: 0.45,
-  },
-  emptyDayCell: {
-    backgroundColor: 'transparent',
-  },
-  dayText: {
-    color: requestColors.primary,
-    fontSize: 14,
-    lineHeight: 18,
-    fontWeight: '800',
-  },
-  dayTextSelected: {
-    color: requestColors.surface,
-  },
-  dayTextDisabled: {
-    color: requestColors.tertiary,
-  },
-  emptyDayText: {
-    color: 'transparent',
-  },
-  selectedFooter: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 16,
-  },
-  selectedLabel: {
-    color: requestColors.secondary,
-    fontSize: 11,
-    lineHeight: 14,
-    fontWeight: '900',
-  },
-  selectedValue: {
-    color: requestColors.primary,
-    fontSize: 18,
-    lineHeight: 24,
-    fontWeight: '900',
-  },
-});
+function createCalendarStyles(colors: DesignTokenSet) {
+  return StyleSheet.create({
+    quickRow: {
+      flexDirection: 'row',
+      gap: 8,
+    },
+    stepDescription: {
+      color: colors.secondary,
+      fontSize: 13,
+      lineHeight: 18,
+      fontWeight: '800',
+    },
+    dayStepHeader: {
+      gap: 8,
+    },
+    backStepButton: {
+      alignSelf: 'flex-start',
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 4,
+      paddingVertical: 2,
+    },
+    backStepText: {
+      color: colors.secondary,
+      fontSize: 13,
+      lineHeight: 18,
+      fontWeight: '900',
+    },
+    yearList: {
+      flex: 1,
+      minHeight: 0,
+    },
+    yearListContent: {
+      paddingBottom: 20,
+    },
+    yearGrid: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: 8,
+      paddingBottom: 4,
+    },
+    yearCell: {
+      width: '23%',
+      minWidth: 66,
+      height: 42,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: 12,
+      backgroundColor: colors.surface,
+    },
+    monthGrid: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: 8,
+    },
+    monthCell: {
+      width: '31%',
+      minWidth: 92,
+      height: 44,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: 12,
+      backgroundColor: colors.surface,
+    },
+    optionCellSelected: {
+      borderColor: colors.primary,
+      backgroundColor: colors.primary,
+    },
+    optionCellText: {
+      color: colors.primary,
+      fontSize: 14,
+      lineHeight: 18,
+      fontWeight: '900',
+    },
+    optionCellTextSelected: {
+      color: colors.surface,
+    },
+    monthHeader: {
+      height: 32,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+    },
+    monthTitle: {
+      color: colors.primary,
+      fontSize: 16,
+      lineHeight: 20,
+      fontWeight: '900',
+    },
+    monthControls: {
+      flexDirection: 'row',
+      gap: 8,
+    },
+    monthArrowButton: {
+      width: 30,
+      height: 30,
+      alignItems: 'center',
+      justifyContent: 'center',
+      overflow: 'hidden',
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: 10,
+      backgroundColor: colors.surface,
+    },
+    monthArrowButtonDisabled: {
+      opacity: 0.45,
+    },
+    weekRow: {
+      flexDirection: 'row',
+      gap: 6,
+    },
+    weekLabel: {
+      flex: 1,
+      color: colors.secondary,
+      textAlign: 'center',
+      fontSize: 11,
+      lineHeight: 14,
+      fontWeight: '900',
+    },
+    calendarGrid: {
+      gap: 8,
+    },
+    calendarRow: {
+      flexDirection: 'row',
+      gap: 6,
+    },
+    dayCell: {
+      flex: 1,
+      height: 38,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderRadius: 12,
+      backgroundColor: colors.surface,
+    },
+    dayCellSelected: {
+      backgroundColor: colors.primary,
+    },
+    dayCellDisabled: {
+      backgroundColor: colors.subtle,
+      opacity: 0.45,
+    },
+    emptyDayCell: {
+      backgroundColor: 'transparent',
+    },
+    dayText: {
+      color: colors.primary,
+      fontSize: 14,
+      lineHeight: 18,
+      fontWeight: '800',
+    },
+    dayTextSelected: {
+      color: colors.surface,
+    },
+    dayTextDisabled: {
+      color: colors.tertiary,
+    },
+    emptyDayText: {
+      color: 'transparent',
+    },
+    selectedFooter: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: 16,
+    },
+    selectedLabel: {
+      color: colors.secondary,
+      fontSize: 11,
+      lineHeight: 14,
+      fontWeight: '900',
+    },
+    selectedValue: {
+      color: colors.primary,
+      fontSize: 18,
+      lineHeight: 24,
+      fontWeight: '900',
+    },
+  });
+}

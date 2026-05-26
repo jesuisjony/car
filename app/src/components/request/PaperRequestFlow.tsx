@@ -42,20 +42,9 @@ import {
   getFloatingBottomSheetBottomGap,
 } from '../sheets/floatingBottomSheet';
 
-export const requestColors = {
-  app: '#F8F6F0',
-  surface: '#FFFFFF',
-  muted: '#F1EFE7',
-  subtle: '#FAF9F5',
-  border: '#E5E3D9',
-  disabledBorder: '#D6D2C8',
-  primary: '#1C1C1C',
-  secondary: '#555555',
-  tertiary: '#8A8A8A',
-  action: '#111111',
-  accent: '#ECF39E',
-  accentBorder: '#DDE884',
-};
+import { paperRequestColors as requestColors } from '@car/ui';
+
+export { requestColors };
 
 function getFinitePositiveNumber(value: number, fallback: number): number {
   return Number.isFinite(value) && value >= 0 ? value : fallback;

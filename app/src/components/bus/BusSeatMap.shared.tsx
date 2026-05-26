@@ -1,8 +1,9 @@
 import type { BusTripDetail } from '@car/shared';
+import type { DesignTokenSet } from '@car/ui';
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { requestColors } from '../request/PaperRequestFlow';
+import { useAppThemeColors } from '../../lib/themeColors';
 
 type BusSeat = BusTripDetail['seats'][number];
 
@@ -44,6 +45,8 @@ export function BusSeatMap({
   maxSelectable = 5,
   onToggleSeatNumber,
 }: BusSeatMapProps): JSX.Element {
+  const colors = useAppThemeColors();
+  const styles = useMemo(() => createBusSeatMapStyles(colors), [colors]);
   const decks = useMemo(() => {
     const seatDecks = new Set(trip.seats.map((seat) => seat.deck));
     return Array.from({ length: trip.deckCount }, (_, index) => index + 1)
@@ -67,9 +70,9 @@ export function BusSeatMap({
   return (
     <View style={styles.shell}>
       <View style={styles.legendRow}>
-        <LegendItem color={requestColors.surface} label="Disponible" />
-        <LegendItem color={requestColors.action} label="Seleccionados" />
-        <LegendItem color={requestColors.muted} label="No disponible" />
+        <LegendItem styles={styles} color={colors.surface} label="Disponible" />
+        <LegendItem styles={styles} color={colors.action} label="Seleccionados" />
+        <LegendItem styles={styles} color={colors.muted} label="No disponible" />
       </View>
 
       {decks.length > 1 ? (
@@ -146,7 +149,15 @@ export function BusSeatMap({
   );
 }
 
-function LegendItem({ color, label }: { color: string; label: string }): JSX.Element {
+function LegendItem({
+  styles,
+  color,
+  label,
+}: {
+  styles: ReturnType<typeof createBusSeatMapStyles>;
+  color: string;
+  label: string;
+}): JSX.Element {
   return (
     <View style={styles.legendItem}>
       <View style={[styles.legendSwatch, { backgroundColor: color }]} />
@@ -155,122 +166,124 @@ function LegendItem({ color, label }: { color: string; label: string }): JSX.Ele
   );
 }
 
-const styles = StyleSheet.create({
-  shell: {
-    gap: 12,
-  },
-  legendRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 10,
-  },
-  legendItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  legendSwatch: {
-    width: 16,
-    height: 16,
-    borderWidth: 1,
-    borderColor: requestColors.border,
-    borderRadius: 5,
-  },
-  legendLabel: {
-    color: requestColors.secondary,
-    fontSize: 12,
-    lineHeight: 16,
-    fontWeight: '800',
-  },
-  deckTabs: {
-    flexDirection: 'row',
-    gap: 8,
-    padding: 4,
-    borderWidth: 1,
-    borderColor: requestColors.border,
-    borderRadius: 18,
-    backgroundColor: requestColors.muted,
-  },
-  deckTab: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    minHeight: 42,
-    borderRadius: 14,
-  },
-  deckTabActive: {
-    backgroundColor: requestColors.surface,
-  },
-  deckTabText: {
-    color: requestColors.secondary,
-    fontSize: 13,
-    lineHeight: 18,
-    fontWeight: '900',
-  },
-  deckTabTextActive: {
-    color: requestColors.primary,
-  },
-  busShell: {
-    gap: 18,
-    padding: 18,
-    borderWidth: 1,
-    borderColor: requestColors.border,
-    borderRadius: 28,
-    backgroundColor: requestColors.surface,
-  },
-  driverCabin: {
-    alignSelf: 'center',
-    paddingHorizontal: 18,
-    paddingVertical: 8,
-    borderRadius: 999,
-    backgroundColor: requestColors.muted,
-  },
-  driverCabinText: {
-    color: requestColors.secondary,
-    fontSize: 12,
-    lineHeight: 16,
-    fontWeight: '900',
-  },
-  seatRows: {
-    alignItems: 'center',
-    gap: 10,
-  },
-  seatRow: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    gap: 8,
-  },
-  seat: {
-    width: 48,
-    height: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1.5,
-    borderColor: requestColors.border,
-    borderRadius: 14,
-    backgroundColor: requestColors.surface,
-  },
-  seatAisleGap: {
-    marginRight: 18,
-  },
-  seatUnavailable: {
-    borderColor: requestColors.disabledBorder,
-    backgroundColor: requestColors.muted,
-  },
-  seatSelected: {
-    borderColor: requestColors.action,
-    backgroundColor: requestColors.action,
-  },
-  seatText: {
-    color: requestColors.primary,
-    fontSize: 14,
-    lineHeight: 18,
-    fontWeight: '900',
-  },
-  seatTextUnavailable: {
-    color: requestColors.tertiary,
-  },
-  seatTextSelected: {
-    color: requestColors.surface,
-  },
-});
+function createBusSeatMapStyles(colors: DesignTokenSet) {
+  return StyleSheet.create({
+    shell: {
+      gap: 12,
+    },
+    legendRow: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: 10,
+    },
+    legendItem: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+    },
+    legendSwatch: {
+      width: 16,
+      height: 16,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: 5,
+    },
+    legendLabel: {
+      color: colors.secondary,
+      fontSize: 12,
+      lineHeight: 16,
+      fontWeight: '800',
+    },
+    deckTabs: {
+      flexDirection: 'row',
+      gap: 8,
+      padding: 4,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: 18,
+      backgroundColor: colors.muted,
+    },
+    deckTab: {
+      flex: 1,
+      alignItems: 'center',
+      justifyContent: 'center',
+      minHeight: 42,
+      borderRadius: 14,
+    },
+    deckTabActive: {
+      backgroundColor: colors.surface,
+    },
+    deckTabText: {
+      color: colors.secondary,
+      fontSize: 13,
+      lineHeight: 18,
+      fontWeight: '900',
+    },
+    deckTabTextActive: {
+      color: colors.primary,
+    },
+    busShell: {
+      gap: 18,
+      padding: 18,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: 28,
+      backgroundColor: colors.surface,
+    },
+    driverCabin: {
+      alignSelf: 'center',
+      paddingHorizontal: 18,
+      paddingVertical: 8,
+      borderRadius: 999,
+      backgroundColor: colors.muted,
+    },
+    driverCabinText: {
+      color: colors.secondary,
+      fontSize: 12,
+      lineHeight: 16,
+      fontWeight: '900',
+    },
+    seatRows: {
+      alignItems: 'center',
+      gap: 10,
+    },
+    seatRow: {
+      flexDirection: 'row',
+      justifyContent: 'center',
+      gap: 8,
+    },
+    seat: {
+      width: 48,
+      height: 44,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderWidth: 1.5,
+      borderColor: colors.border,
+      borderRadius: 14,
+      backgroundColor: colors.surface,
+    },
+    seatAisleGap: {
+      marginRight: 18,
+    },
+    seatUnavailable: {
+      borderColor: colors.disabledBorder,
+      backgroundColor: colors.muted,
+    },
+    seatSelected: {
+      borderColor: colors.action,
+      backgroundColor: colors.action,
+    },
+    seatText: {
+      color: colors.primary,
+      fontSize: 14,
+      lineHeight: 18,
+      fontWeight: '900',
+    },
+    seatTextUnavailable: {
+      color: colors.tertiary,
+    },
+    seatTextSelected: {
+      color: colors.surface,
+    },
+  });
+}
