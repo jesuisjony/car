@@ -71,7 +71,7 @@ const config: Config = {
           secondary: '#D6D2C8',
           tertiary: '#A9A59A',
           inverse: '#111111',
-          action: '#F8F6F0',
+          action: '#D6D2C8',
         },
       },
       fontSize: {
