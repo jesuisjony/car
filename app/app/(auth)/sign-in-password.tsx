@@ -71,6 +71,7 @@ export default function SignInPasswordScreen(): JSX.Element {
           onChangeText={setPassword}
           secureTextEntry
           placeholder="Tu contraseña"
+          testID="sign-in-password-input"
         />
 
         {errorMessage ? <AuthErrorMessage>{errorMessage}</AuthErrorMessage> : null}

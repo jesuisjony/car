@@ -1,6 +1,6 @@
 import type { PropsWithChildren, ReactNode } from 'react';
-import { useRef } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useRef, useState } from 'react';
+import { Animated, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import type { KeyboardTypeOptions, TextInputProps } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
@@ -165,6 +165,59 @@ export function AuthInput({
   textAlign,
   testID,
 }: AuthInputProps): JSX.Element {
+  const [isPasswordVisible, setIsPasswordVisible] = useState(false);
+  const iconScale = useRef(new Animated.Value(1)).current;
+
+  const handleVisibilityPress = (): void => {
+    Animated.sequence([
+      Animated.timing(iconScale, {
+        toValue: 0.84,
+        duration: 80,
+        useNativeDriver: true,
+      }),
+      Animated.spring(iconScale, {
+        toValue: 1,
+        friction: 4,
+        tension: 180,
+        useNativeDriver: true,
+      }),
+    ]).start();
+    setIsPasswordVisible((currentValue) => !currentValue);
+  };
+
+  if (secureTextEntry) {
+    return (
+      <View style={styles.inputFrame}>
+        <TextInput
+          testID={testID}
+          value={value}
+          onChangeText={onChangeText}
+          autoCapitalize={autoCapitalize}
+          keyboardType={keyboardType}
+          secureTextEntry={!isPasswordVisible}
+          placeholder={placeholder}
+          placeholderTextColor={authColors.tertiary}
+          maxLength={maxLength}
+          textAlign={textAlign}
+          style={[styles.inputInFrame, textAlign === 'center' ? styles.centeredInput : null]}
+        />
+        <Pressable
+          testID={testID ? `${testID}-visibility-toggle` : undefined}
+          onPress={handleVisibilityPress}
+          accessibilityRole="button"
+          accessibilityLabel={isPasswordVisible ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+          accessibilityState={{ selected: isPasswordVisible }}
+          hitSlop={10}
+          style={styles.visibilityButton}
+        >
+          <Animated.View style={[styles.visibilityIcon, { transform: [{ scale: iconScale }] }]}>
+            {isPasswordVisible ? <AuthEyeOffIcon /> : <AuthEyeIcon />}
+          </Animated.View>
+        </Pressable>
+      </View>
+    );
+  }
+
   return (
     <TextInput
       testID={testID}
@@ -179,6 +232,61 @@ export function AuthInput({
       textAlign={textAlign}
       style={[styles.input, textAlign === 'center' ? styles.centeredInput : null]}
     />
+  );
+}
+
+function AuthEyeIcon(): JSX.Element {
+  return (
+    <Svg width={22} height={22} viewBox="0 0 24 24" fill="none">
+      <Path
+        d="M2.25 12s3.55-6.25 9.75-6.25S21.75 12 21.75 12 18.2 18.25 12 18.25 2.25 12 2.25 12Z"
+        stroke={authColors.secondary}
+        strokeWidth={1.8}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <Path
+        d="M12 15.25a3.25 3.25 0 1 0 0-6.5 3.25 3.25 0 0 0 0 6.5Z"
+        stroke={authColors.secondary}
+        strokeWidth={1.8}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </Svg>
+  );
+}
+
+function AuthEyeOffIcon(): JSX.Element {
+  return (
+    <Svg width={22} height={22} viewBox="0 0 24 24" fill="none">
+      <Path
+        d="M3.25 3.25 20.75 20.75"
+        stroke={authColors.secondary}
+        strokeWidth={1.8}
+        strokeLinecap="round"
+      />
+      <Path
+        d="M9.4 5.95A9.06 9.06 0 0 1 12 5.57c6.18 0 9.75 6.25 9.75 6.25a16.43 16.43 0 0 1-3.05 3.74"
+        stroke={authColors.secondary}
+        strokeWidth={1.8}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <Path
+        d="M14.3 14.12a3.25 3.25 0 0 1-4.42-4.42"
+        stroke={authColors.secondary}
+        strokeWidth={1.8}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <Path
+        d="M6.65 7.62C3.85 9.5 2.25 12 2.25 12S5.8 18.25 12 18.25c1.6 0 3.04-.42 4.31-1.04"
+        stroke={authColors.secondary}
+        strokeWidth={1.8}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </Svg>
   );
 }
 
@@ -393,6 +501,37 @@ const styles = StyleSheet.create({
     fontSize: 18,
     lineHeight: 24,
     fontWeight: '900',
+  },
+  inputFrame: {
+    minHeight: 60,
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: authColors.action,
+    borderRadius: 16,
+    backgroundColor: authColors.surface,
+  },
+  inputInFrame: {
+    height: 58,
+    flex: 1,
+    paddingLeft: 16,
+    paddingRight: 8,
+    color: authColors.primary,
+    fontSize: 18,
+    lineHeight: 24,
+    fontWeight: '900',
+  },
+  visibilityButton: {
+    width: 52,
+    height: 58,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  visibilityIcon: {
+    width: 28,
+    height: 28,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   centeredInput: {
     letterSpacing: 8,
