@@ -6,7 +6,7 @@ import { AppHeader } from '../../src/components/AppHeader';
 
 import { TopGlassScrollOverlay, topGlassScrollPaddingTop } from '../../src/components/GlassChrome';
 import { getBottomTabScrollPadding } from '../../src/components/layout/BottomTabScrollSpacer';
-import { useTripsUpcoming } from '../../src/lib/trips';
+import { formatTripRouteCities, useTripsUpcoming } from '../../src/lib/trips';
 
 export default function TripsUpcomingScreen(): JSX.Element {
   const router = useRouter();
@@ -15,7 +15,7 @@ export default function TripsUpcomingScreen(): JSX.Element {
   const trips = data?.items ?? [];
 
   return (
-    <View className="flex-1 bg-cream-50">
+    <View className="flex-1 bg-cream-50 dark:bg-dark-bg">
       <ScrollView
         style={{ flex: 1 }}
         contentContainerStyle={{
@@ -29,7 +29,7 @@ export default function TripsUpcomingScreen(): JSX.Element {
 
         {isLoading ? (
           <Text
-            className="text-center text-base font-bold text-gray-500"
+            className="text-center text-base font-bold text-gray-500 dark:text-dark-tertiary"
             style={{ fontFamily: 'PlusJakartaSans-Bold' }}
           >
             Cargando...
@@ -41,40 +41,40 @@ export default function TripsUpcomingScreen(): JSX.Element {
             <Pressable
               key={t.id}
               onPress={() => router.push(`/trips/${t.id}`)}
-              className="rounded-2xl border border-gray-200 bg-white p-4"
+              className="rounded-2xl border border-gray-200 bg-white p-4 dark:border-dark-border dark:bg-dark-surface"
             >
               <View className="flex-row items-start justify-between">
                 <View style={{ gap: 4, flex: 1 }}>
                   <Text
-                    className="text-base font-extrabold text-primary-600"
+                    className="text-base font-extrabold text-primary-600 dark:text-dark-primary"
                     style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
                   >
-                    {t.origin} → {t.destination}
+                    {formatTripRouteCities(t)}
                   </Text>
                   <Text
-                    className="text-sm text-gray-500"
+                    className="text-sm text-gray-500 dark:text-dark-tertiary"
                     style={{ fontFamily: 'PlusJakartaSans-Regular' }}
                   >
                     {t.date} · {t.departureTime}
                   </Text>
                   <Text
-                    className="text-xs text-gray-500"
+                    className="text-xs text-gray-500 dark:text-dark-tertiary"
                     style={{ fontFamily: 'PlusJakartaSans-Regular' }}
                   >
                     {t.driverName}
                   </Text>
                 </View>
                 <View className="items-end" style={{ gap: 4 }}>
-                  <View className="rounded-full bg-accent-100 px-3 py-1">
+                  <View className="rounded-full bg-accent-100 px-3 py-1 dark:bg-accent-200">
                     <Text
-                      className="text-xs font-extrabold text-accent-700"
+                      className="text-xs font-extrabold text-accent-700 dark:text-dark-inverse"
                       style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
                     >
                       Confirmado
                     </Text>
                   </View>
                   <Text
-                    className="text-sm font-bold text-primary-600"
+                    className="text-sm font-bold text-primary-600 dark:text-dark-primary"
                     style={{ fontFamily: 'PlusJakartaSans-Bold' }}
                   >
                     {t.currency} {t.price.toLocaleString('es-AR')}
@@ -85,7 +85,7 @@ export default function TripsUpcomingScreen(): JSX.Element {
           ))}
           {trips.length === 0 && !isLoading ? (
             <Text
-              className="text-center text-base font-bold text-gray-500"
+              className="text-center text-base font-bold text-gray-500 dark:text-dark-tertiary"
               style={{ fontFamily: 'PlusJakartaSans-Bold' }}
             >
               No tenés viajes programados.

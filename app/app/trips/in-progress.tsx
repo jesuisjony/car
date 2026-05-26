@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PrimaryButton, SecondaryButton } from '@car/ui';
 
 import { AppHeader } from '../../src/components/AppHeader';
-import { useActiveTrip } from '../../src/lib/trips';
+import { formatTripRouteCities, useActiveTrip } from '../../src/lib/trips';
 
 export default function TripInProgressScreen(): JSX.Element {
   const router = useRouter();
@@ -15,15 +15,15 @@ export default function TripInProgressScreen(): JSX.Element {
 
   return (
     <View
-      className="flex-1 bg-cream-50 px-6"
+      className="flex-1 bg-cream-50 px-6 dark:bg-dark-bg"
       style={{ paddingTop: insets.top + 24, paddingBottom: Math.max(insets.bottom, 16) + 24 }}
     >
       <AppHeader onBackPress={() => router.back()} />
 
       <View className="flex-1 items-center justify-center" style={{ gap: 24 }}>
-        <View className="flex size-24 items-center justify-center rounded-full bg-primary-100">
+        <View className="flex size-24 items-center justify-center rounded-full bg-primary-100 dark:bg-dark-muted">
           <Text
-            className="text-[40px] font-black text-primary-600"
+            className="text-[40px] font-black text-primary-600 dark:text-dark-primary"
             style={{ fontFamily: 'PlusJakartaSans-Black' }}
           >
             →
@@ -32,18 +32,18 @@ export default function TripInProgressScreen(): JSX.Element {
 
         <View className="items-center" style={{ gap: 8 }}>
           <Text
-            className="text-center text-3xl font-black text-primary-600"
+            className="text-center text-3xl font-black text-primary-600 dark:text-dark-primary"
             style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
           >
             Viaje en curso
           </Text>
           <Text
-            className="text-center text-body text-gray-600"
+            className="text-center text-body text-gray-600 dark:text-dark-secondary"
             style={{ fontFamily: 'PlusJakartaSans-Regular', lineHeight: 22 }}
           >
             {isLoading
               ? 'Cargando...'
-              : `${trip?.origin ?? '—'} → ${trip?.destination ?? '—'} · Llegada estimada: ${trip?.arrivalTime ?? '—'}`}
+              : `${trip ? formatTripRouteCities(trip) : '—'} · Llegada estimada: ${trip?.arrivalTime ?? '—'}`}
           </Text>
         </View>
       </View>
