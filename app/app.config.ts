@@ -40,6 +40,9 @@ const config: ExpoConfig = {
   },
   plugins: [
     'expo-router',
+    // Listed before the Didit RN plugin so the mod chain runs Didit first, then this pin
+    // (Expo composes withPodfile mods outermost-last; see withMod.js nextMod).
+    './plugins/withDiditIosPodspecPin.cjs',
     [
       '@didit-protocol/sdk-react-native',
       {

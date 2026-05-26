@@ -15,7 +15,7 @@ import { RouteIndicator } from './RouteIndicator';
 import { Icon } from './ui/Icon';
 
 const CORNER_PILL_COLLAPSED_WIDTH = 42;
-const CORNER_PILL_EXPANDED_WIDTH = 190;
+const CORNER_PILL_MEASURE_FALLBACK_WIDTH = 190;
 
 type SearchCardProps = {
   origin: string;
@@ -56,6 +56,9 @@ export function SearchCard({
   onDestinationPress,
 }: SearchCardProps): JSX.Element {
   const [reduceMotion, setReduceMotion] = useState(false);
+  const [cornerPillExpandedWidth, setCornerPillExpandedWidth] = useState(
+    CORNER_PILL_MEASURE_FALLBACK_WIDTH,
+  );
   const pillReveal = useRef(new Animated.Value(0)).current;
   const busShake = useRef(new Animated.Value(0)).current;
 
@@ -148,7 +151,7 @@ export function SearchCard({
     : {
         width: pillReveal.interpolate({
           inputRange: [0, 1],
-          outputRange: [CORNER_PILL_COLLAPSED_WIDTH, CORNER_PILL_EXPANDED_WIDTH],
+          outputRange: [CORNER_PILL_COLLAPSED_WIDTH, cornerPillExpandedWidth],
         }),
       };
   const cornerPillLabelAnimatedStyle = reduceMotion
@@ -186,7 +189,7 @@ export function SearchCard({
           },
         ],
       };
-  const cornerPillContent = (
+  const renderCornerPillContent = () => (
     <>
       <Animated.View style={busIconAnimatedStyle}>
         <Icon name="bus" size={14} className="text-gray-800" strokeWidth={2.5} />
@@ -201,6 +204,24 @@ export function SearchCard({
     <View className="gap-stack-sm rounded-[20px] border border-gray-200 bg-surface p-card shadow-card">
       {cornerPillLabel ? (
         <View className="flex-row justify-end">
+          <View
+            pointerEvents="none"
+            style={styles.cornerPillMeasure}
+            onLayout={(event) => {
+              const measuredWidth = Math.ceil(event.nativeEvent.layout.width);
+
+              if (
+                measuredWidth > CORNER_PILL_COLLAPSED_WIDTH &&
+                measuredWidth !== cornerPillExpandedWidth
+              ) {
+                setCornerPillExpandedWidth(measuredWidth);
+              }
+            }}
+          >
+            <View className="h-8 flex-row items-center gap-1.5 rounded-full border border-gray-200 bg-accent-50 px-3">
+              {renderCornerPillContent()}
+            </View>
+          </View>
           <Animated.View style={[styles.cornerPillClip, cornerPillAnimatedStyle]}>
             {onCornerPillPress ? (
               <Pressable
@@ -209,14 +230,14 @@ export function SearchCard({
                 onPress={onCornerPillPress}
                 className="h-8 flex-row items-center gap-1.5 rounded-full border border-gray-200 bg-accent-50 px-3"
               >
-                {cornerPillContent}
+                {renderCornerPillContent()}
               </Pressable>
             ) : (
               <View
                 accessibilityLabel={cornerPillAccessibilityLabel ?? cornerPillLabel}
                 className="h-8 flex-row items-center gap-1.5 rounded-full border border-gray-200 bg-accent-50 px-3"
               >
-                {cornerPillContent}
+                {renderCornerPillContent()}
               </View>
             )}
           </Animated.View>
@@ -262,9 +283,9 @@ export function SearchCard({
         </Pressable>
         <Pressable
           onPress={onSeatsPress}
-          className="h-10 flex-1 flex-row items-center justify-center rounded-lg border border-gray-200 bg-primary-50"
+          className="h-10 flex-1 flex-row items-center justify-center rounded-lg border border-gray-200 bg-white"
         >
-          <Text className="text-[13px] font-bold text-gray-600">{seatsLabel}</Text>
+          <Text className="text-[13px] font-bold text-gray-800">{seatsLabel}</Text>
         </Pressable>
       </View>
 
@@ -282,5 +303,9 @@ const styles = StyleSheet.create({
   cornerPillClip: {
     overflow: 'hidden',
     borderRadius: 999,
+  },
+  cornerPillMeasure: {
+    opacity: 0,
+    position: 'absolute',
   },
 });

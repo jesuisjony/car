@@ -71,7 +71,6 @@ export function TopGlassScrollOverlay({
         <BlurView intensity={34} tint="light" style={StyleSheet.absoluteFill} />
       )}
       <View style={isAndroid ? styles.androidTopTint : styles.topTint} />
-      <View style={isAndroid ? styles.androidTopSheen : styles.topSheen} />
       <View style={styles.topBorder} />
       {title ? (
         <View style={[styles.topTitleRow, { height: chromeHeight }]}>
@@ -111,22 +110,6 @@ const styles = StyleSheet.create({
   androidTopTint: {
     ...StyleSheet.absoluteFillObject,
     backgroundColor: 'rgba(255, 255, 255, 0.2)',
-  },
-  topSheen: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
-    height: 22,
-    backgroundColor: 'rgba(255, 255, 255, 0.1)',
-  },
-  androidTopSheen: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
-    height: 22,
-    backgroundColor: 'rgba(255, 255, 255, 0.16)',
   },
   topBorder: {
     position: 'absolute',

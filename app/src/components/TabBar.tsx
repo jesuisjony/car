@@ -117,8 +117,12 @@ export function TabBar(props: TabBarProps): JSX.Element {
               onPressIn={triggerNavItemHaptic}
               onPress={onPress}
               onLongPress={onLongPress}
-              className="h-13 flex-1 items-center justify-center gap-1 rounded-2xl bg-transparent"
-              style={({ pressed }) => [getPressedFeedbackStyle(pressed)]}
+              className="h-13 flex-1 items-center justify-center gap-1 rounded-2xl"
+              style={({ pressed }) => [
+                styles.tabItem,
+                isFocused ? styles.tabItemActive : null,
+                getPressedFeedbackStyle(pressed),
+              ]}
             >
               <View style={styles.tabItemContent}>
                 <View style={styles.tabIconSlot}>
@@ -132,7 +136,7 @@ export function TabBar(props: TabBarProps): JSX.Element {
                 <Text
                   numberOfLines={1}
                   className={`text-xs ${
-                    isFocused ? 'font-bold text-primary-600' : 'font-semibold text-gray-600'
+                    isFocused ? 'font-bold text-primary-600' : 'font-semibold text-gray-800'
                   }`}
                   style={styles.tabLabel}
                 >
@@ -154,6 +158,15 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.08,
     shadowRadius: 24,
     elevation: 14,
+  },
+  tabItem: {
+    backgroundColor: 'transparent',
+    borderWidth: 1,
+    borderColor: 'transparent',
+  },
+  tabItemActive: {
+    backgroundColor: 'rgba(255, 255, 255, 0.72)',
+    borderColor: 'rgba(255, 255, 255, 0.9)',
   },
   tabItemContent: {
     alignItems: 'center',
