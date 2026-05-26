@@ -1,10 +1,16 @@
 import { describe, expect, it } from 'vitest';
 
-import { demoDriverCompleted, demoWallet } from '../../src/fixtures/demo-data';
+import {
+  demoDriverCompleted,
+  demoDriverUpcoming,
+  demoHistoryTrips,
+  demoWallet,
+} from '../../src/fixtures/demo-data';
 import {
   buildDriverBalanceFromCompletedTrips,
   buildDriverStatsFromTrips,
   calculateDriverBalanceAmount,
+  getDriverDashboardSnapshot,
 } from '../../src/modules/driver/trip-summary.service';
 import { demoTripsData } from '../../src/modules/trips/demo-seed';
 
@@ -34,7 +40,10 @@ describe('driver trip summary consistency', () => {
   });
 
   it('keeps fallback wallet totals aligned with fallback completed driver trips', () => {
-    const completedTripTotal = demoDriverCompleted.reduce((total, trip) => total + trip.price, 0);
+    const completedTripTotal = demoDriverCompleted.reduce(
+      (total, trip) => total + (trip.totalAmount ?? trip.price),
+      0,
+    );
     const walletTransactionTotal = demoWallet.transactions.reduce(
       (total, transaction) => total + transaction.amount,
       0,
@@ -45,6 +54,66 @@ describe('driver trip summary consistency', () => {
     expect(demoWallet.transactions.every((transaction) => transaction.type === 'credit')).toBe(
       true,
     );
+  });
+
+  it('keeps the verified driver fallback dashboard seeded with every offer banner state', () => {
+    expect(demoDriverUpcoming.some((trip) => (trip.pendingRequestCount ?? 0) > 0)).toBe(true);
+    expect(demoDriverUpcoming.some((trip) => trip.status === 'full')).toBe(true);
+    expect(
+      demoDriverUpcoming.some(
+        (trip) =>
+          trip.status === 'upcoming' &&
+          trip.availableSeats > 0 &&
+          (trip.pendingRequestCount ?? 0) === 0,
+      ),
+    ).toBe(true);
+    expect(demoDriverCompleted.some((trip) => (trip.totalAmount ?? trip.price) > 0)).toBe(true);
+  });
+
+  it('seeds the verified driver with pending request and latest passenger review states', () => {
+    const verifiedDriverEmail = 'driver.verified@demo.car.test';
+    const verifiedDriverHasPendingOfferRequest = demoTripsData.some(
+      (item) =>
+        item.trip.driverEmail === verifiedDriverEmail &&
+        ['published', 'full'].includes(item.trip.status) &&
+        item.participants.some(
+          (participant) => participant.role === 'passenger' && participant.status === 'requested',
+        ),
+    );
+
+    const pendingPassengerReviewTrips = demoTripsData
+      .filter((item) => {
+        const isCompletedPassenger = item.participants.some(
+          (participant) =>
+            participant.userEmail === verifiedDriverEmail &&
+            participant.role === 'passenger' &&
+            participant.status === 'completed',
+        );
+        const hasReviewedDriver = (item.reviews ?? []).some(
+          (review) =>
+            review.authorEmail === verifiedDriverEmail &&
+            review.authorRole === 'passenger' &&
+            review.subjectEmail === item.trip.driverEmail &&
+            review.subjectRole === 'driver',
+        );
+
+        return item.trip.status === 'completed' && isCompletedPassenger && !hasReviewedDriver;
+      })
+      .sort((left, right) => right.trip.departureAt.getTime() - left.trip.departureAt.getTime());
+
+    expect(verifiedDriverHasPendingOfferRequest).toBe(true);
+    expect(pendingPassengerReviewTrips).toHaveLength(2);
+    expect(pendingPassengerReviewTrips.map((item) => item.trip.destinationCity)).toEqual([
+      'Pilar',
+      'La Plata',
+    ]);
+    expect(demoHistoryTrips.slice(0, 2).every((trip) => trip.pendingPassengerReview)).toBe(true);
+  });
+
+  it('does not synthesize driver dashboard trips from email fixtures for non-UUID users', async () => {
+    const snapshot = await getDriverDashboardSnapshot('driver.verified@demo.car.test');
+
+    expect(snapshot).toEqual({ upcoming: [], completed: [] });
   });
 
   it('seeds Cecilia with upcoming and historical trips for Viajes', () => {

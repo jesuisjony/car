@@ -1,6 +1,5 @@
 import type { DriverDashboardResponse, DriverDashboardTrip } from '@car/shared';
 
-import { demoDriverCompleted, demoDriverUpcoming } from '../../fixtures/demo-data';
 import { sql } from '../../lib/db';
 
 type DriverTripRow = {
@@ -14,6 +13,8 @@ type DriverTripRow = {
   availableSeats: number;
   seatPriceArsCents: number;
   passengerSeats: number;
+  confirmedSeats: number;
+  pendingRequestCount: number;
 };
 
 export type DriverDashboardTripWithRevenue = DriverDashboardTrip & {
@@ -68,8 +69,14 @@ function mapDriverTrip(row: DriverTripRow): DriverDashboardTripWithRevenue {
   const departureAt = new Date(row.departureAt);
   const arrivalAt = new Date(departureAt.getTime() + row.routeDurationSeconds * 1000);
   const passengerSeats = Math.max(0, row.passengerSeats);
+  const confirmedSeats = Math.max(0, row.confirmedSeats);
+  const pendingRequestCount = Math.max(0, row.pendingRequestCount);
   const seatPriceArs = Math.round(row.seatPriceArsCents / 100);
-  const revenueArs = row.status === 'completed' ? seatPriceArs * passengerSeats : 0;
+  const completedRevenueArs = seatPriceArs * passengerSeats;
+  const upcomingBookedAmountArs = seatPriceArs * confirmedSeats;
+  const revenueArs = row.status === 'completed' ? completedRevenueArs : 0;
+  const bookedSeats = row.status === 'completed' ? passengerSeats : confirmedSeats;
+  const totalAmount = row.status === 'completed' ? completedRevenueArs : upcomingBookedAmountArs;
 
   return {
     id: row.id,
@@ -80,11 +87,14 @@ function mapDriverTrip(row: DriverTripRow): DriverDashboardTripWithRevenue {
     duration: formatDuration(row.routeDurationSeconds),
     price: row.status === 'completed' ? revenueArs : seatPriceArs,
     currency: 'ARS',
-    seats: row.status === 'completed' ? passengerSeats : row.availableSeats,
+    seats: row.status === 'completed' ? passengerSeats : row.availableSeats + confirmedSeats,
     availableSeats: row.availableSeats,
+    bookedSeats,
+    pendingRequestCount,
+    totalAmount,
     date: formatTripDate(departureAt),
     conditions: [],
-    status: row.status === 'completed' ? 'completed' : 'upcoming',
+    status: row.status === 'completed' ? 'completed' : row.status === 'full' ? 'full' : 'upcoming',
     revenueArs,
     routeDistanceMeters: row.routeDistanceMeters,
   };
@@ -121,8 +131,8 @@ export async function listDriverTrips(
     SELECT
       t.id::text AS id,
       t.status::text AS status,
-      t.pickup_point_name AS "pickupPointName",
-      t.dropoff_point_name AS "dropoffPointName",
+      COALESCE(pickup_city.name, t.pickup_point_name) AS "pickupPointName",
+      COALESCE(destination_city.name, t.dropoff_point_name) AS "dropoffPointName",
       t.route_duration_seconds AS "routeDurationSeconds",
       t.route_distance_meters AS "routeDistanceMeters",
       t.departure_at::text AS "departureAt",
@@ -134,12 +144,24 @@ export async function listDriverTrips(
           THEN p.seats_reserved
           ELSE 0
         END
-      ), 0)::int AS "passengerSeats"
+      ), 0)::int AS "passengerSeats",
+      COALESCE(SUM(
+        CASE
+          WHEN p.role = 'passenger' AND p.status IN ('confirmed', 'completed')
+          THEN p.seats_reserved
+          ELSE 0
+        END
+      ), 0)::int AS "confirmedSeats",
+      COUNT(*) FILTER (
+        WHERE p.role = 'passenger' AND p.status = 'requested'
+      )::int AS "pendingRequestCount"
     FROM trips t
     LEFT JOIN trip_participants p ON p.trip_id = t.id
+    LEFT JOIN cities pickup_city ON pickup_city.id = t.pickup_city_id
+    LEFT JOIN cities destination_city ON destination_city.id = t.destination_city_id
     WHERE t.driver_user_id = ${userId}::uuid
       ${statusFilter}
-    GROUP BY t.id
+    GROUP BY t.id, pickup_city.name, destination_city.name
     ORDER BY t.departure_at ${orderDirection}
     LIMIT 20
   `;
@@ -157,18 +179,7 @@ export async function getDriverDashboardSnapshot(userId: string): Promise<Driver
     return { upcoming, completed };
   } catch (error) {
     if (isMissingTripsSchemaError(error)) {
-      return {
-        upcoming: demoDriverUpcoming.map((trip) => ({
-          ...trip,
-          revenueArs: 0,
-          routeDistanceMeters: 0,
-        })),
-        completed: demoDriverCompleted.map((trip) => ({
-          ...trip,
-          revenueArs: trip.price,
-          routeDistanceMeters: 0,
-        })),
-      };
+      return { upcoming: [], completed: [] };
     }
 
     throw error;

@@ -565,6 +565,60 @@ export const demoTripsData: DemoTripWithRelations[] = [
       },
     ],
   },
+  {
+    trip: {
+      driverEmail: 'passenger.cecilia@demo.car.test',
+      originCity: 'Buenos Aires',
+      destinationCity: 'La Plata',
+      pickupPointName: 'Recoleta, Buenos Aires',
+      dropoffPointName: 'La Plata, Buenos Aires',
+      departureAt: todayAt(10, 30),
+      availableSeats: 0,
+      seatPriceArsCents: 14_500_00,
+      status: 'completed',
+    },
+    participants: [
+      { userEmail: 'passenger.cecilia@demo.car.test', role: 'driver', status: 'completed' },
+      { userEmail: 'driver.verified@demo.car.test', role: 'passenger', status: 'completed' },
+    ],
+    reviews: [
+      {
+        authorEmail: 'passenger.cecilia@demo.car.test',
+        authorRole: 'driver',
+        subjectEmail: 'driver.verified@demo.car.test',
+        subjectRole: 'passenger',
+        score: 5,
+        comment: 'Manuel fue puntual y respetuoso durante todo el viaje.',
+      },
+    ],
+  },
+  {
+    trip: {
+      driverEmail: 'passenger.marcos@demo.car.test',
+      originCity: 'Buenos Aires',
+      destinationCity: 'Pilar',
+      pickupPointName: 'Belgrano, Buenos Aires',
+      dropoffPointName: 'Pilar, Buenos Aires',
+      departureAt: todayAt(11, 15),
+      availableSeats: 0,
+      seatPriceArsCents: 18_000_00,
+      status: 'completed',
+    },
+    participants: [
+      { userEmail: 'passenger.marcos@demo.car.test', role: 'driver', status: 'completed' },
+      { userEmail: 'driver.verified@demo.car.test', role: 'passenger', status: 'completed' },
+    ],
+    reviews: [
+      {
+        authorEmail: 'passenger.marcos@demo.car.test',
+        authorRole: 'driver',
+        subjectEmail: 'driver.verified@demo.car.test',
+        subjectRole: 'passenger',
+        score: 5,
+        comment: 'Manuel viajó con buena comunicación y llegó a tiempo.',
+      },
+    ],
+  },
   // ── Cancelled trip ──
   {
     trip: {

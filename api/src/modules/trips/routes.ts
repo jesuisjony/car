@@ -93,6 +93,7 @@ type ProfileTripRow = {
   seatPriceArsCents: number;
   driverUserId: string;
   driverName: string;
+  pendingPassengerReview: boolean;
 };
 
 type ProfileTripItem = {
@@ -112,6 +113,7 @@ type ProfileTripItem = {
   date: string;
   status: 'upcoming' | 'active' | 'completed' | 'cancelled';
   conditions: string[];
+  pendingPassengerReview?: boolean;
 };
 
 const PRECISE_RERANK_LIMIT = 10;
@@ -199,6 +201,7 @@ function mapProfileTrip(row: ProfileTripRow): ProfileTripItem {
     date: formatTripDate(departureAt),
     status: resolveProfileTripStatus(row),
     conditions: [],
+    pendingPassengerReview: row.pendingPassengerReview,
   };
 }
 
@@ -220,6 +223,7 @@ function listDemoProfileTrips(timeframe: 'upcoming' | 'history'): ProfileTripIte
     ...trip,
     currency: 'ARS' as const,
     status: trip.status as ProfileTripItem['status'],
+    pendingPassengerReview: resolveDemoPendingPassengerReview(trip),
   }));
 }
 
@@ -247,13 +251,30 @@ async function listProfileTrips(
         t.available_seats AS "availableSeats",
         t.seat_price_ars_cents AS "seatPriceArsCents",
         t.driver_user_id::text AS "driverUserId",
-        driver.full_name AS "driverName"
+        driver.full_name AS "driverName",
+        (
+          EXISTS (
+            SELECT 1
+            FROM trip_participants passenger_participant
+            WHERE passenger_participant.trip_id = t.id
+              AND passenger_participant.user_id = ${userId}::uuid
+              AND passenger_participant.role = 'passenger'
+              AND passenger_participant.status = 'completed'
+          )
+          AND NOT EXISTS (
+            SELECT 1
+            FROM trip_reviews review
+            WHERE review.trip_id = t.id
+              AND review.author_user_id = ${userId}::uuid
+              AND review.subject_user_id = t.driver_user_id
+          )
+        ) AS "pendingPassengerReview"
       FROM trips t
       INNER JOIN users driver ON driver.id = t.driver_user_id
       LEFT JOIN trip_participants participant
         ON participant.trip_id = t.id
         AND participant.user_id = ${userId}::uuid
-        AND participant.status IN ('requested', 'confirmed', 'completed')
+        AND participant.status IN ('confirmed', 'completed')
       WHERE (
         t.driver_user_id = ${userId}::uuid
         OR participant.id IS NOT NULL
@@ -273,6 +294,16 @@ async function listProfileTrips(
 }
 
 const allTrips = [...demoUpcomingTrips, ...demoHistoryTrips, demoActiveTrip];
+
+type DemoProfileTrip = (typeof demoUpcomingTrips | typeof demoHistoryTrips)[number];
+
+function resolveDemoPendingPassengerReview(trip: DemoProfileTrip): boolean {
+  if ('pendingPassengerReview' in trip && typeof trip.pendingPassengerReview === 'boolean') {
+    return trip.pendingPassengerReview;
+  }
+
+  return trip.status === 'completed';
+}
 
 export const tripsRoutes = new Elysia({ prefix: '/trips' })
   .get(
@@ -783,7 +814,13 @@ export const tripsRoutes = new Elysia({ prefix: '/trips' })
   )
   .get(
     '/:id',
-    async ({ params, status }) => {
+    async ({ params, request, status }) => {
+      const userId = await resolveSessionUserId(request);
+
+      if (!userId) {
+        return status(401, { message: 'Unauthorized' });
+      }
+
       try {
         const persistedTrips = await sql<ProfileTripRow[]>`
           SELECT
@@ -796,10 +833,35 @@ export const tripsRoutes = new Elysia({ prefix: '/trips' })
             t.available_seats AS "availableSeats",
             t.seat_price_ars_cents AS "seatPriceArsCents",
             t.driver_user_id::text AS "driverUserId",
-            driver.full_name AS "driverName"
+            driver.full_name AS "driverName",
+            (
+              EXISTS (
+                SELECT 1
+                FROM trip_participants passenger_participant
+                WHERE passenger_participant.trip_id = t.id
+                  AND passenger_participant.user_id = ${userId}::uuid
+                  AND passenger_participant.role = 'passenger'
+                  AND passenger_participant.status = 'completed'
+              )
+              AND NOT EXISTS (
+                SELECT 1
+                FROM trip_reviews review
+                WHERE review.trip_id = t.id
+                  AND review.author_user_id = ${userId}::uuid
+                  AND review.subject_user_id = t.driver_user_id
+              )
+            ) AS "pendingPassengerReview"
           FROM trips t
           INNER JOIN users driver ON driver.id = t.driver_user_id
+          LEFT JOIN trip_participants participant
+            ON participant.trip_id = t.id
+            AND participant.user_id = ${userId}::uuid
+            AND participant.status IN ('confirmed', 'completed')
           WHERE t.id = ${params.id}::uuid
+            AND (
+              t.driver_user_id = ${userId}::uuid
+              OR participant.id IS NOT NULL
+            )
           LIMIT 1
         `;
 
