@@ -34,11 +34,11 @@ function MessageThreadRow({ thread, isLast, onPress }: MessageThreadRowProps): J
   return (
     <Pressable
       onPress={onPress}
-      className={`rounded-2xl border border-gray-200 bg-white p-4 dark:border-dark-border dark:bg-dark-surface ${isLast ? '' : 'mb-3'}`}
+      className={`rounded-2xl border border-gray-200 dark:border-dark-border bg-white dark:bg-dark-surface p-4 dark:border-dark-border dark:bg-dark-surface ${isLast ? '' : 'mb-3'}`}
     >
       <View className="flex-row items-center" style={{ gap: 12 }}>
         <View
-          className="flex size-12 items-center justify-center rounded-full border-2 border-primary-600 bg-primary-100 dark:border-dark-action dark:bg-dark-muted"
+          className="flex size-12 items-center justify-center rounded-full border-2 border-primary-600 dark:border-dark-primary dark:border-dark-primary bg-primary-100 dark:border-dark-action dark:bg-dark-muted"
           style={{ flexShrink: 0 }}
         >
           <Text
@@ -87,7 +87,7 @@ function MessageThreadRow({ thread, isLast, onPress }: MessageThreadRowProps): J
               {formatThreadTime(thread.lastMessageAt)}
             </Text>
             {thread.unread ? (
-              <View className="size-2.5 rounded-full bg-gray-500 dark:bg-dark-primary" />
+              <View className="size-2.5 rounded-full bg-gray-50 dark:bg-dark-muted0 dark:bg-dark-primary" />
             ) : null}
           </View>
         </View>

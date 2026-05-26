@@ -59,7 +59,7 @@ export default function MessagesTripContextScreen(): JSX.Element {
       </View>
 
       <View
-        className="rounded-2xl border border-gray-200 bg-white p-4 dark:border-dark-border dark:bg-dark-surface"
+        className="rounded-2xl border border-gray-200 dark:border-dark-border bg-white dark:bg-dark-surface p-4 dark:border-dark-border dark:bg-dark-surface"
         style={{ gap: 12 }}
       >
         <View className="flex-row items-center justify-between">

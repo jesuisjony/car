@@ -16,7 +16,7 @@ export default function ProfileVerificationsScreen(): JSX.Element {
 
   return (
     <ScrollView
-      className="flex-1 bg-cream-50"
+      className="flex-1 bg-cream-50 dark:bg-dark-bg"
       contentContainerStyle={{
         paddingTop: insets.top + 24,
         paddingBottom: Math.max(insets.bottom, 16) + 32,
@@ -27,7 +27,7 @@ export default function ProfileVerificationsScreen(): JSX.Element {
       <View className="flex-row items-center justify-between">
         <AppHeader onBackPress={() => router.back()} />
         <Text
-          className="text-body font-black text-primary-600"
+          className="text-body font-black text-primary-600 dark:text-dark-primary"
           style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
         >
           Verificaciones
@@ -37,23 +37,23 @@ export default function ProfileVerificationsScreen(): JSX.Element {
 
       {isLoading ? (
         <Text
-          className="text-center text-base font-bold text-gray-500"
+          className="text-center text-base font-bold text-gray-500 dark:text-dark-tertiary"
           style={{ fontFamily: 'PlusJakartaSans-Bold' }}
         >
           Cargando...
         </Text>
       ) : null}
 
-      <View className="rounded-2xl border border-gray-200 bg-white overflow-hidden">
+      <View className="rounded-2xl border border-gray-200 dark:border-dark-border bg-white dark:bg-dark-surface overflow-hidden">
         {verifications.map((v, i) => (
           <View
             key={i}
             className={`h-14 flex-row items-center justify-between px-4 ${
-              i < verifications.length - 1 ? 'border-b border-gray-200' : ''
+              i < verifications.length - 1 ? 'border-b border-gray-200 dark:border-dark-border' : ''
             }`}
           >
             <Text
-              className="text-base font-bold text-primary-600"
+              className="text-base font-bold text-primary-600 dark:text-dark-primary"
               style={{ fontFamily: 'PlusJakartaSans-Bold' }}
             >
               {v.label}

@@ -67,7 +67,7 @@ export default function TripsHistoryScreen(): JSX.Element {
               className={`h-10 items-center justify-center rounded-full px-4 ${
                 index === 0
                   ? 'bg-primary-600 dark:bg-dark-action'
-                  : 'border border-gray-200 bg-white dark:border-dark-border dark:bg-dark-surface'
+                  : 'border border-gray-200 dark:border-dark-border bg-white dark:border-dark-border dark:bg-dark-surface'
               }`}
             >
               <Text
@@ -84,7 +84,7 @@ export default function TripsHistoryScreen(): JSX.Element {
         </View>
 
         <View
-          className="flex-row items-center justify-between rounded-[22px] border border-gray-200 bg-white px-4 py-4 dark:border-dark-action dark:bg-dark-action"
+          className="flex-row items-center justify-between rounded-[22px] border border-gray-200 dark:border-dark-border bg-white dark:bg-dark-surface px-4 py-4 dark:border-dark-action dark:bg-dark-action"
           style={{ gap: 14 }}
         >
           <View style={{ gap: 3, flex: 1 }}>
@@ -137,7 +137,7 @@ export default function TripsHistoryScreen(): JSX.Element {
                   + ARS {sumTrips(olderTrips).toLocaleString('es-AR')}
                 </Text>
               </View>
-              <View className="rounded-[22px] border border-gray-200 bg-white px-4 dark:border-dark-border dark:bg-dark-surface">
+              <View className="rounded-[22px] border border-gray-200 dark:border-dark-border bg-white dark:bg-dark-surface px-4 dark:border-dark-border dark:bg-dark-surface">
                 {olderTrips.map((trip, index) => (
                   <HistoryRow
                     key={trip.id}
@@ -151,7 +151,7 @@ export default function TripsHistoryScreen(): JSX.Element {
             </>
           ) : null}
           {trips.length === 0 && !isLoading ? (
-            <View className="rounded-[22px] border border-gray-200 bg-white p-5 dark:border-dark-border dark:bg-dark-surface">
+            <View className="rounded-[22px] border border-gray-200 dark:border-dark-border bg-white dark:bg-dark-surface p-5 dark:border-dark-border dark:bg-dark-surface">
               <Text className="text-center text-base font-bold text-gray-500 dark:text-dark-tertiary">
                 Todavía no tenés viajes en el historial.
               </Text>
@@ -182,7 +182,7 @@ function HistoryRow({
       className={
         grouped
           ? `flex-row items-center py-4 ${isLast ? '' : 'border-b border-gray-200 dark:border-dark-border'}`
-          : 'flex-row items-center rounded-[22px] border border-gray-200 bg-white p-4 dark:border-dark-border dark:bg-dark-surface'
+          : 'flex-row items-center rounded-[22px] border border-gray-200 dark:border-dark-border bg-white dark:bg-dark-surface p-4 dark:border-dark-border dark:bg-dark-surface'
       }
       style={{ gap: 12 }}
     >

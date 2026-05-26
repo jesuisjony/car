@@ -42,7 +42,7 @@ export default function ProfilePublicPassengerScreen(): JSX.Element {
       <AppHeader onBackPress={() => router.back()} />
 
       <View className="items-center" style={{ gap: 12 }}>
-        <View className="flex size-20 items-center justify-center rounded-full border-2 border-primary-600 bg-primary-100 dark:border-dark-action dark:bg-dark-muted">
+        <View className="flex size-20 items-center justify-center rounded-full border-2 border-primary-600 dark:border-dark-primary dark:border-dark-primary bg-primary-100 dark:border-dark-action dark:bg-dark-muted">
           <Text
             className="text-2xl font-black text-primary-600 dark:text-dark-primary"
             style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
@@ -66,7 +66,7 @@ export default function ProfilePublicPassengerScreen(): JSX.Element {
         </View>
       </View>
 
-      <View className="rounded-2xl border border-gray-200 bg-white p-4 dark:border-dark-border dark:bg-dark-surface">
+      <View className="rounded-2xl border border-gray-200 dark:border-dark-border bg-white dark:bg-dark-surface p-4 dark:border-dark-border dark:bg-dark-surface">
         <Text
           className="text-base text-gray-700 dark:text-dark-secondary"
           style={{ fontFamily: 'PlusJakartaSans-Regular', lineHeight: 24 }}

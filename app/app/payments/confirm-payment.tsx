@@ -8,11 +8,11 @@ export default function PaymentsConfirmPaymentScreen(): JSX.Element {
 
   return (
     <View
-      className="flex-1 bg-cream-50 px-6"
+      className="flex-1 bg-cream-50 dark:bg-dark-bg px-6"
       style={{ paddingTop: insets.top + 24, paddingBottom: Math.max(insets.bottom, 16) + 24 }}
     >
       <View className="flex-1 items-center justify-center" style={{ gap: 24 }}>
-        <View className="flex size-24 items-center justify-center rounded-full bg-accent-100">
+        <View className="flex size-24 items-center justify-center rounded-full bg-accent-100 dark:bg-dark-muted">
           <Text
             className="text-[40px] font-black text-success"
             style={{ fontFamily: 'PlusJakartaSans-Black' }}
@@ -23,13 +23,13 @@ export default function PaymentsConfirmPaymentScreen(): JSX.Element {
 
         <View className="items-center" style={{ gap: 8 }}>
           <Text
-            className="text-center text-3xl font-black text-primary-600"
+            className="text-center text-3xl font-black text-primary-600 dark:text-dark-primary"
             style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
           >
             Pago confirmado
           </Text>
           <Text
-            className="text-center text-body text-gray-600"
+            className="text-center text-body text-gray-600 dark:text-dark-secondary"
             style={{ fontFamily: 'PlusJakartaSans-Regular', lineHeight: 22 }}
           >
             El pago fue procesado exitosamente.

@@ -22,7 +22,7 @@ export default function ProfileSettingsScreen(): JSX.Element {
 
   return (
     <ScrollView
-      className="flex-1 bg-cream-50"
+      className="flex-1 bg-cream-50 dark:bg-dark-bg"
       contentContainerStyle={{
         paddingTop: insets.top + 24,
         paddingBottom: Math.max(insets.bottom, 16) + 32,
@@ -32,22 +32,22 @@ export default function ProfileSettingsScreen(): JSX.Element {
     >
       <AppHeader title="Configuración" onBackPress={() => router.back()} />
 
-      <View className="rounded-2xl border border-gray-200 bg-white overflow-hidden">
+      <View className="rounded-2xl border border-gray-200 dark:border-dark-border bg-white dark:bg-dark-surface overflow-hidden">
         {items.map((item, i) => (
           <Pressable
             key={i}
             onPress={item.onPress}
             className={`h-14 flex-row items-center justify-between px-4 ${
-              i < items.length - 1 ? 'border-b border-gray-200' : ''
+              i < items.length - 1 ? 'border-b border-gray-200 dark:border-dark-border' : ''
             }`}
           >
             <Text
-              className="text-base font-bold text-primary-600"
+              className="text-base font-bold text-primary-600 dark:text-dark-primary"
               style={{ fontFamily: 'PlusJakartaSans-Bold' }}
             >
               {item.label}
             </Text>
-            <Text className="text-xl text-gray-400">›</Text>
+            <Text className="text-xl text-gray-400 dark:text-dark-tertiary">›</Text>
           </Pressable>
         ))}
       </View>

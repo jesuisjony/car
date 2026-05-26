@@ -15,7 +15,7 @@ export default function TripInProgressScreen(): JSX.Element {
 
   return (
     <View
-      className="flex-1 bg-cream-50 px-6 dark:bg-dark-bg"
+      className="flex-1 bg-cream-50 dark:bg-dark-bg px-6 dark:bg-dark-bg"
       style={{ paddingTop: insets.top + 24, paddingBottom: Math.max(insets.bottom, 16) + 24 }}
     >
       <AppHeader onBackPress={() => router.back()} />

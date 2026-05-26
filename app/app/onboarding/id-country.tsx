@@ -12,7 +12,7 @@ export default function IdCountryScreen(): JSX.Element {
 
   return (
     <View
-      className="flex-1 bg-cream-50 px-6"
+      className="flex-1 bg-cream-50 dark:bg-dark-bg px-6"
       style={{ paddingTop: insets.top + 10, paddingBottom: Math.max(insets.bottom, 16) + 24 }}
     >
       <View style={{ gap: 24 }}>
@@ -21,7 +21,7 @@ export default function IdCountryScreen(): JSX.Element {
 
         <View style={{ gap: 8, marginTop: 16 }}>
           <Text
-            className="text-3xl font-black text-primary-600"
+            className="text-3xl font-black text-primary-600 dark:text-dark-primary"
             style={{
               fontFamily: 'PlusJakartaSans-Black',
               fontVariationSettings: "'wght' 900",
@@ -31,7 +31,7 @@ export default function IdCountryScreen(): JSX.Element {
             ¿De qué país es tu documento?
           </Text>
           <Text
-            className="text-body text-gray-600"
+            className="text-body text-gray-600 dark:text-dark-secondary"
             style={{ fontFamily: 'PlusJakartaSans-Regular', lineHeight: 23 }}
           >
             Si no tenés licencia argentina, elegí el país que figura en tu documento.
@@ -40,26 +40,26 @@ export default function IdCountryScreen(): JSX.Element {
 
         <Pressable
           onPress={() => setCountry(country === 'AR' ? 'OT' : 'AR')}
-          className="h-16 flex-row items-center justify-between rounded-xl border-2 border-primary-600 bg-white px-3"
+          className="h-16 flex-row items-center justify-between rounded-xl border-2 border-primary-600 dark:border-dark-primary dark:border-dark-primary bg-white dark:bg-dark-surface px-3"
         >
           <View className="flex-row items-center" style={{ gap: 14 }}>
-            <View className="flex h-[22px] w-7 items-center justify-center rounded-md bg-accent-100">
+            <View className="flex h-[22px] w-7 items-center justify-center rounded-md bg-accent-100 dark:bg-dark-muted">
               <Text
-                className="text-xs font-extrabold text-accent-700"
+                className="text-xs font-extrabold text-accent-700 dark:text-dark-primary"
                 style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
               >
                 {country}
               </Text>
             </View>
             <Text
-              className="text-base font-bold text-primary-600"
+              className="text-base font-bold text-primary-600 dark:text-dark-primary"
               style={{ fontFamily: 'PlusJakartaSans-Bold' }}
             >
               {country === 'AR' ? 'Argentina' : 'Otro país'}
             </Text>
           </View>
           <Text
-            className="text-[22px] text-gray-500"
+            className="text-[22px] text-gray-500 dark:text-dark-tertiary"
             style={{ fontFamily: 'PlusJakartaSans-Regular' }}
           >
             ⌄

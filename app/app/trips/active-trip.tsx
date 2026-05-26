@@ -34,7 +34,7 @@ export default function TripsActiveTripScreen(): JSX.Element {
       ) : (
         <>
           <View
-            className="rounded-2xl border border-gray-200 bg-white p-4 dark:border-dark-border dark:bg-dark-surface"
+            className="rounded-2xl border border-gray-200 dark:border-dark-border bg-white dark:bg-dark-surface p-4 dark:border-dark-border dark:bg-dark-surface"
             style={{ gap: 12 }}
           >
             <View className="flex-row items-center justify-between">
@@ -44,7 +44,7 @@ export default function TripsActiveTripScreen(): JSX.Element {
               >
                 Estado
               </Text>
-              <View className="rounded-full bg-accent-100 px-3 py-1 dark:bg-accent-200">
+              <View className="rounded-full bg-accent-100 dark:bg-dark-muted px-3 py-1 dark:bg-accent-200">
                 <Text
                   className="text-xs font-extrabold text-accent-700 dark:text-dark-inverse"
                   style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}

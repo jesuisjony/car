@@ -41,7 +41,7 @@ export default function TripsUpcomingScreen(): JSX.Element {
             <Pressable
               key={t.id}
               onPress={() => router.push(`/trips/${t.id}`)}
-              className="rounded-2xl border border-gray-200 bg-white p-4 dark:border-dark-border dark:bg-dark-surface"
+              className="rounded-2xl border border-gray-200 dark:border-dark-border bg-white dark:bg-dark-surface p-4 dark:border-dark-border dark:bg-dark-surface"
             >
               <View className="flex-row items-start justify-between">
                 <View style={{ gap: 4, flex: 1 }}>
@@ -65,7 +65,7 @@ export default function TripsUpcomingScreen(): JSX.Element {
                   </Text>
                 </View>
                 <View className="items-end" style={{ gap: 4 }}>
-                  <View className="rounded-full bg-accent-100 px-3 py-1 dark:bg-accent-200">
+                  <View className="rounded-full bg-accent-100 dark:bg-dark-muted px-3 py-1 dark:bg-accent-200">
                     <Text
                       className="text-xs font-extrabold text-accent-700 dark:text-dark-inverse"
                       style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}

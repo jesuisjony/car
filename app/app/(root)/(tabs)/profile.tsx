@@ -185,17 +185,17 @@ export default function ProfileTab(): JSX.Element {
         }}
       >
         {statusMessage ? (
-          <View className="rounded-2xl border border-error/20 bg-white px-4 py-3 dark:bg-dark-surface">
+          <View className="rounded-2xl border border-error/20 bg-white dark:bg-dark-surface px-4 py-3 dark:bg-dark-surface">
             <Text className="text-sm font-bold text-error">{statusMessage}</Text>
           </View>
         ) : null}
 
         <View
-          className="rounded-3xl border border-gray-200 bg-white p-5 dark:border-dark-border dark:bg-dark-surface"
+          className="rounded-3xl border border-gray-200 dark:border-dark-border bg-white dark:bg-dark-surface p-5 dark:border-dark-border dark:bg-dark-surface"
           style={{ gap: 16 }}
         >
           <View className="flex-row items-center" style={{ gap: 14 }}>
-            <View className="size-20 items-center justify-center rounded-full border-2 border-primary-600 bg-accent-100 dark:border-dark-action dark:bg-dark-muted">
+            <View className="size-20 items-center justify-center rounded-full border-2 border-primary-600 dark:border-dark-primary dark:border-dark-primary bg-accent-100 dark:border-dark-action dark:bg-dark-muted">
               <Text
                 className="text-2xl font-black text-primary-600 dark:text-dark-primary"
                 style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
@@ -415,7 +415,7 @@ function ProfileBlock({
 }): JSX.Element {
   return (
     <View
-      className="rounded-3xl border border-gray-200 bg-white p-4 dark:border-dark-border dark:bg-dark-surface"
+      className="rounded-3xl border border-gray-200 dark:border-dark-border bg-white dark:bg-dark-surface p-4 dark:border-dark-border dark:bg-dark-surface"
       style={{ gap: 12 }}
     >
       <View className="flex-row items-center justify-between">
@@ -449,7 +449,7 @@ function RatingTile({
 }): JSX.Element {
   return (
     <View
-      className="flex-1 rounded-3xl border border-gray-200 bg-white p-4 dark:border-dark-border dark:bg-dark-surface"
+      className="flex-1 rounded-3xl border border-gray-200 dark:border-dark-border bg-white dark:bg-dark-surface p-4 dark:border-dark-border dark:bg-dark-surface"
       style={{ gap: 8 }}
     >
       <Text className="text-xs font-bold uppercase tracking-widest text-gray-500 dark:text-dark-tertiary">
@@ -471,7 +471,10 @@ function RatingTile({
 
 function StaticInfoRow({ label, value }: { label: string; value: string }): JSX.Element {
   return (
-    <View className="rounded-2xl bg-gray-50 px-4 py-3 dark:bg-dark-muted" style={{ gap: 4 }}>
+    <View
+      className="rounded-2xl bg-gray-50 dark:bg-dark-muted px-4 py-3 dark:bg-dark-muted"
+      style={{ gap: 4 }}
+    >
       <Text className="text-xs font-bold uppercase tracking-widest text-gray-500 dark:text-dark-tertiary">
         {label}
       </Text>
@@ -494,7 +497,7 @@ function ActionRow({
     <Pressable
       accessibilityRole="button"
       onPress={onPress}
-      className="min-h-[64px] flex-row items-center rounded-2xl bg-gray-50 px-4 py-3 dark:bg-dark-muted"
+      className="min-h-[64px] flex-row items-center rounded-2xl bg-gray-50 dark:bg-dark-muted px-4 py-3 dark:bg-dark-muted"
       style={{ gap: 12 }}
     >
       <View className="size-10 items-center justify-center rounded-2xl bg-white dark:bg-dark-surface">
@@ -533,7 +536,7 @@ function ActionRow({
 
 function EmptyStateText({ children }: { children: string }): JSX.Element {
   return (
-    <View className="rounded-2xl bg-gray-50 px-4 py-3 dark:bg-dark-muted">
+    <View className="rounded-2xl bg-gray-50 dark:bg-dark-muted px-4 py-3 dark:bg-dark-muted">
       <Text className="text-sm font-semibold text-gray-500 dark:text-dark-tertiary">
         {children}
       </Text>
@@ -543,7 +546,10 @@ function EmptyStateText({ children }: { children: string }): JSX.Element {
 
 function ReviewRow({ review }: { review: UserReviewPreview }): JSX.Element {
   return (
-    <View className="rounded-2xl bg-gray-50 px-4 py-3 dark:bg-dark-muted" style={{ gap: 6 }}>
+    <View
+      className="rounded-2xl bg-gray-50 dark:bg-dark-muted px-4 py-3 dark:bg-dark-muted"
+      style={{ gap: 6 }}
+    >
       <View className="flex-row items-center justify-between" style={{ gap: 8 }}>
         <Text className="font-extrabold text-primary-600 dark:text-dark-primary">
           {review.authorName}

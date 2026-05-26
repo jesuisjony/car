@@ -7,7 +7,7 @@ export default function OnboardingLayout(): JSX.Element {
   const { isAuthenticated, isPending } = useAuthSession();
 
   if (isPending) {
-    return <View className="flex-1 bg-cream-50" />;
+    return <View className="flex-1 bg-cream-50 dark:bg-dark-bg" />;
   }
 
   if (!isAuthenticated) {
@@ -21,5 +21,9 @@ export default function OnboardingLayout(): JSX.Element {
     );
   }
 
-  return <Stack screenOptions={{ animation: 'slide_from_right', headerShown: false }} />;
+  return (
+    <View className="flex-1 bg-bg dark:bg-dark-bg">
+      <Stack screenOptions={{ animation: 'slide_from_right', headerShown: false }} />
+    </View>
+  );
 }

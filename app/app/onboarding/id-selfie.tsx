@@ -10,7 +10,7 @@ export default function IdSelfieScreen(): JSX.Element {
 
   return (
     <View
-      className="flex-1 bg-cream-50 px-6"
+      className="flex-1 bg-cream-50 dark:bg-dark-bg px-6"
       style={{ paddingTop: insets.top + 10, paddingBottom: Math.max(insets.bottom, 16) + 24 }}
     >
       <View style={{ gap: 24 }}>
@@ -19,7 +19,7 @@ export default function IdSelfieScreen(): JSX.Element {
 
         <View style={{ gap: 8, marginTop: 16 }}>
           <Text
-            className="text-[31px] font-black text-primary-600"
+            className="text-[31px] font-black text-primary-600 dark:text-dark-primary"
             style={{
               fontFamily: 'PlusJakartaSans-Black',
               fontVariationSettings: "'wght' 900",
@@ -29,7 +29,7 @@ export default function IdSelfieScreen(): JSX.Element {
             Sacate una selfie rápida
           </Text>
           <Text
-            className="text-body text-gray-600"
+            className="text-body text-gray-600 dark:text-dark-secondary"
             style={{ fontFamily: 'PlusJakartaSans-Regular', lineHeight: 23 }}
           >
             Mirá a cámara con buena luz. Esto confirma que sos la misma persona del documento.
@@ -38,10 +38,10 @@ export default function IdSelfieScreen(): JSX.Element {
       </View>
 
       <View className="flex-1 items-center justify-center" style={{ marginTop: 16 }}>
-        <View className="h-65 w-full items-center justify-center rounded-3xl border-2 border-primary-600 bg-white">
+        <View className="h-65 w-full items-center justify-center rounded-3xl border-2 border-primary-600 dark:border-dark-primary dark:border-dark-primary bg-white dark:bg-dark-surface">
           <View className="flex size-[174px] items-center justify-center rounded-full border-2 border-dashed border-gray-400">
             <Text
-              className="text-body font-extrabold text-primary-600"
+              className="text-body font-extrabold text-primary-600 dark:text-dark-primary"
               style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
             >
               Guía de rostro
@@ -52,7 +52,7 @@ export default function IdSelfieScreen(): JSX.Element {
 
       <View className="rounded-2xl bg-accent-50 p-4" style={{ marginTop: 16 }}>
         <Text
-          className="text-sm font-semibold text-gray-600"
+          className="text-sm font-semibold text-gray-600 dark:text-dark-secondary"
           style={{ fontFamily: 'PlusJakartaSans-SemiBold', lineHeight: 21 }}
         >
           Sin anteojos de sol, gorra ni fotos grupales.

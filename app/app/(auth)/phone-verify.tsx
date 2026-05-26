@@ -119,7 +119,10 @@ export default function PhoneVerifyScreen(): JSX.Element {
     <AuthScreen
       scroll
       footer={
-        <Link href="/(auth)/sign-in" className="text-center text-sm font-semibold text-gray-700">
+        <Link
+          href="/(auth)/sign-in"
+          className="text-center text-sm font-semibold text-gray-700 dark:text-dark-primary"
+        >
           Volver a iniciar sesión
         </Link>
       }
@@ -153,7 +156,9 @@ export default function PhoneVerifyScreen(): JSX.Element {
           onPress={() => setChannel('sms')}
           disabled={isSending || isVerifying}
           className={`flex-1 rounded-xl px-4 py-3 ${
-            channel === 'sms' ? 'bg-primary-700' : 'border border-gray-200 bg-white'
+            channel === 'sms'
+              ? 'bg-primary-700'
+              : 'border border-gray-200 dark:border-dark-border bg-white dark:bg-dark-surface'
           }`}
         >
           <Text
@@ -168,7 +173,9 @@ export default function PhoneVerifyScreen(): JSX.Element {
           onPress={() => setChannel('whatsapp')}
           disabled={isSending || isVerifying}
           className={`flex-1 rounded-xl px-4 py-3 ${
-            channel === 'whatsapp' ? 'bg-primary-700' : 'border border-gray-200 bg-white'
+            channel === 'whatsapp'
+              ? 'bg-primary-700'
+              : 'border border-gray-200 dark:border-dark-border bg-white dark:bg-dark-surface'
           }`}
         >
           <Text
@@ -194,7 +201,7 @@ export default function PhoneVerifyScreen(): JSX.Element {
 
       {isCodeSent ? (
         <>
-          <Text className="text-xs font-medium text-gray-500">
+          <Text className="text-xs font-medium text-gray-500 dark:text-dark-tertiary">
             Enviamos un código a {maskedPhone || 'tu teléfono'} por{' '}
             {channel === 'sms' ? 'SMS' : 'WhatsApp'}.
           </Text>
@@ -222,7 +229,7 @@ export default function PhoneVerifyScreen(): JSX.Element {
             disabled={resendTimer > 0 || isSending}
             className="py-1"
           >
-            <Text className="text-center text-sm font-semibold text-gray-700">
+            <Text className="text-center text-sm font-semibold text-gray-700 dark:text-dark-primary">
               {resendTimer > 0 ? `Reenviar en ${resendTimer}s` : 'Reenviar código'}
             </Text>
           </Pressable>

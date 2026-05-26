@@ -60,7 +60,7 @@ export default function TripDetailScreen(): JSX.Element {
         <AppHeader
           onBackPress={() => router.push('/(root)/(tabs)/trips')}
           rightSlot={
-            <View className="rounded-full bg-accent-100 px-3 py-1.5 dark:bg-dark-action">
+            <View className="rounded-full bg-accent-100 dark:bg-dark-muted px-3 py-1.5 dark:bg-dark-action">
               <Text
                 className="text-xs font-black uppercase text-accent-700 dark:text-dark-inverse"
                 style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
@@ -90,7 +90,7 @@ export default function TripDetailScreen(): JSX.Element {
         <RoutePreviewCard />
 
         <View
-          className="rounded-[24px] border border-gray-200 bg-white p-4 dark:border-dark-border dark:bg-dark-surface"
+          className="rounded-[24px] border border-gray-200 dark:border-dark-border bg-white dark:bg-dark-surface p-4 dark:border-dark-border dark:bg-dark-surface"
           style={{ gap: 16 }}
         >
           <View className="flex-row" style={{ gap: 12 }}>
@@ -119,7 +119,7 @@ export default function TripDetailScreen(): JSX.Element {
         </View>
 
         <View
-          className="rounded-[24px] border border-gray-200 bg-white p-4 dark:border-dark-border dark:bg-dark-surface"
+          className="rounded-[24px] border border-gray-200 dark:border-dark-border bg-white dark:bg-dark-surface p-4 dark:border-dark-border dark:bg-dark-surface"
           style={{ gap: 8 }}
         >
           <Text className="text-xs font-black uppercase tracking-widest text-gray-500 dark:text-dark-tertiary">
@@ -140,7 +140,7 @@ export default function TripDetailScreen(): JSX.Element {
 
       <TopGlassScrollOverlay title="Viaje" />
       <View
-        className="absolute bottom-0 left-0 right-0 flex-row border-t border-gray-200 bg-cream-50 px-5 pt-3 dark:border-dark-border dark:bg-dark-bg"
+        className="absolute bottom-0 left-0 right-0 flex-row border-t border-gray-200 dark:border-dark-border bg-cream-50 px-5 pt-3 dark:border-dark-border dark:bg-dark-bg"
         style={{ paddingBottom: Math.max(insets.bottom, 16), gap: 12 }}
       >
         <SecondaryButton
@@ -163,7 +163,7 @@ export default function TripDetailScreen(): JSX.Element {
 function RoutePreviewCard(): JSX.Element {
   return (
     <View
-      className="h-[184px] rounded-[24px] border border-gray-200 bg-white p-4 dark:border-dark-border dark:bg-dark-surface"
+      className="h-[184px] rounded-[24px] border border-gray-200 dark:border-dark-border bg-white dark:bg-dark-surface p-4 dark:border-dark-border dark:bg-dark-surface"
       style={{ gap: 22 }}
     >
       <View className="flex-row items-center justify-between">
@@ -174,7 +174,7 @@ function RoutePreviewCard(): JSX.Element {
       </View>
       <View className="h-[116px] justify-center">
         <View className="absolute left-10 right-10 h-1 rounded-full bg-primary-600 dark:bg-dark-action" />
-        <View className="absolute left-5 size-[26px] rounded-full border-[6px] border-primary-600 bg-white dark:border-dark-action dark:bg-dark-bg" />
+        <View className="absolute left-5 size-[26px] rounded-full border-[6px] border-primary-600 dark:border-dark-primary bg-white dark:border-dark-action dark:bg-dark-bg" />
         <View className="absolute right-4 size-[30px] rotate-45 rounded-md bg-accent-200 dark:bg-dark-action" />
         <View className="absolute left-[124px] top-[36px] h-0.5 w-11 rounded-full bg-gray-300 dark:bg-dark-border" />
         <View className="absolute left-[172px] bottom-[36px] h-0.5 w-12 rounded-full bg-gray-300 dark:bg-dark-border" />
@@ -185,7 +185,10 @@ function RoutePreviewCard(): JSX.Element {
 
 function FactBlock({ label, value }: { label: string; value: string }): JSX.Element {
   return (
-    <View className="flex-1 rounded-2xl bg-gray-100 p-4 dark:bg-dark-muted" style={{ gap: 7 }}>
+    <View
+      className="flex-1 rounded-2xl bg-gray-100 dark:bg-dark-muted p-4 dark:bg-dark-muted"
+      style={{ gap: 7 }}
+    >
       <Text className="text-xs font-black uppercase tracking-widest text-gray-500 dark:text-dark-tertiary">
         {label}
       </Text>

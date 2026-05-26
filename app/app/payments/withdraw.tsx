@@ -4,6 +4,7 @@ import { Pressable, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppHeader } from '../../src/components/AppHeader';
+import { usePlaceholderTextColor } from '../../src/lib/themeColors';
 
 import { useDriverDashboard } from '../../src/lib/driver';
 import { useWallet } from '../../src/lib/payments';
@@ -17,10 +18,11 @@ export default function PaymentsWithdrawScreen(): JSX.Element {
   const { data } = useWallet({ enabled: !isBalanceLocked });
   const wallet = data?.wallet;
   const [amount, setAmount] = useState('');
+  const placeholderTextColor = usePlaceholderTextColor();
 
   return (
     <View
-      className="flex-1 bg-cream-50 px-6"
+      className="flex-1 bg-cream-50 dark:bg-dark-bg px-6"
       style={{ paddingTop: insets.top + 24, paddingBottom: Math.max(insets.bottom, 16) + 24 }}
     >
       <View style={{ gap: 24 }}>
@@ -28,7 +30,7 @@ export default function PaymentsWithdrawScreen(): JSX.Element {
 
         <View style={{ gap: 8 }}>
           <Text
-            className="text-3xl font-black text-primary-600"
+            className="text-3xl font-black text-primary-600 dark:text-dark-primary"
             style={{
               fontFamily: 'PlusJakartaSans-Black',
               fontVariationSettings: "'wght' 900",
@@ -38,7 +40,7 @@ export default function PaymentsWithdrawScreen(): JSX.Element {
             Retirar dinero
           </Text>
           <Text
-            className="text-body text-gray-600"
+            className="text-body text-gray-600 dark:text-dark-secondary"
             style={{ fontFamily: 'PlusJakartaSans-Regular', lineHeight: 22 }}
           >
             Saldo disponible:{' '}
@@ -48,7 +50,7 @@ export default function PaymentsWithdrawScreen(): JSX.Element {
           </Text>
           {isBalanceLocked ? (
             <Text
-              className="text-sm font-semibold text-gray-500"
+              className="text-sm font-semibold text-gray-500 dark:text-dark-tertiary"
               style={{ fontFamily: 'PlusJakartaSans-SemiBold', lineHeight: 20 }}
             >
               {balance?.subtitle ?? 'Verificá tu perfil como conductor para habilitar balance.'}
@@ -62,9 +64,9 @@ export default function PaymentsWithdrawScreen(): JSX.Element {
           editable={!isBalanceLocked}
           keyboardType="number-pad"
           placeholder="Monto a retirar"
-          className="h-15 rounded-xl border border-primary-600 bg-white px-4 text-lg font-extrabold text-primary-600"
+          className="h-15 rounded-xl border border-primary-600 dark:border-dark-primary bg-white dark:bg-dark-surface px-4 text-lg font-extrabold text-primary-600 dark:text-dark-primary"
           style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
-          placeholderTextColor="#8A8A8A"
+          placeholderTextColor={placeholderTextColor}
         />
       </View>
 

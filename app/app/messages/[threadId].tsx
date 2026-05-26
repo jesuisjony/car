@@ -4,6 +4,7 @@ import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppHeader } from '../../src/components/AppHeader';
+import { usePlaceholderTextColor } from '../../src/lib/themeColors';
 
 import { useAppOverlay } from '../../src/providers/AppOverlayProvider';
 import { useThreadMessages, useSendMessage } from '../../src/lib/chat';
@@ -26,6 +27,7 @@ export default function MessageThreadScreen(): JSX.Element {
   const { threadId } = useLocalSearchParams<{ threadId: string }>();
   const insets = useSafeAreaInsets();
   const [input, setInput] = useState('');
+  const placeholderTextColor = usePlaceholderTextColor();
   const { showMessageActions } = useAppOverlay();
 
   const { data, isLoading } = useThreadMessages(threadId);
@@ -42,7 +44,7 @@ export default function MessageThreadScreen(): JSX.Element {
   return (
     <View className="flex-1 bg-cream-50 dark:bg-dark-bg">
       <View
-        className="flex-row items-center justify-between border-b border-gray-200 bg-white px-4 dark:border-dark-border dark:bg-dark-surface"
+        className="flex-row items-center justify-between border-b border-gray-200 dark:border-dark-border bg-white dark:bg-dark-surface px-4 dark:border-dark-border dark:bg-dark-surface"
         style={{ paddingTop: insets.top + 12, paddingBottom: 12 }}
       >
         <AppHeader onBackPress={() => router.back()} />
@@ -94,7 +96,7 @@ export default function MessageThreadScreen(): JSX.Element {
               className={`rounded-2xl px-4 py-3 ${
                 m.fromMe
                   ? 'rounded-tr-md bg-primary-600 dark:bg-dark-action'
-                  : 'rounded-tl-md border border-gray-200 bg-white dark:border-dark-border dark:bg-dark-surface'
+                  : 'rounded-tl-md border border-gray-200 dark:border-dark-border bg-white dark:border-dark-border dark:bg-dark-surface'
               }`}
             >
               <Text
@@ -121,16 +123,16 @@ export default function MessageThreadScreen(): JSX.Element {
       </ScrollView>
 
       <View
-        className="flex-row items-center border-t border-gray-200 bg-white px-4 py-3 dark:border-dark-border dark:bg-dark-surface"
+        className="flex-row items-center border-t border-gray-200 dark:border-dark-border bg-white dark:bg-dark-surface px-4 py-3 dark:border-dark-border dark:bg-dark-surface"
         style={{ paddingBottom: Math.max(insets.bottom, 8) + 8 }}
       >
         <TextInput
           value={input}
           onChangeText={setInput}
           placeholder="Escribir mensaje..."
-          className="mr-3 h-11 flex-1 rounded-xl border border-gray-200 bg-cream-50 px-4 text-base text-primary-600 dark:border-dark-border dark:bg-dark-muted dark:text-dark-primary"
+          className="mr-3 h-11 flex-1 rounded-xl border border-gray-200 dark:border-dark-border bg-cream-50 px-4 text-base text-primary-600 dark:border-dark-border dark:bg-dark-muted dark:text-dark-primary"
           style={{ fontFamily: 'PlusJakartaSans-Regular' }}
-          placeholderTextColor="#8A8A8A"
+          placeholderTextColor={placeholderTextColor}
           onSubmitEditing={handleSend}
         />
         <Pressable

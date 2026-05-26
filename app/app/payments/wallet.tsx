@@ -71,7 +71,7 @@ export default function PaymentsWalletScreen(): JSX.Element {
         {transactions.map((tx) => (
           <View
             key={tx.id}
-            className="flex-row items-center justify-between rounded-2xl border border-gray-200 bg-white p-4 dark:border-dark-border dark:bg-dark-surface"
+            className="flex-row items-center justify-between rounded-2xl border border-gray-200 dark:border-dark-border bg-white dark:bg-dark-surface p-4 dark:border-dark-border dark:bg-dark-surface"
           >
             <View style={{ gap: 2 }}>
               <Text
@@ -101,7 +101,7 @@ export default function PaymentsWalletScreen(): JSX.Element {
           </View>
         ))}
         {transactions.length === 0 ? (
-          <View className="rounded-2xl border border-gray-200 bg-white p-4 dark:border-dark-border dark:bg-dark-surface">
+          <View className="rounded-2xl border border-gray-200 dark:border-dark-border bg-white dark:bg-dark-surface p-4 dark:border-dark-border dark:bg-dark-surface">
             <Text
               className="text-sm font-bold text-gray-500 dark:text-dark-tertiary"
               style={{ fontFamily: 'PlusJakartaSans-Bold', lineHeight: 20 }}

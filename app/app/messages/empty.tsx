@@ -8,11 +8,11 @@ export default function MessagesEmptyScreen(): JSX.Element {
 
   return (
     <View
-      className="flex-1 bg-cream-50 px-6"
+      className="flex-1 bg-cream-50 dark:bg-dark-bg px-6"
       style={{ paddingTop: insets.top + 24, paddingBottom: Math.max(insets.bottom, 16) + 24 }}
     >
       <Text
-        className="text-2xl font-black text-primary-600"
+        className="text-2xl font-black text-primary-600 dark:text-dark-primary"
         style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
       >
         Mensajes
@@ -20,13 +20,13 @@ export default function MessagesEmptyScreen(): JSX.Element {
 
       <View className="flex-1 items-center justify-center" style={{ gap: 16 }}>
         <Text
-          className="text-center text-lg font-extrabold text-gray-500"
+          className="text-center text-lg font-extrabold text-gray-500 dark:text-dark-tertiary"
           style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
         >
           No tenés mensajes aún
         </Text>
         <Text
-          className="text-center text-body text-gray-600"
+          className="text-center text-body text-gray-600 dark:text-dark-secondary"
           style={{ fontFamily: 'PlusJakartaSans-Regular', lineHeight: 22 }}
         >
           Cuando confirmes un viaje vas a poder chatear con el conductor o pasajero.

@@ -13,7 +13,6 @@ import { TripResultRow } from '../../../src/components/TripResultRow';
 import {
   RequestBottomNav,
   RequestBottomSheet,
-  requestColors,
 } from '../../../src/components/request/PaperRequestFlow';
 import { OriginSheet } from '../../../src/components/request/RequestSheets';
 import { useAuthSession } from '../../../src/lib/auth';
@@ -348,16 +347,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderWidth: 0.5,
-    borderColor: requestColors.primary,
     borderRadius: 999,
-    backgroundColor: requestColors.surface,
   },
-  filterPillShellSelected: {
-    borderColor: requestColors.primary,
-    backgroundColor: requestColors.accent,
-  },
+  filterPillShellSelected: {},
   filterPillText: {
-    color: requestColors.primary,
     fontSize: 12,
     lineHeight: 15,
     fontWeight: '900',

@@ -20,7 +20,7 @@ export default function TripsReceiptsScreen(): JSX.Element {
         style={{ paddingTop: insets.top + 24 }}
       >
         <Text
-          className="text-base font-bold text-gray-500"
+          className="text-base font-bold text-gray-500 dark:text-dark-tertiary"
           style={{ fontFamily: 'PlusJakartaSans-Bold' }}
         >
           Cargando...
@@ -31,7 +31,7 @@ export default function TripsReceiptsScreen(): JSX.Element {
 
   return (
     <ScrollView
-      className="flex-1 bg-cream-50"
+      className="flex-1 bg-cream-50 dark:bg-dark-bg"
       contentContainerStyle={{
         paddingTop: insets.top + 24,
         paddingBottom: Math.max(insets.bottom, 16) + 32,
@@ -43,26 +43,32 @@ export default function TripsReceiptsScreen(): JSX.Element {
 
       <View className="items-center" style={{ gap: 8 }}>
         <Text
-          className="text-2xl font-black text-primary-600"
+          className="text-2xl font-black text-primary-600 dark:text-dark-primary"
           style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
         >
           Recibo
         </Text>
-        <Text className="text-sm text-gray-500" style={{ fontFamily: 'PlusJakartaSans-Regular' }}>
+        <Text
+          className="text-sm text-gray-500 dark:text-dark-tertiary"
+          style={{ fontFamily: 'PlusJakartaSans-Regular' }}
+        >
           {trip.date} · {trip.currency} {trip.price.toLocaleString('es-AR')}
         </Text>
       </View>
 
-      <View className="rounded-2xl border border-gray-200 bg-white p-4" style={{ gap: 12 }}>
+      <View
+        className="rounded-2xl border border-gray-200 dark:border-dark-border bg-white dark:bg-dark-surface p-4"
+        style={{ gap: 12 }}
+      >
         <View className="flex-row items-center justify-between">
           <Text
-            className="text-sm font-bold text-gray-600"
+            className="text-sm font-bold text-gray-600 dark:text-dark-secondary"
             style={{ fontFamily: 'PlusJakartaSans-Bold' }}
           >
             Viaje
           </Text>
           <Text
-            className="text-base font-extrabold text-primary-600"
+            className="text-base font-extrabold text-primary-600 dark:text-dark-primary"
             style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
           >
             {trip.origin} → {trip.destination}
@@ -70,13 +76,13 @@ export default function TripsReceiptsScreen(): JSX.Element {
         </View>
         <View className="flex-row items-center justify-between">
           <Text
-            className="text-sm font-bold text-gray-600"
+            className="text-sm font-bold text-gray-600 dark:text-dark-secondary"
             style={{ fontFamily: 'PlusJakartaSans-Bold' }}
           >
             Conductor
           </Text>
           <Text
-            className="text-base font-extrabold text-primary-600"
+            className="text-base font-extrabold text-primary-600 dark:text-dark-primary"
             style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
           >
             {trip.driverName}
@@ -84,27 +90,27 @@ export default function TripsReceiptsScreen(): JSX.Element {
         </View>
         <View className="flex-row items-center justify-between">
           <Text
-            className="text-sm font-bold text-gray-600"
+            className="text-sm font-bold text-gray-600 dark:text-dark-secondary"
             style={{ fontFamily: 'PlusJakartaSans-Bold' }}
           >
             Método de pago
           </Text>
           <Text
-            className="text-base font-extrabold text-primary-600"
+            className="text-base font-extrabold text-primary-600 dark:text-dark-primary"
             style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
           >
             Tarjeta **** 4242
           </Text>
         </View>
-        <View className="flex-row items-center justify-between border-t border-gray-200 pt-3">
+        <View className="flex-row items-center justify-between border-t border-gray-200 dark:border-dark-border pt-3">
           <Text
-            className="text-sm font-bold text-gray-600"
+            className="text-sm font-bold text-gray-600 dark:text-dark-secondary"
             style={{ fontFamily: 'PlusJakartaSans-Bold' }}
           >
             Total
           </Text>
           <Text
-            className="text-lg font-black text-primary-600"
+            className="text-lg font-black text-primary-600 dark:text-dark-primary"
             style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
           >
             {trip.currency} {trip.price.toLocaleString('es-AR')}

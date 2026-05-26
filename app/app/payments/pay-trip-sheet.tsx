@@ -16,7 +16,7 @@ export default function PaymentsPayTripSheetScreen(): JSX.Element {
 
   return (
     <ScrollView
-      className="flex-1 bg-cream-50"
+      className="flex-1 bg-cream-50 dark:bg-dark-bg"
       contentContainerStyle={{
         paddingTop: insets.top + 24,
         paddingBottom: Math.max(insets.bottom, 16) + 32,
@@ -28,13 +28,13 @@ export default function PaymentsPayTripSheetScreen(): JSX.Element {
 
       <View style={{ gap: 8 }}>
         <Text
-          className="text-2xl font-black text-primary-600"
+          className="text-2xl font-black text-primary-600 dark:text-dark-primary"
           style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
         >
           Pagar viaje
         </Text>
         <Text
-          className="text-body text-gray-600"
+          className="text-body text-gray-600 dark:text-dark-secondary"
           style={{ fontFamily: 'PlusJakartaSans-Regular', lineHeight: 22 }}
         >
           {origin || 'Origen'} → {destination || 'Destino'}
@@ -47,19 +47,21 @@ export default function PaymentsPayTripSheetScreen(): JSX.Element {
             key={m.id}
             onPress={() => {}}
             className={`flex-row items-center justify-between rounded-2xl border p-4 ${
-              m.default ? 'border-primary-600 bg-white' : 'border-gray-200 bg-white'
+              m.default
+                ? 'border-primary-600 dark:border-dark-primary bg-white dark:bg-dark-surface'
+                : 'border-gray-200 dark:border-dark-border bg-white dark:bg-dark-surface'
             }`}
           >
             <Text
-              className="text-base font-extrabold text-primary-600"
+              className="text-base font-extrabold text-primary-600 dark:text-dark-primary"
               style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
             >
               {m.label} {m.last4 ? `···· ${m.last4}` : ''}
             </Text>
             {m.default ? (
-              <View className="size-4 rounded-full border-4 border-primary-600 bg-white" />
+              <View className="size-4 rounded-full border-4 border-primary-600 dark:border-dark-primary bg-white dark:bg-dark-surface" />
             ) : (
-              <View className="size-4 rounded-full border-2 border-gray-300 bg-white" />
+              <View className="size-4 rounded-full border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-surface" />
             )}
           </Pressable>
         ))}
@@ -67,10 +69,10 @@ export default function PaymentsPayTripSheetScreen(): JSX.Element {
 
       <Pressable
         onPress={() => router.push('/payments/methods-sheet')}
-        className="h-[54px] items-center justify-center rounded-2xl border-2 border-primary-600 bg-white"
+        className="h-[54px] items-center justify-center rounded-2xl border-2 border-primary-600 dark:border-dark-primary dark:border-dark-primary bg-white dark:bg-dark-surface"
       >
         <Text
-          className="text-base font-extrabold text-primary-600"
+          className="text-base font-extrabold text-primary-600 dark:text-dark-primary"
           style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
         >
           + Agregar método

@@ -10,7 +10,7 @@ export default function PaymentsChooseMethodScreen(): JSX.Element {
 
   return (
     <View
-      className="flex-1 bg-cream-50 px-6"
+      className="flex-1 bg-cream-50 dark:bg-dark-bg px-6"
       style={{ paddingTop: insets.top + 24, paddingBottom: Math.max(insets.bottom, 16) + 24 }}
     >
       <View style={{ gap: 24 }}>
@@ -18,7 +18,7 @@ export default function PaymentsChooseMethodScreen(): JSX.Element {
 
         <View style={{ gap: 8 }}>
           <Text
-            className="text-3xl font-black text-primary-600"
+            className="text-3xl font-black text-primary-600 dark:text-dark-primary"
             style={{
               fontFamily: 'PlusJakartaSans-Black',
               fontVariationSettings: "'wght' 900",
@@ -30,9 +30,9 @@ export default function PaymentsChooseMethodScreen(): JSX.Element {
         </View>
 
         <View style={{ gap: 12 }}>
-          <Pressable className="h-[70px] flex-row items-center justify-between rounded-xl border-2 border-primary bg-white px-4">
+          <Pressable className="h-[70px] flex-row items-center justify-between rounded-xl border-2 border-primary bg-white dark:bg-dark-surface px-4">
             <Text
-              className="text-base font-black text-primary-600"
+              className="text-base font-black text-primary-600 dark:text-dark-primary"
               style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
             >
               dLocal
@@ -44,15 +44,15 @@ export default function PaymentsChooseMethodScreen(): JSX.Element {
           </Pressable>
           <Pressable
             onPress={() => router.push('/payments/add-card')}
-            className="h-[70px] flex-row items-center justify-between rounded-xl border border-gray-200 bg-white px-4"
+            className="h-[70px] flex-row items-center justify-between rounded-xl border border-gray-200 dark:border-dark-border bg-white dark:bg-dark-surface px-4"
           >
             <Text
-              className="text-base font-bold text-primary-600"
+              className="text-base font-bold text-primary-600 dark:text-dark-primary"
               style={{ fontFamily: 'PlusJakartaSans-Bold' }}
             >
               Agregar tarjeta
             </Text>
-            <Text className="text-2xl text-gray-600">+</Text>
+            <Text className="text-2xl text-gray-600 dark:text-dark-secondary">+</Text>
           </Pressable>
         </View>
       </View>
