@@ -45,7 +45,7 @@
     "@tiptap/starter-kit": "2.1.13"
   },
   "scripts": {
-    "dev": "bun run ./scripts/dev.ts",
+    "dev": "bun run dev:all",
     "dev:all": "turbo run dev --filter=@car/app --filter=@car/api --filter=@car/web",
     "dev:app": "cd app && bun run dev",
     "dev:ios": "cd app && bun run ios",

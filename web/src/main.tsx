@@ -1,4 +1,4 @@
-import { PostHogProvider } from '@posthog/react';
+import { PostHogErrorBoundary, PostHogProvider } from '@posthog/react';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 
@@ -9,7 +9,9 @@ import './index.css';
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <PostHogProvider client={posthog}>
-      <App />
+      <PostHogErrorBoundary fallback={<div>Something went wrong.</div>}>
+        <App />
+      </PostHogErrorBoundary>
     </PostHogProvider>
   </StrictMode>,
 );

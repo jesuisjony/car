@@ -102,10 +102,12 @@ Create these PostHog dashboards after live traffic starts:
    `VITE_PUBLIC_POSTHOG_TOKEN`.
 2. Keep `POSTHOG_HOST`, `EXPO_PUBLIC_POSTHOG_HOST`, and `VITE_PUBLIC_POSTHOG_HOST` pointed at the
    correct cloud region, currently `https://us.i.posthog.com` for this project.
-3. Build dashboard filters and breakdowns around the `environment` event property when comparing
+3. Set `POSTHOG_ENVIRONMENT`, `EXPO_PUBLIC_POSTHOG_ENVIRONMENT`, and
+   `VITE_PUBLIC_POSTHOG_ENVIRONMENT` to `development` locally and `production` in hosted production.
+4. Build dashboard filters and breakdowns around the `environment` event property when comparing
    local development traffic with production traffic.
-4. Keep only `busTrips` as a PostHog feature flag. Product flows such as rides, KYC, and dLocal
+5. Keep only `busTrips` as a PostHog feature flag. Product flows such as rides, KYC, and dLocal
    payments should emit analytics but should not be gated by PostHog flags.
-5. Keep session replay off or sampled low on mobile until the free recording budget is needed for a
+6. Keep session replay off or sampled low on mobile until the free recording budget is needed for a
    specific support or onboarding investigation.
-6. Use billing limits in PostHog before increasing rollout or enabling high-volume captures.
+7. Use billing limits in PostHog before increasing rollout or enabling high-volume captures.

@@ -74,7 +74,7 @@ function withBaseProperties(
 ): Record<string, PrimitiveProperty> {
   const base: Record<string, PrimitiveProperty> = {
     service: 'api',
-    environment: env.NODE_ENV,
+    environment: env.POSTHOG_ENVIRONMENT,
   };
 
   if (sessionId) {

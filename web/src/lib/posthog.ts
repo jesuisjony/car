@@ -6,8 +6,19 @@ import { featureFlagDefaults, type BooleanFeatureFlagKey } from '@car/shared';
 type PrimitiveProperty = string | number | boolean | null;
 
 type AnalyticsProperties = Record<string, PrimitiveProperty | undefined>;
+type AnalyticsEnvironment = 'development' | 'production';
 
-const analyticsEnvironment = import.meta.env.PROD ? 'production' : 'development';
+function resolveAnalyticsEnvironment(value: string | undefined): AnalyticsEnvironment {
+  if (value === 'development' || value === 'production') {
+    return value;
+  }
+
+  return import.meta.env.PROD ? 'production' : 'development';
+}
+
+const analyticsEnvironment = resolveAnalyticsEnvironment(
+  import.meta.env.VITE_PUBLIC_POSTHOG_ENVIRONMENT as string | undefined,
+);
 const analyticsBaseProperties = {
   environment: analyticsEnvironment,
   service: 'web',

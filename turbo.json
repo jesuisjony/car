@@ -7,10 +7,16 @@
     ".eslintrc.cjs",
     ".prettierrc"
   ],
+  "ui": "tui",
   "tasks": {
     "dev": {
       "cache": false,
       "persistent": true
+    },
+    "@car/app#dev": {
+      "cache": false,
+      "persistent": true,
+      "interactive": true
     },
     "build": {
       "dependsOn": ["^build"],

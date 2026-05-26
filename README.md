@@ -113,6 +113,8 @@ Turbo runs:
 - `api` (Elysia)
 - `web` (Vite)
 
+The Expo task runs in development build mode and is marked interactive in Turbo, so shortcuts such as `i` are forwarded to Expo. If a development build is already installed on the iOS simulator, opening it manually should connect to the running Metro server on port 8083. If no development build is installed yet, run one of the native commands below first.
+
 You can also run each service directly:
 
 ```bash
@@ -508,6 +510,7 @@ Tracking strategy, first-stage metrics, investor metrics, and free-tier guardrai
 - API:
   - `POSTHOG_KEY`
   - `POSTHOG_HOST`
+  - `POSTHOG_ENVIRONMENT` (`development` or `production`)
   - `POSTHOG_DEBUG`
   - `POSTHOG_DISABLED`
   - `POSTHOG_ENABLE_EXCEPTION_AUTOCAPTURE`
@@ -515,13 +518,19 @@ Tracking strategy, first-stage metrics, investor metrics, and free-tier guardrai
 - App (Expo public vars):
   - `EXPO_PUBLIC_POSTHOG_KEY`
   - `EXPO_PUBLIC_POSTHOG_HOST`
+  - `EXPO_PUBLIC_POSTHOG_ENVIRONMENT` (`development` or `production`)
   - `EXPO_PUBLIC_POSTHOG_DISABLED`
   - `EXPO_PUBLIC_POSTHOG_DEBUG`
 - Marketing web:
   - `VITE_PUBLIC_POSTHOG_TOKEN`
   - `VITE_PUBLIC_POSTHOG_HOST`
+  - `VITE_PUBLIC_POSTHOG_ENVIRONMENT` (`development` or `production`)
   - `VITE_PUBLIC_POSTHOG_DISABLED`
   - `VITE_PUBLIC_POSTHOG_DEBUG`
+
+Use the same PostHog project token across API, Expo, and marketing web, then separate dashboards and
+insights by the `environment` event property. Local `.env` files should keep these variables set to
+`development`; hosted production services should set all three environment variables to `production`.
 
 ### Marketing web
 

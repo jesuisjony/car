@@ -98,6 +98,8 @@ envVarGroups:
         sync: false
       - key: POSTHOG_HOST
         value: https://us.i.posthog.com
+      - key: POSTHOG_ENVIRONMENT
+        value: production
       - key: POSTHOG_DISABLED
         value: 'false'
       - key: POSTHOG_DEBUG

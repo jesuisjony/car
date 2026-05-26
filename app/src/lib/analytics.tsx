@@ -14,6 +14,7 @@ import { featureFlagDefaults, type BooleanFeatureFlagKey } from '@car/shared';
 type PrimitiveProperty = string | number | boolean | null;
 
 type AnalyticsProperties = Record<string, PrimitiveProperty | undefined>;
+type AnalyticsEnvironment = 'development' | 'production';
 
 function toBoolean(value: string | undefined, fallback: boolean): boolean {
   if (!value) {
@@ -23,12 +24,22 @@ function toBoolean(value: string | undefined, fallback: boolean): boolean {
   return value === 'true' || value === '1';
 }
 
+function resolveAnalyticsEnvironment(value: string | undefined): AnalyticsEnvironment {
+  if (value === 'development' || value === 'production') {
+    return value;
+  }
+
+  return process.env.NODE_ENV === 'production' ? 'production' : 'development';
+}
+
 const posthogKey = process.env.EXPO_PUBLIC_POSTHOG_KEY ?? '';
 const posthogHost = process.env.EXPO_PUBLIC_POSTHOG_HOST ?? 'https://us.i.posthog.com';
 const apiBaseUrl = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:3007';
 const posthogDisabled = toBoolean(process.env.EXPO_PUBLIC_POSTHOG_DISABLED, false) || !posthogKey;
 const posthogDebug = toBoolean(process.env.EXPO_PUBLIC_POSTHOG_DEBUG, false);
-const analyticsEnvironment = process.env.NODE_ENV === 'production' ? 'production' : 'development';
+const analyticsEnvironment = resolveAnalyticsEnvironment(
+  process.env.EXPO_PUBLIC_POSTHOG_ENVIRONMENT,
+);
 const analyticsBaseProperties = {
   environment: analyticsEnvironment,
   service: 'app',
