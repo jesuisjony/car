@@ -106,7 +106,6 @@ export function RequestTripSection({
 export function RequestUpcomingTripBanner({ trip, onPress }: RequestTripBannerProps): JSX.Element {
   const destinationCity = formatCityName(trip.destination);
   const timeLabel = `${trip.date} · ${trip.departureTime}`;
-  const driverLabel = trip.driverName ? trip.driverName : 'Conductor confirmado';
 
   return (
     <BannerPressable
@@ -134,7 +133,7 @@ export function RequestUpcomingTripBanner({ trip, onPress }: RequestTripBannerPr
           {timeLabel}
         </BannerText>
         <BannerText numberOfLines={1} style={styles.upcomingRoute}>
-          {driverLabel} · {formatTripRoute(trip)}
+          {formatTripRoute(trip)}
         </BannerText>
       </View>
 
@@ -205,30 +204,33 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   sectionHeader: {
-    minHeight: 32,
+    minHeight: 36,
     flexDirection: 'row',
     alignItems: 'flex-end',
     justifyContent: 'space-between',
     marginBottom: 14,
+    gap: 12,
   },
   sectionBody: {
     width: '100%',
     gap: 16,
   },
   sectionTitle: {
+    flex: 1,
     color: requestColors.primary,
-    fontFamily: 'PlusJakartaSans-Black',
-    fontVariationSettings: "'wght' 900",
+    fontFamily: 'PlusJakartaSans-ExtraBold',
+    fontVariationSettings: "'wght' 800",
     fontSize: 24,
-    lineHeight: 30,
+    lineHeight: 34,
   },
   sectionMeta: {
+    flexShrink: 0,
     color: '#77736A',
     fontFamily: 'PlusJakartaSans-ExtraBold',
     fontVariationSettings: "'wght' 800",
     fontSize: 11,
     letterSpacing: 1.6,
-    lineHeight: 15,
+    lineHeight: 18,
     textTransform: 'uppercase',
   },
   pressable: {
@@ -286,10 +288,10 @@ const styles = StyleSheet.create({
     right: 18,
     width: 144,
     color: '#FFFFFF',
-    fontFamily: 'PlusJakartaSans-Black',
-    fontVariationSettings: "'wght' 900",
+    fontFamily: 'PlusJakartaSans-ExtraBold',
+    fontVariationSettings: "'wght' 800",
     fontSize: 22,
-    lineHeight: 28,
+    lineHeight: 31,
     textAlign: 'right',
   },
   upcomingTextColumn: {
@@ -300,10 +302,10 @@ const styles = StyleSheet.create({
   },
   upcomingTitle: {
     color: '#FFFFFF',
-    fontFamily: 'PlusJakartaSans-Black',
-    fontVariationSettings: "'wght' 900",
+    fontFamily: 'PlusJakartaSans-ExtraBold',
+    fontVariationSettings: "'wght' 800",
     fontSize: 17,
-    lineHeight: 22,
+    lineHeight: 25,
   },
   upcomingTime: {
     color: 'rgba(255, 255, 255, 0.72)',
@@ -343,10 +345,10 @@ const styles = StyleSheet.create({
   },
   latestDate: {
     color: requestColors.primary,
-    fontFamily: 'PlusJakartaSans-Black',
-    fontVariationSettings: "'wght' 900",
+    fontFamily: 'PlusJakartaSans-ExtraBold',
+    fontVariationSettings: "'wght' 800",
     fontSize: 17,
-    lineHeight: 22,
+    lineHeight: 25,
   },
   latestRoute: {
     color: MUTED,
@@ -362,10 +364,10 @@ const styles = StyleSheet.create({
     top: 31,
     width: 128,
     color: requestColors.primary,
-    fontFamily: 'PlusJakartaSans-Black',
-    fontVariationSettings: "'wght' 900",
+    fontFamily: 'PlusJakartaSans-ExtraBold',
+    fontVariationSettings: "'wght' 800",
     fontSize: 19,
-    lineHeight: 24,
+    lineHeight: 27,
     textAlign: 'right',
   },
   completedCard: {
@@ -394,10 +396,10 @@ const styles = StyleSheet.create({
   },
   completedTitle: {
     color: requestColors.primary,
-    fontFamily: 'PlusJakartaSans-Black',
-    fontVariationSettings: "'wght' 900",
+    fontFamily: 'PlusJakartaSans-ExtraBold',
+    fontVariationSettings: "'wght' 800",
     fontSize: 18,
-    lineHeight: 23,
+    lineHeight: 26,
     marginTop: 5,
   },
   completedTime: {
@@ -419,9 +421,9 @@ const styles = StyleSheet.create({
   },
   completedActionText: {
     color: '#FFFFFF',
-    fontFamily: 'PlusJakartaSans-Black',
-    fontVariationSettings: "'wght' 900",
+    fontFamily: 'PlusJakartaSans-ExtraBold',
+    fontVariationSettings: "'wght' 800",
     fontSize: 13,
-    lineHeight: 17,
+    lineHeight: 20,
   },
 });

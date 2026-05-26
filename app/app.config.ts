@@ -19,7 +19,7 @@ const config: ExpoConfig = {
   version: '0.1.0',
   scheme: appScheme,
   orientation: 'portrait',
-  userInterfaceStyle: 'light',
+  userInterfaceStyle: 'automatic',
   ios: {
     bundleIdentifier: iosBundleIdentifier,
     entitlements: iosEntitlements,

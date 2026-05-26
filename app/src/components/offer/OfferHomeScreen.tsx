@@ -242,7 +242,7 @@ export function OfferHomeScreen({
   })();
 
   return (
-    <View testID={testID} style={styles.screen}>
+    <View testID={testID} className="flex-1 bg-cream-50 dark:bg-dark-bg">
       <ScrollView
         style={{ flex: 1 }}
         nestedScrollEnabled
@@ -335,7 +335,12 @@ export function OfferHomeScreen({
               <NextTripBanner
                 key={trip.id}
                 trip={trip}
-                onPress={() => router.push('/offer/upcoming-trip')}
+                onPress={(selectedTrip) =>
+                  router.push({
+                    pathname: '/offer/upcoming-trip',
+                    params: { tripId: selectedTrip.id },
+                  })
+                }
               />
             ))}
           </OfferTripSection>
@@ -388,10 +393,6 @@ export function OfferHomeScreen({
 }
 
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: offerColors.app,
-  },
   balanceCard: {
     overflow: 'hidden',
     borderRadius: 22,

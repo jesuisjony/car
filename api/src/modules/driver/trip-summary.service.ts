@@ -17,6 +17,15 @@ type DriverTripRow = {
   pendingRequestCount: number;
 };
 
+type PendingRequestRow = {
+  id: string;
+  tripId: string;
+  userId: string;
+  passengerName: string;
+  seatsReserved: number;
+  requestedAt: string;
+};
+
 export type DriverDashboardTripWithRevenue = DriverDashboardTrip & {
   revenueArs: number;
   routeDistanceMeters: number;
@@ -65,7 +74,21 @@ function formatTripTime(date: Date): string {
   }).format(date);
 }
 
-function mapDriverTrip(row: DriverTripRow): DriverDashboardTripWithRevenue {
+function getInitials(name: string): string {
+  const initials = name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part.charAt(0).toUpperCase())
+    .join('');
+
+  return initials || 'U';
+}
+
+function mapDriverTrip(
+  row: DriverTripRow,
+  pendingRequests: PendingRequestRow[] = [],
+): DriverDashboardTripWithRevenue {
   const departureAt = new Date(row.departureAt);
   const arrivalAt = new Date(departureAt.getTime() + row.routeDurationSeconds * 1000);
   const passengerSeats = Math.max(0, row.passengerSeats);
@@ -91,6 +114,14 @@ function mapDriverTrip(row: DriverTripRow): DriverDashboardTripWithRevenue {
     availableSeats: row.availableSeats,
     bookedSeats,
     pendingRequestCount,
+    pendingRequests: pendingRequests.map((request) => ({
+      id: request.id,
+      userId: request.userId,
+      passengerName: request.passengerName,
+      passengerInitials: getInitials(request.passengerName),
+      seatsReserved: Math.max(1, request.seatsReserved),
+      requestedAt: request.requestedAt,
+    })),
     totalAmount,
     date: formatTripDate(departureAt),
     conditions: [],
@@ -98,6 +129,40 @@ function mapDriverTrip(row: DriverTripRow): DriverDashboardTripWithRevenue {
     revenueArs,
     routeDistanceMeters: row.routeDistanceMeters,
   };
+}
+
+async function listPendingRequestsByTripId(
+  tripIds: string[],
+): Promise<Map<string, PendingRequestRow[]>> {
+  if (tripIds.length === 0) {
+    return new Map();
+  }
+
+  const rows = await sql<PendingRequestRow[]>`
+    SELECT
+      p.id::text AS id,
+      p.trip_id::text AS "tripId",
+      p.user_id::text AS "userId",
+      passenger.full_name AS "passengerName",
+      p.seats_reserved AS "seatsReserved",
+      p.requested_at::text AS "requestedAt"
+    FROM trip_participants p
+    INNER JOIN users passenger ON passenger.id = p.user_id
+    WHERE p.trip_id = ANY(${tripIds}::uuid[])
+      AND p.role = 'passenger'
+      AND p.status = 'requested'
+    ORDER BY p.requested_at ASC
+  `;
+
+  const requestsByTripId = new Map<string, PendingRequestRow[]>();
+
+  for (const row of rows) {
+    const requests = requestsByTripId.get(row.tripId) ?? [];
+    requests.push(row);
+    requestsByTripId.set(row.tripId, requests);
+  }
+
+  return requestsByTripId;
 }
 
 function isMissingTripsSchemaError(error: unknown): boolean {
@@ -166,7 +231,9 @@ export async function listDriverTrips(
     LIMIT 20
   `;
 
-  return rows.map(mapDriverTrip);
+  const pendingRequestsByTripId = await listPendingRequestsByTripId(rows.map((row) => row.id));
+
+  return rows.map((row) => mapDriverTrip(row, pendingRequestsByTripId.get(row.id) ?? []));
 }
 
 export async function getDriverDashboardSnapshot(userId: string): Promise<DriverDashboardSnapshot> {

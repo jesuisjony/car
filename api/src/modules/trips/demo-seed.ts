@@ -95,6 +95,12 @@ function todayAt(hour: number, minute: number = 0): Date {
   return new Date(now.getFullYear(), now.getMonth(), now.getDate(), hour, minute);
 }
 
+function tomorrowAt(hour: number, minute: number = 0): Date {
+  const date = todayAt(hour, minute);
+  date.setDate(date.getDate() + 1);
+  return date;
+}
+
 type DemoTripSeed = {
   driverEmail: DemoUserEmail;
   originCity: string;
@@ -155,7 +161,7 @@ export const demoTripsData: DemoTripWithRelations[] = [
       destinationCity: 'Pinamar',
       pickupPointName: 'Retiro, Buenos Aires',
       dropoffPointName: 'Pinamar, Buenos Aires',
-      departureAt: todayAt(16, 0),
+      departureAt: tomorrowAt(16, 0),
       availableSeats: 3,
       seatPriceArsCents: 45_500_00,
       status: 'published',

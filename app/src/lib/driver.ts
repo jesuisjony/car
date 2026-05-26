@@ -23,6 +23,14 @@ export type DriverTripItem = {
   availableSeats: number;
   bookedSeats?: number;
   pendingRequestCount?: number;
+  pendingRequests?: {
+    id: string;
+    userId: string;
+    passengerName: string;
+    passengerInitials: string;
+    seatsReserved: number;
+    requestedAt: string;
+  }[];
   totalAmount?: number;
   date: string;
   conditions: string[];

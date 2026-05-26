@@ -23,7 +23,6 @@ import {
   RequestBottomSheet,
   RequestHomeContent,
   VerificationPromptBanner,
-  requestColors,
 } from './PaperRequestFlow';
 import { CalendarSheet, DestinationSheet, OriginSheet } from './RequestSheets';
 import {
@@ -174,7 +173,7 @@ export function RequestHomeScreen({
   };
 
   return (
-    <View testID={testID} style={{ flex: 1, backgroundColor: requestColors.app }}>
+    <View testID={testID} className="flex-1 bg-cream-50 dark:bg-dark-bg">
       <ScrollView
         style={{ flex: 1 }}
         contentContainerStyle={{
