@@ -1,11 +1,10 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { useColorScheme as useNativeColorScheme } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon, getPressedFeedbackStyle } from '@car/ui';
 
 import { triggerNavItemHaptic } from '../lib/haptics';
-import { resolveThemeMode, useThemeStore } from '../store/theme';
+import { useAppThemeColors, useResolvedAppTheme } from '../lib/themeColors';
 import { GlassSurface } from './GlassChrome';
 
 type TabConfig = {
@@ -62,9 +61,8 @@ const tabs: TabConfig[] = [
 export function TabBar(props: TabBarProps): JSX.Element {
   const { state, descriptors, navigation } = props;
   const insets = useSafeAreaInsets();
-  const mode = useThemeStore((store) => store.mode);
-  const systemScheme = useNativeColorScheme();
-  const isDark = resolveThemeMode(mode, systemScheme) === 'dark';
+  const colors = useAppThemeColors();
+  const isDark = useResolvedAppTheme() === 'dark';
 
   return (
     <View
@@ -84,7 +82,7 @@ export function TabBar(props: TabBarProps): JSX.Element {
         fallbackColor={isDark ? 'rgba(32, 32, 28, 0.94)' : 'rgba(244, 241, 234, 0.94)'}
         intensity={50}
         overlayColor={isDark ? 'rgba(248, 246, 240, 0.04)' : 'rgba(255, 255, 255, 0.04)'}
-        style={styles.tabPill}
+        style={[styles.tabPill, { shadowColor: colors.action }]}
       >
         {state.routes.map((route, index) => {
           const tab = tabs.find((t) => t.name === route.name);
@@ -135,15 +133,7 @@ export function TabBar(props: TabBarProps): JSX.Element {
                     name={tab.iconName}
                     size={20}
                     strokeWidth={2}
-                    color={
-                      isDark
-                        ? isFocused
-                          ? '#F8F6F0'
-                          : '#D6D2C8'
-                        : isFocused
-                          ? '#1C1C1C'
-                          : '#555555'
-                    }
+                    color={isFocused ? colors.primary : colors.iconSecondary}
                     className={
                       isFocused
                         ? 'text-primary-600 dark:text-dark-primary'
@@ -173,7 +163,6 @@ export function TabBar(props: TabBarProps): JSX.Element {
 
 const styles = StyleSheet.create({
   tabPill: {
-    shadowColor: '#111111',
     shadowOffset: { width: 0, height: 10 },
     shadowOpacity: 0.08,
     shadowRadius: 24,

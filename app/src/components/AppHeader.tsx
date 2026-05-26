@@ -8,16 +8,6 @@ import { Icon, getPressedFeedbackStyle } from '@car/ui';
 
 import { useAppThemeColors, useResolvedAppTheme } from '../lib/themeColors';
 
-const headerColors = {
-  primary: '#1C1C1C',
-  border: 'rgba(229, 227, 217, 0.82)',
-  tint: 'rgba(248, 246, 240, 0.42)',
-  androidTint: 'rgba(248, 246, 240, 0.78)',
-  androidFloatingTint: 'rgba(248, 246, 240, 0.72)',
-  button: 'rgba(255, 255, 255, 0.86)',
-  hairline: 'rgba(255, 255, 255, 0.68)',
-};
-
 const isAndroid = Platform.OS === 'android';
 
 type AppHeaderProps = {
@@ -47,6 +37,7 @@ export function AppHeader({
         style={[
           styles.shell,
           floating ? styles.floatingShell : styles.inlineShell,
+          !floating ? { borderColor: colors.headerHairline } : null,
           { paddingTop: safeAreaTop ? insets.top + 6 : 0 },
         ]}
       >
@@ -55,13 +46,11 @@ export function AppHeader({
             pointerEvents="none"
             style={[
               StyleSheet.absoluteFill,
-              isDark
-                ? floating
-                  ? styles.androidFloatingTintDark
-                  : styles.androidTintDark
-                : floating
-                  ? styles.androidFloatingTint
-                  : styles.androidTint,
+              {
+                backgroundColor: floating
+                  ? colors.headerAndroidFloatingTint
+                  : colors.headerAndroidTint,
+              },
             ]}
           />
         ) : (
@@ -73,16 +62,14 @@ export function AppHeader({
         )}
         <View
           pointerEvents="none"
-          style={
-            isAndroid
-              ? isDark
-                ? styles.androidSheenDark
-                : styles.androidSheen
-              : isDark
-                ? styles.tintDark
-                : styles.tint
-          }
+          style={[StyleSheet.absoluteFillObject, { backgroundColor: colors.headerTint }]}
         />
+        {isAndroid ? (
+          <View
+            pointerEvents="none"
+            style={[StyleSheet.absoluteFillObject, { backgroundColor: colors.headerAndroidSheen }]}
+          />
+        ) : null}
         <View
           pointerEvents="none"
           style={[
@@ -100,7 +87,7 @@ export function AppHeader({
               getPressedFeedbackStyle(pressed, !onBackPress),
               {
                 borderColor: colors.border,
-                backgroundColor: isDark ? colors.surface : headerColors.button,
+                backgroundColor: isDark ? colors.surface : colors.headerButton,
               },
             ]}
             accessibilityLabel="Volver"
@@ -136,39 +123,10 @@ const styles = StyleSheet.create({
   },
   inlineShell: {
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: headerColors.hairline,
     borderRadius: 22,
   },
   floatingShell: {
     borderRadius: 0,
-  },
-  tint: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: headerColors.tint,
-  },
-  tintDark: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(21, 21, 18, 0.28)',
-  },
-  androidTint: {
-    backgroundColor: headerColors.androidTint,
-  },
-  androidTintDark: {
-    backgroundColor: 'rgba(32, 32, 28, 0.82)',
-  },
-  androidFloatingTint: {
-    backgroundColor: headerColors.androidFloatingTint,
-  },
-  androidFloatingTintDark: {
-    backgroundColor: 'rgba(21, 21, 18, 0.82)',
-  },
-  androidSheen: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(255, 255, 255, 0.18)',
-  },
-  androidSheenDark: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(248, 246, 240, 0.04)',
   },
   bottomBorder: {
     position: 'absolute',
@@ -176,12 +134,10 @@ const styles = StyleSheet.create({
     bottom: 0,
     left: 0,
     height: StyleSheet.hairlineWidth,
-    backgroundColor: headerColors.hairline,
   },
   inlineBorder: {
     ...StyleSheet.absoluteFillObject,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: headerColors.hairline,
     borderRadius: 22,
   },
   content: {
