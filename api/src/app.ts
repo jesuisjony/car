@@ -88,6 +88,45 @@ function toStatusCode(status: number | string | undefined): number {
   return 200;
 }
 
+function getRequestDurationMs(request: Request): number {
+  const startedAt = requestStartTimes.get(request);
+  requestStartTimes.delete(request);
+
+  if (startedAt === undefined) {
+    return 0;
+  }
+
+  return performance.now() - startedAt;
+}
+
+function logRequestComplete(input: {
+  request: Request;
+  path: string;
+  statusCode: number;
+  durationMs: number;
+}): void {
+  const methodLabel = colorize(input.request.method, ansi.cyan);
+  const statusLabel = colorize(String(input.statusCode), getStatusColor(input.statusCode));
+  const durationLabel = colorize(`${input.durationMs.toFixed(1)}ms`, ansi.dim);
+
+  console.log(`${methodLabel} ${input.path} ${statusLabel} ${durationLabel}`);
+}
+
+function logRequestError(input: {
+  request: Request;
+  path: string;
+  code: string;
+  error: unknown;
+  durationMs: number;
+}): void {
+  const message = input.error instanceof Error ? input.error.message : String(input.error);
+  const methodLabel = colorize(input.request.method, ansi.cyan);
+  const codeLabel = colorize(input.code, ansi.red);
+  const durationLabel = colorize(`${input.durationMs.toFixed(1)}ms`, ansi.dim);
+
+  console.error(`${methodLabel} ${input.path} ${codeLabel} ${durationLabel} ${message}`);
+}
+
 export async function createApiApp(options?: CreateApiAppOptions) {
   const bootstrapDatabase = options?.bootstrapDatabase ?? true;
 
@@ -139,17 +178,12 @@ export async function createApiApp(options?: CreateApiAppOptions) {
         return;
       }
 
-      const startedAt = requestStartTimes.get(request);
-      requestStartTimes.delete(request);
-
-      const durationMs = startedAt === undefined ? 0 : performance.now() - startedAt;
-      const statusCode = toStatusCode(set.status);
-
-      const methodLabel = colorize(request.method, ansi.cyan);
-      const statusLabel = colorize(String(statusCode), getStatusColor(statusCode));
-      const durationLabel = colorize(`${durationMs.toFixed(1)}ms`, ansi.dim);
-
-      console.log(`${methodLabel} ${path} ${statusLabel} ${durationLabel}`);
+      logRequestComplete({
+        request,
+        path,
+        statusCode: toStatusCode(set.status),
+        durationMs: getRequestDurationMs(request),
+      });
     })
     .use(betterAuthPlugin)
     .use(healthRoutes)
@@ -171,13 +205,17 @@ export async function createApiApp(options?: CreateApiAppOptions) {
     .use(chatwootWebhooksRoutes)
     .onError(({ code, error, request }) => {
       const path = new URL(request.url).pathname;
+      const shouldSkipLog = shouldSkipRequestLog(path);
+      const durationMs = getRequestDurationMs(request);
 
-      requestStartTimes.delete(request);
-
-      if (isRequestLoggingEnabled && !shouldSkipRequestLog(path)) {
-        const message = error instanceof Error ? error.message : String(error);
-        const codeLabel = colorize(String(code), ansi.red);
-        console.error(`${colorize(request.method, ansi.cyan)} ${path} ${codeLabel} ${message}`);
+      if (!shouldSkipLog) {
+        logRequestError({
+          request,
+          path,
+          code: String(code),
+          error,
+          durationMs,
+        });
       }
 
       const analyticsContext = getApiAnalyticsContext(request, 'api-system');
