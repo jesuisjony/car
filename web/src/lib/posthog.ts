@@ -33,9 +33,9 @@ function toBoolean(value: string | undefined, fallback: boolean): boolean {
 }
 
 function compactProperties(properties?: AnalyticsProperties): Record<string, PrimitiveProperty> {
-  const clean: Record<string, PrimitiveProperty> = {
-    ...analyticsBaseProperties,
-  };
+  // Base properties (environment, service) are already registered as super properties
+  // during init, so we only include event-specific properties here to avoid duplication.
+  const clean: Record<string, PrimitiveProperty> = {};
 
   if (!properties) {
     return clean;
@@ -84,7 +84,15 @@ posthog.init(posthogToken ?? 'phc_disabled', {
 export { posthog };
 
 export function captureWebEvent(event: string, properties?: AnalyticsProperties): void {
-  posthog.capture(event, compactProperties(properties));
+  if (posthogDisabled || !posthogToken) {
+    return;
+  }
+
+  try {
+    posthog.capture(event, compactProperties(properties));
+  } catch {
+    // noop — analytics must never break user flows (matches API + app layers)
+  }
 }
 
 export function useCarBooleanFeatureFlag(flagKey: BooleanFeatureFlagKey): boolean {

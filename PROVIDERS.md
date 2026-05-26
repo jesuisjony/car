@@ -473,7 +473,7 @@ Status in codebase: active integration across API (`posthog-node`), app (`postho
 
 1. API emits events for auth, rides, payments, and verification flows.
 2. App emits sign-in and request-failure events and tracks screens.
-3. Web emits hero-view events and reads marketing variant flag.
+3. Web emits waitlist form events; only `busTrips` boolean flag is evaluated in API/app/web with safe defaults.
 4. Feature flags resolve in API/app/web with safe defaults when unavailable.
 5. Exceptions appear in PostHog error tracking for controlled test errors.
 

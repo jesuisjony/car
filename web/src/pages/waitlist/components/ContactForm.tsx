@@ -29,18 +29,28 @@ export function ContactForm({ onSuccess }: ContactFormProps): JSX.Element {
 
   const onSubmit = form.handleSubmit(async (values) => {
     setSubmitError(null);
-    captureWebEvent('waitlist form submitted', {
-      form: 'contact',
-      has_phone: Boolean(values.phone?.trim()),
-      has_message: Boolean(values.message?.trim()),
-    });
+
+    // Best-effort analytics (never throw and break the submit flow)
+    try {
+      captureWebEvent('waitlist form submitted', {
+        form: 'contact',
+        has_phone: Boolean(values.phone?.trim()),
+        has_message: Boolean(values.message?.trim()),
+      });
+    } catch {
+      // noop
+    }
 
     try {
       await submitLead(toContactPayload(values));
     } catch (error) {
-      captureWebEvent('waitlist form failed', {
-        form: 'contact',
-      });
+      try {
+        captureWebEvent('waitlist form failed', {
+          form: 'contact',
+        });
+      } catch {
+        // noop
+      }
       setSubmitError(error instanceof Error ? error.message : 'No pudimos guardar tus datos.');
       return;
     }

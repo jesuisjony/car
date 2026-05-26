@@ -45,7 +45,7 @@ function formatBusReferenceTime(value: string): string {
 export default function OfferPriceScreen(): JSX.Element {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const busTicketsEnabled = useCarBooleanFeatureFlag('busTrips');
+  const busTripsEnabled = useCarBooleanFeatureFlag('busTrips');
   const origin = useOfferFormStore((state) => state.origin);
   const destination = useOfferFormStore((state) => state.destination);
   const date = useOfferFormStore((state) => state.date);
@@ -62,7 +62,7 @@ export default function OfferPriceScreen(): JSX.Element {
     origin,
     destination,
     date,
-    enabled: busTicketsEnabled && hasReferenceSearchInput,
+    enabled: busTripsEnabled && hasReferenceSearchInput,
   });
   const busPriceReference = busPriceReferenceQuery.data?.reference ?? null;
   const busReferenceTime = busPriceReference
@@ -159,7 +159,7 @@ export default function OfferPriceScreen(): JSX.Element {
           />
         </Pressable>
 
-        {busTicketsEnabled && hasReferenceSearchInput ? (
+        {busTripsEnabled && hasReferenceSearchInput ? (
           <View style={styles.referenceCard}>
             <View style={styles.referenceHeader}>
               <Text style={styles.referenceEyebrow}>REFERENCIA BUS</Text>

@@ -1,6 +1,6 @@
 # PostHog Tracking Plan
 
-Last reviewed: 2026-05-15
+Last reviewed: 2026-05-26 (PostHog bus + waitlist events + failure paths added)
 
 ## Free Tier Budget
 
@@ -31,6 +31,9 @@ Sources:
   payment, payout, webhook, and support-critical failures.
 - Use client events for intent and UI funnel steps: sign-in start, sign-up step completion, screen
   view, selected auth provider, and form submission attempts.
+- Prefer camelCase for event property names in new code (for consistency with the JS/TS client). A small
+  number of early bus events use snake_case (`origin_provided`, `result_count`, etc.); these are left
+  as-is to avoid breaking any dashboards that already reference them.
 
 ## Core Events
 
@@ -54,6 +57,20 @@ Sources:
 | `payment webhook rejected`        | API     | Security and integration health.                 | `provider`, `signatureVerified`                      |
 | `api request failed`              | App     | Client-visible API failure rate.                 | `path`, `method`, `statusCode`                       |
 
+### Bus & Experimental Flows (added 2026-05)
+
+| Event                                         | Surface | Why it matters                                      | Key properties                                                                         |
+| --------------------------------------------- | ------- | --------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| `bus trips searched`                          | API     | Demand signal for experimental bus-ticket discovery | `provider`, `origin_provided`, `destination_provided`, `date_provided`, `result_count` |
+| `bus trips blocked by feature flag`           | API     | Measures `busTrips` flag effectiveness              | `provider`                                                                             |
+| `bus price reference requested`               | API     | Price transparency / comparison intent              | `provider`, `origin_provided`, `destination_provided`, `date_provided`, `result_count` |
+| `bus price reference blocked by feature flag` | API     | Measures `busTrips` flag on price reference flow    | `provider`                                                                             |
+| `bus trips search failed`                     | API     | Reliability of P10 provider integration             | `provider`                                                                             |
+| `bus price reference search failed`           | API     | Reliability of P10 provider integration             | `provider`                                                                             |
+| `waitlist form submitted`                     | Web     | Intent to join waitlist (hero + contact surfaces)   | `form`, `has_city`, `has_phone`, `has_message`                                         |
+| `waitlist form succeeded` / `failed`          | Web     | Conversion funnel for waitlist leads                | `form`                                                                                 |
+| `waitlist form rejected`                      | Web     | Validation / UX friction on waitlist form           | `form`, `reason`                                                                       |
+
 ## First-Stage Product Metrics
 
 - Waitlist leads by source and city.
@@ -67,6 +84,8 @@ Sources:
 - Published rides by route, price band, and driver eligibility status.
 - Checkout creation count, payment webhook success count, rejected webhook count.
 - Exceptions by route, service, and release environment.
+- Bus ticket search and price-reference volume + success rate (P10 vs demo).
+- Waitlist form submission → success conversion rate by surface (`hero_waitlist` vs `contact`).
 
 ## Investor Metrics
 
@@ -95,6 +114,7 @@ Create these PostHog dashboards after live traffic starts:
 - Marketplace: searches, no-result searches, ride publishes, top routes.
 - Trust and payments: KYC webhook outcomes, manual review load, checkouts, payment webhooks.
 - Reliability: API request failures, exceptions by route, webhook rejection events.
+- Bus & waitlist experiments: bus searches + price references (success/failure by provider), waitlist form funnel by surface (`hero_waitlist` vs `contact`).
 
 ## User-Side Setup
 

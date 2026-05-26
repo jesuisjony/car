@@ -28,16 +28,26 @@ export function WaitlistForm({ onSuccess }: WaitlistFormProps): JSX.Element {
 
   const onSubmit = form.handleSubmit(async (values) => {
     setSubmitError(null);
-    captureWebEvent('waitlist form submitted', {
-      form: 'hero_waitlist',
-      has_city: Boolean(values.city.trim()),
-    });
+
+    // Best-effort analytics (never throw and break the submit flow)
+    try {
+      captureWebEvent('waitlist form submitted', {
+        form: 'hero_waitlist',
+        has_city: Boolean(values.city.trim()),
+      });
+    } catch {
+      // noop
+    }
 
     if (!isCitySelected) {
-      captureWebEvent('waitlist form rejected', {
-        form: 'hero_waitlist',
-        reason: 'city_not_selected',
-      });
+      try {
+        captureWebEvent('waitlist form rejected', {
+          form: 'hero_waitlist',
+          reason: 'city_not_selected',
+        });
+      } catch {
+        // noop
+      }
       form.setError('city', {
         type: 'manual',
         message: 'Select a city from the list',

@@ -48,7 +48,7 @@ export function RequestHomeScreen({
   const incompleteDiditUserIds = useFlowProgressStore((state) => state.incompleteDiditUserIds);
   const { origin, destination, date, setResultsMode, setOrigin, setDestination, setDate } =
     useRequestFormStore();
-  const busTicketsEnabled = useCarBooleanFeatureFlag('busTrips');
+  const busTripsEnabled = useCarBooleanFeatureFlag('busTrips');
 
   const [activeSheet, setActiveSheet] = useState<'origin' | 'destination' | 'date' | null>(null);
   const [isStartingVerification, setIsStartingVerification] = useState(false);
@@ -190,7 +190,7 @@ export function RequestHomeScreen({
           dateLabel={date || 'Hoy'}
           userName={greetingName ?? 'Viajero'}
           userInitials={user?.initials ?? '—'}
-          searchCornerPillLabel={busTicketsEnabled ? 'También pasajes de bus' : undefined}
+          searchCornerPillLabel={busTripsEnabled ? 'También pasajes de bus' : undefined}
           searchCornerPillAccessibilityLabel="Ver pasajes de bus"
           belowSearchContent={
             <View style={styles.belowSearchStack}>
