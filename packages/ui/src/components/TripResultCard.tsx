@@ -113,9 +113,9 @@ export function TripResultCard({
           {driverName}
         </Text>
         <View className="flex-row" style={{ gap: 6 }}>
-          <View className="rounded-full bg-accent-50 px-2 py-0.5 dark:bg-accent-700">
+          <View className="rounded-full bg-accent-50 px-2 py-0.5 dark:bg-accent-200">
             <Text
-              className="text-xs font-semibold text-gray-800 dark:text-white"
+              className="text-xs font-semibold text-gray-800 dark:text-dark-inverse"
               style={{ fontFamily: 'PlusJakartaSans-Black' }}
             >
               ★ {rating.toFixed(1)}
@@ -137,7 +137,7 @@ export function TripResultCard({
         <View className="flex-row flex-wrap" style={{ gap: 7 }}>
           {tags.map((tag, i) => {
             const bgMap = {
-              mint: 'bg-accent-50 dark:bg-accent-700',
+              mint: 'bg-accent-50 dark:bg-accent-200',
               peach: 'bg-gray-50 dark:bg-dark-muted',
               cream: 'bg-gray-100 dark:bg-dark-muted',
               primary: 'bg-gray-50 dark:bg-dark-muted',

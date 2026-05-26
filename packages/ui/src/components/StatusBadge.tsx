@@ -8,7 +8,10 @@ type StatusBadgeProps = {
 };
 
 const variantMap: Record<StatusBadgeVariant, { container: string; text: string }> = {
-  success: { container: 'bg-accent-50 dark:bg-accent-700', text: 'text-gray-800 dark:text-white' },
+  success: {
+    container: 'bg-accent-50 dark:bg-accent-200',
+    text: 'text-gray-800 dark:text-dark-inverse',
+  },
   info: {
     container: 'bg-gray-50 dark:bg-dark-muted',
     text: 'text-gray-700 dark:text-dark-secondary',
