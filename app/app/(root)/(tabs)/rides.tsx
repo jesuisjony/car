@@ -18,6 +18,7 @@ import {
 import { OriginSheet } from '../../../src/components/request/RequestSheets';
 import { useAuthSession } from '../../../src/lib/auth';
 import { useNearbyRides } from '../../../src/lib/rides';
+import { useAppThemeColors } from '../../../src/lib/themeColors';
 import { useCurrentUser } from '../../../src/lib/user';
 
 type ResultsFilter = 'price' | 'departure';
@@ -164,7 +165,7 @@ export function RidesScreen({ showBottomNav = false }: RidesScreenProps): JSX.El
   }, [cityScopedRides, selectedFilter]);
 
   return (
-    <View testID="rides-screen" className="flex-1 bg-cream-50">
+    <View testID="rides-screen" className="flex-1 bg-cream-50 dark:bg-dark-bg">
       <ScrollView
         style={{ flex: 1 }}
         contentContainerStyle={{
@@ -196,20 +197,23 @@ export function RidesScreen({ showBottomNav = false }: RidesScreenProps): JSX.El
         <View style={{ gap: 12 }}>
           <View className="flex-row items-center justify-between">
             <Text
-              className="text-sm font-black uppercase tracking-widest text-gray-500"
+              className="text-sm font-black uppercase tracking-widest text-gray-500 dark:text-dark-tertiary"
               style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
             >
               Viajes disponibles
             </Text>
             {sortedRides.length > 0 ? (
-              <Text className="text-xs font-extrabold text-gray-500">
+              <Text className="text-xs font-extrabold text-gray-500 dark:text-dark-tertiary">
                 {sortedRides.length} resultados
               </Text>
             ) : null}
           </View>
 
           {nearby.isLoading ? (
-            <Text testID="rides-loading-state" className="text-sm text-gray-500">
+            <Text
+              testID="rides-loading-state"
+              className="text-sm text-gray-500 dark:text-dark-tertiary"
+            >
               Cargando viajes...
             </Text>
           ) : null}
@@ -240,7 +244,10 @@ export function RidesScreen({ showBottomNav = false }: RidesScreenProps): JSX.El
               ))}
             </View>
           ) : !nearby.isLoading && !nearby.isError ? (
-            <Text testID="rides-empty-state" className="text-xs text-gray-500">
+            <Text
+              testID="rides-empty-state"
+              className="text-xs text-gray-500 dark:text-dark-tertiary"
+            >
               Todavía no encontramos viajes saliendo desde {locationLabel}.
             </Text>
           ) : null}
@@ -283,6 +290,9 @@ function RideFilterPill({
   onPress: () => void;
   children: string;
 }): JSX.Element {
+  const colors = useAppThemeColors();
+  const contentColor = selected ? colors.accentText : colors.primary;
+
   return (
     <Pressable
       onPress={onPress}
@@ -295,11 +305,21 @@ function RideFilterPill({
           style={[
             styles.filterPillShell,
             selected ? styles.filterPillShellSelected : null,
+            {
+              borderColor: selected ? colors.action : colors.border,
+              backgroundColor: selected ? colors.accent : colors.surface,
+            },
             getPressedFeedbackStyle(pressed),
           ]}
         >
-          <Icon name={iconName} size={13} color={requestColors.primary} strokeWidth={2.6} />
-          <Text style={styles.filterPillText} numberOfLines={1}>
+          <Icon
+            name={iconName}
+            size={13}
+            color={contentColor}
+            preserveColor={selected}
+            strokeWidth={2.6}
+          />
+          <Text style={[styles.filterPillText, { color: contentColor }]} numberOfLines={1}>
             {children}
           </Text>
         </View>

@@ -229,7 +229,7 @@ export default function ProfileTab(): JSX.Element {
               onPress={() => router.push('/profile/edit')}
               className="size-9 items-center justify-center rounded-2xl bg-gray-50 dark:bg-dark-muted"
             >
-              <Icon name="edit3" size={16} className="text-primary-600 dark:text-dark-primary" />
+              <Icon name="edit3" size={16} className="text-primary-600 dark:text-dark-secondary" />
             </Pressable>
           </View>
         </View>
@@ -456,7 +456,7 @@ function RatingTile({
         {label}
       </Text>
       <View className="flex-row items-center" style={{ gap: 6 }}>
-        <Icon name="star" size={18} className="text-primary-600 dark:text-dark-primary" />
+        <Icon name="star" size={18} className="text-primary-600 dark:text-dark-secondary" />
         <Text
           className="text-2xl font-black text-primary-600 dark:text-dark-primary"
           style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
@@ -498,7 +498,7 @@ function ActionRow({
       style={{ gap: 12 }}
     >
       <View className="size-10 items-center justify-center rounded-2xl bg-white dark:bg-dark-surface">
-        <Icon name={iconName} size={19} className="text-primary-600 dark:text-dark-primary" />
+        <Icon name={iconName} size={19} className="text-primary-600 dark:text-dark-secondary" />
       </View>
       <View style={{ flex: 1, gap: 2 }}>
         <View className="flex-row items-center" style={{ gap: 6 }}>
@@ -511,7 +511,7 @@ function ActionRow({
               size={15}
               className={
                 verified
-                  ? 'text-primary-600 dark:text-dark-primary'
+                  ? 'text-primary-600 dark:text-dark-secondary'
                   : 'text-gray-400 dark:text-dark-tertiary'
               }
             />
@@ -549,7 +549,7 @@ function ReviewRow({ review }: { review: UserReviewPreview }): JSX.Element {
           {review.authorName}
         </Text>
         <View className="flex-row items-center" style={{ gap: 4 }}>
-          <Icon name="star" size={14} className="text-primary-600 dark:text-dark-primary" />
+          <Icon name="star" size={14} className="text-primary-600 dark:text-dark-secondary" />
           <Text className="text-xs font-black text-primary-600 dark:text-dark-primary">
             {review.score.toFixed(1)}
           </Text>
