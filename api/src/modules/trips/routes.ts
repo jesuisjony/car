@@ -82,27 +82,6 @@ type TripSearchCandidateRow = {
   approxExtraDurationSeconds: number;
 };
 
-type TripDetailsRow = {
-  id: string;
-  status: string;
-  driverUserId: string;
-  pickupCityId: string | null;
-  destinationCityId: string | null;
-  pickupPointName: string;
-  pickupPointLatitude: number;
-  pickupPointLongitude: number;
-  dropoffPointName: string;
-  dropoffPointLatitude: number;
-  dropoffPointLongitude: number;
-  routePolyline: string;
-  routeDistanceMeters: number;
-  routeDurationSeconds: number;
-  departureAt: string;
-  availableSeats: number;
-  seatPriceArsCents: number;
-  createdAt: string;
-};
-
 type ProfileTripRow = {
   id: string;
   status: string;
@@ -806,62 +785,28 @@ export const tripsRoutes = new Elysia({ prefix: '/trips' })
     '/:id',
     async ({ params, status }) => {
       try {
-        const persistedTrips = await sql<TripDetailsRow[]>`
+        const persistedTrips = await sql<ProfileTripRow[]>`
           SELECT
-            id::text AS id,
-            status::text AS status,
-            driver_user_id::text AS "driverUserId",
-            pickup_city_id::text AS "pickupCityId",
-            destination_city_id::text AS "destinationCityId",
-            pickup_point_name AS "pickupPointName",
-            pickup_point_latitude AS "pickupPointLatitude",
-            pickup_point_longitude AS "pickupPointLongitude",
-            dropoff_point_name AS "dropoffPointName",
-            dropoff_point_latitude AS "dropoffPointLatitude",
-            dropoff_point_longitude AS "dropoffPointLongitude",
-            route_polyline AS "routePolyline",
-            route_distance_meters AS "routeDistanceMeters",
-            route_duration_seconds AS "routeDurationSeconds",
-            departure_at::text AS "departureAt",
-            available_seats AS "availableSeats",
-            seat_price_ars_cents AS "seatPriceArsCents",
-            created_at::text AS "createdAt"
-          FROM trips
-          WHERE id = ${params.id}::uuid
+            t.id::text AS id,
+            t.status::text AS status,
+            t.pickup_point_name AS "pickupPointName",
+            t.dropoff_point_name AS "dropoffPointName",
+            t.route_duration_seconds AS "routeDurationSeconds",
+            t.departure_at::text AS "departureAt",
+            t.available_seats AS "availableSeats",
+            t.seat_price_ars_cents AS "seatPriceArsCents",
+            t.driver_user_id::text AS "driverUserId",
+            driver.full_name AS "driverName"
+          FROM trips t
+          INNER JOIN users driver ON driver.id = t.driver_user_id
+          WHERE t.id = ${params.id}::uuid
           LIMIT 1
         `;
 
         const persistedTrip = persistedTrips[0];
 
         if (persistedTrip) {
-          return {
-            trip: {
-              id: persistedTrip.id,
-              status: persistedTrip.status,
-              driverUserId: persistedTrip.driverUserId,
-              pickupCityId: persistedTrip.pickupCityId,
-              destinationCityId: persistedTrip.destinationCityId,
-              pickupPoint: {
-                name: persistedTrip.pickupPointName,
-                latitude: persistedTrip.pickupPointLatitude,
-                longitude: persistedTrip.pickupPointLongitude,
-              },
-              dropoffPoint: {
-                name: persistedTrip.dropoffPointName,
-                latitude: persistedTrip.dropoffPointLatitude,
-                longitude: persistedTrip.dropoffPointLongitude,
-              },
-              route: {
-                polyline: persistedTrip.routePolyline,
-                distanceMeters: persistedTrip.routeDistanceMeters,
-                durationSeconds: persistedTrip.routeDurationSeconds,
-              },
-              departureAt: persistedTrip.departureAt,
-              availableSeats: persistedTrip.availableSeats,
-              seatPriceArsCents: persistedTrip.seatPriceArsCents,
-              createdAt: persistedTrip.createdAt,
-            },
-          };
+          return { trip: mapProfileTrip(persistedTrip) };
         }
       } catch {
         // Fall back to fixtures when id is not a UUID or DB lookup is unavailable.
