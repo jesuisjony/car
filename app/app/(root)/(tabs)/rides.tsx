@@ -8,6 +8,7 @@ import {
   TopGlassScrollOverlay,
   topGlassScrollPaddingTop,
 } from '../../../src/components/GlassChrome';
+import { getBottomTabScrollPadding } from '../../../src/components/layout/BottomTabScrollSpacer';
 import { TripResultRow } from '../../../src/components/TripResultRow';
 import {
   RequestBottomNav,
@@ -168,7 +169,7 @@ export function RidesScreen({ showBottomNav = false }: RidesScreenProps): JSX.El
         style={{ flex: 1 }}
         contentContainerStyle={{
           paddingTop: topGlassScrollPaddingTop(insets.top),
-          paddingBottom: Math.max(insets.bottom, 16) + 100,
+          paddingBottom: getBottomTabScrollPadding(insets.bottom),
           paddingHorizontal: 20,
           gap: 16,
         }}

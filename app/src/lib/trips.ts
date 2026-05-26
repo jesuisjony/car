@@ -22,6 +22,7 @@ export type TripItem = {
   conditions: string[];
   meetingPoint?: string;
   baggage?: string;
+  pendingPassengerReview?: boolean;
 };
 
 export type TripAddressSearchItem = {

@@ -3,6 +3,7 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { TopGlassScrollOverlay, topGlassScrollPaddingTop } from '../../src/components/GlassChrome';
+import { getBottomTabScrollPadding } from '../../src/components/layout/BottomTabScrollSpacer';
 import type { ThreadItem } from '../../src/lib/chat';
 import { useThreads } from '../../src/lib/chat';
 
@@ -121,7 +122,7 @@ export default function MessagesScreen(): JSX.Element {
           style={{ flex: 1 }}
           contentContainerStyle={{
             paddingTop: topGlassScrollPaddingTop(insets.top),
-            paddingBottom: Math.max(insets.bottom, 16) + 100,
+            paddingBottom: getBottomTabScrollPadding(insets.bottom),
             paddingHorizontal: 24,
             gap: 16,
             flexGrow: 1,
@@ -153,7 +154,7 @@ export default function MessagesScreen(): JSX.Element {
         style={{ flex: 1 }}
         contentContainerStyle={{
           paddingTop: topGlassScrollPaddingTop(insets.top),
-          paddingBottom: Math.max(insets.bottom, 16) + 100,
+          paddingBottom: getBottomTabScrollPadding(insets.bottom),
           paddingHorizontal: 24,
           gap: 16,
         }}

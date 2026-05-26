@@ -17,6 +17,7 @@ import { useCarBooleanFeatureFlag } from '../../lib/analytics';
 import { useFlowProgressStore } from '../../store/flowProgress';
 import { useRequestFormStore } from '../../store/requestForm';
 import { TopGlassScrollOverlay, topGlassScrollPaddingTop } from '../GlassChrome';
+import { getBottomTabScrollPadding } from '../layout/BottomTabScrollSpacer';
 import {
   RequestBottomNav,
   RequestBottomSheet,
@@ -25,20 +26,29 @@ import {
   requestColors,
 } from './PaperRequestFlow';
 import { CalendarSheet, DestinationSheet, OriginSheet } from './RequestSheets';
+import {
+  RequestCompletedTripBanner,
+  RequestLatestTripBanner,
+  RequestTripSection,
+  RequestUpcomingTripBanner,
+} from './RequestTripBanners';
 
 const DEFAULT_ORIGIN = 'Buenos Aires';
 
 type RequestHomeScreenProps = {
+  reserveBottomTabSpace?: boolean;
   showBottomNav?: boolean;
   testID?: string;
   onOfferModePress?: () => void;
 };
 
 export function RequestHomeScreen({
+  reserveBottomTabSpace,
   showBottomNav = true,
   testID,
   onOfferModePress,
 }: RequestHomeScreenProps): JSX.Element {
+  const shouldReserveBottomTabSpace = reserveBottomTabSpace ?? showBottomNav;
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { isAuthenticated, isPending, user: sessionUser } = useAuthSession();
@@ -86,25 +96,17 @@ export function RequestHomeScreen({
     diditStatus !== 'dni_verified' &&
     !isIdentityVerified(diditStatus);
 
-  const recentRoutes =
-    historyData?.items.slice(0, 2).map((trip) => ({
-      id: trip.id,
-      from: trip.origin,
-      to: trip.destination,
-      subtitle: `${trip.date} · ${trip.departureTime}`,
-      price: `${trip.currency} ${trip.price.toLocaleString('es-AR')}`,
-    })) ?? [];
-
-  const upcomingTrips =
-    upcomingData?.items.map((trip) => ({
-      id: trip.id,
-      title: `Viaje a ${trip.destination}`,
-      subtitle: `${trip.date} · ${trip.departureTime}`,
-      detail: `${trip.driverName ?? 'Conductor'} · ${trip.origin} → ${trip.destination}`,
-      price: `${trip.currency} ${trip.price.toLocaleString('es-AR')}`,
-      status: trip.status === 'upcoming' ? 'CONFIRMADO' : trip.status.toUpperCase(),
-      statusVariant: 'success' as const,
-    })) ?? [];
+  const upcomingTrips = upcomingData?.items ?? [];
+  const latestCompletedTrip =
+    historyData?.items.find((trip) => trip.status === 'completed') ?? null;
+  const latestTrips = latestCompletedTrip
+    ? [
+        latestCompletedTrip,
+        ...((historyData?.items ?? [])
+          .filter((trip) => trip.id !== latestCompletedTrip.id)
+          .slice(0, 1) ?? []),
+      ]
+    : (historyData?.items.slice(0, 2) ?? []);
 
   const handleCloseSheet = (): void => {
     setActiveSheet(null);
@@ -179,8 +181,8 @@ export function RequestHomeScreen({
           paddingTop: topGlassScrollPaddingTop(insets.top),
           paddingHorizontal: 24,
           gap: 16,
-          paddingBottom: showBottomNav
-            ? Math.max(insets.bottom, 16) + 112
+          paddingBottom: shouldReserveBottomTabSpace
+            ? getBottomTabScrollPadding(insets.bottom, 12)
             : Math.max(insets.bottom, 16) + 32,
         }}
       >
@@ -223,10 +225,40 @@ export function RequestHomeScreen({
                   description="Estamos revisando tus documentos. Te avisamos cuando tu cuenta esté lista para viajar."
                 />
               ) : null}
+
+              {upcomingTrips.length > 0 ? (
+                <RequestTripSection title="Próximos viajes" meta="Confirmados">
+                  {upcomingTrips.map((trip) => (
+                    <RequestUpcomingTripBanner
+                      key={trip.id}
+                      trip={trip}
+                      onPress={() => router.push(`/trips/${trip.id}`)}
+                    />
+                  ))}
+                </RequestTripSection>
+              ) : null}
+
+              {latestTrips.length > 0 ? (
+                <RequestTripSection title="Últimos viajes" meta="Recientes">
+                  {latestTrips.map((trip) =>
+                    trip.status === 'completed' && trip.pendingPassengerReview ? (
+                      <RequestCompletedTripBanner
+                        key={trip.id}
+                        trip={trip}
+                        onPress={() => router.push(`/request/rating?tripId=${trip.id}`)}
+                      />
+                    ) : (
+                      <RequestLatestTripBanner
+                        key={trip.id}
+                        trip={trip}
+                        onPress={() => router.push(`/trips/${trip.id}`)}
+                      />
+                    ),
+                  )}
+                </RequestTripSection>
+              ) : null}
             </View>
           }
-          recentRoutes={recentRoutes}
-          upcomingTrips={upcomingTrips}
           onOriginPress={() => setActiveSheet('origin')}
           onDestinationPress={() => setActiveSheet('destination')}
           onDatePress={() => setActiveSheet('date')}

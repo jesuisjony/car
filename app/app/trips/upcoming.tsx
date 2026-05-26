@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppHeader } from '../../src/components/AppHeader';
 
 import { TopGlassScrollOverlay, topGlassScrollPaddingTop } from '../../src/components/GlassChrome';
+import { getBottomTabScrollPadding } from '../../src/components/layout/BottomTabScrollSpacer';
 import { useTripsUpcoming } from '../../src/lib/trips';
 
 export default function TripsUpcomingScreen(): JSX.Element {
@@ -19,7 +20,7 @@ export default function TripsUpcomingScreen(): JSX.Element {
         style={{ flex: 1 }}
         contentContainerStyle={{
           paddingTop: topGlassScrollPaddingTop(insets.top),
-          paddingBottom: Math.max(insets.bottom, 16) + 100,
+          paddingBottom: getBottomTabScrollPadding(insets.bottom),
           paddingHorizontal: 24,
           gap: 16,
         }}

@@ -1,9 +1,9 @@
 import { useRouter } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Icon, SearchCard, SegmentedControl, UpcomingTripCard, UserGreeting } from '@car/ui';
+import { Icon, SearchCard, SegmentedControl, UserGreeting } from '@car/ui';
 
 import { useAuthSession } from '../../lib/auth';
 import { useDriverDashboard } from '../../lib/driver';
@@ -17,6 +17,7 @@ import { getFirstName, useCurrentUser } from '../../lib/user';
 import { useFlowProgressStore } from '../../store/flowProgress';
 import { useOfferFormStore } from '../../store/offerForm';
 import { TopGlassScrollOverlay, topGlassScrollPaddingTop } from '../GlassChrome';
+import { getBottomTabScrollPadding } from '../layout/BottomTabScrollSpacer';
 import {
   RequestBottomNav,
   RequestBottomSheet,
@@ -24,20 +25,18 @@ import {
 } from '../request/PaperRequestFlow';
 import { CalendarSheet, DestinationSheet, OriginSheet } from '../request/RequestSheets';
 import { offerColors } from './PaperOfferFlow';
+import { LatestTripBanner, NextTripBanner, OfferTripSection } from './OfferTripBanners';
 
 const DEFAULT_ORIGIN = 'Buenos Aires';
 
 type OfferSheet = 'origin' | 'destination' | 'date' | null;
 
 type OfferHomeScreenProps = {
+  reserveBottomTabSpace?: boolean;
   showBottomNav?: boolean;
   testID?: string;
   onRequestModePress?: () => void;
 };
-
-function formatCurrency(currency: string | undefined, value: number | undefined): string {
-  return `${currency ?? 'ARS'} ${(value ?? 0).toLocaleString('es-AR')}`;
-}
 
 function formatShortDate(value: Date): string {
   return `${value.getDate().toString().padStart(2, '0')}/${(value.getMonth() + 1)
@@ -58,10 +57,12 @@ function formatHomeDateLabel(value: string): string {
 }
 
 export function OfferHomeScreen({
+  reserveBottomTabSpace,
   showBottomNav = true,
   testID,
   onRequestModePress,
 }: OfferHomeScreenProps): JSX.Element {
+  const shouldReserveBottomTabSpace = reserveBottomTabSpace ?? showBottomNav;
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { user: sessionUser } = useAuthSession();
@@ -89,21 +90,24 @@ export function OfferHomeScreen({
   const nextAction = dashboard?.profile.nextAction ?? 'create_driver_profile';
   const diditIncomplete = Boolean(sessionUserId && incompleteDiditUserIds.includes(sessionUserId));
 
-  const upcomingTrips = useMemo(
-    () =>
-      (dashboard?.trips.upcoming ?? []).slice(0, 2).map((trip) => ({
-        id: trip.id,
-        title: `${trip.origin} → ${trip.destination}`,
-        subtitle: `${trip.date} · ${trip.departureTime}`,
-        detail: `${trip.seats - trip.availableSeats} pasajeros · ${trip.availableSeats} libres`,
-        price: formatCurrency(trip.currency, trip.price),
-        status: trip.status === 'upcoming' ? 'PUBLICADO' : trip.status.toUpperCase(),
-        statusVariant: 'info' as const,
-      })),
-    [dashboard?.trips.upcoming],
-  );
+  const upcomingTrips = dashboard?.trips.upcoming ?? [];
+  const upcomingTripBanners = [...upcomingTrips].sort((left, right) => {
+    const leftPriority =
+      (left.pendingRequestCount ?? 0) > 0
+        ? 0
+        : left.status === 'full' || left.availableSeats === 0
+          ? 1
+          : 2;
+    const rightPriority =
+      (right.pendingRequestCount ?? 0) > 0
+        ? 0
+        : right.status === 'full' || right.availableSeats === 0
+          ? 1
+          : 2;
 
-  const completedTrips = dashboard?.trips.completed ?? [];
+    return leftPriority - rightPriority;
+  });
+  const latestCompletedTrip = dashboard?.trips.completed[0] ?? null;
 
   const handleCloseSheet = (): void => {
     setActiveSheet(null);
@@ -241,12 +245,17 @@ export function OfferHomeScreen({
     <View testID={testID} style={styles.screen}>
       <ScrollView
         style={{ flex: 1 }}
+        nestedScrollEnabled
+        keyboardShouldPersistTaps="handled"
+        scrollEventThrottle={16}
+        showsVerticalScrollIndicator={false}
         contentContainerStyle={{
           paddingTop: topGlassScrollPaddingTop(insets.top),
           paddingHorizontal: 24,
           gap: 16,
-          paddingBottom: showBottomNav
-            ? Math.max(insets.bottom, 16) + 112
+          flexGrow: 1,
+          paddingBottom: shouldReserveBottomTabSpace
+            ? getBottomTabScrollPadding(insets.bottom, 12)
             : Math.max(insets.bottom, 16) + 32,
         }}
       >
@@ -320,37 +329,25 @@ export function OfferHomeScreen({
 
         {banner}
 
-        {upcomingTrips.length > 0 ? (
-          <UpcomingTripCard
-            trips={upcomingTrips}
-            onTripPress={() => router.push('/offer/upcoming-trip')}
-          />
+        {upcomingTripBanners.length > 0 ? (
+          <OfferTripSection title="Próximos viajes" meta="Estados clave">
+            {upcomingTripBanners.map((trip) => (
+              <NextTripBanner
+                key={trip.id}
+                trip={trip}
+                onPress={() => router.push('/offer/upcoming-trip')}
+              />
+            ))}
+          </OfferTripSection>
         ) : null}
 
-        {completedTrips.length > 0 ? (
-          <View style={styles.completedSection}>
-            <View style={styles.sectionHeader}>
-              <Text style={styles.sectionTitle}>Últimos viajes</Text>
-              <Text style={styles.sectionAction}>Demo</Text>
-            </View>
-            <View style={styles.completedCard}>
-              {completedTrips.slice(0, 3).map((trip) => (
-                <View key={trip.id} style={styles.completedRow}>
-                  <View style={styles.completedCopy}>
-                    <Text style={styles.completedTitle}>
-                      {trip.origin} → {trip.destination}
-                    </Text>
-                    <Text style={styles.completedMeta}>
-                      {trip.date} · {trip.seats} pasajeros
-                    </Text>
-                  </View>
-                  <Text style={styles.completedPrice}>
-                    {formatCurrency(trip.currency, trip.price)}
-                  </Text>
-                </View>
-              ))}
-            </View>
-          </View>
+        {latestCompletedTrip ? (
+          <OfferTripSection title="Últimos viajes" meta="Último cobro">
+            <LatestTripBanner
+              trip={latestCompletedTrip}
+              onPress={() => router.push('/trips/history')}
+            />
+          </OfferTripSection>
         ) : null}
       </ScrollView>
 
@@ -439,65 +436,6 @@ const styles = StyleSheet.create({
     color: 'rgba(255,255,255,0.72)',
     fontFamily: 'PlusJakartaSans-Medium',
     fontSize: 13,
-    lineHeight: 18,
-  },
-  completedSection: {
-    gap: 10,
-  },
-  sectionHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  sectionTitle: {
-    color: offerColors.primary,
-    fontFamily: 'PlusJakartaSans-Black',
-    fontSize: 20,
-    lineHeight: 25,
-  },
-  sectionAction: {
-    color: offerColors.secondary,
-    fontFamily: 'PlusJakartaSans-Bold',
-    fontSize: 13,
-    lineHeight: 17,
-  },
-  completedCard: {
-    overflow: 'hidden',
-    borderWidth: 1,
-    borderColor: offerColors.border,
-    borderRadius: 20,
-    backgroundColor: offerColors.surface,
-    paddingHorizontal: 16,
-  },
-  completedRow: {
-    minHeight: 66,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 14,
-    borderBottomWidth: 1,
-    borderBottomColor: offerColors.border,
-  },
-  completedCopy: {
-    flex: 1,
-    gap: 3,
-  },
-  completedTitle: {
-    color: offerColors.primary,
-    fontFamily: 'PlusJakartaSans-ExtraBold',
-    fontSize: 15,
-    lineHeight: 20,
-  },
-  completedMeta: {
-    color: offerColors.secondary,
-    fontFamily: 'PlusJakartaSans-Medium',
-    fontSize: 12,
-    lineHeight: 16,
-  },
-  completedPrice: {
-    color: offerColors.primary,
-    fontFamily: 'PlusJakartaSans-Black',
-    fontSize: 14,
     lineHeight: 18,
   },
 });

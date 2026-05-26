@@ -9,6 +9,7 @@ import {
   TopGlassScrollOverlay,
   topGlassScrollPaddingTop,
 } from '../../../src/components/GlassChrome';
+import { getBottomTabScrollPadding } from '../../../src/components/layout/BottomTabScrollSpacer';
 import { signOut, useAuthSession } from '../../../src/lib/auth';
 import { startDiditVerification } from '../../../src/lib/diditSdk';
 import {
@@ -170,7 +171,7 @@ export default function ProfileTab(): JSX.Element {
         style={{ flex: 1 }}
         contentContainerStyle={{
           paddingTop: topGlassScrollPaddingTop(insets.top),
-          paddingBottom: Math.max(insets.bottom, 16) + 100,
+          paddingBottom: getBottomTabScrollPadding(insets.bottom),
           paddingHorizontal: 20,
           gap: 16,
         }}
