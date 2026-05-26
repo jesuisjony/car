@@ -12,6 +12,8 @@ export const floatingBottomSheetMetrics = {
 export const floatingBottomSheetGlassMetrics = {
   blurIntensity: 20,
   overlayColor: 'rgba(255, 255, 255, 0.58)',
+  androidFallbackColor: 'rgba(248, 246, 240, 0.94)',
+  androidOverlayColor: 'rgba(255, 255, 255, 0.08)',
   borderColor: 'rgba(229, 227, 217, 0.88)',
 } as const;
 

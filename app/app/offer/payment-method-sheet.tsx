@@ -1,4 +1,5 @@
 import { useRouter } from 'expo-router';
+import { useEffect } from 'react';
 import { Text, View } from 'react-native';
 
 import {
@@ -8,6 +9,7 @@ import {
   offerColors,
 } from '../../src/components/offer/PaperOfferFlow';
 import { useOfferStep } from '../../src/hooks/useFlowStep';
+import { useCarBooleanFeatureFlag } from '../../src/lib/analytics';
 
 const paymentOptions = [
   { label: 'Agregar tarjeta', href: '/offer/add-card-sheet' },
@@ -16,7 +18,42 @@ const paymentOptions = [
 
 export default function OfferPaymentMethodSheetScreen(): JSX.Element {
   const router = useRouter();
+  const freeDriverRidePosting = useCarBooleanFeatureFlag('freeDriverRidePosting');
   useOfferStep('payment-method-sheet');
+
+  useEffect(() => {
+    if (freeDriverRidePosting) {
+      router.replace('/offer/pickup-review');
+    }
+  }, [freeDriverRidePosting, router]);
+
+  if (freeDriverRidePosting) {
+    return (
+      <OfferBottomSheet
+        title="Publicación gratis"
+        description="No necesitás agregar métodos de pago para publicar este viaje."
+        footer={
+          <OfferButton onPress={() => router.replace('/offer/pickup-review')}>
+            Continuar
+          </OfferButton>
+        }
+      >
+        <OfferCard style={{ gap: 8 }}>
+          <Text
+            style={{
+              color: offerColors.secondary,
+              fontFamily: 'PlusJakartaSans-Regular',
+              fontSize: 13,
+              lineHeight: 18,
+            }}
+          >
+            En el futuro, cobrar la tarifa de servicio nos va a ayudar a mantener la app
+            funcionando.
+          </Text>
+        </OfferCard>
+      </OfferBottomSheet>
+    );
+  }
 
   return (
     <OfferBottomSheet

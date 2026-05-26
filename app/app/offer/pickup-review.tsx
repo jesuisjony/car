@@ -21,6 +21,7 @@ import {
   triggerDiditDriverLicenseVerification,
 } from '../../src/lib/identityVerification';
 import { formatLocalizedCurrencyAmount } from '../../src/lib/priceFormat';
+import { createRide } from '../../src/lib/rides';
 import { useCurrentUser } from '../../src/lib/user';
 import { useOfferFormStore } from '../../src/store/offerForm';
 
@@ -32,6 +33,59 @@ function formatBaggageSummary(baggage: LuggageCapacity): string {
   ].filter((part): part is string => part != null);
 
   return parts.length > 0 ? parts.join(' · ') : 'Sin equipaje';
+}
+
+function parseShortDate(value: string): Date | null {
+  const [dayValue, monthValue, yearValue] = value.split('/');
+  const day = Number(dayValue);
+  const month = Number(monthValue);
+  const year = Number(yearValue);
+
+  if (!Number.isInteger(day) || !Number.isInteger(month) || !Number.isInteger(year)) {
+    return null;
+  }
+
+  const fullYear = year < 100 ? 2000 + year : year;
+  const date = new Date(fullYear, month - 1, day);
+
+  if (date.getFullYear() !== fullYear || date.getMonth() !== month - 1 || date.getDate() !== day) {
+    return null;
+  }
+
+  return date;
+}
+
+function buildDepartureAt(date: string, time: string): string | null {
+  const departure = parseShortDate(date);
+  const [hoursValue, minutesValue] = time.split(':');
+  const hours = Number(hoursValue);
+  const minutes = Number(minutesValue);
+
+  if (
+    !departure ||
+    !Number.isInteger(hours) ||
+    !Number.isInteger(minutes) ||
+    hours < 0 ||
+    hours > 23 ||
+    minutes < 0 ||
+    minutes > 59
+  ) {
+    return null;
+  }
+
+  departure.setHours(hours, minutes, 0, 0);
+
+  return departure.toISOString();
+}
+
+function priceToCents(value: string): number | null {
+  const amount = Number(value);
+
+  if (!Number.isFinite(amount) || amount <= 0) {
+    return null;
+  }
+
+  return Math.round(amount * 100);
 }
 
 export default function OfferPickupReviewScreen(): JSX.Element {
@@ -79,7 +133,27 @@ export default function OfferPickupReviewScreen(): JSX.Element {
       ];
 
       if (activeMissingRequirements.length === 0) {
-        router.replace('/offer/review-pending');
+        const departureAt = buildDepartureAt(date, time);
+        const seatPriceArsCents = priceToCents(price);
+
+        if (!origin.trim() || !destination.trim() || !departureAt || !seatPriceArsCents) {
+          Alert.alert(
+            'Revisá los datos del viaje',
+            'Necesitamos origen, destino, fecha, hora y precio para publicarlo.',
+          );
+          return;
+        }
+
+        await createRide({
+          originCity: origin.trim(),
+          destinationCity: destination.trim(),
+          departureAt,
+          availableSeats: seats,
+          luggageCapacity: baggage,
+          seatPriceArsCents,
+        });
+
+        router.replace('/offer/review-pending?result=trip-created');
         return;
       }
 
@@ -103,7 +177,7 @@ export default function OfferPickupReviewScreen(): JSX.Element {
       router.replace('/offer/review-pending');
     } catch (error) {
       Alert.alert(
-        'No pudimos abrir la verificación',
+        'No pudimos publicar el viaje',
         error instanceof Error ? error.message : 'Intentá de nuevo en unos minutos.',
       );
     } finally {
@@ -138,7 +212,12 @@ export default function OfferPickupReviewScreen(): JSX.Element {
             </View>
             <View style={styles.priceBadge}>
               <Text style={styles.priceLabel}>POR PASAJERO</Text>
-              <Text style={styles.priceValue}>{formatLocalizedCurrencyAmount('ARS', price)}</Text>
+              <View style={styles.priceValueRow}>
+                <Text style={styles.priceValue}>{formatLocalizedCurrencyAmount('ARS', price)}</Text>
+                <View style={styles.freePill}>
+                  <Text style={styles.freePillText}>Free</Text>
+                </View>
+              </View>
             </View>
           </View>
 
@@ -288,12 +367,31 @@ const styles = StyleSheet.create({
     fontSize: 9,
     lineHeight: 12,
   },
+  priceValueRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
+  },
   priceValue: {
-    color: offerColors.primary,
+    color: offerColors.secondary,
     fontFamily: 'PlusJakartaSans-Black',
-    fontSize: 16,
+    fontSize: 14,
     fontWeight: '900',
-    lineHeight: 21,
+    lineHeight: 19,
+    textDecorationLine: 'line-through',
+  },
+  freePill: {
+    borderRadius: 999,
+    backgroundColor: offerColors.action,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+  },
+  freePillText: {
+    color: offerColors.surface,
+    fontFamily: 'PlusJakartaSans-Black',
+    fontSize: 10,
+    fontWeight: '900',
+    lineHeight: 13,
   },
   divider: {
     height: 1,
