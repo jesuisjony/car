@@ -290,8 +290,9 @@ Light mode is the default and primary product expression.
 
 ## 3. Dark Mode
 
-Dark mode is not a design priority for the first pass. If required later, keep
-the same restraint: warm black surfaces, off-white text, and the same accent.
+Dark mode is active in the app and should keep the same restraint as light
+mode: warm black surfaces, off-white text, and the same accent for selected
+states and small signals. Users can choose System, Light, or Dark from Perfil.
 
 | Token                 | Hex       | Notes                |
 | --------------------- | --------- | -------------------- |

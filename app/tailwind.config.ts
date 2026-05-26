@@ -61,9 +61,18 @@ const config: Config = {
         bg: '#F8F6F0',
         surface: '#FFFFFF',
         muted: '#F1EFE7',
-        // Dark mode tokens removed until dark mode is designed.
-        // 'bg-dark': '#151512',
-        // 'surface-dark': '#20201C',
+        dark: {
+          bg: '#151512',
+          surface: '#20201C',
+          elevated: '#27261F',
+          muted: '#2E2D27',
+          border: '#3A3830',
+          primary: '#F8F6F0',
+          secondary: '#D6D2C8',
+          tertiary: '#A9A59A',
+          inverse: '#111111',
+          action: '#F8F6F0',
+        },
       },
       fontSize: {
         display: [

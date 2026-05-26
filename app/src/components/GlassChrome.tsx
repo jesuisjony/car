@@ -1,7 +1,17 @@
 import { BlurView } from 'expo-blur';
 import type { PropsWithChildren } from 'react';
-import { Platform, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import {
+  Platform,
+  StyleSheet,
+  Text,
+  useColorScheme as useNativeColorScheme,
+  View,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { resolveThemeMode, useThemeStore } from '../store/theme';
 
 type GlassSurfaceProps = PropsWithChildren<{
   className?: string;
@@ -13,29 +23,46 @@ type GlassSurfaceProps = PropsWithChildren<{
 
 const isAndroid = Platform.OS === 'android';
 
+function useResolvedTheme(): 'light' | 'dark' {
+  const mode = useThemeStore((state) => state.mode);
+  const systemScheme = useNativeColorScheme();
+  return resolveThemeMode(mode, systemScheme);
+}
+
 export function GlassSurface({
   children,
   className,
-  fallbackColor = 'rgba(248, 246, 240, 0.76)',
+  fallbackColor,
   intensity = 48,
-  overlayColor = 'rgba(255, 255, 255, 0.22)',
+  overlayColor,
   style,
 }: GlassSurfaceProps): JSX.Element {
+  const resolvedTheme = useResolvedTheme();
+  const isDark = resolvedTheme === 'dark';
+  const resolvedFallbackColor =
+    fallbackColor ?? (isDark ? 'rgba(32, 32, 28, 0.9)' : 'rgba(248, 246, 240, 0.76)');
+  const resolvedOverlayColor =
+    overlayColor ?? (isDark ? 'rgba(248, 246, 240, 0.06)' : 'rgba(255, 255, 255, 0.22)');
+
   return (
     <View className={className} style={[styles.surface, style]}>
       {isAndroid ? (
         <View
           pointerEvents="none"
-          style={[StyleSheet.absoluteFill, { backgroundColor: fallbackColor }]}
+          style={[StyleSheet.absoluteFill, { backgroundColor: resolvedFallbackColor }]}
         />
       ) : (
-        <BlurView intensity={intensity} tint="light" style={StyleSheet.absoluteFill} />
+        <BlurView
+          intensity={intensity}
+          tint={isDark ? 'dark' : 'light'}
+          style={StyleSheet.absoluteFill}
+        />
       )}
       <View
         pointerEvents="none"
         style={[
           StyleSheet.absoluteFill,
-          { backgroundColor: isAndroid ? 'transparent' : overlayColor },
+          { backgroundColor: isAndroid ? 'transparent' : resolvedOverlayColor },
         ]}
       />
       {children}
@@ -61,23 +88,40 @@ export function TopGlassScrollOverlay({
   titleTestID,
 }: TopGlassScrollOverlayProps): JSX.Element {
   const insets = useSafeAreaInsets();
+  const resolvedTheme = useResolvedTheme();
+  const isDark = resolvedTheme === 'dark';
   const chromeHeight = height ?? topGlassChromeHeight;
 
   return (
     <View pointerEvents="none" style={[styles.topOverlay, { height: insets.top + chromeHeight }]}>
       {isAndroid ? (
-        <View style={[StyleSheet.absoluteFill, styles.androidTopFill]} />
+        <View
+          style={[
+            StyleSheet.absoluteFill,
+            isDark ? styles.androidTopFillDark : styles.androidTopFill,
+          ]}
+        />
       ) : (
-        <BlurView intensity={34} tint="light" style={StyleSheet.absoluteFill} />
+        <BlurView intensity={34} tint={isDark ? 'dark' : 'light'} style={StyleSheet.absoluteFill} />
       )}
-      <View style={isAndroid ? styles.androidTopTint : styles.topTint} />
-      <View style={styles.topBorder} />
+      <View
+        style={
+          isAndroid
+            ? isDark
+              ? styles.androidTopTintDark
+              : styles.androidTopTint
+            : isDark
+              ? styles.topTintDark
+              : styles.topTint
+        }
+      />
+      <View style={isDark ? styles.topBorderDark : styles.topBorder} />
       {title ? (
         <View style={[styles.topTitleRow, { height: chromeHeight }]}>
           <Text
             testID={titleTestID}
             numberOfLines={1}
-            className="text-center text-[17px] font-bold text-primary-600"
+            className="text-center text-[17px] font-bold text-primary-600 dark:text-dark-primary"
             style={styles.topTitle}
           >
             {title}
@@ -95,6 +139,9 @@ const styles = StyleSheet.create({
   androidTopFill: {
     backgroundColor: 'rgba(248, 246, 240, 0.74)',
   },
+  androidTopFillDark: {
+    backgroundColor: 'rgba(21, 21, 18, 0.82)',
+  },
   topOverlay: {
     position: 'absolute',
     top: 0,
@@ -107,9 +154,17 @@ const styles = StyleSheet.create({
     ...StyleSheet.absoluteFillObject,
     backgroundColor: 'rgba(248, 246, 240, 0.16)',
   },
+  topTintDark: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(21, 21, 18, 0.24)',
+  },
   androidTopTint: {
     ...StyleSheet.absoluteFillObject,
     backgroundColor: 'rgba(255, 255, 255, 0.2)',
+  },
+  androidTopTintDark: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(21, 21, 18, 0.44)',
   },
   topBorder: {
     position: 'absolute',
@@ -118,6 +173,14 @@ const styles = StyleSheet.create({
     bottom: 0,
     height: StyleSheet.hairlineWidth,
     backgroundColor: 'rgba(255, 255, 255, 0.52)',
+  },
+  topBorderDark: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    height: StyleSheet.hairlineWidth,
+    backgroundColor: 'rgba(58, 56, 48, 0.84)',
   },
   topTitleRow: {
     position: 'absolute',

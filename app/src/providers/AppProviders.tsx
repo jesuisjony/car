@@ -7,18 +7,21 @@ import { AppAnalyticsProvider } from '../lib/analytics';
 import { queryClient } from '../lib/queryClient';
 import { AppOverlayProvider } from './AppOverlayProvider';
 import { PostHogScreenTracker } from './PostHogScreenTracker';
+import { ThemeProvider } from './ThemeProvider';
 
 export function AppProviders({ children }: PropsWithChildren): JSX.Element {
   return (
     <SafeAreaProvider>
-      <AppAnalyticsProvider>
-        <PostHogScreenTracker />
-        <QueryClientProvider client={queryClient}>
-          <KeyboardDismissRoot>
-            <AppOverlayProvider>{children}</AppOverlayProvider>
-          </KeyboardDismissRoot>
-        </QueryClientProvider>
-      </AppAnalyticsProvider>
+      <ThemeProvider>
+        <AppAnalyticsProvider>
+          <PostHogScreenTracker />
+          <QueryClientProvider client={queryClient}>
+            <KeyboardDismissRoot>
+              <AppOverlayProvider>{children}</AppOverlayProvider>
+            </KeyboardDismissRoot>
+          </QueryClientProvider>
+        </AppAnalyticsProvider>
+      </ThemeProvider>
     </SafeAreaProvider>
   );
 }

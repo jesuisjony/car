@@ -192,16 +192,23 @@ export function SearchCard({
   const renderCornerPillContent = () => (
     <>
       <Animated.View style={busIconAnimatedStyle}>
-        <Icon name="bus" size={14} className="text-gray-800" strokeWidth={2.5} />
+        <Icon
+          name="bus"
+          size={14}
+          className="text-gray-800 dark:text-dark-primary"
+          strokeWidth={2.5}
+        />
       </Animated.View>
       <Animated.View style={cornerPillLabelAnimatedStyle}>
-        <Text className="text-[12px] font-extrabold text-gray-800">{cornerPillLabel}</Text>
+        <Text className="text-[12px] font-extrabold text-gray-800 dark:text-dark-primary">
+          {cornerPillLabel}
+        </Text>
       </Animated.View>
     </>
   );
 
   return (
-    <View className="gap-stack-sm rounded-[20px] border border-gray-200 bg-surface p-card shadow-card">
+    <View className="gap-stack-sm rounded-[20px] border border-gray-200 bg-surface p-card shadow-card dark:border-dark-border dark:bg-dark-surface">
       {cornerPillLabel ? (
         <View className="flex-row justify-end">
           <View
@@ -218,7 +225,7 @@ export function SearchCard({
               }
             }}
           >
-            <View className="h-8 flex-row items-center gap-1.5 rounded-full border border-gray-200 bg-accent-50 px-3">
+            <View className="h-8 flex-row items-center gap-1.5 rounded-full border border-gray-200 bg-accent-50 px-3 dark:border-dark-border dark:bg-dark-muted">
               {renderCornerPillContent()}
             </View>
           </View>
@@ -228,14 +235,14 @@ export function SearchCard({
                 accessibilityRole="button"
                 accessibilityLabel={cornerPillAccessibilityLabel ?? cornerPillLabel}
                 onPress={onCornerPillPress}
-                className="h-8 flex-row items-center gap-1.5 rounded-full border border-gray-200 bg-accent-50 px-3"
+                className="h-8 flex-row items-center gap-1.5 rounded-full border border-gray-200 bg-accent-50 px-3 dark:border-dark-border dark:bg-dark-muted"
               >
                 {renderCornerPillContent()}
               </Pressable>
             ) : (
               <View
                 accessibilityLabel={cornerPillAccessibilityLabel ?? cornerPillLabel}
-                className="h-8 flex-row items-center gap-1.5 rounded-full border border-gray-200 bg-accent-50 px-3"
+                className="h-8 flex-row items-center gap-1.5 rounded-full border border-gray-200 bg-accent-50 px-3 dark:border-dark-border dark:bg-dark-muted"
               >
                 {renderCornerPillContent()}
               </View>
@@ -250,20 +257,28 @@ export function SearchCard({
         <View className="flex-1 gap-4">
           <Pressable onPress={onOriginPress}>
             <View className="gap-0.5">
-              <Text className="text-[11px] font-bold uppercase text-gray-500">{originLabel}</Text>
-              <Text className="text-[19px] font-bold text-gray-800">{origin}</Text>
+              <Text className="text-[11px] font-bold uppercase text-gray-500 dark:text-dark-tertiary">
+                {originLabel}
+              </Text>
+              <Text className="text-[19px] font-bold text-gray-800 dark:text-dark-primary">
+                {origin}
+              </Text>
             </View>
           </Pressable>
 
-          <View className="h-px bg-gray-200" />
+          <View className="h-px bg-gray-200 dark:bg-dark-border" />
 
           <Pressable onPress={onDestinationPress}>
             <View className="gap-0.5 pt-1.5">
-              <Text className="text-[11px] font-bold uppercase text-gray-500">
+              <Text className="text-[11px] font-bold uppercase text-gray-500 dark:text-dark-tertiary">
                 {destinationLabel}
               </Text>
               <Text
-                className={`text-[19px] font-bold ${destination ? 'text-gray-800' : 'text-gray-400'}`}
+                className={`text-[19px] font-bold ${
+                  destination
+                    ? 'text-gray-800 dark:text-dark-primary'
+                    : 'text-gray-400 dark:text-dark-tertiary'
+                }`}
               >
                 {destination || '¿A dónde vas?'}
               </Text>
@@ -276,16 +291,25 @@ export function SearchCard({
       <View className="flex-row gap-2.5">
         <Pressable
           onPress={onDatePress}
-          className="h-10 flex-1 flex-row items-center justify-center gap-1.5 rounded-lg border border-gray-200 bg-accent-50"
+          className="h-10 flex-1 flex-row items-center justify-center gap-1.5 rounded-lg border border-gray-200 bg-accent-50 dark:border-dark-border dark:bg-dark-muted"
         >
-          <Icon name="calendar" size={16} className="text-gray-800" strokeWidth={2.5} />
-          <Text className="text-[13px] font-bold text-gray-800">{dateLabel}</Text>
+          <Icon
+            name="calendar"
+            size={16}
+            className="text-gray-800 dark:text-dark-primary"
+            strokeWidth={2.5}
+          />
+          <Text className="text-[13px] font-bold text-gray-800 dark:text-dark-primary">
+            {dateLabel}
+          </Text>
         </Pressable>
         <Pressable
           onPress={onSeatsPress}
-          className="h-10 flex-1 flex-row items-center justify-center rounded-lg border border-gray-200 bg-white"
+          className="h-10 flex-1 flex-row items-center justify-center rounded-lg border border-gray-200 bg-white dark:border-dark-border dark:bg-dark-muted"
         >
-          <Text className="text-[13px] font-bold text-gray-800">{seatsLabel}</Text>
+          <Text className="text-[13px] font-bold text-gray-800 dark:text-dark-primary">
+            {seatsLabel}
+          </Text>
         </Pressable>
       </View>
 

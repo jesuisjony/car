@@ -30,22 +30,23 @@ export function LabeledInputField({
     <View style={styles.container} className={joinClasses('gap-stack-sm', containerClassName)}>
       <Text
         style={styles.label}
-        className={joinClasses('text-small font-semibold text-gray-800', labelClassName)}
+        className={joinClasses(
+          'text-small font-semibold text-gray-800 dark:text-dark-primary',
+          labelClassName,
+        )}
       >
         {label}
       </Text>
 
       <TextInput
-        style={[
-          styles.input,
-          !editable ? styles.inputDisabled : null,
-          errorMessage ? styles.inputError : null,
-        ]}
+        style={[styles.input, errorMessage ? styles.inputError : null]}
         className={joinClasses(
-          'rounded-md border border-gray-200 bg-surface px-field py-3 text-body text-gray-800',
-          'placeholder:text-gray-400',
-          !editable ? 'bg-muted text-gray-500' : undefined,
-          errorMessage ? 'border-error' : 'focus:border-primary-700',
+          'rounded-md border border-gray-200 bg-surface px-field py-3 text-body text-gray-800 dark:border-dark-border dark:bg-dark-surface dark:text-dark-primary',
+          'placeholder:text-gray-400 dark:placeholder:text-dark-tertiary',
+          !editable
+            ? 'bg-muted text-gray-500 dark:bg-dark-muted dark:text-dark-tertiary'
+            : undefined,
+          errorMessage ? 'border-error' : 'focus:border-primary-700 dark:focus:border-dark-action',
           inputClassName,
         )}
         editable={editable}
@@ -53,7 +54,10 @@ export function LabeledInputField({
       />
 
       {helperText ? (
-        <Text style={styles.helperText} className="text-caption text-gray-500">
+        <Text
+          style={styles.helperText}
+          className="text-caption text-gray-500 dark:text-dark-tertiary"
+        >
           {helperText}
         </Text>
       ) : null}
@@ -67,7 +71,6 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   label: {
-    color: '#1C1C1C',
     fontSize: 14,
     lineHeight: 20,
     fontWeight: '600',
@@ -75,23 +78,15 @@ const styles = StyleSheet.create({
   input: {
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#E5E3D9',
-    backgroundColor: '#FFFFFF',
     paddingHorizontal: 12,
     paddingVertical: 12,
-    color: '#1C1C1C',
     fontSize: 16,
     lineHeight: 24,
-  },
-  inputDisabled: {
-    backgroundColor: '#F1EFE7',
-    color: '#8A8A8A',
   },
   inputError: {
     borderColor: '#A13D3D',
   },
   helperText: {
-    color: '#8A8A8A',
     fontSize: 12,
     lineHeight: 16,
     fontWeight: '500',

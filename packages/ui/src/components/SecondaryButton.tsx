@@ -61,7 +61,8 @@ export function SecondaryButton({
       ]}
       className={joinClasses(
         'items-center justify-center border border-gray-200 bg-surface active:bg-gray-50',
-        'disabled:bg-muted disabled:border-gray-200',
+        'dark:border-dark-border dark:bg-dark-surface dark:active:bg-dark-muted',
+        'disabled:bg-muted disabled:border-gray-200 dark:disabled:border-dark-border dark:disabled:bg-dark-muted',
         SIZE_CLASS_NAMES[size],
         className,
       )}
@@ -73,7 +74,7 @@ export function SecondaryButton({
         style={[styles.textBase, textSizeStyles[size], disabled ? styles.textDisabled : null]}
         className={joinClasses(
           'text-center font-semibold text-gray-800',
-          'disabled:text-gray-400',
+          'dark:text-dark-primary disabled:text-gray-400 dark:disabled:text-dark-tertiary',
           SIZE_TEXT_CLASS_NAMES[size],
           textClassName,
         )}
@@ -89,18 +90,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
-    borderColor: '#E5E3D9',
-    backgroundColor: '#FFFFFF',
   },
-  buttonDisabled: {
-    backgroundColor: '#F4F2EE',
-  },
+  buttonDisabled: {},
   textBase: {
-    color: '#1C1C1C',
     textAlign: 'center',
     fontWeight: '600',
   },
-  textDisabled: {
-    color: '#8A8A8A',
-  },
+  textDisabled: {},
 });

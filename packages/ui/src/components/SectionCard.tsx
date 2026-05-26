@@ -23,13 +23,16 @@ export function SectionCard({
     <View
       style={styles.card}
       className={joinClasses(
-        'rounded-2xl border border-gray-200 bg-surface p-card shadow-card',
+        'rounded-2xl border border-gray-200 bg-surface p-card shadow-card dark:border-dark-border dark:bg-dark-surface',
         className,
       )}
     >
       <Text
         style={styles.title}
-        className={joinClasses('mb-2 text-heading font-semibold text-gray-800', titleClassName)}
+        className={joinClasses(
+          'mb-2 text-heading font-semibold text-gray-800 dark:text-dark-primary',
+          titleClassName,
+        )}
       >
         {title}
       </Text>
@@ -44,8 +47,6 @@ const styles = StyleSheet.create({
   card: {
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: '#E5E3D9',
-    backgroundColor: '#FFFFFF',
     padding: 16,
     shadowColor: '#111111',
     shadowOffset: { width: 0, height: 4 },
@@ -55,7 +56,6 @@ const styles = StyleSheet.create({
   },
   title: {
     marginBottom: 8,
-    color: '#1C1C1C',
     fontSize: 20,
     lineHeight: 27,
     fontWeight: '600',

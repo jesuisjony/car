@@ -7,9 +7,9 @@ type RouteIndicatorProps = {
 };
 
 export function RouteIndicator({
-  originColor = 'bg-primary-700',
+  originColor = 'bg-primary-700 dark:bg-dark-action',
   destinationColor = 'bg-accent-200',
-  lineColor = 'bg-gray-200',
+  lineColor = 'bg-gray-200 dark:bg-dark-border',
 }: RouteIndicatorProps): JSX.Element {
   return (
     <View className="items-center pt-1.5">

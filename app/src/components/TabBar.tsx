@@ -1,9 +1,11 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useColorScheme as useNativeColorScheme } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon, getPressedFeedbackStyle } from '@car/ui';
 
 import { triggerNavItemHaptic } from '../lib/haptics';
+import { resolveThemeMode, useThemeStore } from '../store/theme';
 import { GlassSurface } from './GlassChrome';
 
 type TabConfig = {
@@ -60,6 +62,9 @@ const tabs: TabConfig[] = [
 export function TabBar(props: TabBarProps): JSX.Element {
   const { state, descriptors, navigation } = props;
   const insets = useSafeAreaInsets();
+  const mode = useThemeStore((store) => store.mode);
+  const systemScheme = useNativeColorScheme();
+  const isDark = resolveThemeMode(mode, systemScheme) === 'dark';
 
   return (
     <View
@@ -75,10 +80,10 @@ export function TabBar(props: TabBarProps): JSX.Element {
       }}
     >
       <GlassSurface
-        className="h-16 flex-row items-center justify-around overflow-hidden rounded-3xl border border-white/70"
-        fallbackColor="rgba(244, 241, 234, 0.94)"
+        className="h-16 flex-row items-center justify-around overflow-hidden rounded-3xl border border-white/70 dark:border-dark-border"
+        fallbackColor={isDark ? 'rgba(32, 32, 28, 0.94)' : 'rgba(244, 241, 234, 0.94)'}
         intensity={50}
-        overlayColor="rgba(255, 255, 255, 0.04)"
+        overlayColor={isDark ? 'rgba(248, 246, 240, 0.04)' : 'rgba(255, 255, 255, 0.04)'}
         style={styles.tabPill}
       >
         {state.routes.map((route, index) => {
@@ -120,7 +125,7 @@ export function TabBar(props: TabBarProps): JSX.Element {
               className="h-13 flex-1 items-center justify-center gap-1 rounded-2xl"
               style={({ pressed }) => [
                 styles.tabItem,
-                isFocused ? styles.tabItemActive : null,
+                isFocused ? (isDark ? styles.tabItemActiveDark : styles.tabItemActive) : null,
                 getPressedFeedbackStyle(pressed),
               ]}
             >
@@ -130,13 +135,19 @@ export function TabBar(props: TabBarProps): JSX.Element {
                     name={tab.iconName}
                     size={20}
                     strokeWidth={2}
-                    className={isFocused ? 'text-primary-600' : 'text-gray-500'}
+                    className={
+                      isFocused
+                        ? 'text-primary-600 dark:text-dark-primary'
+                        : 'text-gray-500 dark:text-dark-tertiary'
+                    }
                   />
                 </View>
                 <Text
                   numberOfLines={1}
                   className={`text-xs ${
-                    isFocused ? 'font-bold text-primary-600' : 'font-semibold text-gray-800'
+                    isFocused
+                      ? 'font-bold text-primary-600 dark:text-dark-primary'
+                      : 'font-semibold text-gray-800 dark:text-dark-secondary'
                   }`}
                   style={styles.tabLabel}
                 >
@@ -167,6 +178,10 @@ const styles = StyleSheet.create({
   tabItemActive: {
     backgroundColor: 'rgba(255, 255, 255, 0.72)',
     borderColor: 'rgba(255, 255, 255, 0.9)',
+  },
+  tabItemActiveDark: {
+    backgroundColor: 'rgba(248, 246, 240, 0.1)',
+    borderColor: 'rgba(248, 246, 240, 0.12)',
   },
   tabItemContent: {
     alignItems: 'center',

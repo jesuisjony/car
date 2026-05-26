@@ -32,8 +32,10 @@ export function TripResultCard({
   return (
     <Pressable
       onPress={onPress}
-      className={`flex-col rounded-[20px] bg-white p-4 ${
-        highlighted ? 'border-2 border-primary-700' : 'border border-gray-200'
+      className={`flex-col rounded-[20px] bg-white p-4 dark:bg-dark-surface ${
+        highlighted
+          ? 'border-2 border-primary-700 dark:border-dark-action'
+          : 'border border-gray-200 dark:border-dark-border'
       }`}
       style={{
         gap: 8,
@@ -50,19 +52,19 @@ export function TripResultCard({
           {/* Time column */}
           <View className="items-end" style={{ gap: 2, width: 58 }}>
             <Text
-              className="text-[17px] font-bold text-gray-800"
+              className="text-[17px] font-bold text-gray-800 dark:text-dark-primary"
               style={{ fontFamily: 'PlusJakartaSans-Black' }}
             >
               {departureTime}
             </Text>
             <Text
-              className="text-[13px] font-extrabold text-gray-500"
+              className="text-[13px] font-extrabold text-gray-500 dark:text-dark-tertiary"
               style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
             >
               {duration}
             </Text>
             <Text
-              className="text-[17px] font-bold text-gray-800"
+              className="text-[17px] font-bold text-gray-800 dark:text-dark-primary"
               style={{ fontFamily: 'PlusJakartaSans-Black' }}
             >
               {arrivalTime}
@@ -71,21 +73,21 @@ export function TripResultCard({
 
           {/* Route indicator */}
           <View className="items-center pt-1" style={{ width: 16 }}>
-            <View className="h-[11px] w-[11px] rounded-full border-[3px] border-primary-700 bg-white" />
-            <View className="h-11 w-0.5 bg-primary-700" />
-            <View className="h-[11px] w-[11px] rounded-full border-[3px] border-primary-700 bg-white" />
+            <View className="h-[11px] w-[11px] rounded-full border-[3px] border-primary-700 bg-white dark:border-dark-action dark:bg-dark-surface" />
+            <View className="h-11 w-0.5 bg-primary-700 dark:bg-dark-action" />
+            <View className="h-[11px] w-[11px] rounded-full border-[3px] border-primary-700 bg-white dark:border-dark-action dark:bg-dark-surface" />
           </View>
 
           {/* Origin/destination */}
           <View className="justify-between pt-px" style={{ height: 74 }}>
             <Text
-              className="text-base font-bold text-gray-800"
+              className="text-base font-bold text-gray-800 dark:text-dark-primary"
               style={{ fontFamily: 'PlusJakartaSans-Black' }}
             >
               {origin}
             </Text>
             <Text
-              className="text-base font-bold text-gray-800"
+              className="text-base font-bold text-gray-800 dark:text-dark-primary"
               style={{ fontFamily: 'PlusJakartaSans-Black' }}
             >
               {destination}
@@ -95,7 +97,7 @@ export function TripResultCard({
 
         {/* Price */}
         <Text
-          className="text-[21px] font-bold text-gray-900"
+          className="text-[21px] font-bold text-gray-900 dark:text-dark-primary"
           style={{ fontFamily: 'PlusJakartaSans-Black' }}
         >
           {price}
@@ -105,23 +107,23 @@ export function TripResultCard({
       {/* Driver row */}
       <View className="flex-row items-center justify-between">
         <Text
-          className="text-base font-bold text-gray-800"
+          className="text-base font-bold text-gray-800 dark:text-dark-primary"
           style={{ fontFamily: 'PlusJakartaSans-Black' }}
         >
           {driverName}
         </Text>
         <View className="flex-row" style={{ gap: 6 }}>
-          <View className="rounded-full bg-accent-50 px-2 py-0.5">
+          <View className="rounded-full bg-accent-50 px-2 py-0.5 dark:bg-accent-700">
             <Text
-              className="text-xs font-semibold text-gray-800"
+              className="text-xs font-semibold text-gray-800 dark:text-white"
               style={{ fontFamily: 'PlusJakartaSans-Black' }}
             >
               ★ {rating.toFixed(1)}
             </Text>
           </View>
-          <View className="rounded-full bg-gray-100 px-2 py-0.5">
+          <View className="rounded-full bg-gray-100 px-2 py-0.5 dark:bg-dark-muted">
             <Text
-              className="text-xs font-semibold text-gray-700"
+              className="text-xs font-semibold text-gray-700 dark:text-dark-secondary"
               style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
             >
               {seats} asiento{seats > 1 ? 's' : ''}
@@ -135,16 +137,16 @@ export function TripResultCard({
         <View className="flex-row flex-wrap" style={{ gap: 7 }}>
           {tags.map((tag, i) => {
             const bgMap = {
-              mint: 'bg-accent-50',
-              peach: 'bg-gray-50',
-              cream: 'bg-gray-100',
-              primary: 'bg-gray-50',
+              mint: 'bg-accent-50 dark:bg-accent-700',
+              peach: 'bg-gray-50 dark:bg-dark-muted',
+              cream: 'bg-gray-100 dark:bg-dark-muted',
+              primary: 'bg-gray-50 dark:bg-dark-muted',
             };
             const borderMap = {
-              mint: 'border-accent-200',
-              peach: 'border-gray-200',
-              cream: 'border-gray-200',
-              primary: 'border-gray-300',
+              mint: 'border-accent-200 dark:border-accent-700',
+              peach: 'border-gray-200 dark:border-dark-border',
+              cream: 'border-gray-200 dark:border-dark-border',
+              primary: 'border-gray-300 dark:border-dark-border',
             };
             return (
               <View
@@ -155,16 +157,16 @@ export function TripResultCard({
                 <View
                   className={`h-2.5 w-3 rounded-sm ${
                     tag.variant === 'mint'
-                      ? 'bg-accent-100 border border-accent-200'
+                      ? 'bg-accent-100 border border-accent-200 dark:bg-accent-200 dark:border-accent-300'
                       : tag.variant === 'peach'
-                        ? 'bg-gray-100 border border-gray-200'
+                        ? 'bg-gray-100 border border-gray-200 dark:bg-dark-elevated dark:border-dark-border'
                         : tag.variant === 'cream'
-                          ? 'bg-gray-100 border border-gray-200'
-                          : 'bg-gray-50 border border-gray-300'
+                          ? 'bg-gray-100 border border-gray-200 dark:bg-dark-elevated dark:border-dark-border'
+                          : 'bg-gray-50 border border-gray-300 dark:bg-dark-elevated dark:border-dark-border'
                   }`}
                 />
                 <Text
-                  className="text-[11px] font-semibold text-gray-800"
+                  className="text-[11px] font-semibold text-gray-800 dark:text-dark-primary"
                   style={{ fontFamily: 'PlusJakartaSans-Black' }}
                 >
                   {tag.label}
