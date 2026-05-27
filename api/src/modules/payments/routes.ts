@@ -3,9 +3,13 @@ import { Elysia, t } from 'elysia';
 import { verifyMercadoPagoWebhookSignature } from '@car/integrations';
 
 import { env } from '../../config/env';
-import { demoPaymentMethods, demoWallet } from '../../fixtures/demo-data';
+import { demoPaymentMethods } from '../../fixtures/demo-data';
 import { captureApiEvent } from '../../lib/analytics';
 import { auth } from '../auth/better-auth';
+import {
+  calculateDriverBalanceAmount,
+  getDriverDashboardSnapshot,
+} from '../driver/trip-summary.service';
 import { handleDlocalWebhook } from './dlocal.webhook.handler';
 import {
   createDriverPayout,
@@ -43,7 +47,23 @@ export const paymentsRoutes = new Elysia({ prefix: '/payments' })
       return status(401, { message: 'Unauthorized' });
     }
 
-    return { wallet: demoWallet };
+    const completedTrips = (await getDriverDashboardSnapshot(actorUserId)).completed;
+    const balance = calculateDriverBalanceAmount(completedTrips);
+
+    return {
+      wallet: {
+        balance,
+        currency: 'ARS',
+        transactions: completedTrips.map((trip) => ({
+          id: `driver-trip-${trip.id}`,
+          description: `Viaje ${trip.origin} - ${trip.destination}`,
+          amount: trip.revenueArs,
+          currency: 'ARS',
+          date: trip.date,
+          type: 'credit' as const,
+        })),
+      },
+    };
   })
   .get('/methods', async ({ request, status }) => {
     const actorUserId = await resolveSessionUserId(request);

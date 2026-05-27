@@ -13,6 +13,7 @@ import {
   offerColors,
 } from '../../src/components/offer/PaperOfferFlow';
 import { useOfferFormStore } from '../../src/store/offerForm';
+import { tDynamic } from '../../src/i18n';
 
 export default function OfferSeatsScreen(): JSX.Element {
   const router = useRouter();
@@ -37,11 +38,14 @@ export default function OfferSeatsScreen(): JSX.Element {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        <OfferHeader stepText="Paso 5 de 9" onBackPress={() => router.back()} />
+        <OfferHeader
+          stepText={tDynamic('offer.stepOf', { step: 5, total: 9 })}
+          onBackPress={() => router.back()}
+        />
         <OfferProgressBar step={5} total={9} />
         <OfferTitleBlock
-          title="¿Cuántos asientos ofrecés?"
-          subtitle="Contá el asiento delantero si lo querés compartir."
+          title={tDynamic('offer.seatsQuestion')}
+          subtitle={tDynamic('offer.seatsSubtitle')}
         />
 
         <OfferCard style={styles.card}>
@@ -66,7 +70,7 @@ export default function OfferSeatsScreen(): JSX.Element {
 
       <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 16) + 16 }]}>
         <PrimaryButton size="lg" onPress={handleContinue}>
-          Continuar
+          {tDynamic('common.continue')}
         </PrimaryButton>
       </View>
     </View>

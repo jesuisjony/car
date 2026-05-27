@@ -4,16 +4,18 @@ import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppHeader } from '../../src/components/AppHeader';
+import { usePlaceholderTextColor } from '../../src/lib/themeColors';
 
 export default function PaymentsBankDetailsScreen(): JSX.Element {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const placeholderTextColor = usePlaceholderTextColor();
   const [bank, setBank] = useState('');
   const [account, setAccount] = useState('');
 
   return (
     <ScrollView
-      className="flex-1 bg-cream-50"
+      className="flex-1 bg-cream-50 dark:bg-dark-bg"
       contentContainerStyle={{
         paddingTop: insets.top + 24,
         paddingBottom: Math.max(insets.bottom, 16) + 32,
@@ -26,13 +28,13 @@ export default function PaymentsBankDetailsScreen(): JSX.Element {
 
         <View style={{ gap: 8 }}>
           <Text
-            className="text-2xl font-black text-primary-600"
+            className="text-2xl font-black text-primary-600 dark:text-dark-primary"
             style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
           >
             Datos bancarios
           </Text>
           <Text
-            className="text-body text-gray-600"
+            className="text-body text-gray-600 dark:text-dark-secondary"
             style={{ fontFamily: 'PlusJakartaSans-Regular', lineHeight: 22 }}
           >
             Para recibir tus retiros de manera segura.
@@ -42,7 +44,7 @@ export default function PaymentsBankDetailsScreen(): JSX.Element {
         <View style={{ gap: 12 }}>
           <View style={{ gap: 4 }}>
             <Text
-              className="text-sm font-bold text-gray-600"
+              className="text-sm font-bold text-gray-600 dark:text-dark-secondary"
               style={{ fontFamily: 'PlusJakartaSans-Bold' }}
             >
               Banco
@@ -51,14 +53,14 @@ export default function PaymentsBankDetailsScreen(): JSX.Element {
               value={bank}
               onChangeText={setBank}
               placeholder="Ej: Santander"
-              className="h-[52px] rounded-xl border border-gray-200 bg-white px-4 text-base font-bold text-primary-600"
+              className="h-[52px] rounded-xl border border-gray-200 dark:border-dark-border bg-white dark:bg-dark-surface px-4 text-base font-bold text-primary-600 dark:text-dark-primary"
               style={{ fontFamily: 'PlusJakartaSans-Bold' }}
-              placeholderTextColor="#8A8A8A"
+              placeholderTextColor={placeholderTextColor}
             />
           </View>
           <View style={{ gap: 4 }}>
             <Text
-              className="text-sm font-bold text-gray-600"
+              className="text-sm font-bold text-gray-600 dark:text-dark-secondary"
               style={{ fontFamily: 'PlusJakartaSans-Bold' }}
             >
               CBU / Alias
@@ -67,9 +69,9 @@ export default function PaymentsBankDetailsScreen(): JSX.Element {
               value={account}
               onChangeText={setAccount}
               placeholder="Ej: 0000000000000000000000"
-              className="h-[52px] rounded-xl border border-gray-200 bg-white px-4 text-base font-bold text-primary-600"
+              className="h-[52px] rounded-xl border border-gray-200 dark:border-dark-border bg-white dark:bg-dark-surface px-4 text-base font-bold text-primary-600 dark:text-dark-primary"
               style={{ fontFamily: 'PlusJakartaSans-Bold' }}
-              placeholderTextColor="#8A8A8A"
+              placeholderTextColor={placeholderTextColor}
             />
           </View>
         </View>

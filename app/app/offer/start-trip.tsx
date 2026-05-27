@@ -8,6 +8,7 @@ import {
   OfferTitleBlock,
   offerColors,
 } from '../../src/components/offer/PaperOfferFlow';
+import { tDynamic } from '../../src/i18n';
 
 export default function OfferStartTripScreen(): JSX.Element {
   const router = useRouter();
@@ -17,7 +18,7 @@ export default function OfferStartTripScreen(): JSX.Element {
       centered
       footer={
         <OfferButton onPress={() => router.push('/offer/start-trip-detail')}>
-          Iniciar viaje ahora
+          {tDynamic('offer.startTripNow')}
         </OfferButton>
       }
     >
@@ -49,8 +50,8 @@ export default function OfferStartTripScreen(): JSX.Element {
         </View>
 
         <OfferTitleBlock
-          title="¿Empezamos?"
-          subtitle="Confirmá que estás en el punto de encuentro y que los pasajeros están listos."
+          title={tDynamic('offer.startTripQuestion')}
+          subtitle={tDynamic('offer.startTripSubtitle')}
           compact
         />
       </View>

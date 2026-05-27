@@ -13,33 +13,34 @@ import {
   offerColors,
 } from '../../src/components/offer/PaperOfferFlow';
 import { useOfferFormStore } from '../../src/store/offerForm';
+import { tDynamic } from '../../src/i18n';
 
 const maxLuggageCount = 20;
 
 type BaggageOption = {
   id: LuggageSize;
-  title: string;
-  description: string;
+  titleKey: string;
+  descriptionKey: string;
   iconName: Extract<IconName, 'backpack' | 'briefcase' | 'luggage'>;
 };
 
 const baggageOptions: BaggageOption[] = [
   {
     id: 'small',
-    title: 'Mochilas',
-    description: 'Bolsos chicos o equipaje que entra debajo del asiento.',
+    titleKey: 'offer.backpack',
+    descriptionKey: 'offer.backpackDesc',
     iconName: 'backpack',
   },
   {
     id: 'medium',
-    title: 'Valijas de cabina',
-    description: 'Carry-on o bolsos medianos para el baúl.',
+    titleKey: 'offer.carryOn',
+    descriptionKey: 'offer.carryOnDesc',
     iconName: 'briefcase',
   },
   {
     id: 'large',
-    title: 'Valijas grandes',
-    description: 'Equipaje grande que usa más espacio del baúl.',
+    titleKey: 'offer.largeSuitcase',
+    descriptionKey: 'offer.largeSuitcaseDesc',
     iconName: 'luggage',
   },
 ];
@@ -80,19 +81,22 @@ export default function OfferBaggageScreen(): JSX.Element {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        <OfferHeader stepText="Paso 7 de 9" onBackPress={() => router.back()} />
+        <OfferHeader
+          stepText={tDynamic('offer.stepOf', { step: 7, total: 9 })}
+          onBackPress={() => router.back()}
+        />
         <OfferProgressBar step={7} total={9} />
         <OfferTitleBlock
-          title="¿Cuánto equipaje aceptás?"
-          subtitle="Definí el espacio disponible por tipo. Los pasajeros lo ven antes de solicitar."
+          title={tDynamic('offer.baggageQuestion')}
+          subtitle={tDynamic('offer.baggageSubtitle')}
         />
 
         <View style={styles.sectionHeader}>
-          <Text style={styles.sectionLabel}>CAPACIDAD</Text>
+          <Text style={styles.sectionLabel}>{tDynamic('offer.capacityLabel')}</Text>
           <Text style={styles.sectionMeta}>
             {selectedTotal === 0
-              ? 'Sin equipaje'
-              : `${selectedTotal} pieza${selectedTotal === 1 ? '' : 's'}`}
+              ? tDynamic('offer.noBaggage')
+              : tDynamic('offer.luggagePiece', { count: selectedTotal })}
           </Text>
         </View>
 
@@ -101,6 +105,8 @@ export default function OfferBaggageScreen(): JSX.Element {
             const count = baggage[option.id];
             const decrementDisabled = count === 0;
             const incrementDisabled = count === maxLuggageCount;
+            const title = tDynamic(option.titleKey);
+            const description = tDynamic(option.descriptionKey);
 
             return (
               <View key={option.id} style={styles.row}>
@@ -113,13 +119,13 @@ export default function OfferBaggageScreen(): JSX.Element {
                   />
                 </View>
                 <View style={styles.rowTextGroup}>
-                  <Text style={styles.rowTitle}>{option.title}</Text>
-                  <Text style={styles.rowDescription}>{option.description}</Text>
+                  <Text style={styles.rowTitle}>{title}</Text>
+                  <Text style={styles.rowDescription}>{description}</Text>
                 </View>
                 <View style={styles.stepper}>
                   <Pressable
                     accessibilityRole="button"
-                    accessibilityLabel={`Restar ${option.title.toLowerCase()}`}
+                    accessibilityLabel={`${tDynamic('offer.decrease')} ${title.toLocaleLowerCase()}`}
                     disabled={decrementDisabled}
                     onPress={() =>
                       setBaggage((current) => updateLuggageCount(current, option.id, -1))
@@ -133,7 +139,7 @@ export default function OfferBaggageScreen(): JSX.Element {
                   </Text>
                   <Pressable
                     accessibilityRole="button"
-                    accessibilityLabel={`Sumar ${option.title.toLowerCase()}`}
+                    accessibilityLabel={`${tDynamic('offer.increase')} ${title.toLocaleLowerCase()}`}
                     disabled={incrementDisabled}
                     onPress={() =>
                       setBaggage((current) => updateLuggageCount(current, option.id, 1))
@@ -151,7 +157,7 @@ export default function OfferBaggageScreen(): JSX.Element {
 
       <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 16) + 16 }]}>
         <PrimaryButton size="lg" onPress={handleContinue}>
-          Continuar
+          {tDynamic('common.continue')}
         </PrimaryButton>
       </View>
     </View>

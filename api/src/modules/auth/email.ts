@@ -14,6 +14,127 @@ type SendAuthEmailInput = {
   tags?: AuthEmailTag[];
 };
 
+type AuthEmailLanguage = 'es-AR' | 'en-US' | 'pt-BR' | 'ru';
+
+type AuthEmailCopy = {
+  htmlLang: string;
+  greeting: {
+    named: string;
+    anonymous: string;
+  };
+  verification: {
+    subject: string;
+    heading: string;
+    body: string;
+    button: string;
+    fallback: string;
+    text: string;
+  };
+  resetPassword: {
+    subject: string;
+    heading: string;
+    body: string;
+    button: string;
+    fallback: string;
+    text: string;
+  };
+};
+
+const authEmailCopy: Record<AuthEmailLanguage, AuthEmailCopy> = {
+  'es-AR': {
+    htmlLang: 'es',
+    greeting: { named: 'Hola {{name}},', anonymous: 'Hola,' },
+    verification: {
+      subject: 'Verificá tu cuenta de Car',
+      heading: 'Verificá tu email',
+      body: 'Confirmá tu dirección de email para seguir configurando tu cuenta de Car.',
+      button: 'Verificar email',
+      fallback: 'Si el botón no funciona, copiá y pegá este enlace en tu navegador:',
+      text: 'Verificá tu email de Car abriendo este enlace:',
+    },
+    resetPassword: {
+      subject: 'Restablecé tu contraseña de Car',
+      heading: 'Restablecé tu contraseña',
+      body: 'Usá el enlace para crear una nueva contraseña para tu cuenta de Car.',
+      button: 'Restablecer contraseña',
+      fallback: 'Si el botón no funciona, copiá y pegá este enlace en tu navegador:',
+      text: 'Restablecé tu contraseña de Car abriendo este enlace:',
+    },
+  },
+  'en-US': {
+    htmlLang: 'en',
+    greeting: { named: 'Hi {{name}},', anonymous: 'Hi,' },
+    verification: {
+      subject: 'Verify your Car account',
+      heading: 'Verify your email',
+      body: 'Confirm your email address to keep setting up your Car account.',
+      button: 'Verify email',
+      fallback: 'If the button does not work, copy and paste this link into your browser:',
+      text: 'Verify your email for Car by opening this link:',
+    },
+    resetPassword: {
+      subject: 'Reset your Car password',
+      heading: 'Reset your password',
+      body: 'Use the link below to create a new password for your Car account.',
+      button: 'Reset password',
+      fallback: 'If the button does not work, copy and paste this link into your browser:',
+      text: 'Reset your Car password by opening this link:',
+    },
+  },
+  'pt-BR': {
+    htmlLang: 'pt-BR',
+    greeting: { named: 'Olá {{name}},', anonymous: 'Olá,' },
+    verification: {
+      subject: 'Verifique sua conta Car',
+      heading: 'Verifique seu email',
+      body: 'Confirme seu endereço de email para continuar configurando sua conta Car.',
+      button: 'Verificar email',
+      fallback: 'Se o botão não funcionar, copie e cole este link no navegador:',
+      text: 'Verifique seu email da Car abrindo este link:',
+    },
+    resetPassword: {
+      subject: 'Redefina sua senha da Car',
+      heading: 'Redefina sua senha',
+      body: 'Use o link abaixo para criar uma nova senha para sua conta Car.',
+      button: 'Redefinir senha',
+      fallback: 'Se o botão não funcionar, copie e cole este link no navegador:',
+      text: 'Redefina sua senha da Car abrindo este link:',
+    },
+  },
+  ru: {
+    htmlLang: 'ru',
+    greeting: { named: 'Здравствуйте, {{name}}!', anonymous: 'Здравствуйте!' },
+    verification: {
+      subject: 'Подтвердите аккаунт Car',
+      heading: 'Подтвердите email',
+      body: 'Подтвердите адрес email, чтобы продолжить настройку аккаунта Car.',
+      button: 'Подтвердить email',
+      fallback: 'Если кнопка не работает, скопируйте и вставьте эту ссылку в браузер:',
+      text: 'Подтвердите email для Car, открыв эту ссылку:',
+    },
+    resetPassword: {
+      subject: 'Сбросьте пароль Car',
+      heading: 'Сброс пароля',
+      body: 'Используйте ссылку ниже, чтобы создать новый пароль для аккаунта Car.',
+      button: 'Сбросить пароль',
+      fallback: 'Если кнопка не работает, скопируйте и вставьте эту ссылку в браузер:',
+      text: 'Сбросьте пароль Car, открыв эту ссылку:',
+    },
+  },
+};
+
+function resolveAuthEmailLanguage(language?: string): AuthEmailLanguage {
+  if (language === 'en-US' || language === 'pt-BR' || language === 'ru') {
+    return language;
+  }
+
+  return 'es-AR';
+}
+
+function buildGreeting(copy: AuthEmailCopy, userName?: string | null): string {
+  return userName ? copy.greeting.named.replace('{{name}}', userName) : copy.greeting.anonymous;
+}
+
 export function isResendAuthEmailConfigured(): boolean {
   return Boolean(env.RESEND_API_KEY && resolveAuthFromEmail());
 }
@@ -49,24 +170,27 @@ export function buildVerificationEmail(params: {
   url: string;
   userEmail: string;
   userName?: string | null;
+  language?: string;
 }): { subject: string; html: string; text: string } {
-  const greeting = params.userName ? `Hi ${params.userName},` : 'Hi,';
+  const copy = authEmailCopy[resolveAuthEmailLanguage(params.language)];
+  const greeting = buildGreeting(copy, params.userName);
+  const verification = copy.verification;
 
   return {
-    subject: 'Verify your Car account',
+    subject: verification.subject,
     html: [
       '<!doctype html>',
-      '<html lang="en">',
+      `<html lang="${copy.htmlLang}">`,
       '  <body style="margin:0;padding:24px;background:#f4f6f8;font-family:Arial,Helvetica,sans-serif;">',
       '    <table role="presentation" width="100%" cellspacing="0" cellpadding="0">',
       '      <tr>',
       '        <td align="center">',
       '          <table role="presentation" width="560" cellspacing="0" cellpadding="0" style="background:#ffffff;border-radius:12px;padding:24px;">',
       `            <tr><td style="font-size:16px;line-height:1.6;color:#101828;padding-bottom:12px;">${greeting}</td></tr>`,
-      '            <tr><td style="font-size:24px;font-weight:700;color:#101828;padding-bottom:12px;">Verify your email</td></tr>',
-      '            <tr><td style="font-size:15px;line-height:1.6;color:#344054;padding-bottom:20px;">Confirm your email address to keep setting up your Car account.</td></tr>',
-      `            <tr><td style="padding-bottom:24px;"><a href="${params.url}" style="display:inline-block;background:#1d4ed8;color:#ffffff;text-decoration:none;padding:12px 20px;border-radius:10px;font-weight:700;">Verify email</a></td></tr>`,
-      `            <tr><td style="font-size:13px;line-height:1.6;color:#667085;">If the button does not work, copy and paste this link into your browser:<br />${params.url}</td></tr>`,
+      `            <tr><td style="font-size:24px;font-weight:700;color:#101828;padding-bottom:12px;">${verification.heading}</td></tr>`,
+      `            <tr><td style="font-size:15px;line-height:1.6;color:#344054;padding-bottom:20px;">${verification.body}</td></tr>`,
+      `            <tr><td style="padding-bottom:24px;"><a href="${params.url}" style="display:inline-block;background:#1d4ed8;color:#ffffff;text-decoration:none;padding:12px 20px;border-radius:10px;font-weight:700;">${verification.button}</a></td></tr>`,
+      `            <tr><td style="font-size:13px;line-height:1.6;color:#667085;">${verification.fallback}<br />${params.url}</td></tr>`,
       '          </table>',
       '        </td>',
       '      </tr>',
@@ -74,7 +198,7 @@ export function buildVerificationEmail(params: {
       '  </body>',
       '</html>',
     ].join(''),
-    text: `${greeting}\n\nVerify your email for Car by opening this link:\n${params.url}`,
+    text: `${greeting}\n\n${verification.text}\n${params.url}`,
   };
 }
 
@@ -82,24 +206,27 @@ export function buildResetPasswordEmail(params: {
   url: string;
   userEmail: string;
   userName?: string | null;
+  language?: string;
 }): { subject: string; html: string; text: string } {
-  const greeting = params.userName ? `Hi ${params.userName},` : 'Hi,';
+  const copy = authEmailCopy[resolveAuthEmailLanguage(params.language)];
+  const greeting = buildGreeting(copy, params.userName);
+  const resetPassword = copy.resetPassword;
 
   return {
-    subject: 'Reset your Car password',
+    subject: resetPassword.subject,
     html: [
       '<!doctype html>',
-      '<html lang="en">',
+      `<html lang="${copy.htmlLang}">`,
       '  <body style="margin:0;padding:24px;background:#f4f6f8;font-family:Arial,Helvetica,sans-serif;">',
       '    <table role="presentation" width="100%" cellspacing="0" cellpadding="0">',
       '      <tr>',
       '        <td align="center">',
       '          <table role="presentation" width="560" cellspacing="0" cellpadding="0" style="background:#ffffff;border-radius:12px;padding:24px;">',
       `            <tr><td style="font-size:16px;line-height:1.6;color:#101828;padding-bottom:12px;">${greeting}</td></tr>`,
-      '            <tr><td style="font-size:24px;font-weight:700;color:#101828;padding-bottom:12px;">Reset your password</td></tr>',
-      '            <tr><td style="font-size:15px;line-height:1.6;color:#344054;padding-bottom:20px;">Use the link below to create a new password for your Car account.</td></tr>',
-      `            <tr><td style="padding-bottom:24px;"><a href="${params.url}" style="display:inline-block;background:#1d4ed8;color:#ffffff;text-decoration:none;padding:12px 20px;border-radius:10px;font-weight:700;">Reset password</a></td></tr>`,
-      `            <tr><td style="font-size:13px;line-height:1.6;color:#667085;">If the button does not work, copy and paste this link into your browser:<br />${params.url}</td></tr>`,
+      `            <tr><td style="font-size:24px;font-weight:700;color:#101828;padding-bottom:12px;">${resetPassword.heading}</td></tr>`,
+      `            <tr><td style="font-size:15px;line-height:1.6;color:#344054;padding-bottom:20px;">${resetPassword.body}</td></tr>`,
+      `            <tr><td style="padding-bottom:24px;"><a href="${params.url}" style="display:inline-block;background:#1d4ed8;color:#ffffff;text-decoration:none;padding:12px 20px;border-radius:10px;font-weight:700;">${resetPassword.button}</a></td></tr>`,
+      `            <tr><td style="font-size:13px;line-height:1.6;color:#667085;">${resetPassword.fallback}<br />${params.url}</td></tr>`,
       '          </table>',
       '        </td>',
       '      </tr>',
@@ -107,6 +234,6 @@ export function buildResetPasswordEmail(params: {
       '  </body>',
       '</html>',
     ].join(''),
-    text: `${greeting}\n\nReset your Car password by opening this link:\n${params.url}`,
+    text: `${greeting}\n\n${resetPassword.text}\n${params.url}`,
   };
 }

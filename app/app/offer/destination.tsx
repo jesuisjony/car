@@ -10,6 +10,7 @@ import {
   OfferTitleBlock,
 } from '../../src/components/offer/PaperOfferFlow';
 import { useOfferFormStore } from '../../src/store/offerForm';
+import { tDynamic } from '../../src/i18n';
 
 export default function OfferDestinationScreen(): JSX.Element {
   const router = useRouter();
@@ -26,18 +27,24 @@ export default function OfferDestinationScreen(): JSX.Element {
     <OfferScreen
       footer={
         <OfferButton disabled={destination.trim().length < 3} onPress={handleContinue}>
-          Continuar
+          {tDynamic('common.continue')}
         </OfferButton>
       }
     >
-      <OfferHeader stepText="Paso 2 de 9" onBackPress={() => router.back()} />
+      <OfferHeader
+        stepText={tDynamic('offer.stepOf', { step: 2, total: 9 })}
+        onBackPress={() => router.back()}
+      />
       <OfferProgressBar step={2} total={9} />
-      <OfferTitleBlock title="¿A dónde vas?" subtitle="Elegí el destino de tu viaje." />
+      <OfferTitleBlock
+        title={tDynamic('offer.destinationQuestion')}
+        subtitle={tDynamic('offer.destinationSubtitle')}
+      />
       <OfferInput
         value={destination}
         onChangeText={setDestination}
         autoCapitalize="words"
-        placeholder="Ej: Mar del Plata"
+        placeholder={tDynamic('offer.destinationPlaceholder')}
       />
     </OfferScreen>
   );

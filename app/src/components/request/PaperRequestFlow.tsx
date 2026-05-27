@@ -12,6 +12,7 @@ import {
   StyleSheet,
   Text,
   TextInput,
+  useColorScheme as useNativeColorScheme,
   View,
 } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
@@ -33,6 +34,7 @@ import {
 import { AppHeader } from '../AppHeader';
 import { useAuthSession } from '../../lib/auth';
 import { triggerNavItemHaptic, useBottomSheetAppearHaptic } from '../../lib/haptics';
+import { resolveThemeMode, useThemeStore } from '../../store/theme';
 import { FloatingGlassBottomSheetBackground } from '../sheets/FloatingGlassBottomSheetBackground';
 import {
   floatingBottomSheetMetrics,
@@ -40,20 +42,9 @@ import {
   getFloatingBottomSheetBottomGap,
 } from '../sheets/floatingBottomSheet';
 
-export const requestColors = {
-  app: '#F8F6F0',
-  surface: '#FFFFFF',
-  muted: '#F1EFE7',
-  subtle: '#FAF9F5',
-  border: '#E5E3D9',
-  disabledBorder: '#D6D2C8',
-  primary: '#1C1C1C',
-  secondary: '#555555',
-  tertiary: '#8A8A8A',
-  action: '#111111',
-  accent: '#ECF39E',
-  accentBorder: '#DDE884',
-};
+import { paperRequestColors as requestColors } from '@car/ui';
+
+export { requestColors };
 
 function getFinitePositiveNumber(value: number, fallback: number): number {
   return Number.isFinite(value) && value >= 0 ? value : fallback;
@@ -716,6 +707,9 @@ export function RequestBottomNav(): JSX.Element {
   const pathname = usePathname();
   const { isAuthenticated } = useAuthSession();
   const insets = useSafeAreaInsets();
+  const themeMode = useThemeStore((state) => state.mode);
+  const systemScheme = useNativeColorScheme();
+  const isDark = resolveThemeMode(themeMode, systemScheme) === 'dark';
   const items: Array<{
     label: string;
     iconName: IconName;
@@ -763,15 +757,30 @@ export function RequestBottomNav(): JSX.Element {
       pointerEvents="box-none"
       style={[styles.bottomNavShell, { paddingBottom: Math.max(insets.bottom, 14) }]}
     >
-      <View style={styles.bottomNav}>
+      <View style={[styles.bottomNav, isDark ? styles.bottomNavDark : null]}>
         {Platform.OS === 'android' ? (
-          <View pointerEvents="none" style={styles.androidBottomNavFill} />
+          <View
+            pointerEvents="none"
+            style={isDark ? styles.androidBottomNavFillDark : styles.androidBottomNavFill}
+          />
         ) : (
-          <BlurView intensity={24} tint="default" style={StyleSheet.absoluteFill} />
+          <BlurView
+            intensity={24}
+            tint={isDark ? 'dark' : 'default'}
+            style={StyleSheet.absoluteFill}
+          />
         )}
         <View
           pointerEvents="none"
-          style={Platform.OS === 'android' ? styles.androidBottomNavSheen : styles.bottomNavSheen}
+          style={
+            Platform.OS === 'android'
+              ? isDark
+                ? styles.androidBottomNavSheenDark
+                : styles.androidBottomNavSheen
+              : isDark
+                ? styles.bottomNavSheenDark
+                : styles.bottomNavSheen
+          }
         />
         {items.map((item) => {
           const active =
@@ -805,11 +814,25 @@ export function RequestBottomNav(): JSX.Element {
                   <Icon
                     name={item.iconName}
                     size={18}
-                    color={active ? requestColors.primary : requestColors.secondary}
+                    color={
+                      active
+                        ? isDark
+                          ? '#F8F6F0'
+                          : requestColors.primary
+                        : isDark
+                          ? '#A9A59A'
+                          : requestColors.secondary
+                    }
                     strokeWidth={2.25}
                   />
                 </View>
-                <Text style={[styles.navLabel, active ? styles.navLabelActive : null]}>
+                <Text
+                  style={[
+                    styles.navLabel,
+                    isDark ? styles.navLabelDark : null,
+                    active ? (isDark ? styles.navLabelActiveDark : styles.navLabelActive) : null,
+                  ]}
+                >
                   {item.label}
                 </Text>
               </View>
@@ -1147,6 +1170,10 @@ const styles = StyleSheet.create({
     shadowRadius: 18,
     elevation: 8,
   },
+  bottomNavDark: {
+    borderColor: 'rgba(58, 56, 48, 0.9)',
+    backgroundColor: 'rgba(32, 32, 28, 0.88)',
+  },
   bottomNavSheen: {
     position: 'absolute',
     top: 0,
@@ -1156,9 +1183,22 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     backgroundColor: 'rgba(255, 255, 255, 0.04)',
   },
+  bottomNavSheenDark: {
+    position: 'absolute',
+    top: 0,
+    left: 18,
+    right: 18,
+    height: 24,
+    borderRadius: 999,
+    backgroundColor: 'rgba(248, 246, 240, 0.04)',
+  },
   androidBottomNavFill: {
     ...StyleSheet.absoluteFillObject,
     backgroundColor: 'rgba(244, 241, 234, 0.94)',
+  },
+  androidBottomNavFillDark: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(32, 32, 28, 0.94)',
   },
   androidBottomNavSheen: {
     position: 'absolute',
@@ -1168,6 +1208,15 @@ const styles = StyleSheet.create({
     height: 24,
     borderRadius: 999,
     backgroundColor: 'rgba(255, 255, 255, 0.12)',
+  },
+  androidBottomNavSheenDark: {
+    position: 'absolute',
+    top: 0,
+    left: 18,
+    right: 18,
+    height: 24,
+    borderRadius: 999,
+    backgroundColor: 'rgba(248, 246, 240, 0.06)',
   },
   navItem: {
     height: 52,
@@ -1194,8 +1243,15 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     textAlign: 'center',
   },
+  navLabelDark: {
+    color: '#A9A59A',
+  },
   navLabelActive: {
     color: requestColors.primary,
+    fontWeight: '800',
+  },
+  navLabelActiveDark: {
+    color: '#F8F6F0',
     fontWeight: '800',
   },
 });

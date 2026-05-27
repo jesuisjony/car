@@ -5,6 +5,7 @@ import { Alert, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAuthSession } from '../../lib/auth';
+import { tDynamic } from '../../i18n';
 import {
   isIdentityInReview,
   isIdentityVerified,
@@ -17,30 +18,40 @@ import { useCarBooleanFeatureFlag } from '../../lib/analytics';
 import { useFlowProgressStore } from '../../store/flowProgress';
 import { useRequestFormStore } from '../../store/requestForm';
 import { TopGlassScrollOverlay, topGlassScrollPaddingTop } from '../GlassChrome';
+import { getBottomTabScrollPadding } from '../layout/BottomTabScrollSpacer';
 import {
   RequestBottomNav,
   RequestBottomSheet,
   RequestHomeContent,
   VerificationPromptBanner,
-  requestColors,
 } from './PaperRequestFlow';
 import { CalendarSheet, DestinationSheet, OriginSheet } from './RequestSheets';
+import {
+  RequestCompletedTripBanner,
+  RequestLatestTripBanner,
+  RequestTripSection,
+  RequestUpcomingTripBanner,
+} from './RequestTripBanners';
 
 const DEFAULT_ORIGIN = 'Buenos Aires';
 
 type RequestHomeScreenProps = {
+  reserveBottomTabSpace?: boolean;
   showBottomNav?: boolean;
   testID?: string;
   onOfferModePress?: () => void;
 };
 
 export function RequestHomeScreen({
+  reserveBottomTabSpace,
   showBottomNav = true,
   testID,
   onOfferModePress,
 }: RequestHomeScreenProps): JSX.Element {
+  const shouldReserveBottomTabSpace = reserveBottomTabSpace ?? showBottomNav;
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  // Using tDynamic during extraction
   const { isAuthenticated, isPending, user: sessionUser } = useAuthSession();
   const { data: userData } = useCurrentUser({ enabled: isAuthenticated });
   const { data: upcomingData } = useTripsUpcoming({ enabled: isAuthenticated });
@@ -48,7 +59,7 @@ export function RequestHomeScreen({
   const incompleteDiditUserIds = useFlowProgressStore((state) => state.incompleteDiditUserIds);
   const { origin, destination, date, setResultsMode, setOrigin, setDestination, setDate } =
     useRequestFormStore();
-  const busTicketsEnabled = useCarBooleanFeatureFlag('busTrips');
+  const busTripsEnabled = useCarBooleanFeatureFlag('busTrips');
 
   const [activeSheet, setActiveSheet] = useState<'origin' | 'destination' | 'date' | null>(null);
   const [isStartingVerification, setIsStartingVerification] = useState(false);
@@ -86,25 +97,17 @@ export function RequestHomeScreen({
     diditStatus !== 'dni_verified' &&
     !isIdentityVerified(diditStatus);
 
-  const recentRoutes =
-    historyData?.items.slice(0, 2).map((trip) => ({
-      id: trip.id,
-      from: trip.origin,
-      to: trip.destination,
-      subtitle: `${trip.date} · ${trip.departureTime}`,
-      price: `${trip.currency} ${trip.price.toLocaleString('es-AR')}`,
-    })) ?? [];
-
-  const upcomingTrips =
-    upcomingData?.items.map((trip) => ({
-      id: trip.id,
-      title: `Viaje a ${trip.destination}`,
-      subtitle: `${trip.date} · ${trip.departureTime}`,
-      detail: `${trip.driverName ?? 'Conductor'} · ${trip.origin} → ${trip.destination}`,
-      price: `${trip.currency} ${trip.price.toLocaleString('es-AR')}`,
-      status: trip.status === 'upcoming' ? 'CONFIRMADO' : trip.status.toUpperCase(),
-      statusVariant: 'success' as const,
-    })) ?? [];
+  const upcomingTrips = upcomingData?.items ?? [];
+  const latestCompletedTrip =
+    historyData?.items.find((trip) => trip.status === 'completed') ?? null;
+  const latestTrips = latestCompletedTrip
+    ? [
+        latestCompletedTrip,
+        ...((historyData?.items ?? [])
+          .filter((trip) => trip.id !== latestCompletedTrip.id)
+          .slice(0, 1) ?? []),
+      ]
+    : (historyData?.items.slice(0, 2) ?? []);
 
   const handleCloseSheet = (): void => {
     setActiveSheet(null);
@@ -172,44 +175,48 @@ export function RequestHomeScreen({
   };
 
   return (
-    <View testID={testID} style={{ flex: 1, backgroundColor: requestColors.app }}>
+    <View testID={testID} className="flex-1 bg-cream-50 dark:bg-dark-bg">
       <ScrollView
         style={{ flex: 1 }}
         contentContainerStyle={{
           paddingTop: topGlassScrollPaddingTop(insets.top),
           paddingHorizontal: 24,
           gap: 16,
-          paddingBottom: showBottomNav
-            ? Math.max(insets.bottom, 16) + 112
+          paddingBottom: shouldReserveBottomTabSpace
+            ? getBottomTabScrollPadding(insets.bottom, 12)
             : Math.max(insets.bottom, 16) + 32,
         }}
       >
         <RequestHomeContent
           origin={origin || DEFAULT_ORIGIN}
           destination={destination}
-          dateLabel={date || 'Hoy'}
-          userName={greetingName ?? 'Viajero'}
+          dateLabel={date || tDynamic('common.today')}
+          userName={greetingName ?? tDynamic('common.traveler')}
           userInitials={user?.initials ?? '—'}
-          searchCornerPillLabel={busTicketsEnabled ? 'También pasajes de bus' : undefined}
-          searchCornerPillAccessibilityLabel="Ver pasajes de bus"
+          searchCornerPillLabel={busTripsEnabled ? tDynamic('request.busTickets') : undefined}
+          searchCornerPillAccessibilityLabel={tDynamic('request.viewBusTickets')}
           belowSearchContent={
             <View style={styles.belowSearchStack}>
               {!isPending && !isAuthenticated ? (
                 <VerificationPromptBanner
                   testID="verification-prompt-sign-up"
-                  title="Creá tu cuenta"
-                  description="Sube tus documentos, de esta forma hacemos que los viajes sean seguros"
+                  title={tDynamic('auth.createAccount')}
+                  description={tDynamic('auth.uploadDocsForSafety')}
                   disabled={false}
                   onPress={() => router.push('/(auth)/sign-up')}
                 />
               ) : shouldVerifyIdentity ? (
                 <VerificationPromptBanner
                   disabled={isStartingVerification}
-                  title={diditIncomplete ? 'Termina tu verificación' : 'Verifica tu identidad'}
+                  title={
+                    diditIncomplete
+                      ? tDynamic('auth.finishVerification')
+                      : tDynamic('auth.verifyIdentity')
+                  }
                   description={
                     diditIncomplete
-                      ? 'Te faltaron unos pasos por completar para que te verifiquemos'
-                      : 'Sube tus documentos, de esta forma hacemos que los viajes sean seguros'
+                      ? tDynamic('auth.missingVerificationSteps')
+                      : tDynamic('auth.uploadDocsForSafety')
                   }
                   onPress={() => {
                     void handleVerificationPress();
@@ -223,10 +230,40 @@ export function RequestHomeScreen({
                   description="Estamos revisando tus documentos. Te avisamos cuando tu cuenta esté lista para viajar."
                 />
               ) : null}
+
+              {upcomingTrips.length > 0 ? (
+                <RequestTripSection title="Próximos viajes" meta="Confirmados">
+                  {upcomingTrips.map((trip) => (
+                    <RequestUpcomingTripBanner
+                      key={trip.id}
+                      trip={trip}
+                      onPress={() => router.push(`/trips/${trip.id}`)}
+                    />
+                  ))}
+                </RequestTripSection>
+              ) : null}
+
+              {latestTrips.length > 0 ? (
+                <RequestTripSection title="Últimos viajes" meta="Recientes">
+                  {latestTrips.map((trip) =>
+                    trip.status === 'completed' && trip.pendingPassengerReview ? (
+                      <RequestCompletedTripBanner
+                        key={trip.id}
+                        trip={trip}
+                        onPress={() => router.push(`/request/rating?tripId=${trip.id}`)}
+                      />
+                    ) : (
+                      <RequestLatestTripBanner
+                        key={trip.id}
+                        trip={trip}
+                        onPress={() => router.push(`/trips/${trip.id}`)}
+                      />
+                    ),
+                  )}
+                </RequestTripSection>
+              ) : null}
             </View>
           }
-          recentRoutes={recentRoutes}
-          upcomingTrips={upcomingTrips}
           onOriginPress={() => setActiveSheet('origin')}
           onDestinationPress={() => setActiveSheet('destination')}
           onDatePress={() => setActiveSheet('date')}

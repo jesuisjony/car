@@ -10,7 +10,7 @@ export default function PaymentsWalletEmptyDriverScreen(): JSX.Element {
 
   return (
     <View
-      className="flex-1 bg-cream-50 px-6"
+      className="flex-1 bg-cream-50 dark:bg-dark-bg px-6"
       style={{ paddingTop: insets.top + 24, paddingBottom: Math.max(insets.bottom, 16) + 24 }}
     >
       <View className="flex-1 items-center justify-center" style={{ gap: 24 }}>
@@ -23,13 +23,13 @@ export default function PaymentsWalletEmptyDriverScreen(): JSX.Element {
 
         <View className="items-center" style={{ gap: 8 }}>
           <Text
-            className="text-center text-3xl font-black text-primary-600"
+            className="text-center text-3xl font-black text-primary-600 dark:text-dark-primary"
             style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
           >
             Billetera vacía
           </Text>
           <Text
-            className="text-center text-body text-gray-600"
+            className="text-center text-body text-gray-600 dark:text-dark-secondary"
             style={{ fontFamily: 'PlusJakartaSans-Regular', lineHeight: 22 }}
           >
             Cuando completes viajes como conductor, tus ganancias aparecerán acá.

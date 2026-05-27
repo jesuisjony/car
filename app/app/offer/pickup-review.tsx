@@ -21,8 +21,10 @@ import {
   triggerDiditDriverLicenseVerification,
 } from '../../src/lib/identityVerification';
 import { formatLocalizedCurrencyAmount } from '../../src/lib/priceFormat';
+import { createRide } from '../../src/lib/rides';
 import { useCurrentUser } from '../../src/lib/user';
 import { useOfferFormStore } from '../../src/store/offerForm';
+import { tDynamic } from '../../src/i18n';
 
 function formatBaggageSummary(baggage: LuggageCapacity): string {
   const parts = [
@@ -32,6 +34,59 @@ function formatBaggageSummary(baggage: LuggageCapacity): string {
   ].filter((part): part is string => part != null);
 
   return parts.length > 0 ? parts.join(' · ') : 'Sin equipaje';
+}
+
+function parseShortDate(value: string): Date | null {
+  const [dayValue, monthValue, yearValue] = value.split('/');
+  const day = Number(dayValue);
+  const month = Number(monthValue);
+  const year = Number(yearValue);
+
+  if (!Number.isInteger(day) || !Number.isInteger(month) || !Number.isInteger(year)) {
+    return null;
+  }
+
+  const fullYear = year < 100 ? 2000 + year : year;
+  const date = new Date(fullYear, month - 1, day);
+
+  if (date.getFullYear() !== fullYear || date.getMonth() !== month - 1 || date.getDate() !== day) {
+    return null;
+  }
+
+  return date;
+}
+
+function buildDepartureAt(date: string, time: string): string | null {
+  const departure = parseShortDate(date);
+  const [hoursValue, minutesValue] = time.split(':');
+  const hours = Number(hoursValue);
+  const minutes = Number(minutesValue);
+
+  if (
+    !departure ||
+    !Number.isInteger(hours) ||
+    !Number.isInteger(minutes) ||
+    hours < 0 ||
+    hours > 23 ||
+    minutes < 0 ||
+    minutes > 59
+  ) {
+    return null;
+  }
+
+  departure.setHours(hours, minutes, 0, 0);
+
+  return departure.toISOString();
+}
+
+function priceToCents(value: string): number | null {
+  const amount = Number(value);
+
+  if (!Number.isFinite(amount) || amount <= 0) {
+    return null;
+  }
+
+  return Math.round(amount * 100);
 }
 
 export default function OfferPickupReviewScreen(): JSX.Element {
@@ -53,7 +108,7 @@ export default function OfferPickupReviewScreen(): JSX.Element {
     }
 
     if (result.type === 'failed') {
-      Alert.alert('No pudimos completar la verificación', result.message);
+      Alert.alert(tDynamic('offer.verificationFailedTitle'), result.message);
     }
 
     return false;
@@ -65,7 +120,10 @@ export default function OfferPickupReviewScreen(): JSX.Element {
     }
 
     if (!userId) {
-      Alert.alert('Iniciá sesión', 'Necesitás una cuenta para publicar viajes.');
+      Alert.alert(
+        tDynamic('offer.publishErrorLoginTitle'),
+        tDynamic('offer.publishErrorLoginBody'),
+      );
       return;
     }
 
@@ -79,7 +137,27 @@ export default function OfferPickupReviewScreen(): JSX.Element {
       ];
 
       if (activeMissingRequirements.length === 0) {
-        router.replace('/offer/review-pending');
+        const departureAt = buildDepartureAt(date, time);
+        const seatPriceArsCents = priceToCents(price);
+
+        if (!origin.trim() || !destination.trim() || !departureAt || !seatPriceArsCents) {
+          Alert.alert(
+            tDynamic('offer.publishErrorDataTitle'),
+            tDynamic('offer.publishErrorDataBody'),
+          );
+          return;
+        }
+
+        await createRide({
+          originCity: origin.trim(),
+          destinationCity: destination.trim(),
+          departureAt,
+          availableSeats: seats,
+          luggageCapacity: baggage,
+          seatPriceArsCents,
+        });
+
+        router.replace('/offer/review-pending?result=trip-created');
         return;
       }
 
@@ -103,8 +181,8 @@ export default function OfferPickupReviewScreen(): JSX.Element {
       router.replace('/offer/review-pending');
     } catch (error) {
       Alert.alert(
-        'No pudimos abrir la verificación',
-        error instanceof Error ? error.message : 'Intentá de nuevo en unos minutos.',
+        tDynamic('offer.publishErrorGenericTitle'),
+        error instanceof Error ? error.message : tDynamic('offer.verificationErrorBody'),
       );
     } finally {
       setIsPublishing(false);
@@ -121,7 +199,7 @@ export default function OfferPickupReviewScreen(): JSX.Element {
         ]}
         showsVerticalScrollIndicator={false}
       >
-        <OfferHeader stepText="Paso 9 de 9" onBackPress={() => router.back()} />
+        <OfferHeader stepText={tDynamic('offer.reviewStep')} onBackPress={() => router.back()} />
         <OfferProgressBar step={9} total={9} />
         <OfferTitleBlock
           title="Revisá tu viaje"
@@ -138,7 +216,12 @@ export default function OfferPickupReviewScreen(): JSX.Element {
             </View>
             <View style={styles.priceBadge}>
               <Text style={styles.priceLabel}>POR PASAJERO</Text>
-              <Text style={styles.priceValue}>{formatLocalizedCurrencyAmount('ARS', price)}</Text>
+              <View style={styles.priceValueRow}>
+                <Text style={styles.priceValue}>{formatLocalizedCurrencyAmount('ARS', price)}</Text>
+                <View style={styles.freePill}>
+                  <Text style={styles.freePillText}>Free</Text>
+                </View>
+              </View>
             </View>
           </View>
 
@@ -176,7 +259,7 @@ export default function OfferPickupReviewScreen(): JSX.Element {
 
       <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 16) + 16 }]}>
         <PrimaryButton size="lg" onPress={() => void handlePublishPress()} disabled={isPublishing}>
-          {isPublishing ? 'Abriendo verificación...' : 'Publicar viaje'}
+          {isPublishing ? tDynamic('common.loading') : tDynamic('offer.publishTrip')}
         </PrimaryButton>
       </View>
     </View>
@@ -288,12 +371,31 @@ const styles = StyleSheet.create({
     fontSize: 9,
     lineHeight: 12,
   },
+  priceValueRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
+  },
   priceValue: {
-    color: offerColors.primary,
+    color: offerColors.secondary,
     fontFamily: 'PlusJakartaSans-Black',
-    fontSize: 16,
+    fontSize: 14,
     fontWeight: '900',
-    lineHeight: 21,
+    lineHeight: 19,
+    textDecorationLine: 'line-through',
+  },
+  freePill: {
+    borderRadius: 999,
+    backgroundColor: offerColors.action,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+  },
+  freePillText: {
+    color: offerColors.surface,
+    fontFamily: 'PlusJakartaSans-Black',
+    fontSize: 10,
+    fontWeight: '900',
+    lineHeight: 13,
   },
   divider: {
     height: 1,

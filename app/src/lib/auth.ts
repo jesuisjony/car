@@ -10,6 +10,7 @@ import {
 import { identifyAnalyticsUser, resetAnalyticsUser } from './analytics';
 import { apiRequest } from './api';
 import { authClient } from './auth-client';
+import { changeAppLanguage, isLanguageCode } from '../i18n';
 
 type LoginResponse = {
   user: {
@@ -19,6 +20,7 @@ type LoginResponse = {
     phoneNumber?: string;
     phoneNumberVerified?: boolean;
     verificationStatus?: string;
+    preferredLanguage?: string;
   };
   session: {
     id: string;
@@ -35,6 +37,7 @@ type AuthSessionResponse = {
     phoneNumber?: string | null;
     phoneNumberVerified?: boolean | null;
     verificationStatus?: string | null;
+    preferredLanguage?: string | null;
   };
   session: {
     id: string;
@@ -81,6 +84,7 @@ function toLoginResponse(session: AuthSessionResponse): LoginResponse {
       phoneNumber: session.user.phoneNumber ?? undefined,
       phoneNumberVerified: session.user.phoneNumberVerified ?? undefined,
       verificationStatus: session.user.verificationStatus ?? undefined,
+      preferredLanguage: session.user.preferredLanguage ?? undefined,
     },
     session: {
       id: session.session.id,
@@ -111,6 +115,13 @@ function identifySessionUser(session: AuthSessionResponse, authProvider: string)
     phoneNumberVerified: Boolean(session.user.phoneNumberVerified),
     verificationStatus: session.user.verificationStatus ?? null,
   });
+}
+
+function applyServerLanguageIfPresent(preferredLanguage?: string): void {
+  if (preferredLanguage && isLanguageCode(preferredLanguage)) {
+    // Fire and forget — user experience is already updated locally if they just chose a language
+    void changeAppLanguage(preferredLanguage);
+  }
 }
 
 async function assertAuthAction(result: AuthActionResult, fallbackMessage: string): Promise<void> {
@@ -167,7 +178,9 @@ export async function signInWithEmail(input: SignInInput): Promise<LoginResponse
 
     const session = await requireSession();
     identifySessionUser(session, 'email_password');
-    return toLoginResponse(session);
+    const response = toLoginResponse(session);
+    applyServerLanguageIfPresent(response.user.preferredLanguage);
+    return response;
   } catch (error) {
     throw new Error(getErrorMessage(error, 'Could not sign in with email and password'));
   }
@@ -192,7 +205,9 @@ export async function signUpWithEmail(input: EmailSignUpInput): Promise<LoginRes
 
     const session = await requireSession();
     identifySessionUser(session, 'email_password');
-    return toLoginResponse(session);
+    const response = toLoginResponse(session);
+    applyServerLanguageIfPresent(response.user.preferredLanguage);
+    return response;
   } catch (error) {
     throw new Error(getErrorMessage(error, 'Could not create your account'));
   }
@@ -218,6 +233,8 @@ export async function startSocialSignIn(
 
   if (session.data) {
     identifySessionUser(session.data as AuthSessionResponse, provider);
+    const lang = (session.data as AuthSessionResponse).user?.preferredLanguage ?? undefined;
+    applyServerLanguageIfPresent(lang);
   }
 }
 

@@ -180,6 +180,7 @@ async function buildPersistedUserPayloadData(
       bio: users.bio,
       declaredHasArgentineLicense: users.declaredHasArgentineLicense,
       verificationLevel: users.verificationLevel,
+      preferredLanguage: users.preferredLanguage,
     })
     .from(users)
     .where(eq(users.id, userId))
@@ -218,6 +219,7 @@ async function buildPersistedUserPayloadData(
       rating: ratingSummary.overall.averageScore,
       tripCount,
       bio: user.bio,
+      preferredLanguage: user.preferredLanguage ?? 'es-AR',
       role,
       vehicle: null,
       driverPreferences: preferences,
@@ -256,6 +258,7 @@ async function buildUserPayloadData(input: {
       id: input.userId,
       email: resolvedEmail ?? demoUser.email,
       emailVerified: true,
+      preferredLanguage: 'es-AR',
       driverPreferences: driverPreferencesByUserId.get(driverPreferencesKey) ?? null,
     },
     ratingSummary: null,

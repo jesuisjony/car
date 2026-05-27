@@ -2,6 +2,7 @@ import { BrandIcon, Icon } from '@car/ui';
 import { useMemo, useState } from 'react';
 import { ActivityIndicator, Alert, Platform, Pressable, Text, View } from 'react-native';
 
+import { useAppThemeColors } from '../lib/themeColors';
 import type { MapNavigationInput, MapProvider } from '../lib/mapNavigation';
 import {
   getDefaultMapProviders,
@@ -24,6 +25,7 @@ export function NavigationButtonExpoLinking({
   className,
   disabled,
 }: NavigationButtonExpoLinkingProps): JSX.Element {
+  const colors = useAppThemeColors();
   const [isExpanded, setIsExpanded] = useState(false);
   const [launchingProvider, setLaunchingProvider] = useState<MapProvider | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -90,7 +92,7 @@ export function NavigationButtonExpoLinking({
             </Text>
           </View>
           <View className="h-11 w-11 items-center justify-center rounded-full bg-primary-100">
-            <Icon name="map" size={22} color="#55610E" strokeWidth={2.25} />
+            <Icon name="map" size={22} color={colors.positive} strokeWidth={2.25} />
           </View>
         </View>
       </Pressable>
@@ -123,7 +125,7 @@ export function NavigationButtonExpoLinking({
                   </View>
                   <Text className="text-sm font-medium text-gray-700">{option.label}</Text>
                 </View>
-                {selected ? <ActivityIndicator size="small" color="#555555" /> : null}
+                {selected ? <ActivityIndicator size="small" color={colors.secondary} /> : null}
               </Pressable>
             );
           })}

@@ -1,17 +1,25 @@
 import { Elysia, t } from 'elysia';
 
 import { buildWhatsAppRideLink } from '@car/integrations-ar';
-import { ridePublishSchema, type RidePublishInput, type VehicleSummary } from '@car/shared';
+import {
+  ridePublishSchema,
+  type LatLng,
+  type LuggageCapacity,
+  type RidePublishInput,
+  type VehicleSummary,
+} from '@car/shared';
 
 import { captureApiEvent, captureApiException, getApiAnalyticsContext } from '../../lib/analytics';
-import { sql } from '../../lib/db';
+import { db, sql } from '../../lib/db';
 import { auth } from '../auth/better-auth';
 import { normalizeSearchText } from '../trips/search-text';
 import { computeCanDrive } from '../verification/service';
 import { decodePolyline } from '../trips/route-geometry';
 import { getOsrmRoute } from '../trips/routing.service';
+import { rides, tripParticipants, trips } from '../../db/schema';
 import {
   createDemoRideMapGeometry,
+  createRouteLineStringWkt,
   demoRides,
   demoRideDetails,
   resolveDemoUserById,
@@ -136,6 +144,43 @@ type SessionUser = {
   fullName?: string | null;
 };
 
+type RideItem = {
+  id: string;
+  originCity: string;
+  destinationCity: string;
+  departureAt: string;
+  seatPriceArsCents: number;
+  luggageCapacity: LuggageCapacity;
+  availableSeats: number;
+  destinationCoords: LatLng;
+  originCoords: LatLng;
+  routeCoordinates?: LatLng[];
+  driverId?: string;
+  driverName?: string;
+  driverInitials?: string;
+  driverRating?: number;
+  vehicle?: VehicleSummary;
+};
+
+type PersistedRideRow = {
+  id: string;
+  originCity: string;
+  destinationCity: string;
+  departureAt: string;
+  seatPriceArsCents: number;
+  luggageSmallCount: number;
+  luggageMediumCount: number;
+  luggageLargeCount: number;
+  availableSeats: number;
+  destinationLatitude: number;
+  destinationLongitude: number;
+  originLatitude: number;
+  originLongitude: number;
+  driverId: string;
+  driverName: string;
+  driverInitials: string;
+};
+
 async function resolveSessionUser(request: Request): Promise<SessionUser | null> {
   const session = await auth.api.getSession({ headers: request.headers });
   return session?.user ?? null;
@@ -171,6 +216,128 @@ function resolveDriverDisplay(user: SessionUser): {
 
 function resolveDemoRideVehicle(driverId: string | undefined): VehicleSummary | undefined {
   return driverId ? resolveDemoUserById(driverId)?.vehicle : undefined;
+}
+
+function isUuid(value: string): boolean {
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
+}
+
+function calculateApproxRouteMetrics(
+  originCoords: LatLng,
+  destinationCoords: LatLng,
+): {
+  distanceMeters: number;
+  durationSeconds: number;
+} {
+  const distanceMeters = calculateDistanceMeters(originCoords, destinationCoords);
+  return {
+    distanceMeters,
+    durationSeconds: Math.max(60, Math.round(distanceMeters / 22.2)),
+  };
+}
+
+function mapPersistedRideRow(row: PersistedRideRow): RideItem {
+  const originCoords = {
+    latitude: Number(row.originLatitude),
+    longitude: Number(row.originLongitude),
+  };
+  const destinationCoords = {
+    latitude: Number(row.destinationLatitude),
+    longitude: Number(row.destinationLongitude),
+  };
+
+  return {
+    id: row.id,
+    originCity: row.originCity,
+    destinationCity: row.destinationCity,
+    departureAt: row.departureAt,
+    seatPriceArsCents: row.seatPriceArsCents,
+    luggageCapacity: {
+      small: row.luggageSmallCount,
+      medium: row.luggageMediumCount,
+      large: row.luggageLargeCount,
+    },
+    availableSeats: row.availableSeats,
+    destinationCoords,
+    originCoords,
+    driverId: row.driverId,
+    driverName: row.driverName,
+    driverInitials: row.driverInitials?.toUpperCase(),
+    vehicle: resolveDemoRideVehicle(row.driverId),
+    routeCoordinates: createDemoRideMapGeometry(row.originCity, row.destinationCity)
+      .routeCoordinates,
+  };
+}
+
+async function listPersistedRides(input: {
+  origin?: string;
+  destination?: string;
+  limit?: number;
+}): Promise<RideItem[]> {
+  const originFilter = input.origin ? `%${normalizeSearchText(input.origin)}%` : null;
+  const destinationFilter = input.destination
+    ? `%${normalizeSearchText(input.destination)}%`
+    : null;
+
+  const rows = await sql<PersistedRideRow[]>`
+    SELECT
+      r.id::text AS id,
+      r.origin_city AS "originCity",
+      r.destination_city AS "destinationCity",
+      r.departure_at::text AS "departureAt",
+      r.seat_price_ars_cents AS "seatPriceArsCents",
+      r.luggage_small_count AS "luggageSmallCount",
+      r.luggage_medium_count AS "luggageMediumCount",
+      r.luggage_large_count AS "luggageLargeCount",
+      r.available_seats AS "availableSeats",
+      ST_Y(r.destination_geom::geometry) AS "destinationLatitude",
+      ST_X(r.destination_geom::geometry) AS "destinationLongitude",
+      ST_Y(r.origin_geom::geometry) AS "originLatitude",
+      ST_X(r.origin_geom::geometry) AS "originLongitude",
+      u.id::text AS "driverId",
+      u.full_name AS "driverName",
+      LEFT(u.full_name, 2) AS "driverInitials"
+    FROM rides r
+    LEFT JOIN users u ON u.id = r.driver_user_id
+    WHERE (${originFilter}::text IS NULL OR lower(r.origin_city) LIKE ${originFilter})
+      AND (${destinationFilter}::text IS NULL OR lower(r.destination_city) LIKE ${destinationFilter})
+    ORDER BY r.departure_at ASC
+    LIMIT ${input.limit ?? 50}
+  `;
+
+  return rows.map(mapPersistedRideRow);
+}
+
+async function getPersistedRide(id: string): Promise<RideItem | null> {
+  if (!isUuid(id)) {
+    return null;
+  }
+
+  const rows = await sql<PersistedRideRow[]>`
+    SELECT
+      r.id::text AS id,
+      r.origin_city AS "originCity",
+      r.destination_city AS "destinationCity",
+      r.departure_at::text AS "departureAt",
+      r.seat_price_ars_cents AS "seatPriceArsCents",
+      r.luggage_small_count AS "luggageSmallCount",
+      r.luggage_medium_count AS "luggageMediumCount",
+      r.luggage_large_count AS "luggageLargeCount",
+      r.available_seats AS "availableSeats",
+      ST_Y(r.destination_geom::geometry) AS "destinationLatitude",
+      ST_X(r.destination_geom::geometry) AS "destinationLongitude",
+      ST_Y(r.origin_geom::geometry) AS "originLatitude",
+      ST_X(r.origin_geom::geometry) AS "originLongitude",
+      u.id::text AS "driverId",
+      u.full_name AS "driverName",
+      LEFT(u.full_name, 2) AS "driverInitials"
+    FROM rides r
+    LEFT JOIN users u ON u.id = r.driver_user_id
+    WHERE r.id = ${id}::uuid
+    LIMIT 1
+  `;
+
+  return rows[0] ? mapPersistedRideRow(rows[0]) : null;
 }
 
 function matchesRideCityFilter(city: string, query: string | undefined): boolean {
@@ -247,6 +414,30 @@ function buildNearbyRideItemsFromDemo(input: {
     .slice(0, input.limit);
 }
 
+function appendDemoRides(input: {
+  persistedItems: RideItem[];
+  origin?: string;
+  destination?: string;
+  limit: number;
+}): RideItem[] {
+  const seenIds = new Set(input.persistedItems.map((ride) => ride.id));
+  const demoItems = demoRides
+    .filter(
+      (ride) =>
+        matchesRideCityFilter(ride.originCity, input.origin) &&
+        matchesRideCityFilter(ride.destinationCity, input.destination) &&
+        !seenIds.has(ride.id),
+    )
+    .map((ride) => ({
+      ...ride,
+      vehicle: ride.vehicle ?? resolveDemoRideVehicle(ride.driverId),
+      routeCoordinates:
+        getCachedRouteCoordinates(ride.originCity, ride.destinationCity) ?? ride.routeCoordinates,
+    }));
+
+  return [...input.persistedItems, ...demoItems].slice(0, input.limit);
+}
+
 export const ridesRoutes = new Elysia({ prefix: '/rides' })
   .get(
     '/',
@@ -257,13 +448,28 @@ export const ridesRoutes = new Elysia({ prefix: '/rides' })
           matchesRideCityFilter(ride.destinationCity, query.destination),
       );
 
-      const items = filtered.map((ride) => ({
-        ...ride,
-        vehicle: ride.vehicle ?? resolveDemoRideVehicle(ride.driverId),
-        routeCoordinates:
-          getCachedRouteCoordinates(ride.originCity, ride.destinationCity) ?? ride.routeCoordinates,
-      }));
-      warmRouteCoordinatesForRides(filtered);
+      let items: RideItem[];
+      try {
+        const persistedItems = await listPersistedRides({
+          origin: query.origin,
+          destination: query.destination,
+        });
+        items = appendDemoRides({
+          persistedItems,
+          origin: query.origin,
+          destination: query.destination,
+          limit: 50,
+        });
+      } catch {
+        items = filtered.map((ride) => ({
+          ...ride,
+          vehicle: ride.vehicle ?? resolveDemoRideVehicle(ride.driverId),
+          routeCoordinates:
+            getCachedRouteCoordinates(ride.originCity, ride.destinationCity) ??
+            ride.routeCoordinates,
+        }));
+      }
+      warmRouteCoordinatesForRides(items);
 
       return {
         items,
@@ -280,7 +486,15 @@ export const ridesRoutes = new Elysia({ prefix: '/rides' })
   .get(
     '/:id',
     async ({ params, status }) => {
-      const ride = demoRideDetails.get(params.id) ?? demoRides.find((r) => r.id === params.id);
+      let ride: RideItem | undefined | null;
+
+      try {
+        ride = await getPersistedRide(params.id);
+      } catch {
+        ride = null;
+      }
+
+      ride = ride ?? demoRideDetails.get(params.id) ?? demoRides.find((r) => r.id === params.id);
 
       if (!ride) {
         return status(404, { message: 'Ride not found' });
@@ -392,35 +606,37 @@ export const ridesRoutes = new Elysia({ prefix: '/rides' })
           LIMIT ${maxResults}
         `;
 
-        const items =
-          rides.length > 0
-            ? rides.map((ride) => ({
-                id: ride.id,
-                originCity: ride.originCity,
-                destinationCity: ride.destinationCity,
-                departureAt: ride.departureAt,
-                seatPriceArsCents: ride.seatPriceArsCents,
-                luggageCapacity: {
-                  small: ride.luggageSmallCount,
-                  medium: ride.luggageMediumCount,
-                  large: ride.luggageLargeCount,
-                },
-                distanceMeters: ride.distanceMeters,
-                availableSeats: ride.availableSeats,
-                destinationCoords: {
-                  latitude: Number(ride.destinationLatitude),
-                  longitude: Number(ride.destinationLongitude),
-                },
-                originCoords: {
-                  latitude: Number(ride.originLatitude),
-                  longitude: Number(ride.originLongitude),
-                },
-                driverId: ride.driverId,
-                driverName: ride.driverName,
-                driverInitials: ride.driverInitials?.toUpperCase(),
-                vehicle: resolveDemoRideVehicle(ride.driverId),
-              }))
-            : buildDemoFallbackPayload().items;
+        const persistedItems = rides.map((ride) => ({
+          id: ride.id,
+          originCity: ride.originCity,
+          destinationCity: ride.destinationCity,
+          departureAt: ride.departureAt,
+          seatPriceArsCents: ride.seatPriceArsCents,
+          luggageCapacity: {
+            small: ride.luggageSmallCount,
+            medium: ride.luggageMediumCount,
+            large: ride.luggageLargeCount,
+          },
+          distanceMeters: ride.distanceMeters,
+          availableSeats: ride.availableSeats,
+          destinationCoords: {
+            latitude: Number(ride.destinationLatitude),
+            longitude: Number(ride.destinationLongitude),
+          },
+          originCoords: {
+            latitude: Number(ride.originLatitude),
+            longitude: Number(ride.originLongitude),
+          },
+          driverId: ride.driverId,
+          driverName: ride.driverName,
+          driverInitials: ride.driverInitials?.toUpperCase(),
+          vehicle: resolveDemoRideVehicle(ride.driverId),
+        }));
+        const seenIds = new Set(persistedItems.map((ride) => ride.id));
+        const demoItems = buildDemoFallbackPayload().items.filter((ride) => !seenIds.has(ride.id));
+        const items = [...persistedItems, ...demoItems]
+          .sort((left, right) => left.distanceMeters - right.distanceMeters)
+          .slice(0, maxResults);
 
         captureApiEvent({
           ...analyticsContext,
@@ -482,16 +698,84 @@ export const ridesRoutes = new Elysia({ prefix: '/rides' })
 
       const payload = ridePublishSchema.parse(body) as RidePublishInput;
       const driverDisplay = resolveDriverDisplay(actorUser);
+      const geometry = createDemoRideMapGeometry(payload.originCity, payload.destinationCity);
+      const routeMetrics = calculateApproxRouteMetrics(
+        geometry.originCoords,
+        geometry.destinationCoords,
+      );
+      const departureAt = new Date(payload.departureAt);
+
+      const { insertedRide, insertedTrip } = await db.transaction(async (tx) => {
+        const [rideRow] = await tx
+          .insert(rides)
+          .values({
+            driverUserId: actorUser.id,
+            originCity: payload.originCity,
+            destinationCity: payload.destinationCity,
+            originGeom: geometry.originCoords,
+            destinationGeom: geometry.destinationCoords,
+            departureAt,
+            availableSeats: payload.availableSeats,
+            luggageSmallCount: payload.luggageCapacity.small,
+            luggageMediumCount: payload.luggageCapacity.medium,
+            luggageLargeCount: payload.luggageCapacity.large,
+            seatPriceArsCents: payload.seatPriceArsCents,
+          })
+          .returning({ id: rides.id });
+
+        const [tripRow] = await tx
+          .insert(trips)
+          .values({
+            driverUserId: actorUser.id,
+            status: 'published',
+            pickupPointName: payload.originCity,
+            pickupPointLatitude: geometry.originCoords.latitude,
+            pickupPointLongitude: geometry.originCoords.longitude,
+            pickupPointGeom: geometry.originCoords,
+            dropoffPointName: payload.destinationCity,
+            dropoffPointLatitude: geometry.destinationCoords.latitude,
+            dropoffPointLongitude: geometry.destinationCoords.longitude,
+            dropoffPointGeom: geometry.destinationCoords,
+            routeGeom: createRouteLineStringWkt(geometry.routeCoordinates),
+            routePolyline: 'demo',
+            routeDistanceMeters: routeMetrics.distanceMeters,
+            routeDurationSeconds: routeMetrics.durationSeconds,
+            departureAt,
+            availableSeats: payload.availableSeats,
+            seatPriceArsCents: payload.seatPriceArsCents,
+          })
+          .returning({ id: trips.id });
+
+        if (!rideRow || !tripRow) {
+          throw new Error('Could not persist ride');
+        }
+
+        await tx.insert(tripParticipants).values({
+          tripId: tripRow.id,
+          userId: actorUser.id,
+          role: 'driver',
+          status: 'confirmed',
+          seatsReserved: 1,
+          confirmedAt: new Date(),
+        });
+
+        return {
+          insertedRide: rideRow,
+          insertedTrip: tripRow,
+        };
+      });
+
       const ride = {
-        id: `ride-${Date.now()}`,
+        id: insertedRide.id,
+        tripId: insertedTrip.id,
         originCity: payload.originCity,
         destinationCity: payload.destinationCity,
-        departureAt: payload.departureAt,
+        departureAt: departureAt.toISOString(),
         availableSeats: payload.availableSeats,
         luggageCapacity: payload.luggageCapacity,
         seatPriceArsCents: payload.seatPriceArsCents,
         ...driverDisplay,
-        ...createDemoRideMapGeometry(payload.originCity, payload.destinationCity),
+        ...geometry,
       };
       demoRides.unshift(ride);
 

@@ -81,9 +81,10 @@ registerAnalyticsSuperProperties();
 function withDefinedProperties(
   properties?: AnalyticsProperties,
 ): Record<string, PrimitiveProperty> {
-  const clean: Record<string, PrimitiveProperty> = {
-    ...analyticsBaseProperties,
-  };
+  // Base properties (environment, service) are already registered as super properties
+  // via registerAnalyticsSuperProperties(), so we only include event-specific
+  // properties here to avoid sending duplicates on every event.
+  const clean: Record<string, PrimitiveProperty> = {};
 
   if (!properties) {
     return clean;

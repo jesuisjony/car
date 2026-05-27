@@ -14,6 +14,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppHeader } from '../../src/components/AppHeader';
 import { useQueryClient } from '@tanstack/react-query';
 
+import { useAppThemeColors, usePlaceholderTextColor } from '../../src/lib/themeColors';
 import { useCurrentUser } from '../../src/lib/user';
 import { updateAuthenticatedProfile } from '../../src/lib/auth';
 
@@ -28,6 +29,8 @@ export default function ProfileEditScreen(): JSX.Element {
   const [email, setEmail] = useState('');
   const [bio, setBio] = useState('');
   const [isSaving, setIsSaving] = useState(false);
+  const colors = useAppThemeColors();
+  const placeholderTextColor = usePlaceholderTextColor();
 
   useEffect(() => {
     if (user) {
@@ -60,7 +63,7 @@ export default function ProfileEditScreen(): JSX.Element {
 
   return (
     <View
-      className="flex-1 bg-cream-50 px-6"
+      className="flex-1 bg-cream-50 dark:bg-dark-bg px-6"
       style={{ paddingTop: insets.top + 24, paddingBottom: Math.max(insets.bottom, 16) + 24 }}
     >
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: 24 }}>
@@ -68,7 +71,7 @@ export default function ProfileEditScreen(): JSX.Element {
           <AppHeader onBackPress={() => router.back()} />
 
           <Text
-            className="text-3xl font-black text-primary-600"
+            className="text-3xl font-black text-primary-600 dark:text-dark-primary"
             style={{
               fontFamily: 'PlusJakartaSans-Black',
               fontVariationSettings: "'wght' 900",
@@ -82,7 +85,7 @@ export default function ProfileEditScreen(): JSX.Element {
         <View style={{ gap: 12 }}>
           <View style={{ gap: 4 }}>
             <Text
-              className="text-sm font-bold text-gray-600"
+              className="text-sm font-bold text-gray-600 dark:text-dark-secondary"
               style={{ fontFamily: 'PlusJakartaSans-Bold' }}
             >
               Nombre
@@ -90,14 +93,14 @@ export default function ProfileEditScreen(): JSX.Element {
             <TextInput
               value={name}
               onChangeText={setName}
-              className="h-[52px] rounded-xl border border-gray-200 bg-white px-4 text-base font-bold text-primary-600"
+              className="h-[52px] rounded-xl border border-gray-200 dark:border-dark-border bg-white dark:bg-dark-surface px-4 text-base font-bold text-primary-600 dark:text-dark-primary"
               style={{ fontFamily: 'PlusJakartaSans-Bold' }}
             />
           </View>
 
           <View style={{ gap: 4 }}>
             <Text
-              className="text-sm font-bold text-gray-600"
+              className="text-sm font-bold text-gray-600 dark:text-dark-secondary"
               style={{ fontFamily: 'PlusJakartaSans-Bold' }}
             >
               Email
@@ -107,17 +110,17 @@ export default function ProfileEditScreen(): JSX.Element {
               onChangeText={setEmail}
               editable={false}
               keyboardType="email-address"
-              className="h-[52px] rounded-xl border border-gray-200 bg-gray-100 px-4 text-base font-bold text-gray-500"
+              className="h-[52px] rounded-xl border border-gray-200 dark:border-dark-border bg-gray-100 dark:bg-dark-muted px-4 text-base font-bold text-gray-500 dark:text-dark-tertiary"
               style={{ fontFamily: 'PlusJakartaSans-Bold' }}
             />
-            <Text className="text-xs font-medium text-gray-500">
+            <Text className="text-xs font-medium text-gray-500 dark:text-dark-tertiary">
               Cambiar el email requiere verificación. Hacelo desde el perfil.
             </Text>
           </View>
 
           <View style={{ gap: 4 }}>
             <Text
-              className="text-sm font-bold text-gray-600"
+              className="text-sm font-bold text-gray-600 dark:text-dark-secondary"
               style={{ fontFamily: 'PlusJakartaSans-Bold' }}
             >
               Bio
@@ -129,8 +132,8 @@ export default function ProfileEditScreen(): JSX.Element {
               numberOfLines={4}
               textAlignVertical="top"
               placeholder="Contá cómo coordinás tus viajes..."
-              placeholderTextColor="#9CA3AF"
-              className="min-h-[100px] rounded-xl border border-gray-200 bg-white px-4 py-3 text-base font-bold text-primary-600"
+              placeholderTextColor={placeholderTextColor}
+              className="min-h-[100px] rounded-xl border border-gray-200 dark:border-dark-border bg-white dark:bg-dark-surface px-4 py-3 text-base font-bold text-primary-600 dark:text-dark-primary"
               style={{ fontFamily: 'PlusJakartaSans-Bold', lineHeight: 22 }}
             />
           </View>
@@ -145,7 +148,7 @@ export default function ProfileEditScreen(): JSX.Element {
         className={`h-[54px] items-center justify-center rounded-2xl ${isSaving ? 'bg-gray-400' : 'bg-primary-600'}`}
       >
         {isSaving ? (
-          <ActivityIndicator color="#ffffff" />
+          <ActivityIndicator color={colors.inverse} />
         ) : (
           <Text
             className="text-base font-extrabold text-white"

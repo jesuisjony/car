@@ -1,4 +1,5 @@
 import { useRouter } from 'expo-router';
+import { getCurrentNumberLocale } from '../../src/lib/i18n/format';
 import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -24,9 +25,10 @@ import { useCarBooleanFeatureFlag } from '../../src/lib/analytics';
 import { useBusPriceReference } from '../../src/lib/bus';
 import { formatLocalizedPriceInput, sanitizeLocalizedPriceInput } from '../../src/lib/priceFormat';
 import { useOfferFormStore } from '../../src/store/offerForm';
+import { tDynamic } from '../../src/i18n';
 
 function formatBusReferencePrice(value: number): string {
-  return `ARS ${(value / 100).toLocaleString('es-AR', { maximumFractionDigits: 0 })}`;
+  return `ARS ${(value / 100).toLocaleString(getCurrentNumberLocale(), { maximumFractionDigits: 0 })}`;
 }
 
 function formatBusReferenceTime(value: string): string {
@@ -36,7 +38,7 @@ function formatBusReferenceTime(value: string): string {
     return '';
   }
 
-  return date.toLocaleTimeString('es-AR', {
+  return date.toLocaleTimeString(getCurrentNumberLocale(), {
     hour: '2-digit',
     minute: '2-digit',
   });
@@ -45,7 +47,7 @@ function formatBusReferenceTime(value: string): string {
 export default function OfferPriceScreen(): JSX.Element {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const busTicketsEnabled = useCarBooleanFeatureFlag('busTrips');
+  const busTripsEnabled = useCarBooleanFeatureFlag('busTrips');
   const origin = useOfferFormStore((state) => state.origin);
   const destination = useOfferFormStore((state) => state.destination);
   const date = useOfferFormStore((state) => state.date);
@@ -62,7 +64,7 @@ export default function OfferPriceScreen(): JSX.Element {
     origin,
     destination,
     date,
-    enabled: busTicketsEnabled && hasReferenceSearchInput,
+    enabled: busTripsEnabled && hasReferenceSearchInput,
   });
   const busPriceReference = busPriceReferenceQuery.data?.reference ?? null;
   const busReferenceTime = busPriceReference
@@ -119,11 +121,14 @@ export default function OfferPriceScreen(): JSX.Element {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        <OfferHeader stepText="Paso 6 de 9" onBackPress={() => router.back()} />
+        <OfferHeader
+          stepText={tDynamic('offer.stepOf', { step: 6, total: 9 })}
+          onBackPress={() => router.back()}
+        />
         <OfferProgressBar step={6} total={9} />
         <OfferTitleBlock
-          title="¿Cuánto querés cobrar?"
-          subtitle="El precio es por pasajero. Te recomendamos algo justo para el trayecto."
+          title={tDynamic('offer.priceQuestion')}
+          subtitle={tDynamic('offer.priceSubtitle')}
         />
 
         <Pressable
@@ -159,7 +164,7 @@ export default function OfferPriceScreen(): JSX.Element {
           />
         </Pressable>
 
-        {busTicketsEnabled && hasReferenceSearchInput ? (
+        {busTripsEnabled && hasReferenceSearchInput ? (
           <View style={styles.referenceCard}>
             <View style={styles.referenceHeader}>
               <Text style={styles.referenceEyebrow}>REFERENCIA BUS</Text>

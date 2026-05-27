@@ -30,6 +30,10 @@ Run `bun run docs:images` after exporting screens from Paper to keep image sizes
 - `packages/ui`: Shared React Native + web components with NativeWind classes.
 - `packages/integrations`: Argentina-specific integrations and provider adapters.
 
+The app supports 4 languages (Argentine Spanish default + English, Brazilian Portuguese, Russian) with a language switcher in Profile → Settings.
+
+**Marketing site (`web/`)**: Currently out of scope for full i18n. The Vite marketing site does not yet participate in the translation system. When we expand to it, we will either share the locale modules from `@car/shared` or maintain a minimal parallel set for marketing copy.
+
 ### Directory mapping note
 
 The original planning prompt used `apps/mobile-web`, `apps/api`, and `apps/marketing`.
@@ -514,7 +518,8 @@ Tracking strategy, first-stage metrics, investor metrics, and free-tier guardrai
   - `POSTHOG_DEBUG`
   - `POSTHOG_DISABLED`
   - `POSTHOG_ENABLE_EXCEPTION_AUTOCAPTURE`
-  - `POSTHOG_PERSONAL_API_KEY` (optional, only for local feature flag evaluation strategies)
+  - `POSTHOG_PERSONAL_API_KEY` (required for `flags:*` management commands)
+  - `POSTHOG_PROJECT_ID` (required for `flags:*` management commands)
 - App (Expo public vars):
   - `EXPO_PUBLIC_POSTHOG_KEY`
   - `EXPO_PUBLIC_POSTHOG_HOST`
@@ -531,6 +536,16 @@ Tracking strategy, first-stage metrics, investor metrics, and free-tier guardrai
 Use the same PostHog project token across API, Expo, and marketing web, then separate dashboards and
 insights by the `environment` event property. Local `.env` files should keep these variables set to
 `development`; hosted production services should set all three environment variables to `production`.
+
+Feature flag operations:
+
+- List code-defined flags and example commands: `bun run flags:list`
+- Check whether code-defined flags are active, partially rolled out, or inactive in PostHog:
+  `bun run flags:status`
+- Enable a flag for everyone: `bun run flags:enable freeDriverRidePosting`
+- Enable a flag for selected user IDs only:
+  `bun run flags:add-users freeDriverRidePosting user_123 user_456`
+- Disable a flag: `bun run flags:disable freeDriverRidePosting`
 
 ### Marketing web
 
@@ -574,15 +589,27 @@ The API now integrates Better Auth as the core auth system on top of Elysia.
 
 In development, the API seeds demo email/password accounts when database bootstrapping runs.
 
-| Profile              | Email                             | Password           |
-| -------------------- | --------------------------------- | ------------------ |
-| Verified driver      | `driver.verified@demo.car.test`   | `DemoDriver2026!`  |
-| Costa driver         | `driver.costa@demo.car.test`      | `DemoCosta2026!`   |
-| Metro driver         | `driver.metro@demo.car.test`      | `DemoMetro2026!`   |
-| Litoral driver       | `driver.litoral@demo.car.test`    | `DemoLitoral2026!` |
-| Driver upgrade       | `driver.upgrade@demo.car.test`    | `DemoUpgrade2026!` |
-| Verified passenger   | `passenger.cecilia@demo.car.test` | `DemoCecilia2026!` |
-| Unverified passenger | `passenger.marcos@demo.car.test`  | `DemoMarcos2026!`  |
+Source of truth:
+
+- `api/src/fixtures/demo-data.ts` defines the personas, credentials, and verification state in `demoAuthAccounts`.
+- `api/src/modules/auth/demo-seed.ts` provisions credential accounts and assigns admin roles.
+- `api/src/modules/trips/demo-seed.ts` seeds ride/review scenarios for the core rider and driver personas.
+
+Note: `demoUsers` in `api/src/fixtures/demo-data.ts` uses `@example.com` emails for fixture identity data. The actual sign-in accounts for local testing are the `@demo.car.test` emails below.
+
+| Use case                | Persona          | Email                             | Password              | What it is good for                                                                                  |
+| ----------------------- | ---------------- | --------------------------------- | --------------------- | ---------------------------------------------------------------------------------------------------- |
+| Driver happy path       | Manuel Belgrano  | `driver.verified@demo.car.test`   | `DemoDriver2026!`     | Fully verified driver account for the default booking and profile flows.                             |
+| Driver upgrade flow     | Lucía Herrera    | `driver.upgrade@demo.car.test`    | `DemoUpgrade2026!`    | Identity verified, but no Argentine license declared yet. Useful for upgrade and gated driver flows. |
+| Superadmin role         | SofíaAdmin       | `admin.super@demo.car.test`       | `DemoSuperAdmin2026!` | Admin-only flows. Seeded with the `superadmin` role.                                                 |
+| Moderator role          | Diego Moderador  | `admin.moderator@demo.car.test`   | `DemoModerator2026!`  | Moderation flows. Seeded with the `moderator` role.                                                  |
+| Passenger happy path    | Cecilia Greirson | `passenger.cecilia@demo.car.test` | `DemoCecilia2026!`    | Fully verified passenger with the richest trip/demo activity.                                        |
+| Onboarding / phone gate | Marcos Díaz      | `passenger.marcos@demo.car.test`  | `DemoMarcos2026!`     | Phone not verified yet. Useful for onboarding and verification gating checks.                        |
+| Costa route driver      | Valentina Costa  | `driver.costa@demo.car.test`      | `DemoCosta2026!`      | Fully verified driver persona for Atlantic coast route testing.                                      |
+| Metro route driver      | Tomás Pereyra    | `driver.metro@demo.car.test`      | `DemoMetro2026!`      | Fully verified metro-area driver persona for shorter trip and luggage-related UI checks.             |
+| Litoral route driver    | Julián Ríos      | `driver.litoral@demo.car.test`    | `DemoLitoral2026!`    | Fully verified driver persona for Rosario and Santa Fe corridor testing.                             |
+
+The deepest seeded trip and review coverage currently lives around the core driver and passenger personas in `api/src/modules/trips/demo-seed.ts`. The admin and regional driver accounts are still available for auth, role, and profile-state testing.
 
 ### Auth code structure
 

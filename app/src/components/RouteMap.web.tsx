@@ -1,7 +1,9 @@
 import type { LatLng } from '@car/shared';
+import type { DesignTokenSet } from '@car/ui';
 import { useEffect, useMemo, useRef } from 'react';
 
 import type { GeoJSONSource, Map as MapLibreMap } from 'maplibre-gl';
+import { useAppThemeColors } from '../lib/themeColors';
 import 'maplibre-gl/dist/maplibre-gl.css';
 
 type RouteMapProps = {
@@ -31,6 +33,9 @@ function getRouteCoordinates(
 }
 
 export function RouteMap({ origin, destination, routeCoordinates }: RouteMapProps): JSX.Element {
+  const colors = useAppThemeColors();
+  const colorsRef = useRef(colors);
+  colorsRef.current = colors;
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
   const coordinates = useMemo(
@@ -91,7 +96,7 @@ export function RouteMap({ origin, destination, routeCoordinates }: RouteMapProp
           type: 'line',
           source: 'route-line',
           paint: {
-            'line-color': '#111111',
+            'line-color': colorsRef.current.action,
             'line-width': 4,
             'line-opacity': 0.9,
           },
@@ -108,7 +113,7 @@ export function RouteMap({ origin, destination, routeCoordinates }: RouteMapProp
             'circle-radius': 7,
             'circle-color': ['get', 'fill'],
             'circle-stroke-width': 2,
-            'circle-stroke-color': '#FFFFFF',
+            'circle-stroke-color': colorsRef.current.surface,
           },
         });
 
@@ -121,7 +126,7 @@ export function RouteMap({ origin, destination, routeCoordinates }: RouteMapProp
           hasCoordinates(currentOrigin) &&
           hasCoordinates(currentDest)
         ) {
-          applyRouteData(map, currentCoords, currentOrigin, currentDest);
+          applyRouteData(map, currentCoords, currentOrigin, currentDest, colorsRef.current);
         }
       });
 
@@ -151,11 +156,11 @@ export function RouteMap({ origin, destination, routeCoordinates }: RouteMapProp
       return;
     }
 
-    applyRouteData(map, coordinates, origin, destination);
-  }, [coordinates, destination, origin]);
+    applyRouteData(map, coordinates, origin, destination, colors);
+  }, [colors, coordinates, destination, origin]);
 
   return (
-    <div ref={containerRef} style={{ width: '100%', height: '100%', background: '#F1EFE7' }} />
+    <div ref={containerRef} style={{ width: '100%', height: '100%', background: colors.muted }} />
   );
 }
 
@@ -164,6 +169,7 @@ function applyRouteData(
   coordinates: LatLng[],
   origin: LatLng,
   destination: LatLng,
+  colors: DesignTokenSet,
 ): void {
   const routeSource = map.getSource('route-line') as GeoJSONSource | undefined;
   const pointSource = map.getSource('route-points') as GeoJSONSource | undefined;
@@ -195,7 +201,7 @@ function applyRouteData(
           type: 'Point',
           coordinates: [origin.longitude, origin.latitude],
         },
-        properties: { fill: '#111111' },
+        properties: { fill: colors.action },
       },
       {
         type: 'Feature',
@@ -203,7 +209,7 @@ function applyRouteData(
           type: 'Point',
           coordinates: [destination.longitude, destination.latitude],
         },
-        properties: { fill: '#DDE884' },
+        properties: { fill: colors.accentBorder },
       },
     ],
   });

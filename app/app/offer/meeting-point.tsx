@@ -12,6 +12,8 @@ import {
   OfferTitleBlock,
   offerColors,
 } from '../../src/components/offer/PaperOfferFlow';
+import { tDynamic } from '../../src/i18n';
+import { getCurrentNumberLocale } from '../../src/lib/i18n/format';
 import {
   LocationRow,
   RequestBottomSheet,
@@ -26,7 +28,7 @@ import { useOfferFormStore } from '../../src/store/offerForm';
 const DEFAULT_ORIGIN = 'Buenos Aires';
 
 function normalizeCityName(value: string): string {
-  return value.trim().toLocaleLowerCase('es-AR');
+  return value.trim().toLocaleLowerCase(getCurrentNumberLocale());
 }
 
 export default function OfferMeetingPointScreen(): JSX.Element {
@@ -85,16 +87,19 @@ export default function OfferMeetingPointScreen(): JSX.Element {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          <OfferHeader stepText="Paso 8 de 9" onBackPress={() => router.back()} />
+          <OfferHeader
+            stepText={tDynamic('offer.stepOf', { step: 8, total: 9 })}
+            onBackPress={() => router.back()}
+          />
           <OfferProgressBar step={8} total={9} />
           <OfferTitleBlock
-            title="¿Dónde te encuentran?"
-            subtitle="Describí el punto de encuentro para que los pasajeros lleguen sin problemas."
+            title={tDynamic('offer.meetingPointQuestion')}
+            subtitle={tDynamic('offer.meetingPointSubtitle')}
           />
           <OfferField
-            label="Punto de encuentro"
+            label={tDynamic('offer.meetingPointTitle')}
             value={meetingPoint}
-            placeholder="Buscar calle y altura"
+            placeholder={tDynamic('offer.meetingPointPlaceholder')}
             iconName="search"
             onPress={() => setIsSheetOpen(true)}
           />
@@ -107,18 +112,21 @@ export default function OfferMeetingPointScreen(): JSX.Element {
               disabled={meetingPoint.trim().length < 5}
               onPress={handleContinue}
             >
-              Continuar
+              {tDynamic('common.continue')}
             </PrimaryButton>
           </View>
         ) : null}
       </View>
 
       {isSheetOpen ? (
-        <RequestBottomSheet title="Punto de encuentro" onClosePress={() => setIsSheetOpen(false)}>
+        <RequestBottomSheet
+          title={tDynamic('offer.meetingPointTitle')}
+          onClosePress={() => setIsSheetOpen(false)}
+        >
           <SheetSearchField
             value={searchQuery}
             onChangeText={setSearchQuery}
-            placeholder="Ej: Av. Santa Fe 3200"
+            placeholder={tDynamic('offer.meetingPointPlaceholder')}
             autoFocus
           />
 
@@ -130,7 +138,7 @@ export default function OfferMeetingPointScreen(): JSX.Element {
                 key={address.providerId}
                 title={address.label}
                 subtitle={address.displayName}
-                meta={address.houseNumber ? 'altura' : undefined}
+                meta={address.houseNumber ? tDynamic('offer.streetNumberMeta') : undefined}
                 emphasized={Boolean(address.houseNumber)}
                 onPress={() => chooseMeetingPoint(address.label)}
               />
@@ -138,9 +146,9 @@ export default function OfferMeetingPointScreen(): JSX.Element {
 
             {canUseManualValue ? (
               <LocationRow
-                title={`Usar "${searchQuery.trim()}"`}
-                subtitle="Guardar como punto de encuentro"
-                meta="manual"
+                title={tDynamic('offer.useManualMeetingPoint', { value: searchQuery.trim() })}
+                subtitle={tDynamic('offer.saveAsMeetingPoint')}
+                meta={tDynamic('offer.manualMeta')}
                 onPress={() => chooseMeetingPoint(searchQuery)}
               />
             ) : null}
@@ -156,23 +164,21 @@ export default function OfferMeetingPointScreen(): JSX.Element {
             searchQuery.trim().length >= 3 &&
             addressResults.length === 0 &&
             !addressError ? (
-              <Text style={styles.helperText}>No encontramos direcciones para esa búsqueda.</Text>
+              <Text style={styles.helperText}>{tDynamic('offer.noAddressResults')}</Text>
             ) : null}
 
             {!isFetchingCities && !originCityId ? (
-              <Text style={styles.helperText}>
-                No pudimos identificar la ciudad de origen para buscar calles.
-              </Text>
+              <Text style={styles.helperText}>{tDynamic('offer.originCityLookupError')}</Text>
             ) : null}
 
             {!isFetchingAddresses && addressError ? (
-              <Text style={styles.helperText}>
-                No pudimos cargar direcciones. Podés guardar el texto manualmente.
-              </Text>
+              <Text style={styles.helperText}>{tDynamic('offer.addressLookupError')}</Text>
             ) : null}
 
             {searchQuery.trim().length > 0 && searchQuery.trim().length < 3 ? (
-              <Text style={styles.helperText}>Escribí al menos 3 caracteres para buscar.</Text>
+              <Text style={styles.helperText}>
+                {tDynamic('offer.typeAtLeastChars', { count: 3 })}
+              </Text>
             ) : null}
           </View>
         </RequestBottomSheet>

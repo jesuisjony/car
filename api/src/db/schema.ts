@@ -249,6 +249,7 @@ export const users = pgTable('users', {
   driverLicenseExpiresAt: timestamp('driver_license_expires_at', { withTimezone: true }),
   driverLicenseVerifiedAt: timestamp('driver_license_verified_at', { withTimezone: true }),
   bio: text('bio'),
+  preferredLanguage: varchar('preferred_language', { length: 10 }).notNull().default('es-AR'),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 });

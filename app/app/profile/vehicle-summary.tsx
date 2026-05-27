@@ -10,7 +10,7 @@ export default function ProfileVehicleSummaryScreen(): JSX.Element {
 
   return (
     <View
-      className="flex-1 bg-cream-50 px-6"
+      className="flex-1 bg-cream-50 dark:bg-dark-bg px-6"
       style={{ paddingTop: insets.top + 24, paddingBottom: Math.max(insets.bottom, 16) + 24 }}
     >
       <View style={{ gap: 24 }}>
@@ -18,7 +18,7 @@ export default function ProfileVehicleSummaryScreen(): JSX.Element {
 
         <View style={{ gap: 8 }}>
           <Text
-            className="text-3xl font-black text-primary-600"
+            className="text-3xl font-black text-primary-600 dark:text-dark-primary"
             style={{
               fontFamily: 'PlusJakartaSans-Black',
               fontVariationSettings: "'wght' 900",
@@ -29,16 +29,19 @@ export default function ProfileVehicleSummaryScreen(): JSX.Element {
           </Text>
         </View>
 
-        <View className="rounded-2xl border border-gray-200 bg-white p-4" style={{ gap: 12 }}>
+        <View
+          className="rounded-2xl border border-gray-200 dark:border-dark-border bg-white dark:bg-dark-surface p-4"
+          style={{ gap: 12 }}
+        >
           <View className="flex-row items-center justify-between">
             <Text
-              className="text-sm font-bold text-gray-600"
+              className="text-sm font-bold text-gray-600 dark:text-dark-secondary"
               style={{ fontFamily: 'PlusJakartaSans-Bold' }}
             >
               Marca
             </Text>
             <Text
-              className="text-base font-extrabold text-primary-600"
+              className="text-base font-extrabold text-primary-600 dark:text-dark-primary"
               style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
             >
               Toyota
@@ -46,13 +49,13 @@ export default function ProfileVehicleSummaryScreen(): JSX.Element {
           </View>
           <View className="flex-row items-center justify-between">
             <Text
-              className="text-sm font-bold text-gray-600"
+              className="text-sm font-bold text-gray-600 dark:text-dark-secondary"
               style={{ fontFamily: 'PlusJakartaSans-Bold' }}
             >
               Modelo
             </Text>
             <Text
-              className="text-base font-extrabold text-primary-600"
+              className="text-base font-extrabold text-primary-600 dark:text-dark-primary"
               style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
             >
               Corolla
@@ -60,13 +63,13 @@ export default function ProfileVehicleSummaryScreen(): JSX.Element {
           </View>
           <View className="flex-row items-center justify-between">
             <Text
-              className="text-sm font-bold text-gray-600"
+              className="text-sm font-bold text-gray-600 dark:text-dark-secondary"
               style={{ fontFamily: 'PlusJakartaSans-Bold' }}
             >
               Año
             </Text>
             <Text
-              className="text-base font-extrabold text-primary-600"
+              className="text-base font-extrabold text-primary-600 dark:text-dark-primary"
               style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
             >
               2019

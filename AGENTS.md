@@ -32,6 +32,19 @@ Build a peer-to-peer ride-sharing platform with Argentina-first flows and low fi
 - Country-specific features belong in `@car/integrations` using modular country/provider folders, not hardcoded in `api` or `app`.
 - Manual verification workflows for DNI, selfie, vehicle, and plate review must remain explicit and auditable.
 
+## Internationalization (i18n)
+
+- Supported languages: `es-AR` (default, Argentine Spanish), `en-US`, `pt-BR`, `ru`.
+- Translation files live in `app/src/i18n/locales/`.
+- Always use `useTranslation()` + `t('key.path')` for user-facing strings.
+- First-run language is detected from device via `expo-localization` with smart fallback to `es-AR`.
+- User can change language in Profile → Settings (persisted locally + to server via `/auth/profile`).
+- Number/date formatting must go through `getCurrentNumberLocale()` / helpers in `src/lib/i18n/format.ts` — never hardcode `'es-AR'`.
+- When adding new strings, add them to **all four** locale files (Spanish source of truth first).
+- PrimaryButton and other shared UI components should accept `loadingLabel` / labels as props instead of hardcoding Spanish.
+- Pluralization is configured (one/few/many/other for Russian). Use keys like `trips.count_one`.
+- Current state (as of late May 2026): Core infrastructure + login sync + formatting + shared contract are solid. String extraction is still partial (core navigation + profile + auth basics are translated; most flows are not yet). Treat large extraction as a dedicated follow-up effort.
+
 ## Delivery Checklist
 
 Before finishing meaningful code changes, run the relevant subset of:

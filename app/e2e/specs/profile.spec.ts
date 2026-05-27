@@ -8,6 +8,14 @@ test.describe('profile journeys', () => {
 
     await page.getByTestId('tab-profile-button').click();
     await expect(page.getByTestId('profile-screen-title')).toBeVisible();
+    await expect(page.getByTestId('profile-theme-control')).toBeVisible();
+
+    await page.getByText('Oscuro').click();
+    await expect(page.getByTestId('profile-screen')).toHaveCSS(
+      'background-color',
+      'rgb(21, 21, 18)',
+    );
+    await page.getByText('Sistema').click();
 
     await page.getByTestId('profile-sign-out-button').click();
 

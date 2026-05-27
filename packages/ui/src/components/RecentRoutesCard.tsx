@@ -29,19 +29,25 @@ export function RecentRoutesCard({
         onActionPress={onViewAllPress}
       />
 
-      <View className="gap-stack-sm rounded-[20px] border border-gray-200 bg-surface p-card shadow-card">
+      <View className="gap-stack-sm rounded-[20px] border border-gray-200 bg-surface p-card shadow-card dark:border-dark-border dark:bg-dark-surface">
         {routes.map((route, index) => (
           <Pressable key={route.id} onPress={() => onRoutePress?.(route)} className="gap-stack-sm">
             <View className="flex-row items-center justify-between">
               <View className="flex-1 gap-0.5">
-                <Text className="text-base font-bold text-gray-800">
+                <Text className="text-base font-bold text-gray-800 dark:text-dark-primary">
                   {route.from} → {route.to}
                 </Text>
-                <Text className="text-[13px] font-medium text-gray-600">{route.subtitle}</Text>
+                <Text className="text-[13px] font-medium text-gray-600 dark:text-dark-secondary">
+                  {route.subtitle}
+                </Text>
               </View>
-              <Text className="text-base font-bold text-gray-900">{route.price}</Text>
+              <Text className="text-base font-bold text-gray-900 dark:text-dark-primary">
+                {route.price}
+              </Text>
             </View>
-            {index < routes.length - 1 ? <View className="h-px bg-gray-200" /> : null}
+            {index < routes.length - 1 ? (
+              <View className="h-px bg-gray-200 dark:bg-dark-border" />
+            ) : null}
           </Pressable>
         ))}
       </View>

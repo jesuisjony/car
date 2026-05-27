@@ -1,12 +1,14 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { getCurrentNumberLocale } from '../../src/lib/i18n/format';
+import { tDynamic } from '../../src/i18n';
+import { ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { PrimaryButton, SecondaryButton } from '@car/ui';
+
 import { AppHeader } from '../../src/components/AppHeader';
-
-import { PrimaryButton } from '@car/ui';
-
-import { useTrip } from '../../src/lib/trips';
+import { TopGlassScrollOverlay, topGlassScrollPaddingTop } from '../../src/components/GlassChrome';
+import { formatTripRouteCities, useTrip } from '../../src/lib/trips';
 
 export default function TripDetailScreen(): JSX.Element {
   const router = useRouter();
@@ -18,11 +20,11 @@ export default function TripDetailScreen(): JSX.Element {
   if (isLoading || !trip) {
     return (
       <View
-        className="flex-1 items-center justify-center bg-cream-50"
+        className="flex-1 items-center justify-center bg-cream-50 dark:bg-dark-bg"
         style={{ paddingTop: insets.top + 24 }}
       >
         <Text
-          className="text-base font-bold text-gray-500"
+          className="text-base font-bold text-gray-500 dark:text-dark-tertiary"
           style={{ fontFamily: 'PlusJakartaSans-Bold' }}
         >
           Cargando...
@@ -39,168 +41,171 @@ export default function TripDetailScreen(): JSX.Element {
         : trip.status === 'completed'
           ? 'Completado'
           : 'Cancelado';
-
-  const statusBg =
-    trip.status === 'upcoming'
-      ? 'bg-accent-100'
-      : trip.status === 'active'
-        ? 'bg-primary-100'
-        : trip.status === 'completed'
-          ? 'bg-accent-100'
-          : 'bg-cream-100';
-
-  const statusText =
-    trip.status === 'upcoming'
-      ? 'text-accent-700'
-      : trip.status === 'active'
-        ? 'text-primary-700'
-        : trip.status === 'completed'
-          ? 'text-accent-700'
-          : 'text-gray-700';
+  const route = formatTripRouteCities(trip);
+  const price = `${trip.currency} ${trip.price.toLocaleString(getCurrentNumberLocale())}`;
+  const seatsLabel =
+    typeof trip.seats === 'number'
+      ? `${Math.max(1, (trip.seats ?? 1) - (trip.availableSeats ?? 0))} reservado`
+      : '1 reservado';
 
   return (
-    <ScrollView
-      className="flex-1 bg-cream-50"
-      contentContainerStyle={{
-        paddingTop: insets.top + 24,
-        paddingBottom: Math.max(insets.bottom, 16) + 32,
-        paddingHorizontal: 24,
-        gap: 16,
-      }}
-    >
-      <AppHeader
-        onBackPress={() => router.push('/(root)/(tabs)/trips')}
-        rightSlot={
-          <View className={`rounded-full px-3 py-1.5 ${statusBg}`}>
-            <Text
-              className={`text-xs font-black ${statusText}`}
-              style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
-            >
-              {statusLabel}
-            </Text>
-          </View>
-        }
-      />
-
-      {/* Title */}
-      <Text
-        className="text-[28px] font-black text-primary-600"
-        style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
+    <View className="flex-1 bg-cream-50 dark:bg-dark-bg">
+      <ScrollView
+        style={{ flex: 1 }}
+        contentContainerStyle={{
+          paddingTop: topGlassScrollPaddingTop(insets.top),
+          paddingBottom: Math.max(insets.bottom, 16) + 118,
+          paddingHorizontal: 20,
+          gap: 18,
+        }}
       >
-        Tu viaje a {trip.destination} está{' '}
-        {trip.status === 'upcoming'
-          ? 'confirmado'
-          : trip.status === 'active'
-            ? 'en curso'
-            : trip.status === 'completed'
-              ? 'completado'
-              : 'cancelado'}
-      </Text>
-      {trip.meetingPoint ? (
-        <Text
-          className="text-body text-gray-600"
-          style={{ fontFamily: 'PlusJakartaSans-Regular', lineHeight: 22 }}
+        <AppHeader
+          onBackPress={() => router.push('/(root)/(tabs)/trips')}
+          rightSlot={
+            <View className="rounded-full bg-accent-100 dark:bg-dark-muted px-3 py-1.5 dark:bg-dark-action">
+              <Text
+                className="text-xs font-black uppercase text-accent-700 dark:text-dark-inverse"
+                style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
+              >
+                {statusLabel}
+              </Text>
+            </View>
+          }
+        />
+
+        <View style={{ gap: 8 }}>
+          <Text
+            className="text-[31px] font-black text-primary-600 dark:text-dark-primary"
+            style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
+          >
+            {route}
+          </Text>
+          <Text
+            className="text-base font-semibold text-gray-600 dark:text-dark-secondary"
+            style={{ fontFamily: 'PlusJakartaSans-SemiBold', lineHeight: 22 }}
+          >
+            {trip.date} · {trip.departureTime} · {trip.driverName ?? tDynamic('trips.driverInfo')} ·{' '}
+            {trip.seats ?? 1} asiento{trip.seats === 1 ? '' : 's'}
+          </Text>
+        </View>
+
+        <RoutePreviewCard />
+
+        <View
+          className="rounded-[24px] border border-gray-200 dark:border-dark-border bg-white dark:bg-dark-surface p-4 dark:border-dark-border dark:bg-dark-surface"
+          style={{ gap: 16 }}
         >
-          {trip.driverName ?? 'El conductor'} te espera en {trip.meetingPoint}. Revisá el punto de
-          encuentro y llegá unos minutos antes.
-        </Text>
-      ) : null}
-
-      {/* Trip summary card */}
-      <View className="rounded-2xl border border-gray-200 bg-white p-4" style={{ gap: 12 }}>
-        <View className="flex-row items-center justify-between border-b border-gray-200 pb-3">
-          <View>
-            <Text
-              className="text-xs font-black tracking-widest text-gray-600"
-              style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
-            >
-              RUTA
-            </Text>
-            <Text
-              className="mt-1 text-lg font-black text-primary-600"
-              style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
-            >
-              {trip.origin} → {trip.destination}
-            </Text>
+          <View className="flex-row" style={{ gap: 12 }}>
+            <FactBlock label={trip.driverName ? 'Total' : 'Ganancia'} value={price} />
+            <FactBlock label={trip.driverName ? 'Asiento' : 'Estado'} value={seatsLabel} />
           </View>
-          <Text
-            className="text-[19px] font-black text-gray-600"
-            style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
-          >
-            {trip.currency} {trip.price.toLocaleString('es-AR')}
-          </Text>
+          <View className="h-px bg-gray-200 dark:bg-dark-border" />
+          <View style={{ gap: 12 }}>
+            <Text className="text-xs font-black uppercase tracking-widest text-gray-500 dark:text-dark-tertiary">
+              {trip.driverName ? tDynamic('trips.driverInfo') : tDynamic('trips.passengers')}
+            </Text>
+            <DetailLine
+              title={trip.driverName ?? 'Pasajero confirmado'}
+              value={
+                trip.driverRating
+                  ? `${trip.driverRating.toFixed(1).replace('.', ',')} · Pagó`
+                  : 'Pagó'
+              }
+            />
+            <DetailLine
+              title={trip.baggage ?? 'Equipaje confirmado'}
+              value={trip.conditions[0] ?? 'Ok'}
+            />
+            <DetailLine title="Pago confirmado" value="Tarjeta terminada 4242" />
+          </View>
         </View>
-        <View className="flex-row items-center justify-between border-b border-gray-200 py-1">
-          <Text
-            className="text-sm font-extrabold text-gray-600"
-            style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
-          >
-            Subida
-          </Text>
-          <Text
-            className="text-sm font-black text-primary-600"
-            style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
-          >
-            {trip.date} · {trip.departureTime}
-          </Text>
-        </View>
-        <View className="flex-row items-center justify-between pt-1">
-          <Text
-            className="text-sm font-extrabold text-gray-600"
-            style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
-          >
-            Llegada
-          </Text>
-          <Text
-            className="text-sm font-black text-primary-600"
-            style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
-          >
-            {trip.arrivalTime}
-          </Text>
-        </View>
-      </View>
 
-      {/* Driver info */}
-      {trip.driverName ? (
-        <View className="rounded-2xl border border-gray-200 bg-white p-4" style={{ gap: 12 }}>
-          <Pressable
-            accessibilityRole={trip.driverId ? 'button' : undefined}
-            className="flex-row items-center gap-3.5"
-            disabled={!trip.driverId}
-            onPress={() =>
-              trip.driverId && router.push(`/profile/public-driver?id=${trip.driverId}`)
-            }
+        <View
+          className="rounded-[24px] border border-gray-200 dark:border-dark-border bg-white dark:bg-dark-surface p-4 dark:border-dark-border dark:bg-dark-surface"
+          style={{ gap: 8 }}
+        >
+          <Text className="text-xs font-black uppercase tracking-widest text-gray-500 dark:text-dark-tertiary">
+            {trip.driverName ? 'Subida' : 'Punto de encuentro'}
+          </Text>
+          <Text className="text-base font-black text-primary-600 dark:text-dark-primary">
+            {trip.meetingPoint ?? 'Av. Santa Fe 3253, puerta del café'}
+          </Text>
+          <Text
+            className="text-sm font-semibold text-gray-600 dark:text-dark-secondary"
+            style={{ lineHeight: 20 }}
           >
-            <View className="flex size-14 items-center justify-center rounded-full border-2 border-primary-600 bg-primary-100">
-              <Text
-                className="text-xl font-black text-primary-600"
-                style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
-              >
-                {trip.driverInitials ?? '—'}
-              </Text>
-            </View>
-            <View className="flex-1">
-              <Text
-                className="text-lg font-black text-primary-600"
-                style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
-              >
-                {trip.driverName}
-              </Text>
-              <Text
-                className="text-sm text-gray-600"
-                style={{ fontFamily: 'PlusJakartaSans-Regular' }}
-              >
-                Conductor
-                {trip.driverRating ? ` · ${trip.driverRating.toFixed(1).replace('.', ',')}` : ''}
-              </Text>
-            </View>
-          </Pressable>
-          <PrimaryButton
-            label="Enviar mensaje"
-            onPress={() => router.push(`/messages/trip-context?threadId=${trip.driverId ?? ''}`)}
-          />
+            {trip.driverName ?? 'El conductor'} te espera sobre la mano derecha. Llegá 5 minutos
+            antes.
+          </Text>
         </View>
-      ) : null}
-    </ScrollView>
+      </ScrollView>
+
+      <TopGlassScrollOverlay title="Viaje" />
+      <View
+        className="absolute bottom-0 left-0 right-0 flex-row border-t border-gray-200 dark:border-dark-border bg-cream-50 px-5 pt-3 dark:border-dark-border dark:bg-dark-bg"
+        style={{ paddingBottom: Math.max(insets.bottom, 16), gap: 12 }}
+      >
+        <SecondaryButton
+          label={trip.driverName ? 'Ver recibo' : 'Cancelar'}
+          size="lg"
+          className="w-[120px]"
+          onPress={() => router.push('/trips/receipts')}
+        />
+        <PrimaryButton
+          label={trip.driverName ? tDynamic('messages.chatWith') : tDynamic('trips.startTrip')}
+          size="lg"
+          className="flex-1"
+          onPress={() => router.push(`/messages/trip-context?threadId=${trip.driverId ?? ''}`)}
+        />
+      </View>
+    </View>
+  );
+}
+
+function RoutePreviewCard(): JSX.Element {
+  return (
+    <View
+      className="h-[184px] rounded-[24px] border border-gray-200 dark:border-dark-border bg-white dark:bg-dark-surface p-4 dark:border-dark-border dark:bg-dark-surface"
+      style={{ gap: 22 }}
+    >
+      <View className="flex-row items-center justify-between">
+        <Text className="text-xs font-black uppercase tracking-widest text-gray-500 dark:text-dark-tertiary">
+          Ruta estimada
+        </Text>
+        <Text className="text-sm font-black text-primary-600 dark:text-dark-primary">18,4 km</Text>
+      </View>
+      <View className="h-[116px] justify-center">
+        <View className="absolute left-10 right-10 h-1 rounded-full bg-primary-600 dark:bg-dark-action" />
+        <View className="absolute left-5 size-[26px] rounded-full border-[6px] border-primary-600 dark:border-dark-primary bg-white dark:border-dark-action dark:bg-dark-bg" />
+        <View className="absolute right-4 size-[30px] rotate-45 rounded-md bg-accent-200 dark:bg-dark-action" />
+        <View className="absolute left-[124px] top-[36px] h-0.5 w-11 rounded-full bg-gray-300 dark:bg-dark-border" />
+        <View className="absolute left-[172px] bottom-[36px] h-0.5 w-12 rounded-full bg-gray-300 dark:bg-dark-border" />
+      </View>
+    </View>
+  );
+}
+
+function FactBlock({ label, value }: { label: string; value: string }): JSX.Element {
+  return (
+    <View
+      className="flex-1 rounded-2xl bg-gray-100 dark:bg-dark-muted p-4 dark:bg-dark-muted"
+      style={{ gap: 7 }}
+    >
+      <Text className="text-xs font-black uppercase tracking-widest text-gray-500 dark:text-dark-tertiary">
+        {label}
+      </Text>
+      <Text className="text-lg font-black text-primary-600 dark:text-dark-primary">{value}</Text>
+    </View>
+  );
+}
+
+function DetailLine({ title, value }: { title: string; value: string }): JSX.Element {
+  return (
+    <View className="flex-row items-center justify-between" style={{ gap: 12 }}>
+      <Text className="flex-1 text-sm font-bold text-primary-600 dark:text-dark-primary">
+        {title}
+      </Text>
+      <Text className="text-sm font-semibold text-gray-600 dark:text-dark-secondary">{value}</Text>
+    </View>
   );
 }

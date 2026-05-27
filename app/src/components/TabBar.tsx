@@ -4,11 +4,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon, getPressedFeedbackStyle } from '@car/ui';
 
 import { triggerNavItemHaptic } from '../lib/haptics';
+import { tDynamic } from '../i18n';
+import { useAppThemeColors, useResolvedAppTheme } from '../lib/themeColors';
 import { GlassSurface } from './GlassChrome';
 
 type TabConfig = {
   name: string;
-  label: string;
+  labelKey: string;
   iconName: 'home' | 'car' | 'messageCircle' | 'user' | 'map';
 };
 
@@ -50,16 +52,19 @@ function isDefaultPrevented(event: unknown): boolean {
 }
 
 const tabs: TabConfig[] = [
-  { name: 'index', label: 'Inicio', iconName: 'home' },
-  { name: 'rides', label: 'Explorar', iconName: 'map' },
-  { name: 'trips', label: 'Viajes', iconName: 'car' },
-  { name: 'messages', label: 'Mensajes', iconName: 'messageCircle' },
-  { name: 'profile', label: 'Perfil', iconName: 'user' },
+  { name: 'index', labelKey: 'tabs.home', iconName: 'home' },
+  { name: 'rides', labelKey: 'tabs.explore', iconName: 'map' },
+  { name: 'trips', labelKey: 'tabs.trips', iconName: 'car' },
+  { name: 'messages', labelKey: 'tabs.messages', iconName: 'messageCircle' },
+  { name: 'profile', labelKey: 'tabs.profile', iconName: 'user' },
 ];
 
 export function TabBar(props: TabBarProps): JSX.Element {
   const { state, descriptors, navigation } = props;
   const insets = useSafeAreaInsets();
+  const colors = useAppThemeColors();
+  const isDark = useResolvedAppTheme() === 'dark';
+  // tDynamic is used for dynamic tab labels during extraction phase
 
   return (
     <View
@@ -75,11 +80,11 @@ export function TabBar(props: TabBarProps): JSX.Element {
       }}
     >
       <GlassSurface
-        className="h-16 flex-row items-center justify-around overflow-hidden rounded-3xl border border-white/70"
-        fallbackColor="rgba(244, 241, 234, 0.94)"
+        className="h-16 flex-row items-center justify-around overflow-hidden rounded-3xl border border-white/70 dark:border-dark-border"
+        fallbackColor={isDark ? 'rgba(32, 32, 28, 0.94)' : 'rgba(244, 241, 234, 0.94)'}
         intensity={50}
-        overlayColor="rgba(255, 255, 255, 0.04)"
-        style={styles.tabPill}
+        overlayColor={isDark ? 'rgba(248, 246, 240, 0.04)' : 'rgba(255, 255, 255, 0.04)'}
+        style={[styles.tabPill, { shadowColor: colors.action }]}
       >
         {state.routes.map((route, index) => {
           const tab = tabs.find((t) => t.name === route.name);
@@ -117,8 +122,12 @@ export function TabBar(props: TabBarProps): JSX.Element {
               onPressIn={triggerNavItemHaptic}
               onPress={onPress}
               onLongPress={onLongPress}
-              className="h-13 flex-1 items-center justify-center gap-1 rounded-2xl bg-transparent"
-              style={({ pressed }) => [getPressedFeedbackStyle(pressed)]}
+              className="h-13 flex-1 items-center justify-center gap-1 rounded-2xl"
+              style={({ pressed }) => [
+                styles.tabItem,
+                isFocused ? (isDark ? styles.tabItemActiveDark : styles.tabItemActive) : null,
+                getPressedFeedbackStyle(pressed),
+              ]}
             >
               <View style={styles.tabItemContent}>
                 <View style={styles.tabIconSlot}>
@@ -126,17 +135,24 @@ export function TabBar(props: TabBarProps): JSX.Element {
                     name={tab.iconName}
                     size={20}
                     strokeWidth={2}
-                    className={isFocused ? 'text-primary-600' : 'text-gray-500'}
+                    color={isFocused ? colors.primary : colors.iconSecondary}
+                    className={
+                      isFocused
+                        ? 'text-primary-600 dark:text-dark-primary'
+                        : 'text-gray-500 dark:text-dark-tertiary'
+                    }
                   />
                 </View>
                 <Text
                   numberOfLines={1}
                   className={`text-xs ${
-                    isFocused ? 'font-bold text-primary-600' : 'font-semibold text-gray-600'
+                    isFocused
+                      ? 'font-bold text-primary-600 dark:text-dark-primary'
+                      : 'font-semibold text-gray-800 dark:text-dark-secondary'
                   }`}
                   style={styles.tabLabel}
                 >
-                  {tab.label}
+                  {tDynamic(tab.labelKey)}
                 </Text>
               </View>
             </Pressable>
@@ -149,11 +165,23 @@ export function TabBar(props: TabBarProps): JSX.Element {
 
 const styles = StyleSheet.create({
   tabPill: {
-    shadowColor: '#111111',
     shadowOffset: { width: 0, height: 10 },
     shadowOpacity: 0.08,
     shadowRadius: 24,
     elevation: 14,
+  },
+  tabItem: {
+    backgroundColor: 'transparent',
+    borderWidth: 1,
+    borderColor: 'transparent',
+  },
+  tabItemActive: {
+    backgroundColor: 'rgba(255, 255, 255, 0.72)',
+    borderColor: 'rgba(255, 255, 255, 0.9)',
+  },
+  tabItemActiveDark: {
+    backgroundColor: 'rgba(248, 246, 240, 0.1)',
+    borderColor: 'rgba(248, 246, 240, 0.12)',
   },
   tabItemContent: {
     alignItems: 'center',

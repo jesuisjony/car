@@ -10,6 +10,7 @@ type PrimaryButtonProps = PropsWithChildren<{
   onPress?: () => void;
   disabled?: boolean;
   loading?: boolean;
+  loadingLabel?: string;
   size?: PrimaryButtonSize;
   className?: string;
   textClassName?: string;
@@ -49,6 +50,7 @@ export function PrimaryButton({
   onPress,
   disabled = false,
   loading = false,
+  loadingLabel,
   size = 'md',
   className,
   textClassName,
@@ -65,7 +67,8 @@ export function PrimaryButton({
       ]}
       className={joinClasses(
         'items-center justify-center bg-primary-700 shadow-button active:bg-primary-800',
-        'disabled:bg-gray-200',
+        'dark:bg-dark-action dark:active:bg-dark-secondary',
+        'disabled:bg-gray-200 dark:disabled:bg-dark-muted',
         SIZE_CLASS_NAMES[size],
         className,
       )}
@@ -77,12 +80,12 @@ export function PrimaryButton({
         style={[styles.textBase, textSizeStyles[size], isDisabled ? styles.textDisabled : null]}
         className={joinClasses(
           'text-center font-semibold text-white',
-          'disabled:text-gray-400',
+          'dark:text-dark-inverse disabled:text-gray-400 dark:disabled:text-dark-tertiary',
           SIZE_TEXT_CLASS_NAMES[size],
           textClassName,
         )}
       >
-        {loading ? 'Cargando...' : (children ?? label)}
+        {loading ? (loadingLabel ?? '...') : (children ?? label)}
       </Text>
     </Pressable>
   );
@@ -92,7 +95,6 @@ const styles = StyleSheet.create({
   buttonBase: {
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#111111',
     shadowColor: '#111111',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.25,
@@ -100,16 +102,12 @@ const styles = StyleSheet.create({
     elevation: 3,
   },
   buttonDisabled: {
-    backgroundColor: '#E5E3D9',
     shadowOpacity: 0,
     elevation: 0,
   },
   textBase: {
-    color: '#FFFFFF',
     textAlign: 'center',
     fontWeight: '600',
   },
-  textDisabled: {
-    color: '#8A8A8A',
-  },
+  textDisabled: {},
 });

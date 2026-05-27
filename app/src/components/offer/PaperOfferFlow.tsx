@@ -14,21 +14,9 @@ import {
   getFloatingBottomSheetBottomGap,
 } from '../sheets/floatingBottomSheet';
 
-export const offerColors = {
-  app: '#F8F6F0',
-  surface: '#FFFFFF',
-  muted: '#F1EFE7',
-  subtle: '#FAF9F5',
-  border: '#E5E3D9',
-  disabledBorder: '#D6D2C8',
-  primary: '#1C1C1C',
-  secondary: '#555555',
-  tertiary: '#8A8A8A',
-  action: '#111111',
-  accent: '#ECF39E',
-  accentBorder: '#DDE884',
-  danger: '#9F2D20',
-};
+import { paperOfferColors as offerColors } from '@car/ui';
+
+export { offerColors };
 
 type OfferScreenProps = PropsWithChildren<{
   footer?: ReactNode;
@@ -325,7 +313,7 @@ export function OfferPlaceholderScreen({
   eyebrow,
   title,
   description,
-  nextLabel = 'Continuar',
+  nextLabel,
   onNext,
 }: {
   eyebrow?: string;
@@ -336,7 +324,9 @@ export function OfferPlaceholderScreen({
 }): JSX.Element {
   return (
     <OfferScreen
-      footer={onNext ? <OfferButton onPress={onNext}>{nextLabel}</OfferButton> : undefined}
+      footer={
+        onNext && nextLabel ? <OfferButton onPress={onNext}>{nextLabel}</OfferButton> : undefined
+      }
     >
       {eyebrow ? <Text style={styles.eyebrow}>{eyebrow}</Text> : null}
       <OfferTitleBlock title={title} subtitle={description} />

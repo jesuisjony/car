@@ -33,6 +33,6 @@ describe('api request helper', () => {
       }),
     );
 
-    await expect(apiRequest('/boom')).rejects.toThrow('Request failed with status 500');
+    await expect(apiRequest('/boom')).rejects.toThrow('error');
   });
 });

@@ -22,6 +22,7 @@ export type TripItem = {
   conditions: string[];
   meetingPoint?: string;
   baggage?: string;
+  pendingPassengerReview?: boolean;
 };
 
 export type TripAddressSearchItem = {
@@ -41,6 +42,14 @@ export type TripAddressSearchResponse = {
   items: TripAddressSearchItem[];
   total: number;
 };
+
+export function formatTripCityName(value: string): string {
+  return value.split(',')[0]?.trim() || value;
+}
+
+export function formatTripRouteCities(trip: Pick<TripItem, 'origin' | 'destination'>): string {
+  return `${formatTripCityName(trip.origin)} → ${formatTripCityName(trip.destination)}`;
+}
 
 export function useTripsHistory(options?: { enabled?: boolean }) {
   return useQuery<{ items: TripItem[]; total: number }>({

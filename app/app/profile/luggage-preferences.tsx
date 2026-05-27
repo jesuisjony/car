@@ -74,7 +74,7 @@ export default function ProfileLuggagePreferencesScreen(): JSX.Element {
 
   return (
     <View
-      className="flex-1 bg-cream-50 px-6"
+      className="flex-1 bg-cream-50 dark:bg-dark-bg px-6"
       style={{ paddingTop: insets.top + 24, paddingBottom: Math.max(insets.bottom, 16) + 24 }}
     >
       <View style={{ gap: 24 }}>
@@ -82,7 +82,7 @@ export default function ProfileLuggagePreferencesScreen(): JSX.Element {
 
         <View style={{ gap: 8 }}>
           <Text
-            className="text-3xl font-black text-primary-600"
+            className="text-3xl font-black text-primary-600 dark:text-dark-primary"
             style={{
               fontFamily: 'PlusJakartaSans-Black',
               fontVariationSettings: "'wght' 900",
@@ -92,14 +92,17 @@ export default function ProfileLuggagePreferencesScreen(): JSX.Element {
             Equipaje por defecto
           </Text>
           <Text
-            className="text-body text-gray-600"
+            className="text-body text-gray-600 dark:text-dark-secondary"
             style={{ fontFamily: 'PlusJakartaSans-Regular', lineHeight: 23 }}
           >
             Definí cuántas piezas aceptás por viaje. Después podés ajustarlo al publicar.
           </Text>
         </View>
 
-        <View className="rounded-2xl border border-gray-200 bg-white p-4" style={{ gap: 16 }}>
+        <View
+          className="rounded-2xl border border-gray-200 dark:border-dark-border bg-white dark:bg-dark-surface p-4"
+          style={{ gap: 16 }}
+        >
           <LuggageCounterRow
             label="Equipaje chico"
             description="Mochilas o bolsos pequeños"
@@ -170,13 +173,13 @@ function LuggageCounterRow({
     <View className="flex-row items-center justify-between" style={{ gap: 16 }}>
       <View style={{ flex: 1, gap: 4 }}>
         <Text
-          className="text-base font-black text-primary-600"
+          className="text-base font-black text-primary-600 dark:text-dark-primary"
           style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
         >
           {label}
         </Text>
         <Text
-          className="text-small text-gray-600"
+          className="text-small text-gray-600 dark:text-dark-secondary"
           style={{ fontFamily: 'PlusJakartaSans-Regular', lineHeight: 18 }}
         >
           {description}
@@ -185,13 +188,13 @@ function LuggageCounterRow({
       <View className="flex-row items-center gap-3">
         <Pressable
           onPress={onDecrease}
-          className="flex size-11 items-center justify-center rounded-2xl border border-gray-200 bg-white"
+          className="flex size-11 items-center justify-center rounded-2xl border border-gray-200 dark:border-dark-border bg-white dark:bg-dark-surface"
         >
-          <Text className="text-2xl font-bold text-primary-600">−</Text>
+          <Text className="text-2xl font-bold text-primary-600 dark:text-dark-primary">−</Text>
         </Pressable>
-        <View className="h-11 min-w-11 items-center justify-center rounded-2xl border border-gray-200 bg-cream-100 px-3">
+        <View className="h-11 min-w-11 items-center justify-center rounded-2xl border border-gray-200 dark:border-dark-border bg-cream-100 px-3">
           <Text
-            className="text-center text-xl font-black text-primary-600"
+            className="text-center text-xl font-black text-primary-600 dark:text-dark-primary"
             style={{
               fontFamily: 'PlusJakartaSans-Black',
               fontVariationSettings: "'wght' 900",
@@ -204,9 +207,9 @@ function LuggageCounterRow({
         </View>
         <Pressable
           onPress={onIncrease}
-          className="flex size-11 items-center justify-center rounded-2xl border border-gray-200 bg-white"
+          className="flex size-11 items-center justify-center rounded-2xl border border-gray-200 dark:border-dark-border bg-white dark:bg-dark-surface"
         >
-          <Text className="text-2xl font-bold text-primary-600">+</Text>
+          <Text className="text-2xl font-bold text-primary-600 dark:text-dark-primary">+</Text>
         </Pressable>
       </View>
     </View>

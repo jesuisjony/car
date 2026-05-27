@@ -12,6 +12,7 @@ import {
 import { sendPhoneOtp, verifyPhoneOtp } from '../../src/lib/auth';
 import { captureAnalyticsEvent } from '../../src/lib/analytics';
 import { PhoneInput } from '../../src/components/PhoneInput';
+import { tDynamic } from '../../src/i18n';
 import {
   AuthCodeInput,
   AuthErrorMessage,
@@ -34,6 +35,7 @@ function maskPhoneNumber(phoneNumber: string): string {
 
 export default function PhoneVerifyScreen(): JSX.Element {
   const router = useRouter();
+  // Using tDynamic for this file to avoid deep type instantiation during extraction phase
   const [phoneNumber, setPhoneNumber] = useState('');
   const [phoneCountry, setPhoneCountry] = useState<SupportedPhoneCountry>(DEFAULT_PHONE_COUNTRY);
   const [code, setCode] = useState('');
@@ -64,7 +66,7 @@ export default function PhoneVerifyScreen(): JSX.Element {
     const normalizedPhone = normalizePhoneNumberForCountry(phoneNumber, phoneCountry);
 
     if (!normalizedPhone) {
-      setErrorMessage('Ingresá un teléfono válido para Argentina.');
+      setErrorMessage(tDynamic('auth.phoneInvalidArgentina'));
       setIsSending(false);
       return;
     }
@@ -79,9 +81,7 @@ export default function PhoneVerifyScreen(): JSX.Element {
         channel,
       });
     } catch (error) {
-      setErrorMessage(
-        error instanceof Error ? error.message : 'No pudimos enviar el código ahora.',
-      );
+      setErrorMessage(error instanceof Error ? error.message : tDynamic('auth.phoneSendError'));
     } finally {
       setIsSending(false);
     }
@@ -94,7 +94,7 @@ export default function PhoneVerifyScreen(): JSX.Element {
     const normalizedPhone = normalizePhoneNumberForCountry(phoneNumber, phoneCountry);
 
     if (!normalizedPhone) {
-      setErrorMessage('Ingresá un teléfono válido para Argentina.');
+      setErrorMessage(tDynamic('auth.phoneInvalidArgentina'));
       setIsVerifying(false);
       return;
     }
@@ -109,7 +109,7 @@ export default function PhoneVerifyScreen(): JSX.Element {
 
       router.replace('/(root)/(tabs)');
     } catch (error) {
-      setErrorMessage(error instanceof Error ? error.message : 'El código no es válido o venció.');
+      setErrorMessage(error instanceof Error ? error.message : tDynamic('auth.codeInvalidExpired'));
     } finally {
       setIsVerifying(false);
     }
@@ -119,20 +119,23 @@ export default function PhoneVerifyScreen(): JSX.Element {
     <AuthScreen
       scroll
       footer={
-        <Link href="/(auth)/sign-in" className="text-center text-sm font-semibold text-gray-700">
-          Volver a iniciar sesión
+        <Link
+          href="/(auth)/sign-in"
+          className="text-center text-sm font-semibold text-gray-700 dark:text-dark-primary"
+        >
+          {tDynamic('auth.backToSignIn')}
         </Link>
       }
     >
       <PaperAuthHeader
-        stepText="Verificación"
+        stepText={tDynamic('auth.phoneVerify')}
         onBackPress={() => {
           router.push('/(auth)/sign-in');
         }}
       />
       <AuthTitleBlock
-        title="Verificá tu teléfono"
-        subtitle="Usamos este número para cuidar la confianza entre pasajeros y conductores."
+        title={tDynamic('auth.verifyPhoneTitle')}
+        subtitle={tDynamic('auth.phoneTrustSubtitle')}
       />
 
       {errorMessage ? <AuthErrorMessage>{errorMessage}</AuthErrorMessage> : null}
@@ -144,7 +147,7 @@ export default function PhoneVerifyScreen(): JSX.Element {
         country={phoneCountry}
         onCountryChange={setPhoneCountry}
         disabled={isSending || isVerifying}
-        label="Número argentino"
+        label={tDynamic('auth.phonePlaceholder')}
       />
 
       <View className="flex-row gap-2">
@@ -153,7 +156,9 @@ export default function PhoneVerifyScreen(): JSX.Element {
           onPress={() => setChannel('sms')}
           disabled={isSending || isVerifying}
           className={`flex-1 rounded-xl px-4 py-3 ${
-            channel === 'sms' ? 'bg-primary-700' : 'border border-gray-200 bg-white'
+            channel === 'sms'
+              ? 'bg-primary-700'
+              : 'border border-gray-200 dark:border-dark-border bg-white dark:bg-dark-surface'
           }`}
         >
           <Text
@@ -168,7 +173,9 @@ export default function PhoneVerifyScreen(): JSX.Element {
           onPress={() => setChannel('whatsapp')}
           disabled={isSending || isVerifying}
           className={`flex-1 rounded-xl px-4 py-3 ${
-            channel === 'whatsapp' ? 'bg-primary-700' : 'border border-gray-200 bg-white'
+            channel === 'whatsapp'
+              ? 'bg-primary-700'
+              : 'border border-gray-200 dark:border-dark-border bg-white dark:bg-dark-surface'
           }`}
         >
           <Text
@@ -188,15 +195,21 @@ export default function PhoneVerifyScreen(): JSX.Element {
         className="min-h-[54px] items-center justify-center rounded-2xl bg-primary-700 px-4 py-3 disabled:opacity-40"
       >
         <Text className="text-center font-bold text-white">
-          {isSending ? 'Enviando código...' : isCodeSent ? 'Enviar nuevo código' : 'Enviar código'}
+          {isSending
+            ? tDynamic('auth.sending')
+            : isCodeSent
+              ? tDynamic('auth.resendCode')
+              : tDynamic('auth.sendCode')}
         </Text>
       </Pressable>
 
       {isCodeSent ? (
         <>
-          <Text className="text-xs font-medium text-gray-500">
-            Enviamos un código a {maskedPhone || 'tu teléfono'} por{' '}
-            {channel === 'sms' ? 'SMS' : 'WhatsApp'}.
+          <Text className="text-xs font-medium text-gray-500 dark:text-dark-tertiary">
+            {tDynamic('auth.codeSentToPhone', {
+              phone: maskedPhone || tDynamic('auth.yourPhone'),
+              channel: channel === 'sms' ? 'SMS' : 'WhatsApp',
+            })}
           </Text>
 
           <AuthCodeInput testID="phone-verify-code-input" value={code} onChangeText={setCode} />
@@ -210,7 +223,7 @@ export default function PhoneVerifyScreen(): JSX.Element {
             className="min-h-[54px] items-center justify-center rounded-2xl bg-primary-700 px-4 py-3 disabled:opacity-40"
           >
             <Text className="text-center font-bold text-white">
-              {isVerifying ? 'Verificando...' : 'Verificar código'}
+              {isVerifying ? tDynamic('auth.verifying') : tDynamic('auth.verify')}
             </Text>
           </Pressable>
 
@@ -222,8 +235,10 @@ export default function PhoneVerifyScreen(): JSX.Element {
             disabled={resendTimer > 0 || isSending}
             className="py-1"
           >
-            <Text className="text-center text-sm font-semibold text-gray-700">
-              {resendTimer > 0 ? `Reenviar en ${resendTimer}s` : 'Reenviar código'}
+            <Text className="text-center text-sm font-semibold text-gray-700 dark:text-dark-primary">
+              {resendTimer > 0
+                ? tDynamic('auth.resendIn', { seconds: resendTimer })
+                : tDynamic('auth.resendCode')}
             </Text>
           </Pressable>
         </>

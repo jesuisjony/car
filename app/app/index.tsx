@@ -9,7 +9,7 @@ export default function IndexScreen(): JSX.Element {
   const { isAuthenticated, isPending } = useAuthSession();
 
   if (!flowHydrated || isPending) {
-    return <View className="flex-1 bg-cream-50" />;
+    return <View className="flex-1 bg-cream-50 dark:bg-dark-bg" />;
   }
 
   if (isAuthenticated) {

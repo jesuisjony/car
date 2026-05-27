@@ -5,22 +5,15 @@
     "version": "0.1.0",
     "scheme": "car",
     "orientation": "portrait",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "automatic",
     "plugins": [
       "expo-router",
-      [
-        "@didit-protocol/sdk-react-native",
-        {
-          "androidNfcEnabled": true,
-          "iosNfcEnabled": true
-        }
-      ],
       "./plugins/withScopedAndroidMavenRepositories.cjs",
       [
         "expo-notifications",
         {
           "icon": "./assets/notification-icon.png",
-          "color": "#0f172a"
+          "color": "#111111"
         }
       ]
     ],

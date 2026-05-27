@@ -13,6 +13,7 @@ import {
   SecondaryButton,
   requestColors,
 } from '../../src/components/request/PaperRequestFlow';
+import { formatCurrencyAmount } from '../../src/lib/i18n/format';
 
 export default function RequestStatusScreen(): JSX.Element {
   const router = useRouter();
@@ -46,7 +47,7 @@ export default function RequestStatusScreen(): JSX.Element {
         <View style={styles.divider} />
         <InfoRow
           label="Precio"
-          value={`${trip?.currency ?? 'ARS'} ${(trip?.price ?? 2500).toLocaleString('es-AR')}`}
+          value={formatCurrencyAmount(trip?.price ?? 2500, trip?.currency ?? 'ARS')}
         />
       </View>
 

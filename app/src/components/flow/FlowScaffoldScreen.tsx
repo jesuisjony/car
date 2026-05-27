@@ -19,9 +19,9 @@ export function FlowScaffoldScreen({
   title,
   description,
   nextHref,
-  nextLabel = 'Continuar',
+  nextLabel,
   backHref,
-  backLabel = 'Volver',
+  backLabel,
   footerNote,
   children,
 }: FlowScaffoldScreenProps): JSX.Element {
@@ -32,7 +32,7 @@ export function FlowScaffoldScreen({
       eyebrow={eyebrow}
       title={title}
       description={description}
-      primaryLabel={nextLabel}
+      primaryLabel={nextLabel ?? ''}
       onPrimaryPress={
         nextHref
           ? () => {

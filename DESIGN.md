@@ -20,12 +20,14 @@ common routes.
 - Cecilia Greirson
 - Manuel Belgrano
 
-**Default language:**
+**Default language & Internationalization:**
 
-- Spanish for all user-facing screen copy, labels, buttons, empty states,
-  status messages, validation text, and navigation items.
-- Keep code identifiers, token names, and component names in English unless
-  they are visible in the UI.
+- Default / first-run: Argentine Spanish (`es-AR`).
+- Full support for: Español (Argentina), English (US), Português do Brasil, Русский.
+- All new user-facing copy must be added to `app/src/i18n/locales/` (Spanish source of truth).
+- Use `t('key')` everywhere. Never hardcode strings in Spanish (or any language).
+- Number and date formatting must respect the current app language via the i18n format helpers.
+- The language switcher lives in Profile → Settings.
 
 **Default example places:**
 
@@ -250,7 +252,43 @@ needs immediate attention.
 | `info`      | `#555555` | Informational notes                       |
 | `selection` | `#111111` | Selected outline / selected radio control |
 
-### 1.5 Compatibility Aliases
+### 1.5 Banner accent vs product accent
+
+Two greens are intentional in the shipped app:
+
+| Token                   | Hex       | Usage                                                          |
+| ----------------------- | --------- | -------------------------------------------------------------- |
+| `accent` / `accent-200` | `#ECF39E` | Buttons, chips, tabs, selected pills, general emphasis         |
+| `bannerAccent`          | `#E9F56E` | Home offer/request trip banner cards (brighter card fill cues) |
+| `bannerAccentBorder`    | `#DCE979` | Banner card borders on full/completed variants                 |
+| `bannerMuted`           | `#6D685F` | Muted banner metadata on light surfaces                        |
+| `bannerMeta`            | `#77736A` | Section meta labels on banner lists                            |
+
+Do not replace `bannerAccent` with `accent` globally; they serve different
+surfaces.
+
+### 1.6 Design tokens in code (single source of truth)
+
+Implementation lives in one module:
+
+- [`packages/ui/src/theme/tokens.ts`](packages/ui/src/theme/tokens.ts) — `designTokens`, `tailwindColorExtensions`, Paper palette re-exports
+- [`app/tailwind.config.ts`](app/tailwind.config.ts) — NativeWind color keys derived from tokens
+- [`app/src/lib/themeColors.ts`](app/src/lib/themeColors.ts) — `useAppThemeColors()`, `useResolvedAppTheme()`
+
+**When to use which API:**
+
+| Case                                     | Authority                                    |
+| ---------------------------------------- | -------------------------------------------- |
+| Layout and text in JSX                   | Tailwind classes + `dark:` variants          |
+| `StyleSheet`, Lucide `color`, blur tints | `useAppThemeColors()`                        |
+| New feature UI                           | Tokens above; no new raw hex in feature code |
+
+**Paper request/offer flows (legacy):** `offerColors` / `requestColors` are thin
+re-exports of `designTokens.light` for StyleSheet-heavy screens. They are not
+themed for dark mode until those flows are redesigned; do not expand Paper styling
+during unrelated work.
+
+### 1.7 Compatibility Aliases
 
 Existing code may still reference older token families. Until all screens are
 normalized, map them into the minimalist palette instead of preserving old hues.
@@ -290,8 +328,9 @@ Light mode is the default and primary product expression.
 
 ## 3. Dark Mode
 
-Dark mode is not a design priority for the first pass. If required later, keep
-the same restraint: warm black surfaces, off-white text, and the same accent.
+Dark mode is active in the app and should keep the same restraint as light
+mode: warm black surfaces, off-white text, and the same accent for selected
+states and small signals. Users can choose System, Light, or Dark from Perfil.
 
 | Token                 | Hex       | Notes                |
 | --------------------- | --------- | -------------------- |

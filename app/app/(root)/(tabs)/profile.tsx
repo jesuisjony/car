@@ -3,12 +3,13 @@ import { useMemo, useState } from 'react';
 import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Icon } from '@car/ui';
+import { Icon, SegmentedControl } from '@car/ui';
 
 import {
   TopGlassScrollOverlay,
   topGlassScrollPaddingTop,
 } from '../../../src/components/GlassChrome';
+import { getBottomTabScrollPadding } from '../../../src/components/layout/BottomTabScrollSpacer';
 import { signOut, useAuthSession } from '../../../src/lib/auth';
 import { startDiditVerification } from '../../../src/lib/diditSdk';
 import {
@@ -21,6 +22,8 @@ import {
   type UserReviewPreview,
   type VerificationItem,
 } from '../../../src/lib/user';
+import { useThemeStore, type ThemeMode } from '../../../src/store/theme';
+import { tDynamic } from '../../../src/i18n';
 
 type ProfileActionRow = {
   label: string;
@@ -73,6 +76,9 @@ export default function ProfileTab(): JSX.Element {
   const latestReviews = userData?.reviews ?? [];
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [activeDocument, setActiveDocument] = useState<string | null>(null);
+  const themeMode = useThemeStore((state) => state.mode);
+  const setThemeMode = useThemeStore((state) => state.setMode);
+  // Using tDynamic to avoid deep instantiation error during i18n rollout
   const driver = isDriverRole(user?.role);
   const passengerRating = profileRatingSummary?.byRole.find((item) => item.role === 'passenger');
   const driverRating = profileRatingSummary?.byRole.find((item) => item.role === 'driver');
@@ -158,34 +164,42 @@ export default function ProfileTab(): JSX.Element {
 
   if (isLoading && !user) {
     return (
-      <View testID="profile-screen" className="flex-1 items-center justify-center bg-cream-50">
-        <Text className="text-base font-bold text-gray-500">Cargando perfil...</Text>
+      <View
+        testID="profile-screen"
+        className="flex-1 items-center justify-center bg-cream-50 dark:bg-dark-bg"
+      >
+        <Text className="text-base font-bold text-gray-500 dark:text-dark-tertiary">
+          {tDynamic('profile.loadingProfile')}
+        </Text>
       </View>
     );
   }
 
   return (
-    <View testID="profile-screen" className="flex-1 bg-cream-50">
+    <View testID="profile-screen" className="flex-1 bg-cream-50 dark:bg-dark-bg">
       <ScrollView
         style={{ flex: 1 }}
         contentContainerStyle={{
           paddingTop: topGlassScrollPaddingTop(insets.top),
-          paddingBottom: Math.max(insets.bottom, 16) + 100,
+          paddingBottom: getBottomTabScrollPadding(insets.bottom),
           paddingHorizontal: 20,
           gap: 16,
         }}
       >
         {statusMessage ? (
-          <View className="rounded-2xl border border-error/20 bg-white px-4 py-3">
+          <View className="rounded-2xl border border-error/20 bg-white dark:bg-dark-surface px-4 py-3 dark:bg-dark-surface">
             <Text className="text-sm font-bold text-error">{statusMessage}</Text>
           </View>
         ) : null}
 
-        <View className="rounded-3xl border border-gray-200 bg-white p-5" style={{ gap: 16 }}>
+        <View
+          className="rounded-3xl border border-gray-200 dark:border-dark-border bg-white dark:bg-dark-surface p-5 dark:border-dark-border dark:bg-dark-surface"
+          style={{ gap: 16 }}
+        >
           <View className="flex-row items-center" style={{ gap: 14 }}>
-            <View className="size-20 items-center justify-center rounded-full border-2 border-primary-600 bg-accent-100">
+            <View className="size-20 items-center justify-center rounded-full border-2 border-primary-600 dark:border-dark-primary dark:border-dark-primary bg-accent-100 dark:border-dark-action dark:bg-dark-muted">
               <Text
-                className="text-2xl font-black text-primary-600"
+                className="text-2xl font-black text-primary-600 dark:text-dark-primary"
                 style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
               >
                 {user?.initials ?? 'U'}
@@ -193,28 +207,31 @@ export default function ProfileTab(): JSX.Element {
             </View>
             <View style={{ flex: 1, gap: 3 }}>
               <Text
-                className="text-xl font-black text-primary-600"
+                className="text-xl font-black text-primary-600 dark:text-dark-primary"
                 style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
               >
                 {displayName ?? 'Tu perfil'}
               </Text>
-              <Text className="text-sm text-gray-600">
+              <Text className="text-sm text-gray-600 dark:text-dark-secondary">
                 {user?.location ?? 'Ubicación no configurada'}
               </Text>
             </View>
           </View>
 
           <View className="flex-row items-start" style={{ gap: 10 }}>
-            <Text className="flex-1 text-base text-gray-700" style={{ lineHeight: 23 }}>
+            <Text
+              className="flex-1 text-base text-gray-700 dark:text-dark-secondary"
+              style={{ lineHeight: 23 }}
+            >
               {user?.bio ?? 'Agregá una bio para contar cómo coordinás tus viajes.'}
             </Text>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Editar bio"
               onPress={() => router.push('/profile/edit')}
-              className="size-9 items-center justify-center rounded-2xl bg-gray-50"
+              className="size-9 items-center justify-center rounded-2xl bg-gray-50 dark:bg-dark-muted"
             >
-              <Icon name="edit3" size={16} className="text-primary-600" />
+              <Icon name="edit3" size={16} className="text-primary-600 dark:text-dark-secondary" />
             </Pressable>
           </View>
         </View>
@@ -333,6 +350,20 @@ export default function ProfileTab(): JSX.Element {
         </ProfileBlock>
 
         <ProfileBlock title="Más">
+          <View testID="profile-theme-control" style={{ gap: 8 }}>
+            <Text className="text-xs font-bold uppercase tracking-widest text-gray-500 dark:text-dark-tertiary">
+              Tema
+            </Text>
+            <SegmentedControl
+              options={[
+                { label: 'Sistema', value: 'system' },
+                { label: 'Claro', value: 'light' },
+                { label: 'Oscuro', value: 'dark' },
+              ]}
+              value={themeMode}
+              onChange={(value) => setThemeMode(value as ThemeMode)}
+            />
+          </View>
           <ActionRow
             label="Notificaciones"
             helper="Alertas de viajes, mensajes y pagos"
@@ -357,12 +388,14 @@ export default function ProfileTab(): JSX.Element {
 
         <Pressable
           testID="profile-sign-out-button"
-          className="min-h-[54px] items-center justify-center rounded-2xl bg-gray-900 px-4 py-3"
+          className="min-h-[54px] items-center justify-center rounded-2xl bg-gray-900 px-4 py-3 dark:bg-dark-action"
           onPress={() => {
             void signOut();
           }}
         >
-          <Text className="text-center font-extrabold text-white">Cerrar sesión</Text>
+          <Text className="text-center font-extrabold text-white dark:text-dark-inverse">
+            Cerrar sesión
+          </Text>
         </Pressable>
       </ScrollView>
 
@@ -383,17 +416,22 @@ function ProfileBlock({
   children: React.ReactNode;
 }): JSX.Element {
   return (
-    <View className="rounded-3xl border border-gray-200 bg-white p-4" style={{ gap: 12 }}>
+    <View
+      className="rounded-3xl border border-gray-200 dark:border-dark-border bg-white dark:bg-dark-surface p-4 dark:border-dark-border dark:bg-dark-surface"
+      style={{ gap: 12 }}
+    >
       <View className="flex-row items-center justify-between">
         <Text
-          className="text-sm font-black uppercase tracking-widest text-gray-500"
+          className="text-sm font-black uppercase tracking-widest text-gray-500 dark:text-dark-tertiary"
           style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
         >
           {title}
         </Text>
         {actionLabel && onActionPress ? (
           <Pressable onPress={onActionPress} accessibilityRole="button">
-            <Text className="text-sm font-extrabold text-primary-600">{actionLabel}</Text>
+            <Text className="text-sm font-extrabold text-primary-600 dark:text-dark-primary">
+              {actionLabel}
+            </Text>
           </Pressable>
         ) : null}
       </View>
@@ -412,27 +450,39 @@ function RatingTile({
   helper: string;
 }): JSX.Element {
   return (
-    <View className="flex-1 rounded-3xl border border-gray-200 bg-white p-4" style={{ gap: 8 }}>
-      <Text className="text-xs font-bold uppercase tracking-widest text-gray-500">{label}</Text>
+    <View
+      className="flex-1 rounded-3xl border border-gray-200 dark:border-dark-border bg-white dark:bg-dark-surface p-4 dark:border-dark-border dark:bg-dark-surface"
+      style={{ gap: 8 }}
+    >
+      <Text className="text-xs font-bold uppercase tracking-widest text-gray-500 dark:text-dark-tertiary">
+        {label}
+      </Text>
       <View className="flex-row items-center" style={{ gap: 6 }}>
-        <Icon name="star" size={18} className="text-primary-600" fill="#111111" />
+        <Icon name="star" size={18} className="text-primary-600 dark:text-dark-secondary" />
         <Text
-          className="text-2xl font-black text-primary-600"
+          className="text-2xl font-black text-primary-600 dark:text-dark-primary"
           style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
         >
           {value.toFixed(1)}
         </Text>
       </View>
-      <Text className="text-xs font-semibold text-gray-500">{helper}</Text>
+      <Text className="text-xs font-semibold text-gray-500 dark:text-dark-tertiary">{helper}</Text>
     </View>
   );
 }
 
 function StaticInfoRow({ label, value }: { label: string; value: string }): JSX.Element {
   return (
-    <View className="rounded-2xl bg-gray-50 px-4 py-3" style={{ gap: 4 }}>
-      <Text className="text-xs font-bold uppercase tracking-widest text-gray-500">{label}</Text>
-      <Text className="text-base font-extrabold text-primary-600">{value}</Text>
+    <View
+      className="rounded-2xl bg-gray-50 dark:bg-dark-muted px-4 py-3 dark:bg-dark-muted"
+      style={{ gap: 4 }}
+    >
+      <Text className="text-xs font-bold uppercase tracking-widest text-gray-500 dark:text-dark-tertiary">
+        {label}
+      </Text>
+      <Text className="text-base font-extrabold text-primary-600 dark:text-dark-primary">
+        {value}
+      </Text>
     </View>
   );
 }
@@ -449,54 +499,75 @@ function ActionRow({
     <Pressable
       accessibilityRole="button"
       onPress={onPress}
-      className="min-h-[64px] flex-row items-center rounded-2xl bg-gray-50 px-4 py-3"
+      className="min-h-[64px] flex-row items-center rounded-2xl bg-gray-50 dark:bg-dark-muted px-4 py-3 dark:bg-dark-muted"
       style={{ gap: 12 }}
     >
-      <View className="size-10 items-center justify-center rounded-2xl bg-white">
-        <Icon name={iconName} size={19} className="text-primary-600" />
+      <View className="size-10 items-center justify-center rounded-2xl bg-white dark:bg-dark-surface">
+        <Icon name={iconName} size={19} className="text-primary-600 dark:text-dark-secondary" />
       </View>
       <View style={{ flex: 1, gap: 2 }}>
         <View className="flex-row items-center" style={{ gap: 6 }}>
-          <Text className="text-base font-extrabold text-primary-600">{label}</Text>
+          <Text className="text-base font-extrabold text-primary-600 dark:text-dark-primary">
+            {label}
+          </Text>
           {verified !== undefined ? (
             <Icon
               name={verified ? 'circleCheck' : 'circleAlert'}
               size={15}
-              className={verified ? 'text-primary-600' : 'text-gray-400'}
+              className={
+                verified
+                  ? 'text-primary-600 dark:text-dark-secondary'
+                  : 'text-gray-400 dark:text-dark-tertiary'
+              }
             />
           ) : null}
         </View>
-        {value ? <Text className="text-sm font-bold text-gray-600">{value}</Text> : null}
-        {helper ? <Text className="text-xs font-medium text-gray-500">{helper}</Text> : null}
+        {value ? (
+          <Text className="text-sm font-bold text-gray-600 dark:text-dark-secondary">{value}</Text>
+        ) : null}
+        {helper ? (
+          <Text className="text-xs font-medium text-gray-500 dark:text-dark-tertiary">
+            {helper}
+          </Text>
+        ) : null}
       </View>
-      <Icon name="chevronRight" size={19} className="text-gray-400" />
+      <Icon name="chevronRight" size={19} className="text-gray-400 dark:text-dark-tertiary" />
     </Pressable>
   );
 }
 
 function EmptyStateText({ children }: { children: string }): JSX.Element {
   return (
-    <View className="rounded-2xl bg-gray-50 px-4 py-3">
-      <Text className="text-sm font-semibold text-gray-500">{children}</Text>
+    <View className="rounded-2xl bg-gray-50 dark:bg-dark-muted px-4 py-3 dark:bg-dark-muted">
+      <Text className="text-sm font-semibold text-gray-500 dark:text-dark-tertiary">
+        {children}
+      </Text>
     </View>
   );
 }
 
 function ReviewRow({ review }: { review: UserReviewPreview }): JSX.Element {
   return (
-    <View className="rounded-2xl bg-gray-50 px-4 py-3" style={{ gap: 6 }}>
+    <View
+      className="rounded-2xl bg-gray-50 dark:bg-dark-muted px-4 py-3 dark:bg-dark-muted"
+      style={{ gap: 6 }}
+    >
       <View className="flex-row items-center justify-between" style={{ gap: 8 }}>
-        <Text className="font-extrabold text-primary-600">{review.authorName}</Text>
+        <Text className="font-extrabold text-primary-600 dark:text-dark-primary">
+          {review.authorName}
+        </Text>
         <View className="flex-row items-center" style={{ gap: 4 }}>
-          <Icon name="star" size={14} className="text-primary-600" fill="#111111" />
-          <Text className="text-xs font-black text-primary-600">{review.score.toFixed(1)}</Text>
+          <Icon name="star" size={14} className="text-primary-600 dark:text-dark-secondary" />
+          <Text className="text-xs font-black text-primary-600 dark:text-dark-primary">
+            {review.score.toFixed(1)}
+          </Text>
         </View>
       </View>
-      <Text className="text-xs font-bold uppercase tracking-widest text-gray-500">
+      <Text className="text-xs font-bold uppercase tracking-widest text-gray-500 dark:text-dark-tertiary">
         {review.subjectRole === 'driver' ? 'Como conductor' : 'Como pasajero'}
       </Text>
       {review.comment ? (
-        <Text className="text-sm text-gray-700" style={{ lineHeight: 20 }}>
+        <Text className="text-sm text-gray-700 dark:text-dark-secondary" style={{ lineHeight: 20 }}>
           {review.comment}
         </Text>
       ) : null}

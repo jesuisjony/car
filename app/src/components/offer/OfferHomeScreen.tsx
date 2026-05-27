@@ -1,11 +1,12 @@
 import { useRouter } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Icon, SearchCard, SegmentedControl, UpcomingTripCard, UserGreeting } from '@car/ui';
+import { Icon, SearchCard, SegmentedControl, UserGreeting } from '@car/ui';
 
 import { useAuthSession } from '../../lib/auth';
+import { tDynamic } from '../../i18n';
 import { useDriverDashboard } from '../../lib/driver';
 import {
   resumeDiditIdentityVerification,
@@ -14,30 +15,29 @@ import {
 } from '../../lib/identityVerification';
 import { getDiditKycStatus } from '../../lib/verification';
 import { getFirstName, useCurrentUser } from '../../lib/user';
+import { useAppThemeColors } from '../../lib/themeColors';
 import { useFlowProgressStore } from '../../store/flowProgress';
 import { useOfferFormStore } from '../../store/offerForm';
 import { TopGlassScrollOverlay, topGlassScrollPaddingTop } from '../GlassChrome';
+import { getBottomTabScrollPadding } from '../layout/BottomTabScrollSpacer';
 import {
   RequestBottomNav,
   RequestBottomSheet,
   VerificationPromptBanner,
 } from '../request/PaperRequestFlow';
 import { CalendarSheet, DestinationSheet, OriginSheet } from '../request/RequestSheets';
-import { offerColors } from './PaperOfferFlow';
+import { LatestTripBanner, NextTripBanner, OfferTripSection } from './OfferTripBanners';
 
 const DEFAULT_ORIGIN = 'Buenos Aires';
 
 type OfferSheet = 'origin' | 'destination' | 'date' | null;
 
 type OfferHomeScreenProps = {
+  reserveBottomTabSpace?: boolean;
   showBottomNav?: boolean;
   testID?: string;
   onRequestModePress?: () => void;
 };
-
-function formatCurrency(currency: string | undefined, value: number | undefined): string {
-  return `${currency ?? 'ARS'} ${(value ?? 0).toLocaleString('es-AR')}`;
-}
 
 function formatShortDate(value: Date): string {
   return `${value.getDate().toString().padStart(2, '0')}/${(value.getMonth() + 1)
@@ -51,19 +51,23 @@ function formatHomeDateLabel(value: string): string {
     value === formatShortDate(new Date()) ||
     value.toLowerCase().startsWith('hoy')
   ) {
-    return 'Hoy';
+    return tDynamic('offer.today');
   }
 
   return value;
 }
 
 export function OfferHomeScreen({
+  reserveBottomTabSpace,
   showBottomNav = true,
   testID,
   onRequestModePress,
 }: OfferHomeScreenProps): JSX.Element {
+  const shouldReserveBottomTabSpace = reserveBottomTabSpace ?? showBottomNav;
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  // Using tDynamic during extraction to avoid deep type instantiation errors
+  const colors = useAppThemeColors();
   const { user: sessionUser } = useAuthSession();
   const { data: userData } = useCurrentUser();
   const { data: dashboardData, refetch: refetchDriverDashboard } = useDriverDashboard();
@@ -89,21 +93,24 @@ export function OfferHomeScreen({
   const nextAction = dashboard?.profile.nextAction ?? 'create_driver_profile';
   const diditIncomplete = Boolean(sessionUserId && incompleteDiditUserIds.includes(sessionUserId));
 
-  const upcomingTrips = useMemo(
-    () =>
-      (dashboard?.trips.upcoming ?? []).slice(0, 2).map((trip) => ({
-        id: trip.id,
-        title: `${trip.origin} → ${trip.destination}`,
-        subtitle: `${trip.date} · ${trip.departureTime}`,
-        detail: `${trip.seats - trip.availableSeats} pasajeros · ${trip.availableSeats} libres`,
-        price: formatCurrency(trip.currency, trip.price),
-        status: trip.status === 'upcoming' ? 'PUBLICADO' : trip.status.toUpperCase(),
-        statusVariant: 'info' as const,
-      })),
-    [dashboard?.trips.upcoming],
-  );
+  const upcomingTrips = dashboard?.trips.upcoming ?? [];
+  const upcomingTripBanners = [...upcomingTrips].sort((left, right) => {
+    const leftPriority =
+      (left.pendingRequestCount ?? 0) > 0
+        ? 0
+        : left.status === 'full' || left.availableSeats === 0
+          ? 1
+          : 2;
+    const rightPriority =
+      (right.pendingRequestCount ?? 0) > 0
+        ? 0
+        : right.status === 'full' || right.availableSeats === 0
+          ? 1
+          : 2;
 
-  const completedTrips = dashboard?.trips.completed ?? [];
+    return leftPriority - rightPriority;
+  });
+  const latestCompletedTrip = dashboard?.trips.completed[0] ?? null;
 
   const handleCloseSheet = (): void => {
     setActiveSheet(null);
@@ -126,8 +133,8 @@ export function OfferHomeScreen({
         await refetchDriverDashboard();
       } catch (error) {
         Alert.alert(
-          'No pudimos abrir la verificación',
-          error instanceof Error ? error.message : 'Intentá de nuevo en unos minutos.',
+          tDynamic('offer.verificationErrorTitle'),
+          error instanceof Error ? error.message : tDynamic('offer.verificationErrorBody'),
         );
       } finally {
         setIsStartingVerification(false);
@@ -205,11 +212,15 @@ export function OfferHomeScreen({
       return (
         <VerificationPromptBanner
           disabled={isStartingVerification}
-          title={diditIncomplete ? 'Termina tu verificación' : 'Verifica tu identidad'}
+          title={
+            diditIncomplete
+              ? tDynamic('offer.finishVerification')
+              : tDynamic('offer.verifyIdentity')
+          }
           description={
             diditIncomplete
-              ? 'Te faltaron unos pasos por completar para que te verifiquemos'
-              : 'Sube tus documentos, de esta forma hacemos que los viajes sean seguros'
+              ? tDynamic('auth.missingVerificationSteps')
+              : tDynamic('auth.uploadDocsForSafety')
           }
           onPress={() => {
             void handleDriverAction();
@@ -223,10 +234,7 @@ export function OfferHomeScreen({
         <VerificationPromptBanner
           disabled={isStartingVerification}
           title={dashboard?.profile.statusLabel ?? 'Verificación pendiente'}
-          description={
-            dashboard?.profile.statusDescription ??
-            'Sube tus documentos como conductor, así revisamos tu licencia y antecedentes antes de publicar.'
-          }
+          description={dashboard?.profile.statusDescription ?? tDynamic('auth.uploadDocsForSafety')}
           onPress={() => {
             void handleDriverAction();
           }}
@@ -238,27 +246,34 @@ export function OfferHomeScreen({
   })();
 
   return (
-    <View testID={testID} style={styles.screen}>
+    <View testID={testID} className="flex-1 bg-cream-50 dark:bg-dark-bg">
       <ScrollView
         style={{ flex: 1 }}
+        nestedScrollEnabled
+        keyboardShouldPersistTaps="handled"
+        scrollEventThrottle={16}
+        showsVerticalScrollIndicator={false}
         contentContainerStyle={{
           paddingTop: topGlassScrollPaddingTop(insets.top),
           paddingHorizontal: 24,
           gap: 16,
-          paddingBottom: showBottomNav
-            ? Math.max(insets.bottom, 16) + 112
+          flexGrow: 1,
+          paddingBottom: shouldReserveBottomTabSpace
+            ? getBottomTabScrollPadding(insets.bottom, 12)
             : Math.max(insets.bottom, 16) + 32,
         }}
       >
         <UserGreeting
           initials={user?.initials ?? '—'}
-          greeting="Buen día,"
+          greeting={tDynamic('offer.goodDay')}
           name={greetingName ?? 'Conductor'}
         />
 
-        <View style={styles.balanceCard}>
+        <View style={[styles.balanceCard, { backgroundColor: colors.action }]}>
           <View style={styles.balanceHeader}>
-            <Text style={styles.balanceLabel}>SALDO DISPONIBLE</Text>
+            <Text style={[styles.balanceLabel, { color: colors.actionText }]}>
+              {tDynamic('offer.availableBalance')}
+            </Text>
             <Pressable
               accessibilityRole="button"
               onPress={() => router.push('/payments/wallet')}
@@ -268,25 +283,27 @@ export function OfferHomeScreen({
               <Text
                 style={[
                   styles.balanceLinkText,
+                  { color: colors.actionText },
                   (dashboard?.balance.isLocked ?? true) ? styles.balanceLinkTextDisabled : null,
                 ]}
               >
-                Ver todo
+                {tDynamic('offer.viewAll')}
               </Text>
-              <Icon name="chevronRight" size={16} color={offerColors.surface} strokeWidth={2.6} />
+              <Icon name="chevronRight" size={16} color={colors.actionText} strokeWidth={2.6} />
             </Pressable>
           </View>
-          <Text style={styles.balanceValue}>{dashboard?.balance.displayValue ?? 'ARS ****'}</Text>
-          <Text style={styles.balanceMeta}>
-            {dashboard?.balance.subtitle ??
-              'Verificá tu perfil como conductor para habilitar balance.'}
+          <Text style={[styles.balanceValue, { color: colors.actionText }]}>
+            {dashboard?.balance.displayValue ?? 'ARS ****'}
+          </Text>
+          <Text style={[styles.balanceMeta, { color: colors.actionText }]}>
+            {dashboard?.balance.subtitle ?? tDynamic('offer.verifyProfileForBalance')}
           </Text>
         </View>
 
         <SegmentedControl
           options={[
-            { label: 'Buscar', value: 'request' },
-            { label: 'Ofrecer', value: 'offer' },
+            { label: tDynamic('offer.searchMode'), value: 'request' },
+            { label: tDynamic('offer.offerMode'), value: 'offer' },
           ]}
           value="offer"
           onChange={(value) => {
@@ -299,11 +316,11 @@ export function OfferHomeScreen({
         <SearchCard
           origin={origin || DEFAULT_ORIGIN}
           destination={destination}
-          originLabel="CIUDAD DE ORIGEN"
-          destinationLabel="CIUDAD DE DESTINO"
+          originLabel={tDynamic('offer.originCityLabel')}
+          destinationLabel={tDynamic('offer.destinationCityLabel')}
           dateLabel={formatHomeDateLabel(date)}
-          seatsLabel={`${seats} asientos`}
-          actionLabel="Publicar viaje"
+          seatsLabel={tDynamic('offer.seatsLabelShort', { count: seats })}
+          actionLabel={tDynamic('offer.publishTripAction')}
           onOriginPress={() => setActiveSheet('origin')}
           onDestinationPress={() => {
             setActiveSheet('destination');
@@ -320,37 +337,33 @@ export function OfferHomeScreen({
 
         {banner}
 
-        {upcomingTrips.length > 0 ? (
-          <UpcomingTripCard
-            trips={upcomingTrips}
-            onTripPress={() => router.push('/offer/upcoming-trip')}
-          />
+        {upcomingTripBanners.length > 0 ? (
+          <OfferTripSection
+            title={tDynamic('offer.upcomingTrips')}
+            meta={tDynamic('offer.upcomingMeta')}
+          >
+            {upcomingTripBanners.map((trip) => (
+              <NextTripBanner
+                key={trip.id}
+                trip={trip}
+                onPress={(selectedTrip) =>
+                  router.push({
+                    pathname: '/offer/upcoming-trip',
+                    params: { tripId: selectedTrip.id },
+                  })
+                }
+              />
+            ))}
+          </OfferTripSection>
         ) : null}
 
-        {completedTrips.length > 0 ? (
-          <View style={styles.completedSection}>
-            <View style={styles.sectionHeader}>
-              <Text style={styles.sectionTitle}>Últimos viajes</Text>
-              <Text style={styles.sectionAction}>Demo</Text>
-            </View>
-            <View style={styles.completedCard}>
-              {completedTrips.slice(0, 3).map((trip) => (
-                <View key={trip.id} style={styles.completedRow}>
-                  <View style={styles.completedCopy}>
-                    <Text style={styles.completedTitle}>
-                      {trip.origin} → {trip.destination}
-                    </Text>
-                    <Text style={styles.completedMeta}>
-                      {trip.date} · {trip.seats} pasajeros
-                    </Text>
-                  </View>
-                  <Text style={styles.completedPrice}>
-                    {formatCurrency(trip.currency, trip.price)}
-                  </Text>
-                </View>
-              ))}
-            </View>
-          </View>
+        {latestCompletedTrip ? (
+          <OfferTripSection title={tDynamic('offer.lastTrips')} meta={tDynamic('offer.lastCharge')}>
+            <LatestTripBanner
+              trip={latestCompletedTrip}
+              onPress={() => router.push('/trips/history')}
+            />
+          </OfferTripSection>
         ) : null}
       </ScrollView>
 
@@ -359,7 +372,10 @@ export function OfferHomeScreen({
       {showBottomNav ? <RequestBottomNav /> : null}
 
       {activeSheet === 'origin' && (
-        <RequestBottomSheet title="Ciudad de origen" onClosePress={handleCloseSheet}>
+        <RequestBottomSheet
+          title={tDynamic('offer.originSheetTitle')}
+          onClosePress={handleCloseSheet}
+        >
           <OriginSheet
             onSelect={(value) => {
               setOrigin(value);
@@ -370,13 +386,19 @@ export function OfferHomeScreen({
       )}
 
       {activeSheet === 'destination' && (
-        <RequestBottomSheet title="Ciudad de destino" onClosePress={handleCloseSheet}>
+        <RequestBottomSheet
+          title={tDynamic('offer.destinationSheetTitle')}
+          onClosePress={handleCloseSheet}
+        >
           <DestinationSheet onSelect={handleDestinationSelect} />
         </RequestBottomSheet>
       )}
 
       {activeSheet === 'date' && (
-        <RequestBottomSheet title="Elegí fecha" onClosePress={handleCloseSheet}>
+        <RequestBottomSheet
+          title={tDynamic('offer.dateSheetTitle')}
+          onClosePress={handleCloseSheet}
+        >
           <CalendarSheet
             initialDate={date || undefined}
             onApply={(selectedDate) => {
@@ -391,14 +413,9 @@ export function OfferHomeScreen({
 }
 
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: offerColors.app,
-  },
   balanceCard: {
     overflow: 'hidden',
     borderRadius: 22,
-    backgroundColor: offerColors.action,
     padding: 20,
     gap: 8,
   },
@@ -409,7 +426,6 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   balanceLabel: {
-    color: 'rgba(255,255,255,0.76)',
     fontFamily: 'PlusJakartaSans-Black',
     fontSize: 11,
     letterSpacing: 1,
@@ -421,7 +437,6 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   balanceLinkText: {
-    color: offerColors.surface,
     fontFamily: 'PlusJakartaSans-Bold',
     fontSize: 12,
     lineHeight: 16,
@@ -430,74 +445,13 @@ const styles = StyleSheet.create({
     opacity: 0.45,
   },
   balanceValue: {
-    color: offerColors.surface,
     fontFamily: 'PlusJakartaSans-Black',
     fontSize: 32,
     lineHeight: 38,
   },
   balanceMeta: {
-    color: 'rgba(255,255,255,0.72)',
     fontFamily: 'PlusJakartaSans-Medium',
     fontSize: 13,
-    lineHeight: 18,
-  },
-  completedSection: {
-    gap: 10,
-  },
-  sectionHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  sectionTitle: {
-    color: offerColors.primary,
-    fontFamily: 'PlusJakartaSans-Black',
-    fontSize: 20,
-    lineHeight: 25,
-  },
-  sectionAction: {
-    color: offerColors.secondary,
-    fontFamily: 'PlusJakartaSans-Bold',
-    fontSize: 13,
-    lineHeight: 17,
-  },
-  completedCard: {
-    overflow: 'hidden',
-    borderWidth: 1,
-    borderColor: offerColors.border,
-    borderRadius: 20,
-    backgroundColor: offerColors.surface,
-    paddingHorizontal: 16,
-  },
-  completedRow: {
-    minHeight: 66,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 14,
-    borderBottomWidth: 1,
-    borderBottomColor: offerColors.border,
-  },
-  completedCopy: {
-    flex: 1,
-    gap: 3,
-  },
-  completedTitle: {
-    color: offerColors.primary,
-    fontFamily: 'PlusJakartaSans-ExtraBold',
-    fontSize: 15,
-    lineHeight: 20,
-  },
-  completedMeta: {
-    color: offerColors.secondary,
-    fontFamily: 'PlusJakartaSans-Medium',
-    fontSize: 12,
-    lineHeight: 16,
-  },
-  completedPrice: {
-    color: offerColors.primary,
-    fontFamily: 'PlusJakartaSans-Black',
-    fontSize: 14,
     lineHeight: 18,
   },
 });

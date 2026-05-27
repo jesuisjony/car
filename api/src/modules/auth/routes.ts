@@ -4,6 +4,7 @@ import { z } from 'zod';
 
 import {
   DEFAULT_PHONE_COUNTRY,
+  LanguageCodeSchema,
   PHONE_COUNTRY_OPTIONS,
   phoneCountrySchema,
   phoneOtpSendSchema,
@@ -138,6 +139,7 @@ const profileUpdateSchema = z
     phoneNumber: z.string().trim().optional(),
     phoneCountry: phoneCountrySchema.optional(),
     bio: z.string().max(500).optional(),
+    preferredLanguage: LanguageCodeSchema.optional(),
   })
   .superRefine(({ phoneNumber, phoneCountry }, context) => {
     const normalizedInput = phoneNumber?.trim();
@@ -309,6 +311,10 @@ export const authRoutes = new Elysia({ prefix: '/auth' })
         updateData.bio = parsed.bio;
       }
 
+      if (parsed.preferredLanguage !== undefined) {
+        updateData.preferredLanguage = parsed.preferredLanguage;
+      }
+
       if (parsed.phoneNumber !== undefined) {
         const trimmedPhone = parsed.phoneNumber.trim();
 
@@ -351,6 +357,7 @@ export const authRoutes = new Elysia({ prefix: '/auth' })
           phoneNumber: users.phoneNumber,
           phoneNumberVerified: users.phoneNumberVerified,
           verificationStatus: users.verificationStatus,
+          preferredLanguage: users.preferredLanguage,
         });
 
       captureApiEvent({
@@ -360,6 +367,7 @@ export const authRoutes = new Elysia({ prefix: '/auth' })
           phoneUpdated: parsed.phoneNumber !== undefined,
           dniUpdated: parsed.dni !== undefined,
           fullNameUpdated: parsed.fullName !== undefined,
+          languageUpdated: parsed.preferredLanguage !== undefined,
         },
       });
 
@@ -374,6 +382,7 @@ export const authRoutes = new Elysia({ prefix: '/auth' })
         phoneCountry: t.Optional(t.String({ minLength: 2, maxLength: 2 })),
         phoneNumber: t.Optional(t.String()),
         bio: t.Optional(t.String({ maxLength: 500 })),
+        preferredLanguage: t.Optional(t.String()),
       }),
     },
   )

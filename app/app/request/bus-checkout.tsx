@@ -15,6 +15,8 @@ import {
   TripSummaryCard,
   requestColors,
 } from '../../src/components/request/PaperRequestFlow';
+import { tDynamic } from '../../src/i18n';
+import { formatPriceCents, getCurrentNumberLocale } from '../../src/lib/i18n/format';
 
 const paymentMethods: Array<{
   id: BusPaymentMethod;
@@ -83,10 +85,7 @@ export default function BusCheckoutScreen(): JSX.Element {
   );
   const departure = trip ? new Date(trip.departureAt) : null;
   const price = selectedSeatType
-    ? `ARS ${(
-        (selectedSeatType.priceArsCents * selectedBusSeatNumbers.length) /
-        100
-      ).toLocaleString('es-AR')}`
+    ? formatPriceCents(selectedSeatType.priceArsCents * selectedBusSeatNumbers.length)
     : '—';
   const passengerSeatDetails = selectedBusSeatNumbers.map((seatNumber, index) => ({
     seatNumber,
@@ -140,13 +139,18 @@ export default function BusCheckoutScreen(): JSX.Element {
         origin={trip?.originCity}
         destination={trip?.destinationCity}
         date={
-          departure?.toLocaleDateString('es-AR', {
+          departure?.toLocaleDateString(getCurrentNumberLocale(), {
             weekday: 'long',
             day: 'numeric',
             month: 'long',
           }) ?? 'Hoy'
         }
-        time={departure?.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' }) ?? '—'}
+        time={
+          departure?.toLocaleTimeString(getCurrentNumberLocale(), {
+            hour: '2-digit',
+            minute: '2-digit',
+          }) ?? '—'
+        }
         driverName={trip?.company.name ?? 'Empresa'}
         price={price}
       />
@@ -234,7 +238,12 @@ export default function BusCheckoutScreen(): JSX.Element {
         </Text>
       </View>
 
-      <PrimaryButton size="lg" loading={submitting} onPress={() => void confirmCheckout()}>
+      <PrimaryButton
+        size="lg"
+        loading={submitting}
+        loadingLabel={tDynamic('common.loading')}
+        onPress={() => void confirmCheckout()}
+      >
         Confirmar pasaje
       </PrimaryButton>
     </RequestScreen>

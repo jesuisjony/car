@@ -14,6 +14,7 @@ import {
   requestColors,
 } from '../../src/components/request/PaperRequestFlow';
 import { apiRequest } from '../../src/lib/api';
+import { formatPriceCents, getCurrentNumberLocale } from '../../src/lib/i18n/format';
 import type { BaggageOption } from '../../src/store/requestForm';
 import { useRequestFormStore } from '../../src/store/requestForm';
 
@@ -90,7 +91,7 @@ export default function RequestBaggageScreen(): JSX.Element {
   const tripOrigin = ride?.originCity ?? (origin || 'Buenos Aires');
   const tripDestination = ride?.destinationCity ?? (destination || 'Pinamar');
   const tripDate =
-    departureDate?.toLocaleDateString('es-AR', {
+    departureDate?.toLocaleDateString(getCurrentNumberLocale(), {
       weekday: 'long',
       day: 'numeric',
       month: 'long',
@@ -98,13 +99,12 @@ export default function RequestBaggageScreen(): JSX.Element {
     date ??
     'Hoy';
   const tripTime =
-    departureDate?.toLocaleTimeString('es-AR', {
+    departureDate?.toLocaleTimeString(getCurrentNumberLocale(), {
       hour: '2-digit',
       minute: '2-digit',
     }) ?? '—';
   const tripDriverName = ride?.driverName ?? 'Conductor';
-  const tripPrice =
-    ride != null ? `ARS ${(ride.seatPriceArsCents / 100).toLocaleString('es-AR')}` : '—';
+  const tripPrice = ride != null ? formatPriceCents(ride.seatPriceArsCents) : '—';
 
   return (
     <RequestScreen>

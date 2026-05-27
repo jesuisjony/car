@@ -7,7 +7,7 @@ export default function RootAppLayout(): JSX.Element {
   const { isAuthenticated, isPending } = useAuthSession();
 
   if (isPending) {
-    return <View className="flex-1 bg-accent-50" />;
+    return <View className="flex-1 bg-bg dark:bg-dark-bg" />;
   }
 
   if (!isAuthenticated) {

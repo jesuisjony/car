@@ -1,4 +1,4 @@
-import { Link, useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
@@ -58,9 +58,14 @@ export default function SignUpScreen(): JSX.Element {
     <AuthScreen
       footer={
         <View style={styles.footerStack}>
-          <Link href={{ pathname: '/(auth)/sign-in', params: authParams }} asChild>
-            <Text style={styles.footerLink}>¿Ya tenés cuenta? Iniciar sesión</Text>
-          </Link>
+          <Text
+            style={styles.footerLink}
+            onPress={() => {
+              router.replace({ pathname: '/(auth)/sign-in', params: authParams });
+            }}
+          >
+            ¿Ya tenés cuenta? Iniciar sesión
+          </Text>
         </View>
       }
     >
@@ -100,11 +105,15 @@ export default function SignUpScreen(): JSX.Element {
 
       <AuthDivider />
 
-      <Link href={{ pathname: '/(auth)/sign-up-name', params: authParams }} asChild>
-        <AuthButton variant="secondary" leading={<AuthMiniMark label="@" />}>
-          Crear con email
-        </AuthButton>
-      </Link>
+      <AuthButton
+        variant="secondary"
+        leading={<AuthMiniMark label="@" />}
+        onPress={() => {
+          router.push({ pathname: '/(auth)/sign-up-name', params: authParams });
+        }}
+      >
+        Crear con email
+      </AuthButton>
 
       {errorMessage ? <AuthErrorMessage>{errorMessage}</AuthErrorMessage> : null}
     </AuthScreen>

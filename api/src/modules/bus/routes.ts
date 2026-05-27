@@ -423,6 +423,16 @@ export const busRoutes = new Elysia({ prefix: '/bus' })
           });
 
         if (!result) {
+          captureApiEvent({
+            distinctId: analyticsContext.distinctId,
+            event: 'bus trips search failed',
+            properties: {
+              provider: 'p10',
+            },
+            sessionId: analyticsContext.sessionId,
+            sendFeatureFlags: true,
+          });
+
           return status(502, {
             message: 'Bus ticket provider is temporarily unavailable',
             provider: 'p10',
@@ -540,6 +550,16 @@ export const busRoutes = new Elysia({ prefix: '/bus' })
           });
 
         if (!result) {
+          captureApiEvent({
+            distinctId: analyticsContext.distinctId,
+            event: 'bus price reference search failed',
+            properties: {
+              provider: 'p10',
+            },
+            sessionId: analyticsContext.sessionId,
+            sendFeatureFlags: true,
+          });
+
           return status(502, {
             message: 'Bus ticket provider is temporarily unavailable',
             provider: 'p10',
@@ -631,6 +651,15 @@ export const busRoutes = new Elysia({ prefix: '/bus' })
   )
   .post('/reservations', async ({ body, request, status }) => {
     const analyticsContext = getApiAnalyticsContext(request, 'bus-reservation-anonymous');
+    const enabled = await getApiBooleanFeatureFlag('busTrips', analyticsContext.distinctId);
+
+    if (!enabled) {
+      return status(403, {
+        message: 'Bus tickets feature is currently disabled',
+        enabled,
+      });
+    }
+
     const parsed = busCreateReservationRequestSchema.safeParse(body);
 
     if (!parsed.success) {
@@ -652,6 +681,7 @@ export const busRoutes = new Elysia({ prefix: '/bus' })
           total_ars_cents: resolved.seatType.priceArsCents * resolved.seats.length,
         },
         sessionId: analyticsContext.sessionId,
+        sendFeatureFlags: true,
       });
 
       return {
@@ -679,6 +709,7 @@ export const busRoutes = new Elysia({ prefix: '/bus' })
           total_ars_cents: liveResolved.seatType.priceArsCents * passengers.length,
         },
         sessionId: analyticsContext.sessionId,
+        sendFeatureFlags: true,
       });
 
       return status(202, {
@@ -724,6 +755,7 @@ export const busRoutes = new Elysia({ prefix: '/bus' })
               operation: error.operation,
             },
             sessionId: analyticsContext.sessionId,
+            sendFeatureFlags: true,
           });
 
           return status(501, {
@@ -744,6 +776,15 @@ export const busRoutes = new Elysia({ prefix: '/bus' })
   })
   .post('/checkout', async ({ body, request, status }) => {
     const analyticsContext = getApiAnalyticsContext(request, 'bus-checkout-anonymous');
+    const enabled = await getApiBooleanFeatureFlag('busTrips', analyticsContext.distinctId);
+
+    if (!enabled) {
+      return status(403, {
+        message: 'Bus tickets feature is currently disabled',
+        enabled,
+      });
+    }
+
     const parsed = busCheckoutRequestSchema.safeParse(body);
 
     if (!parsed.success) {
@@ -777,6 +818,7 @@ export const busRoutes = new Elysia({ prefix: '/bus' })
         total_ars_cents: totalArsCents,
       },
       sessionId: analyticsContext.sessionId,
+      sendFeatureFlags: true,
     });
 
     return {

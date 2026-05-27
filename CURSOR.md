@@ -38,6 +38,7 @@ Monorepo: Turborepo + Bun workspaces.
 - API modules by domain: `auth`, `rides`, `payments`, `ws`, `health`, etc.
 - Payments: **dLocal** is the default for payins/payouts; Mercado Pago and Stripe are legacy/non-default.
 - Manual verification (DNI, selfie, vehicle, plate) must stay explicit and auditable.
+- i18n: 4 languages (es-AR default). See AGENTS.md section on Internationalization.
 - Keep API contract changes backward compatible when possible.
 
 ## Local development

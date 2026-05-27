@@ -26,7 +26,7 @@ export default function IdDocumentTypeScreen(): JSX.Element {
 
   return (
     <View
-      className="flex-1 bg-cream-50 px-6"
+      className="flex-1 bg-cream-50 dark:bg-dark-bg px-6"
       style={{ paddingTop: insets.top + 10, paddingBottom: Math.max(insets.bottom, 16) + 24 }}
     >
       <View style={{ gap: 24 }}>
@@ -35,7 +35,7 @@ export default function IdDocumentTypeScreen(): JSX.Element {
 
         <View style={{ gap: 8, marginTop: 16 }}>
           <Text
-            className="text-3xl font-black text-primary-600"
+            className="text-3xl font-black text-primary-600 dark:text-dark-primary"
             style={{
               fontFamily: 'PlusJakartaSans-Black',
               fontVariationSettings: "'wght' 900",
@@ -45,7 +45,7 @@ export default function IdDocumentTypeScreen(): JSX.Element {
             ¿Qué documento vas a usar?
           </Text>
           <Text
-            className="text-body text-gray-600"
+            className="text-body text-gray-600 dark:text-dark-secondary"
             style={{ fontFamily: 'PlusJakartaSans-Regular', lineHeight: 23 }}
           >
             Podés usar otro documento argentino o un pasaporte de otro país.
@@ -59,8 +59,8 @@ export default function IdDocumentTypeScreen(): JSX.Element {
               onPress={() => setSelected(opt.id)}
               className={`h-[70px] flex-row items-center justify-between rounded-xl px-3 ${
                 selected === opt.id
-                  ? 'border-2 border-primary bg-white'
-                  : 'border border-gray-200 bg-white'
+                  ? 'border-2 border-primary bg-white dark:bg-dark-surface'
+                  : 'border border-gray-200 dark:border-dark-border bg-white dark:bg-dark-surface'
               }`}
             >
               <View style={{ gap: 4 }}>
@@ -75,14 +75,14 @@ export default function IdDocumentTypeScreen(): JSX.Element {
                   {opt.label}
                 </Text>
                 <Text
-                  className="text-small text-gray-600"
+                  className="text-small text-gray-600 dark:text-dark-secondary"
                   style={{ fontFamily: 'PlusJakartaSans-Regular' }}
                 >
                   {opt.description}
                 </Text>
               </View>
               <View
-                className={`rounded-full ${selected === opt.id ? 'bg-primary' : 'border border-gray-300 bg-white'}`}
+                className={`rounded-full ${selected === opt.id ? 'bg-primary' : 'border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-surface'}`}
                 style={{ width: 22, height: 22 }}
               />
             </Pressable>

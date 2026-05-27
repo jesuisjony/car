@@ -4,6 +4,7 @@ import { Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppHeader } from '../../src/components/AppHeader';
+import { tDynamic } from '../../src/i18n';
 
 import { useTrip } from '../../src/lib/trips';
 
@@ -22,7 +23,7 @@ export default function TripsRatingScreen(): JSX.Element {
         style={{ paddingTop: insets.top + 24 }}
       >
         <Text
-          className="text-base font-bold text-gray-500"
+          className="text-base font-bold text-gray-500 dark:text-dark-tertiary"
           style={{ fontFamily: 'PlusJakartaSans-Bold' }}
         >
           Cargando...
@@ -33,23 +34,23 @@ export default function TripsRatingScreen(): JSX.Element {
 
   return (
     <View
-      className="flex-1 bg-cream-50 px-6"
+      className="flex-1 bg-cream-50 dark:bg-dark-bg px-6"
       style={{ paddingTop: insets.top + 24, paddingBottom: Math.max(insets.bottom, 16) + 24 }}
     >
       <View style={{ gap: 24 }}>
         <AppHeader onBackPress={() => router.back()} />
 
         <View className="items-center" style={{ gap: 12 }}>
-          <View className="flex size-16 items-center justify-center rounded-full border-2 border-primary-600 bg-primary-100">
+          <View className="flex size-16 items-center justify-center rounded-full border-2 border-primary-600 dark:border-dark-primary dark:border-dark-primary bg-primary-100">
             <Text
-              className="text-xl font-black text-primary-600"
+              className="text-xl font-black text-primary-600 dark:text-dark-primary"
               style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
             >
               {trip.driverInitials}
             </Text>
           </View>
           <Text
-            className="text-xl font-black text-primary-600"
+            className="text-xl font-black text-primary-600 dark:text-dark-primary"
             style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
           >
             ¿Cómo fue tu viaje con {trip.driverName?.split(' ')[0]}?
@@ -81,7 +82,7 @@ export default function TripsRatingScreen(): JSX.Element {
           className="text-base font-extrabold text-white"
           style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
         >
-          Enviar
+          {tDynamic('common.confirm')}
         </Text>
       </Pressable>
     </View>

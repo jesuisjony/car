@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 
-import type { NearbyRidesResponse } from '@car/shared';
+import type { NearbyRidesResponse, RidePublishInput } from '@car/shared';
 
 import { apiRequest } from './api';
 import { queryClient, queryStaleTimes } from './queryClient';
@@ -27,6 +27,25 @@ function fetchNearbyRides(params: {
   return apiRequest<NearbyRidesResponse>(
     `/rides/nearby?latitude=${params.latitude}&longitude=${params.longitude}&radiusMeters=${params.radiusMeters}`,
   );
+}
+
+export type RidePublishResponse = {
+  ride: {
+    id: string;
+    originCity: string;
+    destinationCity: string;
+    departureAt: string;
+    availableSeats: number;
+    seatPriceArsCents: number;
+  };
+  coordinationLink: string;
+};
+
+export function createRide(input: RidePublishInput): Promise<RidePublishResponse> {
+  return apiRequest<RidePublishResponse>('/rides', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  });
 }
 
 export function useNearbyRides(params?: {

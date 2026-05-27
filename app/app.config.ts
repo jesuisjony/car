@@ -19,7 +19,7 @@ const config: ExpoConfig = {
   version: '0.1.0',
   scheme: appScheme,
   orientation: 'portrait',
-  userInterfaceStyle: 'light',
+  userInterfaceStyle: 'automatic',
   ios: {
     bundleIdentifier: iosBundleIdentifier,
     entitlements: iosEntitlements,
@@ -40,6 +40,9 @@ const config: ExpoConfig = {
   },
   plugins: [
     'expo-router',
+    // Listed before the Didit RN plugin so the mod chain runs Didit first, then this pin
+    // (Expo composes withPodfile mods outermost-last; see withMod.js nextMod).
+    './plugins/withDiditIosPodspecPin.cjs',
     [
       '@didit-protocol/sdk-react-native',
       {
@@ -54,6 +57,7 @@ const config: ExpoConfig = {
         color: '#111111',
       },
     ],
+    'expo-localization',
   ],
   extra: {
     apiUrl: process.env.EXPO_PUBLIC_API_URL,

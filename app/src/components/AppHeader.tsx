@@ -6,15 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon, getPressedFeedbackStyle } from '@car/ui';
 
-const headerColors = {
-  primary: '#1C1C1C',
-  border: 'rgba(229, 227, 217, 0.82)',
-  tint: 'rgba(248, 246, 240, 0.42)',
-  androidTint: 'rgba(248, 246, 240, 0.78)',
-  androidFloatingTint: 'rgba(248, 246, 240, 0.72)',
-  button: 'rgba(255, 255, 255, 0.86)',
-  hairline: 'rgba(255, 255, 255, 0.68)',
-};
+import { useAppThemeColors, useResolvedAppTheme } from '../lib/themeColors';
 
 const isAndroid = Platform.OS === 'android';
 
@@ -36,6 +28,8 @@ export function AppHeader({
   style,
 }: AppHeaderProps): JSX.Element {
   const insets = useSafeAreaInsets();
+  const colors = useAppThemeColors();
+  const isDark = useResolvedAppTheme() === 'dark';
 
   return (
     <View pointerEvents="box-none" style={[floating ? styles.floatingLayer : null, style]}>
@@ -43,6 +37,7 @@ export function AppHeader({
         style={[
           styles.shell,
           floating ? styles.floatingShell : styles.inlineShell,
+          !floating ? { borderColor: colors.headerHairline } : null,
           { paddingTop: safeAreaTop ? insets.top + 6 : 0 },
         ]}
       >
@@ -51,14 +46,37 @@ export function AppHeader({
             pointerEvents="none"
             style={[
               StyleSheet.absoluteFill,
-              floating ? styles.androidFloatingTint : styles.androidTint,
+              {
+                backgroundColor: floating
+                  ? colors.headerAndroidFloatingTint
+                  : colors.headerAndroidTint,
+              },
             ]}
           />
         ) : (
-          <BlurView intensity={42} tint="light" style={StyleSheet.absoluteFill} />
+          <BlurView
+            intensity={42}
+            tint={isDark ? 'dark' : 'light'}
+            style={StyleSheet.absoluteFill}
+          />
         )}
-        <View pointerEvents="none" style={isAndroid ? styles.androidSheen : styles.tint} />
-        <View pointerEvents="none" style={floating ? styles.bottomBorder : styles.inlineBorder} />
+        <View
+          pointerEvents="none"
+          style={[StyleSheet.absoluteFillObject, { backgroundColor: colors.headerTint }]}
+        />
+        {isAndroid ? (
+          <View
+            pointerEvents="none"
+            style={[StyleSheet.absoluteFillObject, { backgroundColor: colors.headerAndroidSheen }]}
+          />
+        ) : null}
+        <View
+          pointerEvents="none"
+          style={[
+            floating ? styles.bottomBorder : styles.inlineBorder,
+            { borderColor: colors.border, backgroundColor: floating ? colors.border : undefined },
+          ]}
+        />
         <View style={styles.content}>
           <Pressable
             onPress={onBackPress}
@@ -67,14 +85,18 @@ export function AppHeader({
               styles.backButton,
               !onBackPress ? styles.backButtonDisabled : null,
               getPressedFeedbackStyle(pressed, !onBackPress),
+              {
+                borderColor: colors.border,
+                backgroundColor: isDark ? colors.surface : colors.headerButton,
+              },
             ]}
             accessibilityLabel="Volver"
             accessibilityRole="button"
             hitSlop={10}
           >
-            <Icon name="chevronLeft" size={22} color={headerColors.primary} strokeWidth={2.7} />
+            <Icon name="chevronLeft" size={22} color={colors.primary} strokeWidth={2.7} />
           </Pressable>
-          <Text numberOfLines={1} style={styles.title}>
+          <Text numberOfLines={1} style={[styles.title, { color: colors.primary }]}>
             {title}
           </Text>
           <View style={styles.rightSlot}>{rightSlot}</View>
@@ -101,25 +123,10 @@ const styles = StyleSheet.create({
   },
   inlineShell: {
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: headerColors.hairline,
     borderRadius: 22,
   },
   floatingShell: {
     borderRadius: 0,
-  },
-  tint: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: headerColors.tint,
-  },
-  androidTint: {
-    backgroundColor: headerColors.androidTint,
-  },
-  androidFloatingTint: {
-    backgroundColor: headerColors.androidFloatingTint,
-  },
-  androidSheen: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(255, 255, 255, 0.18)',
   },
   bottomBorder: {
     position: 'absolute',
@@ -127,12 +134,10 @@ const styles = StyleSheet.create({
     bottom: 0,
     left: 0,
     height: StyleSheet.hairlineWidth,
-    backgroundColor: headerColors.hairline,
   },
   inlineBorder: {
     ...StyleSheet.absoluteFillObject,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: headerColors.hairline,
     borderRadius: 22,
   },
   content: {
@@ -148,16 +153,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     flexShrink: 0,
     borderWidth: 1,
-    borderColor: headerColors.border,
     borderRadius: 20,
-    backgroundColor: headerColors.button,
   },
   backButtonDisabled: {
     opacity: 0.56,
   },
   title: {
     flex: 1,
-    color: headerColors.primary,
     textAlign: 'center',
     fontSize: 15,
     lineHeight: 20,

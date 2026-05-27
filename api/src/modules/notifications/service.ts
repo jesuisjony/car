@@ -893,6 +893,7 @@ export class NotificationService {
       .select({
         id: users.id,
         email: users.email,
+        preferredLanguage: users.preferredLanguage,
       })
       .from(users)
       .where(inArray(users.id, input.userIds));
@@ -902,6 +903,7 @@ export class NotificationService {
       recipients: recipients.map((recipient) => ({
         userId: recipient.id,
         email: recipient.email,
+        locale: recipient.preferredLanguage ?? undefined,
       })),
       channels: input.channels,
       variables: input.variables,

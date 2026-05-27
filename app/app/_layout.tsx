@@ -1,5 +1,13 @@
 import '../global.css';
 
+import {
+  PlusJakartaSans_400Regular,
+  PlusJakartaSans_500Medium,
+  PlusJakartaSans_600SemiBold,
+  PlusJakartaSans_700Bold,
+  PlusJakartaSans_800ExtraBold,
+  useFonts,
+} from '@expo-google-fonts/plus-jakarta-sans';
 import { Stack } from 'expo-router';
 import { useEffect, useState } from 'react';
 
@@ -9,10 +17,22 @@ import { hydrateFlowProgressStore } from '../src/store/flowProgress';
 
 export default function RootLayout(): JSX.Element {
   const [isDevScreenOverlayVisible, setIsDevScreenOverlayVisible] = useState(false);
+  const [fontsLoaded] = useFonts({
+    'PlusJakartaSans-Regular': PlusJakartaSans_400Regular,
+    'PlusJakartaSans-Medium': PlusJakartaSans_500Medium,
+    'PlusJakartaSans-SemiBold': PlusJakartaSans_600SemiBold,
+    'PlusJakartaSans-Bold': PlusJakartaSans_700Bold,
+    'PlusJakartaSans-ExtraBold': PlusJakartaSans_800ExtraBold,
+    'PlusJakartaSans-Black': PlusJakartaSans_800ExtraBold,
+  });
 
   useEffect(() => {
     void hydrateFlowProgressStore();
   }, []);
+
+  if (!fontsLoaded) {
+    return <></>;
+  }
 
   return (
     <AppProviders>

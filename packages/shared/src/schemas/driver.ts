@@ -26,6 +26,21 @@ export const driverDashboardTripSchema = z.object({
   currency: z.string().min(1),
   seats: z.number().int().nonnegative(),
   availableSeats: z.number().int().nonnegative(),
+  bookedSeats: z.number().int().nonnegative().optional(),
+  pendingRequestCount: z.number().int().nonnegative().optional(),
+  pendingRequests: z
+    .array(
+      z.object({
+        id: z.string().min(1),
+        userId: z.string().min(1),
+        passengerName: z.string().min(1),
+        passengerInitials: z.string().min(1),
+        seatsReserved: z.number().int().positive(),
+        requestedAt: z.string().min(1),
+      }),
+    )
+    .optional(),
+  totalAmount: z.number().nonnegative().optional(),
   date: z.string().min(1),
   conditions: z.array(z.string()),
   status: z.string().min(1),

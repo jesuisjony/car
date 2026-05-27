@@ -3,6 +3,7 @@ import { ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppHeader } from '../../src/components/AppHeader';
+import { getCurrentNumberLocale } from '../../src/lib/i18n/format';
 
 import { useWallet } from '../../src/lib/payments';
 
@@ -14,7 +15,7 @@ export default function PaymentsReceiptScreen(): JSX.Element {
 
   return (
     <ScrollView
-      className="flex-1 bg-cream-50"
+      className="flex-1 bg-cream-50 dark:bg-dark-bg"
       contentContainerStyle={{
         paddingTop: insets.top + 24,
         paddingBottom: Math.max(insets.bottom, 16) + 32,
@@ -25,7 +26,7 @@ export default function PaymentsReceiptScreen(): JSX.Element {
       <AppHeader onBackPress={() => router.back()} />
 
       <Text
-        className="text-2xl font-black text-primary-600"
+        className="text-2xl font-black text-primary-600 dark:text-dark-primary"
         style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
       >
         Recibos
@@ -35,17 +36,17 @@ export default function PaymentsReceiptScreen(): JSX.Element {
         {transactions.map((tx) => (
           <View
             key={tx.id}
-            className="flex-row items-center justify-between rounded-2xl border border-gray-200 bg-white p-4"
+            className="flex-row items-center justify-between rounded-2xl border border-gray-200 dark:border-dark-border bg-white dark:bg-dark-surface p-4"
           >
             <View style={{ gap: 2 }}>
               <Text
-                className="text-base font-bold text-primary-600"
+                className="text-base font-bold text-primary-600 dark:text-dark-primary"
                 style={{ fontFamily: 'PlusJakartaSans-Bold' }}
               >
                 {tx.description}
               </Text>
               <Text
-                className="text-sm text-gray-500"
+                className="text-sm text-gray-500 dark:text-dark-tertiary"
                 style={{ fontFamily: 'PlusJakartaSans-Regular' }}
               >
                 {tx.date}
@@ -58,7 +59,7 @@ export default function PaymentsReceiptScreen(): JSX.Element {
               style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
             >
               {tx.type === 'credit' ? '+' : ''}
-              {tx.currency} {tx.amount.toLocaleString('es-AR')}
+              {tx.currency} {tx.amount.toLocaleString(getCurrentNumberLocale())}
             </Text>
           </View>
         ))}

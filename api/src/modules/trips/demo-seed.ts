@@ -1,4 +1,4 @@
-import { eq, inArray } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 
 import { env } from '../../config/env';
 import {
@@ -95,6 +95,12 @@ function todayAt(hour: number, minute: number = 0): Date {
   return new Date(now.getFullYear(), now.getMonth(), now.getDate(), hour, minute);
 }
 
+function tomorrowAt(hour: number, minute: number = 0): Date {
+  const date = todayAt(hour, minute);
+  date.setDate(date.getDate() + 1);
+  return date;
+}
+
 type DemoTripSeed = {
   driverEmail: DemoUserEmail;
   originCity: string;
@@ -129,7 +135,7 @@ type DemoTripWithRelations = {
   reviews?: DemoReviewSeed[];
 };
 
-const demoTripsData: DemoTripWithRelations[] = [
+export const demoTripsData: DemoTripWithRelations[] = [
   // ── Published trips: all destinations, multiple times today ──
   {
     trip: {
@@ -155,7 +161,7 @@ const demoTripsData: DemoTripWithRelations[] = [
       destinationCity: 'Pinamar',
       pickupPointName: 'Retiro, Buenos Aires',
       dropoffPointName: 'Pinamar, Buenos Aires',
-      departureAt: todayAt(16, 0),
+      departureAt: tomorrowAt(16, 0),
       availableSeats: 3,
       seatPriceArsCents: 45_500_00,
       status: 'published',
@@ -565,6 +571,60 @@ const demoTripsData: DemoTripWithRelations[] = [
       },
     ],
   },
+  {
+    trip: {
+      driverEmail: 'passenger.cecilia@demo.car.test',
+      originCity: 'Buenos Aires',
+      destinationCity: 'La Plata',
+      pickupPointName: 'Recoleta, Buenos Aires',
+      dropoffPointName: 'La Plata, Buenos Aires',
+      departureAt: todayAt(10, 30),
+      availableSeats: 0,
+      seatPriceArsCents: 14_500_00,
+      status: 'completed',
+    },
+    participants: [
+      { userEmail: 'passenger.cecilia@demo.car.test', role: 'driver', status: 'completed' },
+      { userEmail: 'driver.verified@demo.car.test', role: 'passenger', status: 'completed' },
+    ],
+    reviews: [
+      {
+        authorEmail: 'passenger.cecilia@demo.car.test',
+        authorRole: 'driver',
+        subjectEmail: 'driver.verified@demo.car.test',
+        subjectRole: 'passenger',
+        score: 5,
+        comment: 'Manuel fue puntual y respetuoso durante todo el viaje.',
+      },
+    ],
+  },
+  {
+    trip: {
+      driverEmail: 'passenger.marcos@demo.car.test',
+      originCity: 'Buenos Aires',
+      destinationCity: 'Pilar',
+      pickupPointName: 'Belgrano, Buenos Aires',
+      dropoffPointName: 'Pilar, Buenos Aires',
+      departureAt: todayAt(11, 15),
+      availableSeats: 0,
+      seatPriceArsCents: 18_000_00,
+      status: 'completed',
+    },
+    participants: [
+      { userEmail: 'passenger.marcos@demo.car.test', role: 'driver', status: 'completed' },
+      { userEmail: 'driver.verified@demo.car.test', role: 'passenger', status: 'completed' },
+    ],
+    reviews: [
+      {
+        authorEmail: 'passenger.marcos@demo.car.test',
+        authorRole: 'driver',
+        subjectEmail: 'driver.verified@demo.car.test',
+        subjectRole: 'passenger',
+        score: 5,
+        comment: 'Manuel viajó con buena comunicación y llegó a tiempo.',
+      },
+    ],
+  },
   // ── Cancelled trip ──
   {
     trip: {
@@ -647,7 +707,7 @@ function buildTripInsertValues(
     routeDistanceMeters: approxDistanceMeters,
     routeDurationSeconds: approxDurationSeconds,
     departureAt: seed.departureAt,
-    availableSeats: seed.availableSeats,
+    availableSeats: Math.max(1, seed.availableSeats),
     seatPriceArsCents: seed.seatPriceArsCents,
   };
 }
@@ -664,24 +724,31 @@ async function seedDemoTripsAndRelations(): Promise<void> {
     return;
   }
 
-  // Check if demo trips already exist (idempotency)
-  const existingDriverIds = Array.from(userIdMap.values());
-  const existingTrips = await db
-    .select({ id: trips.id })
-    .from(trips)
-    .where(inArray(trips.driverUserId, existingDriverIds))
-    .limit(1);
-
-  if (existingTrips.length > 0) {
-    return;
-  }
-
   const cityIdMap = await seedDemoCities();
 
   for (const item of demoTripsData) {
+    const tripInsertValues = buildTripInsertValues(item.trip, userIdMap, cityIdMap);
+    const existingTrip = await db
+      .select({ id: trips.id })
+      .from(trips)
+      .where(
+        and(
+          eq(trips.driverUserId, tripInsertValues.driverUserId),
+          eq(trips.pickupPointName, tripInsertValues.pickupPointName),
+          eq(trips.dropoffPointName, tripInsertValues.dropoffPointName),
+          eq(trips.departureAt, tripInsertValues.departureAt),
+          eq(trips.status, tripInsertValues.status),
+        ),
+      )
+      .limit(1);
+
+    if (existingTrip[0]) {
+      continue;
+    }
+
     const [insertedTrip] = await db
       .insert(trips)
-      .values(buildTripInsertValues(item.trip, userIdMap, cityIdMap))
+      .values(tripInsertValues)
       .returning({ id: trips.id });
 
     if (!insertedTrip) {

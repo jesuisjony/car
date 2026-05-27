@@ -1,3 +1,4 @@
+import type { DesignTokenSet } from '@car/ui';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import {
   Modal,
@@ -21,7 +22,7 @@ import {
 } from '@car/shared';
 import { Icon } from '@car/ui';
 
-import { authColors } from './auth/PaperAuthFlow';
+import { useAppThemeColors } from '../lib/themeColors';
 
 type PhoneInputProps = {
   value: string;
@@ -59,6 +60,8 @@ export function PhoneInput({
   testIDPrefix = 'phone-input',
   variant = 'default',
 }: PhoneInputProps): JSX.Element {
+  const colors = useAppThemeColors();
+  const styles = useMemo(() => createPhoneInputStyles(colors), [colors]);
   const countryTriggerRef = useRef<View>(null);
   const [isSelectorOpen, setIsSelectorOpen] = useState(false);
   const [countrySearch, setCountrySearch] = useState('');
@@ -132,7 +135,7 @@ export function PhoneInput({
           {selectedCountry.dialCode}
         </Text>
       </View>
-      <Icon name="chevronDown" size={14} color={authColors.tertiary} strokeWidth={2.5} />
+      <Icon name="chevronDown" size={14} color={colors.tertiary} strokeWidth={2.5} />
     </View>
   );
 
@@ -168,7 +171,7 @@ export function PhoneInput({
             onChangeText={(nextValue) => {
               onChange(formatPhoneNumberAsYouType(nextValue, country));
             }}
-            placeholderTextColor={authColors.tertiary}
+            placeholderTextColor={colors.tertiary}
             style={[styles.input, isAuthCard ? styles.inputCard : null]}
           />
           {isAuthCard ? null : <Text style={styles.helperText}>Formato: {example}</Text>}
@@ -205,7 +208,7 @@ export function PhoneInput({
               placeholder="Buscar país o código"
               autoCapitalize="none"
               autoCorrect={false}
-              placeholderTextColor={authColors.tertiary}
+              placeholderTextColor={colors.tertiary}
               style={styles.countrySearchInput}
             />
             <ScrollView
@@ -216,6 +219,7 @@ export function PhoneInput({
               {filteredCountryOptions.map((option) => (
                 <CountryOptionRow
                   key={option.code}
+                  styles={styles}
                   option={option}
                   active={option.code === country}
                   testIDPrefix={testIDPrefix}
@@ -247,11 +251,14 @@ type CountryOptionRowProps = {
 };
 
 function CountryOptionRow({
+  styles,
   option,
   active,
   testIDPrefix,
   onPress,
-}: CountryOptionRowProps): JSX.Element {
+}: CountryOptionRowProps & {
+  styles: ReturnType<typeof createPhoneInputStyles>;
+}): JSX.Element {
   return (
     <Pressable
       testID={`${testIDPrefix}-country-option-${option.code}`}
@@ -274,224 +281,226 @@ function CountryOptionRow({
   );
 }
 
-const styles = StyleSheet.create({
-  label: {
-    marginBottom: 6,
-    fontSize: 14,
-    lineHeight: 20,
-    fontWeight: '600',
-    color: authColors.secondary,
-  },
-  labelCard: {
-    marginBottom: 10,
-    fontSize: 16,
-    lineHeight: 22,
-    fontWeight: '800',
-    color: authColors.primary,
-  },
-  row: {
-    flexDirection: 'row',
-    gap: 8,
-    marginBottom: 8,
-    alignItems: 'flex-start',
-  },
-  rowCard: {
-    minHeight: 64,
-    gap: 8,
-    marginBottom: 0,
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: authColors.action,
-    borderRadius: 18,
-    backgroundColor: authColors.surface,
-    padding: 6,
-  },
-  countryColumn: {
-    width: '38%',
-    zIndex: 20,
-  },
-  countryColumnCard: {
-    width: 104,
-  },
-  countryTrigger: {
-    minHeight: 54,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: '#E5E7EB',
-    backgroundColor: authColors.surface,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    justifyContent: 'center',
-  },
-  countryTriggerCard: {
-    minHeight: 52,
-    borderRadius: 14,
-    borderWidth: 0,
-    backgroundColor: authColors.muted,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    alignItems: 'center',
-  },
-  countryValueRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-  },
-  countryValueRowCard: {
-    width: '100%',
-    justifyContent: 'space-between',
-  },
-  countryValueInline: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-  },
-  countryValueStack: {
-    alignItems: 'flex-start',
-    gap: 0,
-  },
-  countryFlag: {
-    fontSize: 16,
-    lineHeight: 20,
-  },
-  countryFlagCard: {
-    fontSize: 17,
-    lineHeight: 20,
-  },
-  countryValue: {
-    fontSize: 14,
-    lineHeight: 18,
-    fontWeight: '700',
-    color: authColors.primary,
-  },
-  countryValueCard: {
-    fontSize: 17,
-    lineHeight: 20,
-    fontWeight: '900',
-  },
-  countryModalRoot: {
-    flex: 1,
-  },
-  countryMenu: {
-    position: 'absolute',
-    maxHeight: 360,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: '#E5E7EB',
-    backgroundColor: authColors.surface,
-    overflow: 'hidden',
-    zIndex: 30,
-    shadowColor: '#0F172A',
-    shadowOffset: { width: 0, height: 12 },
-    shadowOpacity: 0.14,
-    shadowRadius: 24,
-    elevation: 12,
-  },
-  countryMenuCard: {
-    borderRadius: 18,
-    borderColor: authColors.border,
-  },
-  countrySearchInput: {
-    minHeight: 44,
-    borderBottomWidth: 1,
-    borderBottomColor: authColors.border,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    fontSize: 15,
-    lineHeight: 20,
-    color: authColors.primary,
-  },
-  countryOptionsList: {
-    maxHeight: 300,
-  },
-  countryOption: {
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-  },
-  countryOptionRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 12,
-  },
-  countryOptionFlag: {
-    width: 28,
-    fontSize: 20,
-    lineHeight: 24,
-  },
-  countryOptionMain: {
-    flex: 1,
-    minWidth: 0,
-  },
-  countryOptionActive: {
-    backgroundColor: authColors.accent,
-  },
-  countryOptionText: {
-    fontSize: 14,
-    lineHeight: 18,
-    fontWeight: '700',
-    color: authColors.primary,
-  },
-  countryOptionDialBlock: {
-    alignItems: 'flex-end',
-    maxWidth: 120,
-  },
-  countryOptionDial: {
-    fontSize: 14,
-    lineHeight: 18,
-    fontWeight: '800',
-    color: authColors.primary,
-  },
-  countryOptionExample: {
-    marginTop: 2,
-    fontSize: 11,
-    lineHeight: 14,
-    color: authColors.tertiary,
-  },
-  countryEmptyText: {
-    paddingHorizontal: 14,
-    paddingVertical: 18,
-    fontSize: 13,
-    lineHeight: 18,
-    color: authColors.tertiary,
-  },
-  inputColumn: {
-    flex: 1,
-  },
-  input: {
-    minHeight: 54,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: '#E5E7EB',
-    backgroundColor: authColors.surface,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    fontSize: 16,
-    lineHeight: 22,
-    color: authColors.primary,
-  },
-  inputCard: {
-    minHeight: 52,
-    borderWidth: 0,
-    borderRadius: 14,
-    backgroundColor: 'transparent',
-    paddingHorizontal: 8,
-    paddingVertical: 8,
-    fontSize: 18,
-    lineHeight: 24,
-    fontWeight: '900',
-  },
-  helperText: {
-    marginTop: 4,
-    fontSize: 12,
-    lineHeight: 16,
-    color: authColors.tertiary,
-  },
-  errorText: {
-    marginTop: 8,
-    fontSize: 12,
-    lineHeight: 16,
-    color: authColors.error,
-  },
-});
+function createPhoneInputStyles(colors: DesignTokenSet) {
+  return StyleSheet.create({
+    label: {
+      marginBottom: 6,
+      fontSize: 14,
+      lineHeight: 20,
+      fontWeight: '600',
+      color: colors.secondary,
+    },
+    labelCard: {
+      marginBottom: 10,
+      fontSize: 16,
+      lineHeight: 22,
+      fontWeight: '800',
+      color: colors.primary,
+    },
+    row: {
+      flexDirection: 'row',
+      gap: 8,
+      marginBottom: 8,
+      alignItems: 'flex-start',
+    },
+    rowCard: {
+      minHeight: 64,
+      gap: 8,
+      marginBottom: 0,
+      alignItems: 'center',
+      borderWidth: 1,
+      borderColor: colors.action,
+      borderRadius: 18,
+      backgroundColor: colors.surface,
+      padding: 6,
+    },
+    countryColumn: {
+      width: '38%',
+      zIndex: 20,
+    },
+    countryColumnCard: {
+      width: 104,
+    },
+    countryTrigger: {
+      minHeight: 54,
+      borderRadius: 12,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.surface,
+      paddingHorizontal: 12,
+      paddingVertical: 10,
+      justifyContent: 'center',
+    },
+    countryTriggerCard: {
+      minHeight: 52,
+      borderRadius: 14,
+      borderWidth: 0,
+      backgroundColor: colors.muted,
+      paddingHorizontal: 12,
+      paddingVertical: 8,
+      alignItems: 'center',
+    },
+    countryValueRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 6,
+    },
+    countryValueRowCard: {
+      width: '100%',
+      justifyContent: 'space-between',
+    },
+    countryValueInline: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 5,
+    },
+    countryValueStack: {
+      alignItems: 'flex-start',
+      gap: 0,
+    },
+    countryFlag: {
+      fontSize: 16,
+      lineHeight: 20,
+    },
+    countryFlagCard: {
+      fontSize: 17,
+      lineHeight: 20,
+    },
+    countryValue: {
+      fontSize: 14,
+      lineHeight: 18,
+      fontWeight: '700',
+      color: colors.primary,
+    },
+    countryValueCard: {
+      fontSize: 17,
+      lineHeight: 20,
+      fontWeight: '900',
+    },
+    countryModalRoot: {
+      flex: 1,
+    },
+    countryMenu: {
+      position: 'absolute',
+      maxHeight: 360,
+      borderRadius: 12,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.surface,
+      overflow: 'hidden',
+      zIndex: 30,
+      shadowColor: colors.action,
+      shadowOffset: { width: 0, height: 12 },
+      shadowOpacity: 0.14,
+      shadowRadius: 24,
+      elevation: 12,
+    },
+    countryMenuCard: {
+      borderRadius: 18,
+      borderColor: colors.border,
+    },
+    countrySearchInput: {
+      minHeight: 44,
+      borderBottomWidth: 1,
+      borderBottomColor: colors.border,
+      paddingHorizontal: 14,
+      paddingVertical: 10,
+      fontSize: 15,
+      lineHeight: 20,
+      color: colors.primary,
+    },
+    countryOptionsList: {
+      maxHeight: 300,
+    },
+    countryOption: {
+      paddingHorizontal: 14,
+      paddingVertical: 12,
+    },
+    countryOptionRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: 12,
+    },
+    countryOptionFlag: {
+      width: 28,
+      fontSize: 20,
+      lineHeight: 24,
+    },
+    countryOptionMain: {
+      flex: 1,
+      minWidth: 0,
+    },
+    countryOptionActive: {
+      backgroundColor: colors.accent,
+    },
+    countryOptionText: {
+      fontSize: 14,
+      lineHeight: 18,
+      fontWeight: '700',
+      color: colors.primary,
+    },
+    countryOptionDialBlock: {
+      alignItems: 'flex-end',
+      maxWidth: 120,
+    },
+    countryOptionDial: {
+      fontSize: 14,
+      lineHeight: 18,
+      fontWeight: '800',
+      color: colors.primary,
+    },
+    countryOptionExample: {
+      marginTop: 2,
+      fontSize: 11,
+      lineHeight: 14,
+      color: colors.tertiary,
+    },
+    countryEmptyText: {
+      paddingHorizontal: 14,
+      paddingVertical: 18,
+      fontSize: 13,
+      lineHeight: 18,
+      color: colors.tertiary,
+    },
+    inputColumn: {
+      flex: 1,
+    },
+    input: {
+      minHeight: 54,
+      borderRadius: 12,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.surface,
+      paddingHorizontal: 16,
+      paddingVertical: 12,
+      fontSize: 16,
+      lineHeight: 22,
+      color: colors.primary,
+    },
+    inputCard: {
+      minHeight: 52,
+      borderWidth: 0,
+      borderRadius: 14,
+      backgroundColor: 'transparent',
+      paddingHorizontal: 8,
+      paddingVertical: 8,
+      fontSize: 18,
+      lineHeight: 24,
+      fontWeight: '900',
+    },
+    helperText: {
+      marginTop: 4,
+      fontSize: 12,
+      lineHeight: 16,
+      color: colors.tertiary,
+    },
+    errorText: {
+      marginTop: 8,
+      fontSize: 12,
+      lineHeight: 16,
+      color: colors.danger,
+    },
+  });
+}

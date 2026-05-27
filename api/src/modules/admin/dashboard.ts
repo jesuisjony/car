@@ -12,6 +12,8 @@ import {
 } from '../../db/schema';
 import { db } from '../../lib/db';
 
+const ADMIN_CURRENCY_LOCALE = 'es-AR';
+
 function countExpression() {
   return sql<number>`count(*)::int`;
 }
@@ -109,7 +111,7 @@ export async function buildAdminDashboardData() {
     recentPayments: recentPayments.map((row) => ({
       ...row,
       createdAt: row.createdAt.toISOString(),
-      grossAmountArs: new Intl.NumberFormat('es-AR', {
+      grossAmountArs: new Intl.NumberFormat(ADMIN_CURRENCY_LOCALE, {
         style: 'currency',
         currency: 'ARS',
         maximumFractionDigits: 0,

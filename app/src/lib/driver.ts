@@ -21,6 +21,17 @@ export type DriverTripItem = {
   currency: string;
   seats: number;
   availableSeats: number;
+  bookedSeats?: number;
+  pendingRequestCount?: number;
+  pendingRequests?: {
+    id: string;
+    userId: string;
+    passengerName: string;
+    passengerInitials: string;
+    seatsReserved: number;
+    requestedAt: string;
+  }[];
+  totalAmount?: number;
   date: string;
   conditions: string[];
   status: string;
@@ -33,10 +44,11 @@ export function useDriverStats() {
   });
 }
 
-export function useDriverDashboard() {
+export function useDriverDashboard(options?: { enabled?: boolean }) {
   return useQuery<DriverDashboardResponse>({
     queryKey: ['driver', 'dashboard'],
     queryFn: () => apiRequest('/driver/dashboard'),
+    enabled: options?.enabled,
   });
 }
 

@@ -14,7 +14,7 @@ export default function LicenseArgentinaScreen(): JSX.Element {
 
   return (
     <View
-      className="flex-1 bg-cream-50 px-6"
+      className="flex-1 bg-cream-50 dark:bg-dark-bg px-6"
       style={{ paddingTop: insets.top + 10, paddingBottom: Math.max(insets.bottom, 16) + 24 }}
     >
       <View style={{ gap: 24 }}>
@@ -23,7 +23,7 @@ export default function LicenseArgentinaScreen(): JSX.Element {
 
         <View style={{ gap: 8, marginTop: 16 }}>
           <Text
-            className="text-3xl font-black text-primary-600"
+            className="text-3xl font-black text-primary-600 dark:text-dark-primary"
             style={{
               fontFamily: 'PlusJakartaSans-Black',
               fontVariationSettings: "'wght' 900",
@@ -33,7 +33,7 @@ export default function LicenseArgentinaScreen(): JSX.Element {
             ¿Tenés licencia de conducir argentina a mano?
           </Text>
           <Text
-            className="text-body text-gray-600"
+            className="text-body text-gray-600 dark:text-dark-secondary"
             style={{ fontFamily: 'PlusJakartaSans-Regular', lineHeight: 23 }}
           >
             Si la tenés, usala para verificarte más rápido como conductor.
@@ -45,26 +45,26 @@ export default function LicenseArgentinaScreen(): JSX.Element {
             onPress={() => setSelected('license')}
             className={`h-[72px] flex-row items-center justify-between rounded-xl px-3 ${
               selected === 'license'
-                ? 'border-2 border-primary bg-white'
-                : 'border border-gray-200 bg-white'
+                ? 'border-2 border-primary bg-white dark:bg-dark-surface'
+                : 'border border-gray-200 dark:border-dark-border bg-white dark:bg-dark-surface'
             }`}
           >
             <View style={{ gap: 4 }}>
               <Text
-                className="text-base font-black text-primary-600"
+                className="text-base font-black text-primary-600 dark:text-dark-primary"
                 style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
               >
                 Sí, tengo licencia argentina
               </Text>
               <Text
-                className="text-small text-gray-600"
+                className="text-small text-gray-600 dark:text-dark-secondary"
                 style={{ fontFamily: 'PlusJakartaSans-Regular' }}
               >
                 Usar licencia de conducir
               </Text>
             </View>
             <View
-              className={`size-[22px] rounded-full ${selected === 'license' ? 'bg-primary' : 'border border-gray-300 bg-white'}`}
+              className={`size-[22px] rounded-full ${selected === 'license' ? 'bg-primary' : 'border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-surface'}`}
               style={{ width: 22, height: 22 }}
             />
           </Pressable>
@@ -73,26 +73,26 @@ export default function LicenseArgentinaScreen(): JSX.Element {
             onPress={() => setSelected('other')}
             className={`h-[72px] flex-row items-center justify-between rounded-xl px-3 ${
               selected === 'other'
-                ? 'border-2 border-primary bg-white'
-                : 'border border-gray-200 bg-white'
+                ? 'border-2 border-primary bg-white dark:bg-dark-surface'
+                : 'border border-gray-200 dark:border-dark-border bg-white dark:bg-dark-surface'
             }`}
           >
             <View style={{ gap: 4 }}>
               <Text
-                className="text-base font-black text-primary-600"
+                className="text-base font-black text-primary-600 dark:text-dark-primary"
                 style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
               >
                 No, usar otro documento
               </Text>
               <Text
-                className="text-small text-gray-600"
+                className="text-small text-gray-600 dark:text-dark-secondary"
                 style={{ fontFamily: 'PlusJakartaSans-Regular' }}
               >
                 DNI argentino o pasaporte
               </Text>
             </View>
             <View
-              className={`size-[22px] rounded-full ${selected === 'other' ? 'bg-primary' : 'border border-gray-300 bg-white'}`}
+              className={`size-[22px] rounded-full ${selected === 'other' ? 'bg-primary' : 'border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-surface'}`}
               style={{ width: 22, height: 22 }}
             />
           </Pressable>

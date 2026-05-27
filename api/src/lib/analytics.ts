@@ -174,6 +174,13 @@ export async function getAllApiFeatureFlags(
 
       if (typeof remoteValue === 'boolean') {
         flags[key] = remoteValue;
+      } else if (remoteValue !== undefined) {
+        // Non-boolean flags are not yet supported in our shared FeatureFlagKey type.
+        // If this fires, a new multivariate/string flag was added without updating the types + this function.
+        console.warn(
+          `[posthog-node] Unexpected non-boolean value for flag "${key}". ` +
+            'Only boolean flags are currently supported via getAllApiFeatureFlags.',
+        );
       }
     }
   } catch (error) {
