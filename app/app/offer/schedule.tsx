@@ -19,6 +19,7 @@ import {
 import { RequestBottomSheet } from '../../src/components/request/PaperRequestFlow';
 import { CalendarSheet } from '../../src/components/request/RequestSheets';
 import { useOfferFormStore } from '../../src/store/offerForm';
+import { tDynamic } from '../../src/i18n';
 
 type ActiveSheet = 'date' | 'time' | null;
 
@@ -123,10 +124,13 @@ export default function OfferScheduleScreen(): JSX.Element {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          <OfferHeader stepText="Paso 4 de 9" onBackPress={() => router.back()} />
+          <OfferHeader
+            stepText={tDynamic('offer.stepOf', { step: 4, total: 9 })}
+            onBackPress={() => router.back()}
+          />
           <OfferProgressBar step={4} total={9} />
           <OfferTitleBlock
-            title="¿Cuándo salís?"
+            title={tDynamic('offer.whenDoYouLeave')}
             subtitle="Elegí un horario que puedas cumplir. Los pasajeros lo ven antes de solicitar."
           />
 

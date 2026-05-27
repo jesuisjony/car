@@ -5,6 +5,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppHeader } from '../../src/components/AppHeader';
 import { usePlaceholderTextColor } from '../../src/lib/themeColors';
+import { getCurrentNumberLocale } from '../../src/lib/i18n/format';
+import { tDynamic } from '../../src/i18n';
 
 import { useAppOverlay } from '../../src/providers/AppOverlayProvider';
 import { useThreadMessages, useSendMessage } from '../../src/lib/chat';
@@ -16,7 +18,7 @@ function formatMessageTime(value: string): string {
     return '';
   }
 
-  return new Intl.DateTimeFormat('es-AR', {
+  return new Intl.DateTimeFormat(getCurrentNumberLocale(), {
     hour: '2-digit',
     minute: '2-digit',
   }).format(date);
@@ -129,7 +131,7 @@ export default function MessageThreadScreen(): JSX.Element {
         <TextInput
           value={input}
           onChangeText={setInput}
-          placeholder="Escribir mensaje..."
+          placeholder={tDynamic('messages.typeMessage')}
           className="mr-3 h-11 flex-1 rounded-xl border border-gray-200 dark:border-dark-border bg-cream-50 px-4 text-base text-primary-600 dark:border-dark-border dark:bg-dark-muted dark:text-dark-primary"
           style={{ fontFamily: 'PlusJakartaSans-Regular' }}
           placeholderTextColor={placeholderTextColor}

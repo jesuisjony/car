@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppHeader } from '../../src/components/AppHeader';
 
 import { useTrip } from '../../src/lib/trips';
+import { getCurrentNumberLocale } from '../../src/lib/i18n/format';
 
 export default function TripsReceiptsScreen(): JSX.Element {
   const router = useRouter();
@@ -52,7 +53,7 @@ export default function TripsReceiptsScreen(): JSX.Element {
           className="text-sm text-gray-500 dark:text-dark-tertiary"
           style={{ fontFamily: 'PlusJakartaSans-Regular' }}
         >
-          {trip.date} · {trip.currency} {trip.price.toLocaleString('es-AR')}
+          {trip.date} · {trip.currency} {trip.price.toLocaleString(getCurrentNumberLocale())}
         </Text>
       </View>
 
@@ -113,7 +114,7 @@ export default function TripsReceiptsScreen(): JSX.Element {
             className="text-lg font-black text-primary-600 dark:text-dark-primary"
             style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
           >
-            {trip.currency} {trip.price.toLocaleString('es-AR')}
+            {trip.currency} {trip.price.toLocaleString(getCurrentNumberLocale())}
           </Text>
         </View>
       </View>

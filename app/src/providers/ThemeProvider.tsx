@@ -5,6 +5,7 @@ import { StatusBar } from 'expo-status-bar';
 
 import { useResolvedAppTheme } from '../lib/themeColors';
 import { hydrateThemeStore, useThemeStore } from '../store/theme';
+import { hydrateLanguageStore } from '../store/language';
 
 export function ThemeProvider({ children }: PropsWithChildren): JSX.Element {
   const { setColorScheme } = useNativeWindColorScheme();
@@ -13,6 +14,7 @@ export function ThemeProvider({ children }: PropsWithChildren): JSX.Element {
 
   useEffect(() => {
     void hydrateThemeStore();
+    void hydrateLanguageStore();
   }, []);
 
   useEffect(() => {

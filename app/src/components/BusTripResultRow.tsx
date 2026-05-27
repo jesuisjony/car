@@ -3,6 +3,7 @@ import { Icon, getPressedFeedbackStyle } from '@car/ui';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useAppThemeColors } from '../lib/themeColors';
+import { getCurrentNumberLocale } from '../lib/i18n/format';
 
 function formatClockTime(value: string): string {
   const date = new Date(value);
@@ -119,7 +120,7 @@ export function BusTripResultRow({
           <View style={[styles.pricePill, { backgroundColor: colors.muted }]}>
             <Text style={[styles.pricePrefix, { color: colors.secondary }]}>Desde</Text>
             <Text style={[styles.pricePillText, { color: colors.primary }]}>
-              ARS {(lowestPriceArsCents / 100).toLocaleString('es-AR')}
+              ARS {(lowestPriceArsCents / 100).toLocaleString(getCurrentNumberLocale())}
             </Text>
           </View>
 

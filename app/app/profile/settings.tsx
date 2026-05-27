@@ -3,21 +3,35 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppHeader } from '../../src/components/AppHeader';
+import { useLanguageStore, supportedLanguages, tDynamic } from '../../src/i18n';
 
 import { signOut } from '../../src/lib/auth';
 
 export default function ProfileSettingsScreen(): JSX.Element {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  // Using tDynamic to avoid deep instantiation error
+  const currentCode = useLanguageStore((s) => s.code);
+  const currentLang = supportedLanguages.find((l) => l.code === currentCode);
 
   const items = [
-    { label: 'Editar perfil', onPress: () => router.push('/profile/edit') },
-    { label: 'Verificaciones', onPress: () => router.push('/profile/verifications') },
-    { label: 'Vehículo', onPress: () => router.push('/profile/vehicle-brand') },
-    { label: 'Equipaje del conductor', onPress: () => router.push('/profile/luggage-preferences') },
-    { label: 'Métodos de pago', onPress: () => router.push('/payments/methods') },
-    { label: 'Billetera', onPress: () => router.push('/payments/wallet') },
-    { label: 'Cerrar sesión', onPress: () => void signOut() },
+    {
+      label: `${tDynamic('profile.language')} · ${currentLang?.nativeLabel ?? 'Español (Argentina)'}`,
+      onPress: () => router.push('/profile/language'),
+    },
+    { label: tDynamic('profile.editProfile'), onPress: () => router.push('/profile/edit') },
+    {
+      label: tDynamic('profile.verifications'),
+      onPress: () => router.push('/profile/verifications'),
+    },
+    { label: tDynamic('profile.vehicle'), onPress: () => router.push('/profile/vehicle-brand') },
+    {
+      label: tDynamic('profile.luggagePreferences'),
+      onPress: () => router.push('/profile/luggage-preferences'),
+    },
+    { label: tDynamic('profile.paymentMethods'), onPress: () => router.push('/payments/methods') },
+    { label: tDynamic('profile.wallet'), onPress: () => router.push('/payments/wallet') },
+    { label: tDynamic('profile.signOut'), onPress: () => void signOut() },
   ];
 
   return (
@@ -30,7 +44,7 @@ export default function ProfileSettingsScreen(): JSX.Element {
         gap: 16,
       }}
     >
-      <AppHeader title="Configuración" onBackPress={() => router.back()} />
+      <AppHeader title={tDynamic('settings.title')} onBackPress={() => router.back()} />
 
       <View className="rounded-2xl border border-gray-200 dark:border-dark-border bg-white dark:bg-dark-surface overflow-hidden">
         {items.map((item, i) => (

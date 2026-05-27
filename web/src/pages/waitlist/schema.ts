@@ -19,6 +19,7 @@ export const contactFormSchema = waitlistLeadSchema
     city: z.string().trim().min(2, 'City is required').max(80, 'City is too long'),
     message: z.string().trim().max(500, 'Message is too long').optional(),
     companyWebsite: z.string().max(0).optional(),
+    preferredLanguage: z.string().optional(), // For future i18n of marketing communications
   });
 
 export type ContactFormValues = z.infer<typeof contactFormSchema>;

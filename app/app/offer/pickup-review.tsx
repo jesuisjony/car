@@ -24,6 +24,7 @@ import { formatLocalizedCurrencyAmount } from '../../src/lib/priceFormat';
 import { createRide } from '../../src/lib/rides';
 import { useCurrentUser } from '../../src/lib/user';
 import { useOfferFormStore } from '../../src/store/offerForm';
+import { tDynamic } from '../../src/i18n';
 
 function formatBaggageSummary(baggage: LuggageCapacity): string {
   const parts = [
@@ -107,7 +108,7 @@ export default function OfferPickupReviewScreen(): JSX.Element {
     }
 
     if (result.type === 'failed') {
-      Alert.alert('No pudimos completar la verificación', result.message);
+      Alert.alert(tDynamic('offer.verificationFailedTitle'), result.message);
     }
 
     return false;
@@ -119,7 +120,10 @@ export default function OfferPickupReviewScreen(): JSX.Element {
     }
 
     if (!userId) {
-      Alert.alert('Iniciá sesión', 'Necesitás una cuenta para publicar viajes.');
+      Alert.alert(
+        tDynamic('offer.publishErrorLoginTitle'),
+        tDynamic('offer.publishErrorLoginBody'),
+      );
       return;
     }
 
@@ -138,8 +142,8 @@ export default function OfferPickupReviewScreen(): JSX.Element {
 
         if (!origin.trim() || !destination.trim() || !departureAt || !seatPriceArsCents) {
           Alert.alert(
-            'Revisá los datos del viaje',
-            'Necesitamos origen, destino, fecha, hora y precio para publicarlo.',
+            tDynamic('offer.publishErrorDataTitle'),
+            tDynamic('offer.publishErrorDataBody'),
           );
           return;
         }
@@ -177,8 +181,8 @@ export default function OfferPickupReviewScreen(): JSX.Element {
       router.replace('/offer/review-pending');
     } catch (error) {
       Alert.alert(
-        'No pudimos publicar el viaje',
-        error instanceof Error ? error.message : 'Intentá de nuevo en unos minutos.',
+        tDynamic('offer.publishErrorGenericTitle'),
+        error instanceof Error ? error.message : tDynamic('offer.verificationErrorBody'),
       );
     } finally {
       setIsPublishing(false);
@@ -195,7 +199,7 @@ export default function OfferPickupReviewScreen(): JSX.Element {
         ]}
         showsVerticalScrollIndicator={false}
       >
-        <OfferHeader stepText="Paso 9 de 9" onBackPress={() => router.back()} />
+        <OfferHeader stepText={tDynamic('offer.reviewStep')} onBackPress={() => router.back()} />
         <OfferProgressBar step={9} total={9} />
         <OfferTitleBlock
           title="Revisá tu viaje"
@@ -255,7 +259,7 @@ export default function OfferPickupReviewScreen(): JSX.Element {
 
       <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 16) + 16 }]}>
         <PrimaryButton size="lg" onPress={() => void handlePublishPress()} disabled={isPublishing}>
-          {isPublishing ? 'Abriendo verificación...' : 'Publicar viaje'}
+          {isPublishing ? tDynamic('common.loading') : tDynamic('offer.publishTrip')}
         </PrimaryButton>
       </View>
     </View>

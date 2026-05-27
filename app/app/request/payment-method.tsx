@@ -12,6 +12,7 @@ import {
   requestColors,
 } from '../../src/components/request/PaperRequestFlow';
 import { apiRequest } from '../../src/lib/api';
+import { formatPriceCents, getCurrentNumberLocale } from '../../src/lib/i18n/format';
 import { useAppOverlay } from '../../src/providers/AppOverlayProvider';
 import { useAuthSession } from '../../src/lib/auth';
 import {
@@ -58,12 +59,12 @@ export default function RequestPaymentMethodScreen(): JSX.Element {
   const ride = data?.ride;
   const departureDate = ride?.departureAt ? new Date(ride.departureAt) : null;
   const tripTime = departureDate
-    ? departureDate.toLocaleTimeString('es-AR', {
+    ? departureDate.toLocaleTimeString(getCurrentNumberLocale(), {
         hour: '2-digit',
         minute: '2-digit',
       })
     : '—';
-  const tripPrice = ride ? `ARS ${(ride.seatPriceArsCents / 100).toLocaleString('es-AR')}` : '—';
+  const tripPrice = ride ? formatPriceCents(ride.seatPriceArsCents) : '—';
 
   const startVerification = useCallback(async (): Promise<void> => {
     if (!user?.id || isStartingVerification) {
@@ -147,7 +148,7 @@ export default function RequestPaymentMethodScreen(): JSX.Element {
         origin={ride?.originCity ?? origin}
         destination={ride?.destinationCity ?? destination}
         date={
-          departureDate?.toLocaleDateString('es-AR', {
+          departureDate?.toLocaleDateString(getCurrentNumberLocale(), {
             weekday: 'long',
             day: 'numeric',
             month: 'long',

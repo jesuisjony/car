@@ -17,6 +17,8 @@ import {
   SecondaryButton,
   requestColors,
 } from '../../src/components/request/PaperRequestFlow';
+import { tDynamic } from '../../src/i18n';
+import { formatPriceCents, getCurrentNumberLocale } from '../../src/lib/i18n/format';
 
 type RideDetail = {
   id: string;
@@ -130,12 +132,12 @@ export default function RequestTripDetailScreen(): JSX.Element {
   const departure = new Date(ride.departureAt);
   const durationMinutes = Number.parseInt(ride.duration ?? '20', 10) || 20;
   const luggageRows = getLuggageCapacityRows(ride.luggageCapacity);
-  const departureTime = departure.toLocaleTimeString('es-AR', {
+  const departureTime = departure.toLocaleTimeString(getCurrentNumberLocale(), {
     hour: '2-digit',
     minute: '2-digit',
   });
   const arrivalTime = new Date(departure.getTime() + durationMinutes * 60000).toLocaleTimeString(
-    'es-AR',
+    getCurrentNumberLocale(),
     {
       hour: '2-digit',
       minute: '2-digit',
@@ -209,10 +211,7 @@ export default function RequestTripDetailScreen(): JSX.Element {
       </View>
 
       <View style={styles.priceCard}>
-        <InfoRow
-          label="Total por pasajero"
-          value={`ARS ${(ride.seatPriceArsCents / 100).toLocaleString('es-AR')}`}
-        />
+        <InfoRow label="Total por pasajero" value={formatPriceCents(ride.seatPriceArsCents)} />
         <View style={styles.priceDivider} />
         <View style={styles.luggageSection}>
           <Text style={styles.luggageSectionTitle}>Equipaje disponible</Text>
@@ -238,7 +237,11 @@ export default function RequestTripDetailScreen(): JSX.Element {
       </View>
 
       <View style={styles.actions}>
-        <PrimaryButton onPress={handleRequestTrip} loading={isOpeningBaggage}>
+        <PrimaryButton
+          onPress={handleRequestTrip}
+          loading={isOpeningBaggage}
+          loadingLabel={tDynamic('common.loading')}
+        >
           Solicitar este viaje
         </PrimaryButton>
         <SecondaryButton onPress={() => router.push(driverProfileRoute)}>
@@ -271,7 +274,7 @@ function getAmenityIconName(amenity: BusAmenity): IconName {
 }
 
 function getSeatTypePriceLabel(seatType: BusSeatPrice): string {
-  return `ARS ${(seatType.priceArsCents / 100).toLocaleString('es-AR')}`;
+  return formatPriceCents(seatType.priceArsCents);
 }
 
 function getCheapestSeatType(seatTypes: BusSeatPrice[]): BusSeatPrice | undefined {
@@ -333,13 +336,21 @@ function BusTripDetailContent({
         <View style={styles.busHeroCopy}>
           <Text style={styles.busHeroTitle}>{trip.company.name}</Text>
           <Text style={styles.busHeroSubtitle}>
-            {departure.toLocaleDateString('es-AR', {
+            {departure.toLocaleDateString(getCurrentNumberLocale(), {
               weekday: 'long',
               day: 'numeric',
               month: 'long',
             })}{' '}
-            · {departure.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })} -{' '}
-            {arrival.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })}
+            ·{' '}
+            {departure.toLocaleTimeString(getCurrentNumberLocale(), {
+              hour: '2-digit',
+              minute: '2-digit',
+            })}{' '}
+            -{' '}
+            {arrival.toLocaleTimeString(getCurrentNumberLocale(), {
+              hour: '2-digit',
+              minute: '2-digit',
+            })}
           </Text>
         </View>
       </View>
@@ -373,7 +384,7 @@ function BusTripDetailContent({
                 <View style={styles.busSeatPriceRight}>
                   {seatType.promotion ? (
                     <Text style={styles.originalPrice}>
-                      ARS {(seatType.promotion.originalPriceArsCents / 100).toLocaleString('es-AR')}
+                      {formatPriceCents(seatType.promotion.originalPriceArsCents)}
                     </Text>
                   ) : null}
                   <Text style={styles.busSeatPriceValue}>{getSeatTypePriceLabel(seatType)}</Text>

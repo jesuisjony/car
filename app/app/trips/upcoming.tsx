@@ -3,6 +3,8 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppHeader } from '../../src/components/AppHeader';
+import { getCurrentNumberLocale } from '../../src/lib/i18n/format';
+import { tDynamic } from '../../src/i18n';
 
 import { TopGlassScrollOverlay, topGlassScrollPaddingTop } from '../../src/components/GlassChrome';
 import { getBottomTabScrollPadding } from '../../src/components/layout/BottomTabScrollSpacer';
@@ -11,6 +13,7 @@ import { formatTripRouteCities, useTripsUpcoming } from '../../src/lib/trips';
 export default function TripsUpcomingScreen(): JSX.Element {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  // tDynamic is used for all translations in this file (avoids deep type issues)
   const { data, isLoading } = useTripsUpcoming();
   const trips = data?.items ?? [];
 
@@ -32,7 +35,7 @@ export default function TripsUpcomingScreen(): JSX.Element {
             className="text-center text-base font-bold text-gray-500 dark:text-dark-tertiary"
             style={{ fontFamily: 'PlusJakartaSans-Bold' }}
           >
-            Cargando...
+            {tDynamic('common.loading')}
           </Text>
         ) : null}
 
@@ -77,7 +80,7 @@ export default function TripsUpcomingScreen(): JSX.Element {
                     className="text-sm font-bold text-primary-600 dark:text-dark-primary"
                     style={{ fontFamily: 'PlusJakartaSans-Bold' }}
                   >
-                    {t.currency} {t.price.toLocaleString('es-AR')}
+                    {t.currency} {t.price.toLocaleString(getCurrentNumberLocale())}
                   </Text>
                 </View>
               </View>
@@ -88,13 +91,13 @@ export default function TripsUpcomingScreen(): JSX.Element {
               className="text-center text-base font-bold text-gray-500 dark:text-dark-tertiary"
               style={{ fontFamily: 'PlusJakartaSans-Bold' }}
             >
-              No tenés viajes programados.
+              {tDynamic('trips.noUpcoming')}
             </Text>
           ) : null}
         </View>
       </ScrollView>
 
-      <TopGlassScrollOverlay title="Próximos viajes" />
+      <TopGlassScrollOverlay title={tDynamic('trips.upcoming')} />
     </View>
   );
 }

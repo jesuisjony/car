@@ -5,6 +5,7 @@ import { Alert, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAuthSession } from '../../lib/auth';
+import { tDynamic } from '../../i18n';
 import {
   isIdentityInReview,
   isIdentityVerified,
@@ -50,6 +51,7 @@ export function RequestHomeScreen({
   const shouldReserveBottomTabSpace = reserveBottomTabSpace ?? showBottomNav;
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  // Using tDynamic during extraction
   const { isAuthenticated, isPending, user: sessionUser } = useAuthSession();
   const { data: userData } = useCurrentUser({ enabled: isAuthenticated });
   const { data: upcomingData } = useTripsUpcoming({ enabled: isAuthenticated });
@@ -188,29 +190,33 @@ export function RequestHomeScreen({
         <RequestHomeContent
           origin={origin || DEFAULT_ORIGIN}
           destination={destination}
-          dateLabel={date || 'Hoy'}
-          userName={greetingName ?? 'Viajero'}
+          dateLabel={date || tDynamic('common.today')}
+          userName={greetingName ?? tDynamic('common.traveler')}
           userInitials={user?.initials ?? '—'}
-          searchCornerPillLabel={busTripsEnabled ? 'También pasajes de bus' : undefined}
-          searchCornerPillAccessibilityLabel="Ver pasajes de bus"
+          searchCornerPillLabel={busTripsEnabled ? tDynamic('request.busTickets') : undefined}
+          searchCornerPillAccessibilityLabel={tDynamic('request.viewBusTickets')}
           belowSearchContent={
             <View style={styles.belowSearchStack}>
               {!isPending && !isAuthenticated ? (
                 <VerificationPromptBanner
                   testID="verification-prompt-sign-up"
-                  title="Creá tu cuenta"
-                  description="Sube tus documentos, de esta forma hacemos que los viajes sean seguros"
+                  title={tDynamic('auth.createAccount')}
+                  description={tDynamic('auth.uploadDocsForSafety')}
                   disabled={false}
                   onPress={() => router.push('/(auth)/sign-up')}
                 />
               ) : shouldVerifyIdentity ? (
                 <VerificationPromptBanner
                   disabled={isStartingVerification}
-                  title={diditIncomplete ? 'Termina tu verificación' : 'Verifica tu identidad'}
+                  title={
+                    diditIncomplete
+                      ? tDynamic('auth.finishVerification')
+                      : tDynamic('auth.verifyIdentity')
+                  }
                   description={
                     diditIncomplete
-                      ? 'Te faltaron unos pasos por completar para que te verifiquemos'
-                      : 'Sube tus documentos, de esta forma hacemos que los viajes sean seguros'
+                      ? tDynamic('auth.missingVerificationSteps')
+                      : tDynamic('auth.uploadDocsForSafety')
                   }
                   onPress={() => {
                     void handleVerificationPress();

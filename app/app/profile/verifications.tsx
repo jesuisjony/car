@@ -3,6 +3,7 @@ import { ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppHeader } from '../../src/components/AppHeader';
+import { tDynamic } from '../../src/i18n';
 
 import { useCurrentUser, useUserVerifications } from '../../src/lib/user';
 
@@ -30,7 +31,7 @@ export default function ProfileVerificationsScreen(): JSX.Element {
           className="text-body font-black text-primary-600 dark:text-dark-primary"
           style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
         >
-          Verificaciones
+          {tDynamic('verification.verifications')}
         </Text>
         <View className="w-10" />
       </View>

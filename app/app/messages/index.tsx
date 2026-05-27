@@ -6,6 +6,8 @@ import { TopGlassScrollOverlay, topGlassScrollPaddingTop } from '../../src/compo
 import { getBottomTabScrollPadding } from '../../src/components/layout/BottomTabScrollSpacer';
 import type { ThreadItem } from '../../src/lib/chat';
 import { useThreads } from '../../src/lib/chat';
+import { getCurrentNumberLocale } from '../../src/lib/i18n/format';
+import { tDynamic } from '../../src/i18n';
 
 type MessageThreadRowProps = {
   thread: ThreadItem;
@@ -24,7 +26,7 @@ function formatThreadTime(value: string | null): string {
     return '';
   }
 
-  return new Intl.DateTimeFormat('es-AR', {
+  return new Intl.DateTimeFormat(getCurrentNumberLocale(), {
     hour: '2-digit',
     minute: '2-digit',
   }).format(date);
@@ -99,6 +101,7 @@ function MessageThreadRow({ thread, isLast, onPress }: MessageThreadRowProps): J
 export default function MessagesScreen(): JSX.Element {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  // Using tDynamic to avoid deep instantiation error
   const { data, isLoading } = useThreads();
   const threads = data?.items ?? [];
 
@@ -139,13 +142,13 @@ export default function MessagesScreen(): JSX.Element {
               className="text-center text-lg font-extrabold text-gray-500 dark:text-dark-tertiary"
               style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
             >
-              No tenés mensajes aún
+              {tDynamic('messages.noMessagesYet')}
             </Text>
             <Text
               className="text-center text-body text-gray-600 dark:text-dark-secondary"
               style={{ fontFamily: 'PlusJakartaSans-Regular', lineHeight: 22 }}
             >
-              Cuando confirmes un viaje vas a poder chatear con el conductor o pasajero.
+              {tDynamic('messages.startChattingAfterTrip')}
             </Text>
           </View>
         </ScrollView>

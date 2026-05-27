@@ -8,6 +8,8 @@ import { usePlaceholderTextColor } from '../../src/lib/themeColors';
 
 import { useDriverDashboard } from '../../src/lib/driver';
 import { useWallet } from '../../src/lib/payments';
+import { getCurrentNumberLocale } from '../../src/lib/i18n/format';
+import { tDynamic } from '../../src/i18n';
 
 export default function PaymentsWithdrawScreen(): JSX.Element {
   const router = useRouter();
@@ -37,7 +39,7 @@ export default function PaymentsWithdrawScreen(): JSX.Element {
               lineHeight: 36,
             }}
           >
-            Retirar dinero
+            {tDynamic('payments.withdraw')}
           </Text>
           <Text
             className="text-body text-gray-600 dark:text-dark-secondary"
@@ -46,7 +48,7 @@ export default function PaymentsWithdrawScreen(): JSX.Element {
             Saldo disponible:{' '}
             {isBalanceLocked
               ? (balance?.displayValue ?? 'ARS ****')
-              : `${wallet?.currency} ${wallet?.balance.toLocaleString('es-AR')}`}
+              : `${wallet?.currency} ${wallet?.balance.toLocaleString(getCurrentNumberLocale())}`}
           </Text>
           {isBalanceLocked ? (
             <Text

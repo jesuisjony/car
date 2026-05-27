@@ -1,6 +1,7 @@
 import { useRouter } from 'expo-router';
 import { Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { tDynamic } from '../../src/i18n';
 
 export default function TripsCancelScreen(): JSX.Element {
   const router = useRouter();
@@ -26,7 +27,7 @@ export default function TripsCancelScreen(): JSX.Element {
             className="text-center text-3xl font-black text-primary-600 dark:text-dark-primary"
             style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
           >
-            Cancelar viaje
+            {tDynamic('trips.cancelTrip')}
           </Text>
           <Text
             className="text-center text-body text-gray-600 dark:text-dark-secondary"

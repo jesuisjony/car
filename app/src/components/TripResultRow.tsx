@@ -3,6 +3,7 @@ import { Icon, getPressedFeedbackStyle, type IconName } from '@car/ui';
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
 import { useAppThemeColors } from '../lib/themeColors';
+import { getCurrentNumberLocale } from '../lib/i18n/format';
 
 export type TripResultRide = {
   id: string;
@@ -162,7 +163,7 @@ export function TripResultRow({
         <View style={styles.priceRow}>
           <View style={[styles.pricePill, { backgroundColor: colors.action }]}>
             <Text style={[styles.pricePillText, { color: colors.inverse }]} numberOfLines={1}>
-              ARS {(ride.seatPriceArsCents / 100).toLocaleString('es-AR')}
+              ARS {(ride.seatPriceArsCents / 100).toLocaleString(getCurrentNumberLocale())}
             </Text>
           </View>
         </View>

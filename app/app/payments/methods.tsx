@@ -3,6 +3,7 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { usePaymentMethods } from '../../src/lib/payments';
+import { tDynamic } from '../../src/i18n';
 
 export default function PaymentsMethodsScreen(): JSX.Element {
   const router = useRouter();
@@ -24,7 +25,7 @@ export default function PaymentsMethodsScreen(): JSX.Element {
         className="text-2xl font-black text-primary-600 dark:text-dark-primary"
         style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
       >
-        Métodos de pago
+        {tDynamic('payments.paymentMethods')}
       </Text>
 
       {isLoading ? (

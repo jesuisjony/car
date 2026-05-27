@@ -23,6 +23,7 @@ import {
   type VerificationItem,
 } from '../../../src/lib/user';
 import { useThemeStore, type ThemeMode } from '../../../src/store/theme';
+import { tDynamic } from '../../../src/i18n';
 
 type ProfileActionRow = {
   label: string;
@@ -77,6 +78,7 @@ export default function ProfileTab(): JSX.Element {
   const [activeDocument, setActiveDocument] = useState<string | null>(null);
   const themeMode = useThemeStore((state) => state.mode);
   const setThemeMode = useThemeStore((state) => state.setMode);
+  // Using tDynamic to avoid deep instantiation error during i18n rollout
   const driver = isDriverRole(user?.role);
   const passengerRating = profileRatingSummary?.byRole.find((item) => item.role === 'passenger');
   const driverRating = profileRatingSummary?.byRole.find((item) => item.role === 'driver');
@@ -167,7 +169,7 @@ export default function ProfileTab(): JSX.Element {
         className="flex-1 items-center justify-center bg-cream-50 dark:bg-dark-bg"
       >
         <Text className="text-base font-bold text-gray-500 dark:text-dark-tertiary">
-          Cargando perfil...
+          {tDynamic('profile.loadingProfile')}
         </Text>
       </View>
     );

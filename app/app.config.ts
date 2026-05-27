@@ -57,6 +57,7 @@ const config: ExpoConfig = {
         color: '#111111',
       },
     ],
+    'expo-localization',
   ],
   extra: {
     apiUrl: process.env.EXPO_PUBLIC_API_URL,

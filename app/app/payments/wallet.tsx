@@ -3,6 +3,8 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppHeader } from '../../src/components/AppHeader';
+import { getCurrentNumberLocale } from '../../src/lib/i18n/format';
+import { tDynamic } from '../../src/i18n';
 import { useDriverDashboard } from '../../src/lib/driver';
 import { useWallet } from '../../src/lib/payments';
 
@@ -34,7 +36,7 @@ export default function PaymentsWalletScreen(): JSX.Element {
         className="text-2xl font-black text-primary-600 dark:text-dark-primary"
         style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
       >
-        Billetera
+        {tDynamic('payments.wallet')}
       </Text>
 
       <View
@@ -45,7 +47,7 @@ export default function PaymentsWalletScreen(): JSX.Element {
           className="text-sm font-bold text-gray-300 dark:text-dark-inverse"
           style={{ fontFamily: 'PlusJakartaSans-Bold' }}
         >
-          Saldo disponible
+          {tDynamic('payments.balance')}
         </Text>
         <Text
           className="text-3xl font-black text-white dark:text-dark-inverse"
@@ -96,7 +98,7 @@ export default function PaymentsWalletScreen(): JSX.Element {
               style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
             >
               {tx.type === 'credit' ? '+' : ''}
-              {tx.currency} {tx.amount.toLocaleString('es-AR')}
+              {tx.currency} {tx.amount.toLocaleString(getCurrentNumberLocale())}
             </Text>
           </View>
         ))}

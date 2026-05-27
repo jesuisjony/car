@@ -313,7 +313,7 @@ export function OfferPlaceholderScreen({
   eyebrow,
   title,
   description,
-  nextLabel = 'Continuar',
+  nextLabel,
   onNext,
 }: {
   eyebrow?: string;
@@ -324,7 +324,9 @@ export function OfferPlaceholderScreen({
 }): JSX.Element {
   return (
     <OfferScreen
-      footer={onNext ? <OfferButton onPress={onNext}>{nextLabel}</OfferButton> : undefined}
+      footer={
+        onNext && nextLabel ? <OfferButton onPress={onNext}>{nextLabel}</OfferButton> : undefined
+      }
     >
       {eyebrow ? <Text style={styles.eyebrow}>{eyebrow}</Text> : null}
       <OfferTitleBlock title={title} subtitle={description} />

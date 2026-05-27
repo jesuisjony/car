@@ -9,6 +9,9 @@ export default defineConfig({
       'expo-secure-store': fileURLToPath(
         new URL('./tests/mocks/expo-secure-store.ts', import.meta.url),
       ),
+      'expo-localization': fileURLToPath(
+        new URL('./tests/mocks/expo-localization.ts', import.meta.url),
+      ),
       'posthog-react-native': fileURLToPath(
         new URL('./tests/mocks/posthog-react-native.ts', import.meta.url),
       ),
@@ -24,5 +27,8 @@ export default defineConfig({
   test: {
     environment: 'node',
     include: ['tests/**/*.test.ts'],
+  },
+  define: {
+    __DEV__: 'false',
   },
 });

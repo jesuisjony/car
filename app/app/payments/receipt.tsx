@@ -3,6 +3,7 @@ import { ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppHeader } from '../../src/components/AppHeader';
+import { getCurrentNumberLocale } from '../../src/lib/i18n/format';
 
 import { useWallet } from '../../src/lib/payments';
 
@@ -58,7 +59,7 @@ export default function PaymentsReceiptScreen(): JSX.Element {
               style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
             >
               {tx.type === 'credit' ? '+' : ''}
-              {tx.currency} {tx.amount.toLocaleString('es-AR')}
+              {tx.currency} {tx.amount.toLocaleString(getCurrentNumberLocale())}
             </Text>
           </View>
         ))}

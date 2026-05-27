@@ -3,6 +3,7 @@ import type { LuggageCapacity, UserRatingSummary, TripParticipantRole } from '@c
 
 import { apiRequest } from './api';
 import { queryClient, queryStaleTimes } from './queryClient';
+import { tDynamic } from '../i18n';
 
 export type DriverPreferences = {
   defaultLuggageCapacity: LuggageCapacity;
@@ -20,6 +21,7 @@ export type UserProfile = {
   rating: number;
   tripCount: number;
   bio: string | null;
+  preferredLanguage?: string | null;
   role: 'driver' | 'passenger' | 'both';
   vehicle?: {
     brand: string;
@@ -59,11 +61,11 @@ export type VerificationItem = {
 };
 
 export const defaultVerificationItems: VerificationItem[] = [
-  { label: 'Identidad validada', done: false },
-  { label: 'Teléfono verificado', done: false },
-  { label: 'Licencia de conducir', done: false },
-  { label: 'Vehículo verificado', done: false },
-  { label: 'Antecedentes penales', done: false },
+  { label: tDynamic('verification.identity'), done: false },
+  { label: tDynamic('verification.phone'), done: false },
+  { label: tDynamic('verification.license'), done: false },
+  { label: tDynamic('verification.vehicle'), done: false },
+  { label: tDynamic('verification.background'), done: false },
 ];
 
 export function getVisibleVerificationItems(

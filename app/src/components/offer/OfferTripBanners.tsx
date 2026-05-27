@@ -5,6 +5,8 @@ import { getPressedFeedbackStyle, Icon } from '@car/ui';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useAppThemeColors } from '../../lib/themeColors';
+import { getCurrentNumberLocale } from '../../lib/i18n/format';
+import { tDynamic } from '../../i18n';
 
 type OfferTripBannerProps = {
   trip: DriverDashboardTrip;
@@ -35,7 +37,7 @@ function BannerText({ children, ...props }: BannerTextProps): JSX.Element {
 }
 
 function formatCurrency(currency: string | undefined, value: number | undefined): string {
-  return `${currency ?? 'ARS'} ${Math.round(value ?? 0).toLocaleString('es-AR')}`;
+  return `${currency ?? 'ARS'} ${Math.round(value ?? 0).toLocaleString(getCurrentNumberLocale())}`;
 }
 
 function formatIncome(currency: string | undefined, value: number | undefined): string {
@@ -58,7 +60,7 @@ function getBookedSeats(trip: DriverDashboardTrip): number {
   return Math.max(0, trip.seats - trip.availableSeats);
 }
 
-function getUpcomingTotalAmount(trip: DriverDashboardTrip): number {
+function getUpcomingTotalAmountDynamic(trip: DriverDashboardTrip): number {
   if (typeof trip.totalAmount === 'number' && trip.totalAmount > 0) {
     return trip.totalAmount;
   }
@@ -71,7 +73,7 @@ function isTripFull(trip: DriverDashboardTrip): boolean {
   return trip.status === 'full' || (trip.seats > 0 && trip.availableSeats === 0);
 }
 
-function getNextTripVariant(trip: DriverDashboardTrip): NextTripBannerVariant {
+function getNextTripVariantDynamic(trip: DriverDashboardTrip): NextTripBannerVariant {
   if ((trip.pendingRequestCount ?? 0) > 0) {
     return 'pending';
   }
@@ -81,10 +83,6 @@ function getNextTripVariant(trip: DriverDashboardTrip): NextTripBannerVariant {
   }
 
   return 'default';
-}
-
-function getPendingRequestLabel(count: number): string {
-  return count === 1 ? '1 Solicitud' : `${count} Solicitudes`;
 }
 
 function ChevronCircle({ tone }: { tone: 'dark' | 'accent' }): JSX.Element {
@@ -159,8 +157,8 @@ export function OfferTripSection({ title, meta, children }: OfferTripSectionProp
 
 export function NextTripBanner({ trip, onPress }: OfferTripBannerProps): JSX.Element {
   const colors = useAppThemeColors();
-  const variant = getNextTripVariant(trip);
-  const amount = formatCurrency(trip.currency, getUpcomingTotalAmount(trip));
+  const variant = getNextTripVariantDynamic(trip);
+  const amount = formatCurrency(trip.currency, getUpcomingTotalAmountDynamic(trip));
   const timeLabel = `${trip.date} · ${trip.departureTime}`;
   const destinationCity = formatCityName(trip.destination);
 
@@ -171,15 +169,13 @@ export function NextTripBanner({ trip, onPress }: OfferTripBannerProps): JSX.Ele
       <BannerPressable
         trip={trip}
         onPress={onPress}
-        accessibilityLabel={`Revisar ${getPendingRequestLabel(pendingRequestCount)} para viaje a ${
-          destinationCity
-        }`}
+        accessibilityLabel={`${tDynamic('offer.reviewRequests')} ${tDynamic('offer.pendingRequests', { count: pendingRequestCount })} ${tDynamic('common.for')} ${destinationCity}`}
         style={[styles.pendingCard, { backgroundColor: colors.bannerStrong }]}
       >
         <View style={styles.pendingStatusRow}>
           <View style={[styles.pendingDot, { backgroundColor: colors.accent }]} />
           <BannerText numberOfLines={1} style={[styles.pendingStatus, { color: colors.accent }]}>
-            {getPendingRequestLabel(pendingRequestCount)}
+            {tDynamic('offer.pendingRequests', { count: pendingRequestCount })}
           </BannerText>
         </View>
 
@@ -195,7 +191,7 @@ export function NextTripBanner({ trip, onPress }: OfferTripBannerProps): JSX.Ele
             numberOfLines={1}
             style={[styles.pendingTitle, { color: colors.bannerStrongText }]}
           >
-            Viaje a {destinationCity}
+            {tDynamic('offer.tripTo')} {destinationCity}
           </BannerText>
           <BannerText
             numberOfLines={1}
@@ -207,7 +203,7 @@ export function NextTripBanner({ trip, onPress }: OfferTripBannerProps): JSX.Ele
             numberOfLines={1}
             style={[styles.pendingAction, { color: colors.bannerStrongText }]}
           >
-            Revisar solicitudes
+            {tDynamic('offer.reviewRequests')}
           </BannerText>
         </View>
 
@@ -219,13 +215,13 @@ export function NextTripBanner({ trip, onPress }: OfferTripBannerProps): JSX.Ele
   }
 
   if (variant === 'full') {
-    const seatLabel = `${trip.seats}/${trip.seats} asientos`;
+    const seatLabel = `${trip.seats}/${trip.seats} ${tDynamic('offer.seatsOffered')}`;
 
     return (
       <BannerPressable
         trip={trip}
         onPress={onPress}
-        accessibilityLabel={`Viaje completo a ${destinationCity}`}
+        accessibilityLabel={`${tDynamic('offer.full')} ${tDynamic('offer.tripTo').toLowerCase()} ${destinationCity}`}
         style={[
           styles.fullCard,
           { backgroundColor: colors.accent, borderColor: colors.accentBorder },
@@ -233,10 +229,10 @@ export function NextTripBanner({ trip, onPress }: OfferTripBannerProps): JSX.Ele
       >
         <View style={styles.fullTextColumn}>
           <BannerText numberOfLines={1} style={[styles.fullStatus, { color: colors.accentText }]}>
-            Completo
+            {tDynamic('offer.full')}
           </BannerText>
           <BannerText numberOfLines={2} style={[styles.fullTitle, { color: colors.accentText }]}>
-            Viaje a {destinationCity}
+            {tDynamic('offer.tripTo')} {destinationCity}
           </BannerText>
           <BannerText
             numberOfLines={1}
@@ -269,7 +265,7 @@ export function NextTripBanner({ trip, onPress }: OfferTripBannerProps): JSX.Ele
     <BannerPressable
       trip={trip}
       onPress={onPress}
-      accessibilityLabel={`Abrir viaje a ${destinationCity}`}
+      accessibilityLabel={`${tDynamic('offer.openTripTo')} ${destinationCity}`}
       style={[
         styles.defaultCard,
         { backgroundColor: colors.bannerSoft, borderColor: colors.border },
@@ -280,7 +276,7 @@ export function NextTripBanner({ trip, onPress }: OfferTripBannerProps): JSX.Ele
           numberOfLines={2}
           style={[styles.defaultTitle, { color: colors.bannerSoftText }]}
         >
-          Viaje a {destinationCity}
+          {tDynamic('offer.tripTo')} {destinationCity}
         </BannerText>
         <BannerText numberOfLines={1} style={[styles.defaultTime, { color: colors.bannerMuted }]}>
           {timeLabel}
@@ -295,7 +291,7 @@ export function NextTripBanner({ trip, onPress }: OfferTripBannerProps): JSX.Ele
           {amount}
         </BannerText>
         <BannerText numberOfLines={1} style={[styles.defaultSeats, { color: colors.bannerMeta }]}>
-          {trip.availableSeats} libres
+          {trip.availableSeats} {tDynamic('offer.freeSeats')}
         </BannerText>
       </View>
 
@@ -314,7 +310,7 @@ export function LatestTripBanner({ trip, onPress }: OfferTripBannerProps): JSX.E
     <BannerPressable
       trip={trip}
       onPress={onPress}
-      accessibilityLabel={`Abrir último viaje del ${trip.date}`}
+      accessibilityLabel={`${tDynamic('offer.openLastTrip')} ${trip.date}`}
       style={[
         styles.latestCard,
         { backgroundColor: colors.bannerSoft, borderColor: colors.border },

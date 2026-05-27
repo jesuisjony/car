@@ -3,6 +3,7 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppHeader } from '../../src/components/AppHeader';
+import { tDynamic } from '../../src/i18n';
 
 import { formatTripCityName, useActiveTrip } from '../../src/lib/trips';
 
@@ -105,7 +106,7 @@ export default function TripsActiveTripScreen(): JSX.Element {
               className="text-base font-extrabold text-gray-500 dark:text-dark-secondary"
               style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
             >
-              Cancelar viaje
+              {tDynamic('trips.cancelTrip')}
             </Text>
           </Pressable>
         </>

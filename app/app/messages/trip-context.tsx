@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppHeader } from '../../src/components/AppHeader';
 
 import { useThreads } from '../../src/lib/chat';
+import { getCurrentNumberLocale } from '../../src/lib/i18n/format';
 
 function formatTripDate(value: string | undefined): string {
   if (!value) {
@@ -17,7 +18,7 @@ function formatTripDate(value: string | undefined): string {
     return '—';
   }
 
-  return new Intl.DateTimeFormat('es-AR', {
+  return new Intl.DateTimeFormat(getCurrentNumberLocale(), {
     dateStyle: 'medium',
     timeStyle: 'short',
   }).format(date);

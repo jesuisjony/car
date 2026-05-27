@@ -5,13 +5,15 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppHeader } from '../../src/components/AppHeader';
 import { TopGlassScrollOverlay, topGlassScrollPaddingTop } from '../../src/components/GlassChrome';
 import { formatTripRouteCities, useTripsHistory, type TripItem } from '../../src/lib/trips';
+import { getCurrentNumberLocale } from '../../src/lib/i18n/format';
+import { tDynamic } from '../../src/i18n';
 
-function tripAmount(trip: TripItem): string {
-  return `${trip.currency} ${trip.price.toLocaleString('es-AR')}`;
+function tripAmountDynamic(trip: TripItem): string {
+  return `${trip.currency} ${trip.price.toLocaleString(getCurrentNumberLocale())}`;
 }
 
-function signedTripAmount(trip: TripItem): string {
-  return `+ ${tripAmount(trip)}`;
+function signedTripAmountDynamic(trip: TripItem): string {
+  return `+ ${tripAmountDynamic(trip)}`;
 }
 
 function sumTrips(trips: TripItem[]): number {
@@ -21,6 +23,7 @@ function sumTrips(trips: TripItem[]): number {
 export default function TripsHistoryScreen(): JSX.Element {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  // tDynamic in use
   const { data, isLoading } = useTripsHistory();
   const trips = data?.items ?? [];
   const todayTrip = trips[0];
@@ -98,7 +101,7 @@ export default function TripsHistoryScreen(): JSX.Element {
           <View className="items-end" style={{ gap: 3 }}>
             <Text className="text-xs font-black text-gray-500 dark:text-dark-inverse">Balance</Text>
             <Text className="text-lg font-black text-primary-600 dark:text-dark-inverse">
-              ARS {monthBalance.toLocaleString('es-AR')}
+              ARS {monthBalance.toLocaleString(getCurrentNumberLocale())}
             </Text>
           </View>
         </View>
@@ -120,7 +123,7 @@ export default function TripsHistoryScreen(): JSX.Element {
                   Hoy
                 </Text>
                 <Text className="text-xs font-black text-success dark:text-accent-200">
-                  {signedTripAmount(todayTrip)}
+                  {signedTripAmountDynamic(todayTrip)}
                 </Text>
               </View>
               <HistoryRow trip={todayTrip} onPress={() => router.push(`/trips/${todayTrip.id}`)} />
@@ -134,7 +137,7 @@ export default function TripsHistoryScreen(): JSX.Element {
                   Ayer
                 </Text>
                 <Text className="text-xs font-black text-success dark:text-accent-200">
-                  + ARS {sumTrips(olderTrips).toLocaleString('es-AR')}
+                  + ARS {sumTrips(olderTrips).toLocaleString(getCurrentNumberLocale())}
                 </Text>
               </View>
               <View className="rounded-[22px] border border-gray-200 dark:border-dark-border bg-white dark:bg-dark-surface px-4 dark:border-dark-border dark:bg-dark-surface">
@@ -160,7 +163,7 @@ export default function TripsHistoryScreen(): JSX.Element {
         </View>
       </ScrollView>
 
-      <TopGlassScrollOverlay title="Historial" />
+      <TopGlassScrollOverlay title={tDynamic('trips.history')} />
     </View>
   );
 }
@@ -202,7 +205,7 @@ function HistoryRow({
       </View>
       <View className="items-end" style={{ gap: 3 }}>
         <Text className="text-sm font-black text-primary-600 dark:text-dark-primary">
-          {tripAmount(trip)}
+          {tripAmountDynamic(trip)}
         </Text>
         <Text className="text-xs font-bold text-gray-500 dark:text-dark-tertiary">
           {trip.status === 'completed' ? 'Pagado' : 'Pendiente'}

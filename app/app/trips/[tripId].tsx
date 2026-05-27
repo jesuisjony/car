@@ -1,4 +1,6 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { getCurrentNumberLocale } from '../../src/lib/i18n/format';
+import { tDynamic } from '../../src/i18n';
 import { ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -40,7 +42,7 @@ export default function TripDetailScreen(): JSX.Element {
           ? 'Completado'
           : 'Cancelado';
   const route = formatTripRouteCities(trip);
-  const price = `${trip.currency} ${trip.price.toLocaleString('es-AR')}`;
+  const price = `${trip.currency} ${trip.price.toLocaleString(getCurrentNumberLocale())}`;
   const seatsLabel =
     typeof trip.seats === 'number'
       ? `${Math.max(1, (trip.seats ?? 1) - (trip.availableSeats ?? 0))} reservado`
@@ -82,7 +84,7 @@ export default function TripDetailScreen(): JSX.Element {
             className="text-base font-semibold text-gray-600 dark:text-dark-secondary"
             style={{ fontFamily: 'PlusJakartaSans-SemiBold', lineHeight: 22 }}
           >
-            {trip.date} · {trip.departureTime} · {trip.driverName ?? 'Conductor'} ·{' '}
+            {trip.date} · {trip.departureTime} · {trip.driverName ?? tDynamic('trips.driverInfo')} ·{' '}
             {trip.seats ?? 1} asiento{trip.seats === 1 ? '' : 's'}
           </Text>
         </View>
@@ -100,7 +102,7 @@ export default function TripDetailScreen(): JSX.Element {
           <View className="h-px bg-gray-200 dark:bg-dark-border" />
           <View style={{ gap: 12 }}>
             <Text className="text-xs font-black uppercase tracking-widest text-gray-500 dark:text-dark-tertiary">
-              {trip.driverName ? 'Conductora' : 'Pasajeros'}
+              {trip.driverName ? tDynamic('trips.driverInfo') : tDynamic('trips.passengers')}
             </Text>
             <DetailLine
               title={trip.driverName ?? 'Pasajero confirmado'}
@@ -150,7 +152,7 @@ export default function TripDetailScreen(): JSX.Element {
           onPress={() => router.push('/trips/receipts')}
         />
         <PrimaryButton
-          label={trip.driverName ? 'Enviar mensaje' : 'Iniciar viaje'}
+          label={trip.driverName ? tDynamic('messages.chatWith') : tDynamic('trips.startTrip')}
           size="lg"
           className="flex-1"
           onPress={() => router.push(`/messages/trip-context?threadId=${trip.driverId ?? ''}`)}

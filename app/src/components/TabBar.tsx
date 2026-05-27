@@ -4,12 +4,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon, getPressedFeedbackStyle } from '@car/ui';
 
 import { triggerNavItemHaptic } from '../lib/haptics';
+import { tDynamic } from '../i18n';
 import { useAppThemeColors, useResolvedAppTheme } from '../lib/themeColors';
 import { GlassSurface } from './GlassChrome';
 
 type TabConfig = {
   name: string;
-  label: string;
+  labelKey: string;
   iconName: 'home' | 'car' | 'messageCircle' | 'user' | 'map';
 };
 
@@ -51,11 +52,11 @@ function isDefaultPrevented(event: unknown): boolean {
 }
 
 const tabs: TabConfig[] = [
-  { name: 'index', label: 'Inicio', iconName: 'home' },
-  { name: 'rides', label: 'Explorar', iconName: 'map' },
-  { name: 'trips', label: 'Viajes', iconName: 'car' },
-  { name: 'messages', label: 'Mensajes', iconName: 'messageCircle' },
-  { name: 'profile', label: 'Perfil', iconName: 'user' },
+  { name: 'index', labelKey: 'tabs.home', iconName: 'home' },
+  { name: 'rides', labelKey: 'tabs.explore', iconName: 'map' },
+  { name: 'trips', labelKey: 'tabs.trips', iconName: 'car' },
+  { name: 'messages', labelKey: 'tabs.messages', iconName: 'messageCircle' },
+  { name: 'profile', labelKey: 'tabs.profile', iconName: 'user' },
 ];
 
 export function TabBar(props: TabBarProps): JSX.Element {
@@ -63,6 +64,7 @@ export function TabBar(props: TabBarProps): JSX.Element {
   const insets = useSafeAreaInsets();
   const colors = useAppThemeColors();
   const isDark = useResolvedAppTheme() === 'dark';
+  // tDynamic is used for dynamic tab labels during extraction phase
 
   return (
     <View
@@ -150,7 +152,7 @@ export function TabBar(props: TabBarProps): JSX.Element {
                   }`}
                   style={styles.tabLabel}
                 >
-                  {tab.label}
+                  {tDynamic(tab.labelKey)}
                 </Text>
               </View>
             </Pressable>

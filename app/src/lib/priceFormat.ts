@@ -3,6 +3,8 @@ type NumberSeparators = {
   group: string;
 };
 
+import { getCurrentNumberLocale } from './i18n/format';
+
 function getNumberSeparators(locale?: string): NumberSeparators {
   const formatter = new Intl.NumberFormat(locale);
   const formatToParts =
@@ -87,6 +89,20 @@ export function formatLocalizedCurrencyAmount(
   value: string,
   locale?: string,
 ): string {
+  const numericValue = Number(value);
+
+  if (!Number.isFinite(numericValue) || numericValue <= 0) {
+    return `${currency} 0`;
+  }
+
+  return `${currency} ${new Intl.NumberFormat(locale, {
+    maximumFractionDigits: 2,
+  }).format(numericValue)}`;
+}
+
+/** Uses the current app language's number locale automatically */
+export function formatCurrentCurrencyAmount(currency: string, value: string): string {
+  const locale = getCurrentNumberLocale();
   const numericValue = Number(value);
 
   if (!Number.isFinite(numericValue) || numericValue <= 0) {

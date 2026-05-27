@@ -2,6 +2,7 @@ import { Tabs } from 'expo-router';
 import { useEffect } from 'react';
 
 import { TabBar } from '../../../src/components/TabBar';
+import { tDynamic, useLanguageStore } from '../../../src/i18n';
 import { useAuthSession } from '../../../src/lib/auth';
 import { prefetchNearbyRides } from '../../../src/lib/rides';
 import { prefetchCurrentUser } from '../../../src/lib/user';
@@ -14,6 +15,7 @@ function tabBarButtonTestID(testID: string) {
 
 export default function TabsLayout(): JSX.Element {
   const { isAuthenticated } = useAuthSession();
+  useLanguageStore((s) => s.code);
 
   useEffect(() => {
     if (!isAuthenticated) {
@@ -35,23 +37,23 @@ export default function TabsLayout(): JSX.Element {
     >
       <Tabs.Screen
         name="index"
-        options={{ title: 'Inicio', ...tabBarButtonTestID('tab-home-button') }}
+        options={{ title: tDynamic('tabs.home'), ...tabBarButtonTestID('tab-home-button') }}
       />
       <Tabs.Screen
         name="rides"
-        options={{ title: 'Explorar', ...tabBarButtonTestID('tab-rides-button') }}
+        options={{ title: tDynamic('tabs.explore'), ...tabBarButtonTestID('tab-rides-button') }}
       />
       <Tabs.Screen
         name="trips"
-        options={{ title: 'Viajes', ...tabBarButtonTestID('tab-trips-button') }}
+        options={{ title: tDynamic('tabs.trips'), ...tabBarButtonTestID('tab-trips-button') }}
       />
       <Tabs.Screen
         name="messages"
-        options={{ title: 'Mensajes', ...tabBarButtonTestID('tab-messages-button') }}
+        options={{ title: tDynamic('tabs.messages'), ...tabBarButtonTestID('tab-messages-button') }}
       />
       <Tabs.Screen
         name="profile"
-        options={{ title: 'Perfil', ...tabBarButtonTestID('tab-profile-button') }}
+        options={{ title: tDynamic('tabs.profile'), ...tabBarButtonTestID('tab-profile-button') }}
       />
     </Tabs>
   );

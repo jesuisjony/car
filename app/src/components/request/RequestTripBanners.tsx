@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { getPressedFeedbackStyle, Icon } from '@car/ui';
 
 import { useAppThemeColors } from '../../lib/themeColors';
+import { getCurrentNumberLocale } from '../../lib/i18n/format';
 import type { TripItem } from '../../lib/trips';
 
 type RequestTripBannerProps = {
@@ -41,7 +42,7 @@ function formatTripRoute(trip: Pick<TripItem, 'origin' | 'destination'>): string
 }
 
 function formatCurrency(currency: string, value: number): string {
-  return `${currency} ${Math.round(value).toLocaleString('es-AR')}`;
+  return `${currency} ${Math.round(value).toLocaleString(getCurrentNumberLocale())}`;
 }
 
 function ChevronCircle(): JSX.Element {

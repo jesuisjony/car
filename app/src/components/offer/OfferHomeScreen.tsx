@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon, SearchCard, SegmentedControl, UserGreeting } from '@car/ui';
 
 import { useAuthSession } from '../../lib/auth';
+import { tDynamic } from '../../i18n';
 import { useDriverDashboard } from '../../lib/driver';
 import {
   resumeDiditIdentityVerification,
@@ -50,7 +51,7 @@ function formatHomeDateLabel(value: string): string {
     value === formatShortDate(new Date()) ||
     value.toLowerCase().startsWith('hoy')
   ) {
-    return 'Hoy';
+    return tDynamic('offer.today');
   }
 
   return value;
@@ -65,6 +66,7 @@ export function OfferHomeScreen({
   const shouldReserveBottomTabSpace = reserveBottomTabSpace ?? showBottomNav;
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  // Using tDynamic during extraction to avoid deep type instantiation errors
   const colors = useAppThemeColors();
   const { user: sessionUser } = useAuthSession();
   const { data: userData } = useCurrentUser();
@@ -131,8 +133,8 @@ export function OfferHomeScreen({
         await refetchDriverDashboard();
       } catch (error) {
         Alert.alert(
-          'No pudimos abrir la verificación',
-          error instanceof Error ? error.message : 'Intentá de nuevo en unos minutos.',
+          tDynamic('offer.verificationErrorTitle'),
+          error instanceof Error ? error.message : tDynamic('offer.verificationErrorBody'),
         );
       } finally {
         setIsStartingVerification(false);
@@ -210,11 +212,15 @@ export function OfferHomeScreen({
       return (
         <VerificationPromptBanner
           disabled={isStartingVerification}
-          title={diditIncomplete ? 'Termina tu verificación' : 'Verifica tu identidad'}
+          title={
+            diditIncomplete
+              ? tDynamic('offer.finishVerification')
+              : tDynamic('offer.verifyIdentity')
+          }
           description={
             diditIncomplete
-              ? 'Te faltaron unos pasos por completar para que te verifiquemos'
-              : 'Sube tus documentos, de esta forma hacemos que los viajes sean seguros'
+              ? tDynamic('auth.missingVerificationSteps')
+              : tDynamic('auth.uploadDocsForSafety')
           }
           onPress={() => {
             void handleDriverAction();
@@ -228,10 +234,7 @@ export function OfferHomeScreen({
         <VerificationPromptBanner
           disabled={isStartingVerification}
           title={dashboard?.profile.statusLabel ?? 'Verificación pendiente'}
-          description={
-            dashboard?.profile.statusDescription ??
-            'Sube tus documentos como conductor, así revisamos tu licencia y antecedentes antes de publicar.'
-          }
+          description={dashboard?.profile.statusDescription ?? tDynamic('auth.uploadDocsForSafety')}
           onPress={() => {
             void handleDriverAction();
           }}
@@ -262,14 +265,14 @@ export function OfferHomeScreen({
       >
         <UserGreeting
           initials={user?.initials ?? '—'}
-          greeting="Buen día,"
+          greeting={tDynamic('offer.goodDay')}
           name={greetingName ?? 'Conductor'}
         />
 
         <View style={[styles.balanceCard, { backgroundColor: colors.action }]}>
           <View style={styles.balanceHeader}>
             <Text style={[styles.balanceLabel, { color: colors.actionText }]}>
-              SALDO DISPONIBLE
+              {tDynamic('offer.availableBalance')}
             </Text>
             <Pressable
               accessibilityRole="button"
@@ -284,7 +287,7 @@ export function OfferHomeScreen({
                   (dashboard?.balance.isLocked ?? true) ? styles.balanceLinkTextDisabled : null,
                 ]}
               >
-                Ver todo
+                {tDynamic('offer.viewAll')}
               </Text>
               <Icon name="chevronRight" size={16} color={colors.actionText} strokeWidth={2.6} />
             </Pressable>
@@ -293,15 +296,14 @@ export function OfferHomeScreen({
             {dashboard?.balance.displayValue ?? 'ARS ****'}
           </Text>
           <Text style={[styles.balanceMeta, { color: colors.actionText }]}>
-            {dashboard?.balance.subtitle ??
-              'Verificá tu perfil como conductor para habilitar balance.'}
+            {dashboard?.balance.subtitle ?? tDynamic('offer.verifyProfileForBalance')}
           </Text>
         </View>
 
         <SegmentedControl
           options={[
-            { label: 'Buscar', value: 'request' },
-            { label: 'Ofrecer', value: 'offer' },
+            { label: tDynamic('offer.searchMode'), value: 'request' },
+            { label: tDynamic('offer.offerMode'), value: 'offer' },
           ]}
           value="offer"
           onChange={(value) => {
@@ -314,11 +316,11 @@ export function OfferHomeScreen({
         <SearchCard
           origin={origin || DEFAULT_ORIGIN}
           destination={destination}
-          originLabel="CIUDAD DE ORIGEN"
-          destinationLabel="CIUDAD DE DESTINO"
+          originLabel={tDynamic('offer.originCityLabel')}
+          destinationLabel={tDynamic('offer.destinationCityLabel')}
           dateLabel={formatHomeDateLabel(date)}
-          seatsLabel={`${seats} asientos`}
-          actionLabel="Publicar viaje"
+          seatsLabel={tDynamic('offer.seatsLabelShort', { count: seats })}
+          actionLabel={tDynamic('offer.publishTripAction')}
           onOriginPress={() => setActiveSheet('origin')}
           onDestinationPress={() => {
             setActiveSheet('destination');
@@ -336,7 +338,10 @@ export function OfferHomeScreen({
         {banner}
 
         {upcomingTripBanners.length > 0 ? (
-          <OfferTripSection title="Próximos viajes" meta="Estados clave">
+          <OfferTripSection
+            title={tDynamic('offer.upcomingTrips')}
+            meta={tDynamic('offer.upcomingMeta')}
+          >
             {upcomingTripBanners.map((trip) => (
               <NextTripBanner
                 key={trip.id}
@@ -353,7 +358,7 @@ export function OfferHomeScreen({
         ) : null}
 
         {latestCompletedTrip ? (
-          <OfferTripSection title="Últimos viajes" meta="Último cobro">
+          <OfferTripSection title={tDynamic('offer.lastTrips')} meta={tDynamic('offer.lastCharge')}>
             <LatestTripBanner
               trip={latestCompletedTrip}
               onPress={() => router.push('/trips/history')}
@@ -367,7 +372,10 @@ export function OfferHomeScreen({
       {showBottomNav ? <RequestBottomNav /> : null}
 
       {activeSheet === 'origin' && (
-        <RequestBottomSheet title="Ciudad de origen" onClosePress={handleCloseSheet}>
+        <RequestBottomSheet
+          title={tDynamic('offer.originSheetTitle')}
+          onClosePress={handleCloseSheet}
+        >
           <OriginSheet
             onSelect={(value) => {
               setOrigin(value);
@@ -378,13 +386,19 @@ export function OfferHomeScreen({
       )}
 
       {activeSheet === 'destination' && (
-        <RequestBottomSheet title="Ciudad de destino" onClosePress={handleCloseSheet}>
+        <RequestBottomSheet
+          title={tDynamic('offer.destinationSheetTitle')}
+          onClosePress={handleCloseSheet}
+        >
           <DestinationSheet onSelect={handleDestinationSelect} />
         </RequestBottomSheet>
       )}
 
       {activeSheet === 'date' && (
-        <RequestBottomSheet title="Elegí fecha" onClosePress={handleCloseSheet}>
+        <RequestBottomSheet
+          title={tDynamic('offer.dateSheetTitle')}
+          onClosePress={handleCloseSheet}
+        >
           <CalendarSheet
             initialDate={date || undefined}
             onApply={(selectedDate) => {

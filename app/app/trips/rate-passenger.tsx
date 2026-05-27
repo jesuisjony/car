@@ -4,6 +4,7 @@ import { Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppHeader } from '../../src/components/AppHeader';
+import { tDynamic } from '../../src/i18n';
 
 export default function TripsRatePassengerScreen(): JSX.Element {
   const router = useRouter();
@@ -60,7 +61,7 @@ export default function TripsRatePassengerScreen(): JSX.Element {
           className="text-base font-extrabold text-white"
           style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
         >
-          Enviar
+          {tDynamic('common.confirm')}
         </Text>
       </Pressable>
     </View>

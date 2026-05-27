@@ -9,6 +9,7 @@ import {
   OfferTitleBlock,
   offerColors,
 } from '../../src/components/offer/PaperOfferFlow';
+import { tDynamic } from '../../src/i18n';
 import { useDriverUpcoming } from '../../src/lib/driver';
 
 export default function OfferUpcomingTripScreen(): JSX.Element {
@@ -26,20 +27,20 @@ export default function OfferUpcomingTripScreen(): JSX.Element {
       scroll
       footer={
         <View style={{ gap: 12 }}>
-          <OfferButton onPress={() => router.push('/offer/start-trip')}>Iniciar viaje</OfferButton>
+          <OfferButton onPress={() => router.push('/offer/start-trip')}>
+            {tDynamic('trips.startTrip')}
+          </OfferButton>
           <OfferButton variant="secondary" onPress={() => router.back()}>
-            Cancelar viaje
+            {tDynamic('trips.cancelTrip')}
           </OfferButton>
         </View>
       }
     >
-      <OfferHeader onBackPress={() => router.back()} stepText="PENDIENTE" />
+      <OfferHeader onBackPress={() => router.back()} stepText={tDynamic('verification.pending')} />
 
       <OfferTitleBlock
-        title={`${trip?.origin ?? 'Origen'} → ${trip?.destination ?? 'Destino'}`}
-        subtitle={`${trip?.date ?? '-'} · ${trip?.departureTime ?? '-'} · ${
-          trip?.availableSeats ?? 0
-        } asientos disponibles`}
+        title={`${trip?.origin ?? tDynamic('offer.origin')} → ${trip?.destination ?? tDynamic('offer.destination')}`}
+        subtitle={`${trip?.date ?? '-'} · ${trip?.departureTime ?? '-'} · ${tDynamic('trips.seatsAvailable', { count: trip?.availableSeats ?? 0 })}`}
         compact
       />
 
@@ -53,7 +54,7 @@ export default function OfferUpcomingTripScreen(): JSX.Element {
             lineHeight: 16,
           }}
         >
-          PASAJEROS
+          {tDynamic('trips.passengers')}
         </Text>
         {pendingRequests.length > 0 ? (
           pendingRequests.map((request) => (
@@ -90,8 +91,7 @@ export default function OfferUpcomingTripScreen(): JSX.Element {
                     lineHeight: 18,
                   }}
                 >
-                  {request.seatsReserved} asiento{request.seatsReserved === 1 ? '' : 's'} por
-                  confirmar
+                  {tDynamic('trips.seatsToConfirm', { count: request.seatsReserved })}
                 </Text>
               </View>
               <View
@@ -126,7 +126,7 @@ export default function OfferUpcomingTripScreen(): JSX.Element {
               lineHeight: 22,
             }}
           >
-            Todavía no hay solicitudes.
+            {tDynamic('offer.noPendingRequests')}
           </Text>
         )}
       </OfferCard>
