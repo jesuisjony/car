@@ -17,6 +17,7 @@ export {
   hydrateLanguageStore,
   getCurrentLanguage,
   supportedLanguages,
+  isLanguageCode,
   type LanguageCode,
 } from '../store/language';
 export const useI18nReady = () => useLanguageStore((s) => s.i18nReady);

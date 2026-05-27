@@ -4,6 +4,7 @@ import { z } from 'zod';
 
 import {
   DEFAULT_PHONE_COUNTRY,
+  LanguageCodeSchema,
   PHONE_COUNTRY_OPTIONS,
   phoneCountrySchema,
   phoneOtpSendSchema,
@@ -138,7 +139,7 @@ const profileUpdateSchema = z
     phoneNumber: z.string().trim().optional(),
     phoneCountry: phoneCountrySchema.optional(),
     bio: z.string().max(500).optional(),
-    preferredLanguage: (await import('@car/shared')).LanguageCodeSchema.optional(),
+    preferredLanguage: LanguageCodeSchema.optional(),
   })
   .superRefine(({ phoneNumber, phoneCountry }, context) => {
     const normalizedInput = phoneNumber?.trim();

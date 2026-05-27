@@ -10,7 +10,7 @@ import {
 import { identifyAnalyticsUser, resetAnalyticsUser } from './analytics';
 import { apiRequest } from './api';
 import { authClient } from './auth-client';
-import { changeAppLanguage, type LanguageCode } from '../i18n';
+import { changeAppLanguage, isLanguageCode } from '../i18n';
 
 type LoginResponse = {
   user: {
@@ -118,10 +118,9 @@ function identifySessionUser(session: AuthSessionResponse, authProvider: string)
 }
 
 function applyServerLanguageIfPresent(preferredLanguage?: string): void {
-  const validCodes: LanguageCode[] = ['es-AR', 'en-US', 'pt-BR', 'ru'];
-  if (preferredLanguage && validCodes.includes(preferredLanguage as LanguageCode)) {
+  if (preferredLanguage && isLanguageCode(preferredLanguage)) {
     // Fire and forget — user experience is already updated locally if they just chose a language
-    void changeAppLanguage(preferredLanguage as LanguageCode);
+    void changeAppLanguage(preferredLanguage);
   }
 }
 

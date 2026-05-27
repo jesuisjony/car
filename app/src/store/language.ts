@@ -3,7 +3,7 @@ import { create } from 'zustand';
 
 import { apiRequest } from '../lib/api';
 
-import { changeLanguage as changeI18nLanguage } from '../i18n/config';
+import { changeLanguage as changeI18nLanguage, LANGUAGE_STORAGE_KEY } from '../i18n/config';
 
 import type { LanguageCode } from '@car/shared';
 export type { LanguageCode } from '@car/shared';
@@ -15,8 +15,6 @@ export const supportedLanguages: Array<{ code: LanguageCode; label: string; nati
     { code: 'pt-BR', label: 'Portuguese (Brazil)', nativeLabel: 'Português do Brasil' },
     { code: 'ru', label: 'Russian', nativeLabel: 'Русский' },
   ];
-
-const LANGUAGE_STORAGE_KEY = 'car.language.code';
 
 export function isLanguageCode(value: unknown): value is LanguageCode {
   return typeof value === 'string' && supportedLanguages.some((l) => l.code === value);
