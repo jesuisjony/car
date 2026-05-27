@@ -3,21 +3,17 @@ import { create } from 'zustand';
 
 import { apiRequest } from '../lib/api';
 
-import { changeLanguage as changeI18nLanguage, LANGUAGE_STORAGE_KEY } from '../i18n/config';
+import { LANGUAGE_STORAGE_KEY } from '../i18n/constants';
+import { changeLanguage as changeI18nLanguage } from '../i18n/instance';
 
+import { LanguageCodeSchema, supportedLanguages as sharedSupportedLanguages } from '@car/shared';
 import type { LanguageCode } from '@car/shared';
 export type { LanguageCode } from '@car/shared';
 
-export const supportedLanguages: Array<{ code: LanguageCode; label: string; nativeLabel: string }> =
-  [
-    { code: 'es-AR', label: 'Spanish (Argentina)', nativeLabel: 'Español (Argentina)' },
-    { code: 'en-US', label: 'English (United States)', nativeLabel: 'English (United States)' },
-    { code: 'pt-BR', label: 'Portuguese (Brazil)', nativeLabel: 'Português do Brasil' },
-    { code: 'ru', label: 'Russian', nativeLabel: 'Русский' },
-  ];
+export const supportedLanguages = sharedSupportedLanguages;
 
 export function isLanguageCode(value: unknown): value is LanguageCode {
-  return typeof value === 'string' && supportedLanguages.some((l) => l.code === value);
+  return LanguageCodeSchema.safeParse(value).success;
 }
 
 async function saveLanguageCode(code: LanguageCode): Promise<void> {

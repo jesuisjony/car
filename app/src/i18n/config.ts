@@ -1,16 +1,15 @@
 import * as SecureStore from 'expo-secure-store';
 import * as Localization from 'expo-localization';
-import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 
+import { LANGUAGE_STORAGE_KEY } from './constants';
+import i18n, { changeLanguage } from './instance';
 import esAR from './locales/es-AR';
 import enUS from './locales/en-US';
 import ptBR from './locales/pt-BR';
 import ru from './locales/ru';
 
 import { isLanguageCode, useLanguageStore } from '../store/language';
-
-export const LANGUAGE_STORAGE_KEY = 'car.language.code';
 
 export const supportedLanguageCodes = ['es-AR', 'en-US', 'pt-BR', 'ru'] as const;
 export type SupportedLanguage = (typeof supportedLanguageCodes)[number];
@@ -97,10 +96,6 @@ export async function initI18n(): Promise<void> {
   useLanguageStore.getState().setI18nReady(true);
 }
 
-export async function changeLanguage(lng: SupportedLanguage): Promise<void> {
-  await i18n.changeLanguage(lng);
-}
-
-export { i18n };
+export { changeLanguage, i18n, LANGUAGE_STORAGE_KEY };
 
 export default i18n;

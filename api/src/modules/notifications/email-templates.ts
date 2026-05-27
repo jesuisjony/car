@@ -1,3 +1,5 @@
+import { LanguageCodeSchema, type LanguageCode } from '@car/shared';
+
 import {
   type EmailRenderedTemplate,
   type EmailTemplateContext,
@@ -21,7 +23,7 @@ function escapeHtml(value: string): string {
     .replaceAll("'", '&#39;');
 }
 
-type SupportedEmailLanguage = 'es-AR' | 'en-US' | 'pt-BR' | 'ru';
+type SupportedEmailLanguage = LanguageCode;
 
 type LocalizedNotificationCopy = Record<
   SupportedEmailLanguage,
@@ -35,8 +37,6 @@ type LocalizedNotificationRule = {
   tokens: string[];
   copy: LocalizedNotificationCopy;
 };
-
-const supportedEmailLanguages = new Set<SupportedEmailLanguage>(['es-AR', 'en-US', 'pt-BR', 'ru']);
 
 const notificationVariableAliases: Record<string, string[]> = {
   destino: ['destination'],
@@ -137,9 +137,8 @@ const notificationEmailCopy: LocalizedNotificationRule[] = [
 ];
 
 function resolveSupportedEmailLanguage(language: string): SupportedEmailLanguage {
-  return supportedEmailLanguages.has(language as SupportedEmailLanguage)
-    ? (language as SupportedEmailLanguage)
-    : 'es-AR';
+  const parsed = LanguageCodeSchema.safeParse(language);
+  return parsed.success ? parsed.data : 'es-AR';
 }
 
 function getHtmlLanguage(language: SupportedEmailLanguage): string {
