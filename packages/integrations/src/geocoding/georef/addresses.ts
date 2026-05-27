@@ -65,9 +65,10 @@ function buildAddressLabel(streetName: string | null, houseNumber: string | null
 }
 
 const LOWERCASE_NAME_TOKENS = new Set(['de', 'del', 'la', 'las', 'los', 'y', 'e']);
+const GEOREF_NAME_LOCALE = 'es-AR';
 
 function formatStreetToken(value: string): string {
-  const normalizedToken = value.toLocaleLowerCase('es-AR');
+  const normalizedToken = value.toLocaleLowerCase(GEOREF_NAME_LOCALE);
 
   if (normalizedToken === 'av') {
     return 'Av.';
@@ -78,10 +79,10 @@ function formatStreetToken(value: string): string {
   }
 
   if (normalizedToken.length <= 2) {
-    return normalizedToken.toLocaleUpperCase('es-AR');
+    return normalizedToken.toLocaleUpperCase(GEOREF_NAME_LOCALE);
   }
 
-  return normalizedToken.charAt(0).toLocaleUpperCase('es-AR') + normalizedToken.slice(1);
+  return normalizedToken.charAt(0).toLocaleUpperCase(GEOREF_NAME_LOCALE) + normalizedToken.slice(1);
 }
 
 function normalizeStreetName(value: string | null | undefined): string | null {

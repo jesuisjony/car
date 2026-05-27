@@ -10,6 +10,7 @@ type PrimaryButtonProps = PropsWithChildren<{
   onPress?: () => void;
   disabled?: boolean;
   loading?: boolean;
+  loadingLabel?: string;
   size?: PrimaryButtonSize;
   className?: string;
   textClassName?: string;
@@ -49,6 +50,7 @@ export function PrimaryButton({
   onPress,
   disabled = false,
   loading = false,
+  loadingLabel,
   size = 'md',
   className,
   textClassName,
@@ -83,7 +85,7 @@ export function PrimaryButton({
           textClassName,
         )}
       >
-        {loading ? 'Cargando...' : (children ?? label)}
+        {loading ? (loadingLabel ?? '...') : (children ?? label)}
       </Text>
     </Pressable>
   );
