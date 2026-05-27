@@ -21,6 +21,13 @@
 - Payments default to Mercado Pago; Stripe is fallback.
 - Manual verification workflows (DNI/selfie/vehicle/plate) must stay explicit and auditable.
 
+## Internationalization
+
+- Supported languages: es-AR (default), en-US, pt-BR, ru.
+- Use `t('key')` from `useTranslation()` for all UI copy.
+- Formatting must go through the i18n helpers.
+- Keep all 4 locale files in sync.
+
 ## Quality Bar
 
 - Keep changes scoped and maintain backward compatibility for API contracts when possible.

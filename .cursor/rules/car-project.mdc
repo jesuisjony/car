@@ -26,6 +26,13 @@ Turborepo + Bun workspaces.
 - Payments default to **dLocal**; Mercado Pago and Stripe are legacy.
 - Manual verification workflows must stay explicit and auditable.
 
+## Internationalization
+- Languages: es-AR (default), en-US, pt-BR, ru.
+- All UI strings go through `useTranslation()` + typed `t('key')`.
+- Never hardcode `'es-AR'` for formatting — use `getCurrentNumberLocale()` from `src/lib/i18n/format`.
+- Add new keys to all 4 files in `app/src/i18n/locales/`.
+- Language switcher is in Profile → Settings.
+
 ## Local dev
 
 - First-time or after schema changes: `bun run dev:bootstrap`

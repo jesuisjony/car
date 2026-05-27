@@ -21,6 +21,13 @@ Build a carpooling platform with Argentina-first flows and low fixed costs.
 - Keep integrations country-modular under `packages/integrations` so adding new countries does not require new top-level packages.
 - Never leak secrets into source code or committed files.
 
+## Internationalization
+
+- Languages: es-AR (Argentina-first default), en-US, pt-BR, ru.
+- Every user-facing string must use `useTranslation()` + `t('key')`.
+- Use `getCurrentNumberLocale()` etc. for all dates/numbers (no more hardcoded 'es-AR').
+- New strings → update all 4 files in `app/src/i18n/locales/`.
+
 ## Delivery Checklist for PRs
 
 - `bun run lint`

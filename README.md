@@ -30,6 +30,10 @@ Run `bun run docs:images` after exporting screens from Paper to keep image sizes
 - `packages/ui`: Shared React Native + web components with NativeWind classes.
 - `packages/integrations`: Argentina-specific integrations and provider adapters.
 
+The app supports 4 languages (Argentine Spanish default + English, Brazilian Portuguese, Russian) with a language switcher in Profile → Settings.
+
+**Marketing site (`web/`)**: Currently out of scope for full i18n. The Vite marketing site does not yet participate in the translation system. When we expand to it, we will either share the locale modules from `@car/shared` or maintain a minimal parallel set for marketing copy.
+
 ### Directory mapping note
 
 The original planning prompt used `apps/mobile-web`, `apps/api`, and `apps/marketing`.

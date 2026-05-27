@@ -20,12 +20,14 @@ common routes.
 - Cecilia Greirson
 - Manuel Belgrano
 
-**Default language:**
+**Default language & Internationalization:**
 
-- Spanish for all user-facing screen copy, labels, buttons, empty states,
-  status messages, validation text, and navigation items.
-- Keep code identifiers, token names, and component names in English unless
-  they are visible in the UI.
+- Default / first-run: Argentine Spanish (`es-AR`).
+- Full support for: Español (Argentina), English (US), Português do Brasil, Русский.
+- All new user-facing copy must be added to `app/src/i18n/locales/` (Spanish source of truth).
+- Use `t('key')` everywhere. Never hardcode strings in Spanish (or any language).
+- Number and date formatting must respect the current app language via the i18n format helpers.
+- The language switcher lives in Profile → Settings.
 
 **Default example places:**
 
