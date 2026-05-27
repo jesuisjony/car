@@ -11,6 +11,17 @@ export type EmailOtpPurpose = 'signup_verification';
 
 type OtpProvider = 'resend' | 'console';
 
+type OtpEmailLanguage = 'es-AR' | 'en-US' | 'pt-BR' | 'ru';
+
+type OtpEmailCopy = {
+  htmlLang: string;
+  subject: string;
+  title: string;
+  body: string;
+  footer: string;
+  text: string;
+};
+
 type EmailOtpRecord = {
   id: string;
   attemptCount: number;
@@ -20,7 +31,40 @@ type EmailOtpRecord = {
   sentAt: Date;
 };
 
-const OTP_SUBJECT = 'Verify your Car account';
+const otpEmailCopy: Record<OtpEmailLanguage, OtpEmailCopy> = {
+  'es-AR': {
+    htmlLang: 'es',
+    subject: 'Verificá tu cuenta de Car',
+    title: 'Código de verificación',
+    body: 'Usá este código para terminar de crear tu cuenta de Car. El código vence en {{minutes}} minutos.',
+    footer: 'Si no solicitaste este código, podés ignorar este email.',
+    text: 'Tu código de verificación de Car es {{code}}. Vence en {{minutes}} minutos.',
+  },
+  'en-US': {
+    htmlLang: 'en',
+    subject: 'Verify your Car account',
+    title: 'Email verification code',
+    body: 'Use this verification code to finish creating your Car account. The code expires in {{minutes}} minutes.',
+    footer: 'If you did not request this code, you can ignore this email.',
+    text: 'Your Car verification code is {{code}}. It expires in {{minutes}} minutes.',
+  },
+  'pt-BR': {
+    htmlLang: 'pt-BR',
+    subject: 'Verifique sua conta Car',
+    title: 'Código de verificação',
+    body: 'Use este código para terminar de criar sua conta Car. O código expira em {{minutes}} minutos.',
+    footer: 'Se você não solicitou este código, pode ignorar este email.',
+    text: 'Seu código de verificação da Car é {{code}}. Ele expira em {{minutes}} minutos.',
+  },
+  ru: {
+    htmlLang: 'ru',
+    subject: 'Подтвердите аккаунт Car',
+    title: 'Код подтверждения email',
+    body: 'Используйте этот код, чтобы завершить создание аккаунта Car. Код действует {{minutes}} минут.',
+    footer: 'Если вы не запрашивали этот код, просто проигнорируйте это письмо.',
+    text: 'Ваш код подтверждения Car: {{code}}. Он действует {{minutes}} минут.',
+  },
+};
 
 export class EmailOtpError extends Error {
   constructor(
@@ -77,31 +121,57 @@ function resolveOtpProvider(): OtpProvider {
   return 'console';
 }
 
-function buildOtpEmailHtml(code: string, expiresInMinutes: number): string {
-  return [
-    '<!doctype html>',
-    '<html lang="en">',
-    '  <head>',
-    '    <meta charset="utf-8" />',
-    '    <meta name="viewport" content="width=device-width, initial-scale=1" />',
-    '    <title>Email verification code</title>',
-    '  </head>',
-    '  <body style="margin:0;padding:0;background:#f4f6f8;font-family:Arial,Helvetica,sans-serif;">',
-    '    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="padding:24px 0;">',
-    '      <tr>',
-    '        <td align="center">',
-    '          <table role="presentation" width="560" cellspacing="0" cellpadding="0" style="background:#ffffff;border-radius:12px;padding:24px;">',
-    '            <tr><td style="font-size:22px;font-weight:700;color:#101828;padding-bottom:12px;">Verify your email</td></tr>',
-    `            <tr><td style="font-size:15px;line-height:1.6;color:#344054;padding-bottom:12px;">Use this verification code to finish creating your Car account. The code expires in ${expiresInMinutes} minutes.</td></tr>`,
-    `            <tr><td style="font-size:28px;font-weight:700;letter-spacing:4px;color:#101828;padding:16px 0;">${code}</td></tr>`,
-    '            <tr><td style="font-size:13px;line-height:1.6;color:#667085;">If you did not request this code, you can ignore this email.</td></tr>',
-    '          </table>',
-    '        </td>',
-    '      </tr>',
-    '    </table>',
-    '  </body>',
-    '</html>',
-  ].join('');
+function resolveOtpEmailLanguage(language?: string): OtpEmailLanguage {
+  if (language === 'en-US' || language === 'pt-BR' || language === 'ru') {
+    return language;
+  }
+
+  return 'es-AR';
+}
+
+function renderOtpTemplate(template: string, code: string, expiresInMinutes: number): string {
+  return template
+    .replaceAll('{{code}}', code)
+    .replaceAll('{{minutes}}', expiresInMinutes.toString());
+}
+
+function buildOtpEmail(
+  code: string,
+  expiresInMinutes: number,
+  language: string = 'es-AR',
+): { subject: string; html: string; text: string } {
+  const copy = otpEmailCopy[resolveOtpEmailLanguage(language)];
+  const body = renderOtpTemplate(copy.body, code, expiresInMinutes);
+  const text = renderOtpTemplate(copy.text, code, expiresInMinutes);
+
+  return {
+    subject: copy.subject,
+    html: [
+      '<!doctype html>',
+      `<html lang="${copy.htmlLang}">`,
+      '  <head>',
+      '    <meta charset="utf-8" />',
+      '    <meta name="viewport" content="width=device-width, initial-scale=1" />',
+      `    <title>${copy.title}</title>`,
+      '  </head>',
+      '  <body style="margin:0;padding:0;background:#f4f6f8;font-family:Arial,Helvetica,sans-serif;">',
+      '    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="padding:24px 0;">',
+      '      <tr>',
+      '        <td align="center">',
+      '          <table role="presentation" width="560" cellspacing="0" cellpadding="0" style="background:#ffffff;border-radius:12px;padding:24px;">',
+      `            <tr><td style="font-size:22px;font-weight:700;color:#101828;padding-bottom:12px;">${copy.title}</td></tr>`,
+      `            <tr><td style="font-size:15px;line-height:1.6;color:#344054;padding-bottom:12px;">${body}</td></tr>`,
+      `            <tr><td style="font-size:28px;font-weight:700;letter-spacing:4px;color:#101828;padding:16px 0;">${code}</td></tr>`,
+      `            <tr><td style="font-size:13px;line-height:1.6;color:#667085;">${copy.footer}</td></tr>`,
+      '          </table>',
+      '        </td>',
+      '      </tr>',
+      '    </table>',
+      '  </body>',
+      '</html>',
+    ].join(''),
+    text,
+  };
 }
 
 async function getLatestPendingOtp(params: {
@@ -182,13 +252,28 @@ export async function sendEmailVerificationOtp(params: {
   let deliveryStatus: 'pending' | 'sent' | 'failed' | 'skipped' = 'pending';
   let devCode: string | undefined;
 
+  // Try to fetch user's preferred language for localized OTP email
+  let userLanguage = 'es-AR';
+  try {
+    const [userRow] = await db
+      .select({ preferredLanguage: users.preferredLanguage })
+      .from(users)
+      .where(eq(users.email, normalizeEmail(email)))
+      .limit(1);
+    if (userRow?.preferredLanguage) userLanguage = userRow.preferredLanguage;
+  } catch {
+    // Non-fatal — fall back to default
+  }
+
   if (provider === 'resend' && env.RESEND_API_KEY && resolveAuthFromEmail()) {
     try {
+      const otpEmail = buildOtpEmail(code, Math.ceil(env.EMAIL_OTP_TTL_SECONDS / 60), userLanguage);
+
       const selectedProvider = await sendAuthEmail({
         to: email,
-        subject: OTP_SUBJECT,
-        html: buildOtpEmailHtml(code, Math.ceil(env.EMAIL_OTP_TTL_SECONDS / 60)),
-        text: `Your Car verification code is ${code}. It expires in ${Math.ceil(env.EMAIL_OTP_TTL_SECONDS / 60)} minutes.`,
+        subject: otpEmail.subject,
+        html: otpEmail.html,
+        text: otpEmail.text,
         tags: [
           {
             name: 'event_key',

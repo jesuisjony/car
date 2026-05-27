@@ -36,6 +36,8 @@ export type DriverDashboardSnapshot = {
   completed: DriverDashboardTripWithRevenue[];
 };
 
+const DRIVER_DASHBOARD_LOCALE = 'es-AR';
+
 function isUuid(value: string): boolean {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
 }
@@ -57,7 +59,7 @@ function formatDuration(seconds: number): string {
 }
 
 function formatTripDate(date: Date): string {
-  return new Intl.DateTimeFormat('es-AR', {
+  return new Intl.DateTimeFormat(DRIVER_DASHBOARD_LOCALE, {
     day: '2-digit',
     month: '2-digit',
     year: 'numeric',
@@ -66,7 +68,7 @@ function formatTripDate(date: Date): string {
 }
 
 function formatTripTime(date: Date): string {
-  return new Intl.DateTimeFormat('es-AR', {
+  return new Intl.DateTimeFormat(DRIVER_DASHBOARD_LOCALE, {
     hour: '2-digit',
     minute: '2-digit',
     hour12: false,
@@ -283,7 +285,7 @@ export function buildDriverBalanceFromCompletedTrips(
 
   return {
     isLocked: false,
-    displayValue: `ARS ${amount.toLocaleString('es-AR')}`,
+    displayValue: `ARS ${amount.toLocaleString(DRIVER_DASHBOARD_LOCALE)}`,
     currency: 'ARS',
     amount,
     subtitle: `${completedTrips.length} viajes completados disponibles para liquidar`,

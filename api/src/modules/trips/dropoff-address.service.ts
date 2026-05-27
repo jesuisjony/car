@@ -16,6 +16,8 @@ type DestinationCityRow = {
   countryCode: string;
 };
 
+const ARGENTINA_CITY_MATCH_LOCALE = 'es-AR';
+
 export type DropoffAddressSearchResult = NominatimAddressResult;
 
 export class TripDropoffAddressServiceError extends Error {
@@ -64,12 +66,12 @@ async function getDestinationCity(destinationCityId: string): Promise<Destinatio
 }
 
 function getFallbackDestinationCity(cityName: string): DestinationCityRow {
+  const normalizedCityName = cityName.toLocaleLowerCase(ARGENTINA_CITY_MATCH_LOCALE);
+
   return {
     id: 'fallback',
     name: cityName,
-    admin1Name: cityName.toLocaleLowerCase('es-AR').includes('buenos')
-      ? 'Ciudad Autónoma de Buenos Aires'
-      : null,
+    admin1Name: normalizedCityName.includes('buenos') ? 'Ciudad Autónoma de Buenos Aires' : null,
     countryCode: 'AR',
   };
 }

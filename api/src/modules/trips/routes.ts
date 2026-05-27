@@ -119,6 +119,7 @@ type ProfileTripItem = {
 const PRECISE_RERANK_LIMIT = 10;
 const MAX_DETOUR_DISTANCE_METERS = 20_000;
 const MAX_DETOUR_DURATION_SECONDS = 25 * 60;
+const TRIP_RESPONSE_LOCALE = 'es-AR';
 
 async function resolveSessionUserId(request: Request): Promise<string | null> {
   const session = await auth.api.getSession({ headers: request.headers });
@@ -151,7 +152,7 @@ function formatDuration(seconds: number): string {
 }
 
 function formatTripDate(date: Date): string {
-  return new Intl.DateTimeFormat('es-AR', {
+  return new Intl.DateTimeFormat(TRIP_RESPONSE_LOCALE, {
     day: '2-digit',
     month: '2-digit',
     year: 'numeric',
@@ -160,7 +161,7 @@ function formatTripDate(date: Date): string {
 }
 
 function formatTripTime(date: Date): string {
-  return new Intl.DateTimeFormat('es-AR', {
+  return new Intl.DateTimeFormat(TRIP_RESPONSE_LOCALE, {
     hour: '2-digit',
     minute: '2-digit',
     hour12: false,

@@ -21,6 +21,11 @@ const PHONE_VERIFIED_STATUS = verificationStatusEnum.enumValues.includes('phone_
   ? 'phone_verified'
   : 'unverified';
 
+function getPreferredLanguage(user: object): string | undefined {
+  const maybeLanguage = (user as Record<string, unknown>).preferredLanguage;
+  return typeof maybeLanguage === 'string' ? maybeLanguage : undefined;
+}
+
 function getGoogleClientIds(): string[] {
   const candidates = [
     env.GOOGLE_CLIENT_ID,
@@ -115,6 +120,12 @@ export const auth = betterAuth({
         defaultValue: 'unverified',
         input: false,
       },
+      preferredLanguage: {
+        type: 'string',
+        required: false,
+        defaultValue: 'es-AR',
+        input: true,
+      },
     },
   },
   emailAndPassword: {
@@ -124,6 +135,7 @@ export const auth = betterAuth({
         url,
         userEmail: user.email,
         userName: user.name,
+        language: getPreferredLanguage(user),
       });
 
       void sendAuthEmail({
@@ -147,6 +159,7 @@ export const auth = betterAuth({
         url,
         userEmail: user.email,
         userName: user.name,
+        language: getPreferredLanguage(user),
       });
 
       void sendAuthEmail({

@@ -24,8 +24,10 @@ const cardStyle = {
   padding: '20px',
 };
 
+const ADMIN_CURRENCY_LOCALE = 'es-AR';
+
 const formatCurrency = (value) =>
-  new Intl.NumberFormat('es-AR', {
+  new Intl.NumberFormat(ADMIN_CURRENCY_LOCALE, {
     style: 'currency',
     currency: 'ARS',
     maximumFractionDigits: 0,
