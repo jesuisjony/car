@@ -1,0 +1,98 @@
+import * as SecureStore from 'expo-secure-store';
+import { create } from 'zustand';
+
+import { apiRequest } from '../lib/api';
+
+import { changeLanguage as changeI18nLanguage } from '../i18n/config';
+
+import type { LanguageCode } from '@car/shared';
+export type { LanguageCode } from '@car/shared';
+
+export const supportedLanguages: Array<{ code: LanguageCode; label: string; nativeLabel: string }> =
+  [
+    { code: 'es-AR', label: 'Spanish (Argentina)', nativeLabel: 'Español (Argentina)' },
+    { code: 'en-US', label: 'English (United States)', nativeLabel: 'English (United States)' },
+    { code: 'pt-BR', label: 'Portuguese (Brazil)', nativeLabel: 'Português do Brasil' },
+    { code: 'ru', label: 'Russian', nativeLabel: 'Русский' },
+  ];
+
+const LANGUAGE_STORAGE_KEY = 'car.language.code';
+
+export function isLanguageCode(value: unknown): value is LanguageCode {
+  return typeof value === 'string' && supportedLanguages.some((l) => l.code === value);
+}
+
+async function saveLanguageCode(code: LanguageCode): Promise<void> {
+  if (typeof window !== 'undefined' && window.localStorage) {
+    window.localStorage.setItem(LANGUAGE_STORAGE_KEY, code);
+    return;
+  }
+
+  await SecureStore.setItemAsync(LANGUAGE_STORAGE_KEY, code);
+}
+
+async function readLanguageCode(): Promise<LanguageCode> {
+  const value =
+    typeof window !== 'undefined' && window.localStorage
+      ? window.localStorage.getItem(LANGUAGE_STORAGE_KEY)
+      : await SecureStore.getItemAsync(LANGUAGE_STORAGE_KEY);
+
+  return isLanguageCode(value) ? value : 'es-AR';
+}
+
+type LanguageState = {
+  hydrated: boolean;
+  code: LanguageCode;
+  i18nReady: boolean;
+  hydrate: () => Promise<void>;
+  setCode: (code: LanguageCode) => void;
+  /**
+   * Full language change: local store + i18next + best-effort server sync.
+   * Safe to call from UI; does not throw.
+   */
+  setLanguage: (code: LanguageCode) => Promise<void>;
+  setI18nReady: (ready: boolean) => void;
+};
+
+export const useLanguageStore = create<LanguageState>((set, get) => ({
+  hydrated: false,
+  code: 'es-AR',
+  i18nReady: false,
+  hydrate: async () => {
+    const code = await readLanguageCode();
+    set({ hydrated: true, code });
+  },
+  setCode: (code) => {
+    set({ code });
+    void saveLanguageCode(code);
+  },
+  setLanguage: async (code: LanguageCode) => {
+    const { code: current } = get();
+    if (code === current) return;
+
+    // 1. Immediate local + runtime switch (no flash, great UX)
+    set({ code });
+    void saveLanguageCode(code);
+    await changeI18nLanguage(code);
+
+    // 2. Best-effort sync to server (user can be logged out)
+    try {
+      await apiRequest('/auth/profile', {
+        method: 'PATCH',
+        body: JSON.stringify({ preferredLanguage: code }),
+      });
+    } catch {
+      // Non-fatal — language is already applied locally.
+      // Next login will reconcile via /users/me if we wire it.
+    }
+  },
+  setI18nReady: (ready) => set({ i18nReady: ready }),
+}));
+
+export async function hydrateLanguageStore(): Promise<void> {
+  await useLanguageStore.getState().hydrate();
+}
+
+export function getCurrentLanguage(): LanguageCode {
+  return useLanguageStore.getState().code;
+}
