@@ -3,17 +3,12 @@ import { z } from 'zod';
 export const driverDashboardNextActionSchema = z.enum([
   'create_driver_profile',
   'start_identity_verification',
-  'start_license_verification',
-  'start_background_check',
-  'start_vehicle_onboarding',
   'wait_for_review',
   'none',
 ]);
 
-export const driverDashboardMissingRequirementSchema = z.enum([
-  'driver_license',
-  'background_check',
-]);
+// Keep publishing requirements intentionally narrow: identity is the only hard blocker.
+export const driverDashboardMissingRequirementSchema = z.enum(['identity']);
 
 export const driverDashboardTripSchema = z.object({
   id: z.string().min(1),
