@@ -1,4 +1,4 @@
-import type { DlocalPayinStatus, DlocalPayoutStatus } from '@car/integrations-ar';
+import type { DlocalPayinStatus, DlocalPayoutStatus } from '@car/integrations';
 
 import type {
   PaymentEscrowStatus,

@@ -14,12 +14,7 @@ import {
   offerColors,
 } from '../../src/components/offer/PaperOfferFlow';
 import { useAuthSession } from '../../src/lib/auth';
-import type { DiditSdkLaunchResult } from '../../src/lib/diditSdk';
 import { useDriverDashboard } from '../../src/lib/driver';
-import {
-  triggerDiditDriverBackgroundCheckVerification,
-  triggerDiditDriverLicenseVerification,
-} from '../../src/lib/identityVerification';
 import { formatLocalizedCurrencyAmount } from '../../src/lib/priceFormat';
 import { createRide } from '../../src/lib/rides';
 import { useCurrentUser } from '../../src/lib/user';
@@ -102,18 +97,6 @@ export default function OfferPickupReviewScreen(): JSX.Element {
   const missingRequirements = dashboardData?.profile.missingRequirements ?? [];
   const hasMissingRequirements = missingRequirements.length > 0 || !dashboardData;
 
-  const handleDiditResult = (result: DiditSdkLaunchResult): boolean => {
-    if (result.type === 'completed') {
-      return true;
-    }
-
-    if (result.type === 'failed') {
-      Alert.alert(tDynamic('offer.verificationFailedTitle'), result.message);
-    }
-
-    return false;
-  };
-
   const handlePublishPress = async (): Promise<void> => {
     if (isPublishing) {
       return;
@@ -132,8 +115,7 @@ export default function OfferPickupReviewScreen(): JSX.Element {
     try {
       const latestDashboard = (await refetchDriverDashboard()).data ?? dashboardData;
       const activeMissingRequirements = latestDashboard?.profile.missingRequirements ?? [
-        'driver_license',
-        'background_check',
+        'identity',
       ];
 
       if (activeMissingRequirements.length === 0) {
@@ -161,20 +143,9 @@ export default function OfferPickupReviewScreen(): JSX.Element {
         return;
       }
 
-      if (activeMissingRequirements.includes('driver_license')) {
-        const result = await triggerDiditDriverLicenseVerification(userId);
-
-        if (!handleDiditResult(result)) {
-          return;
-        }
-      }
-
-      if (activeMissingRequirements.includes('background_check')) {
-        const result = await triggerDiditDriverBackgroundCheckVerification(userId);
-
-        if (!handleDiditResult(result)) {
-          return;
-        }
+      if (activeMissingRequirements.includes('identity')) {
+        router.push('/verification/license-choice?entryPoint=offer_publish');
+        return;
       }
 
       await refetchDriverDashboard();
@@ -251,8 +222,8 @@ export default function OfferPickupReviewScreen(): JSX.Element {
           verified={!hasMissingRequirements}
           text={
             hasMissingRequirements
-              ? 'Al publicar vamos a abrir Didit si falta completar tu licencia o antecedentes.'
-              : 'Tu licencia está verificada, así que este viaje puede publicarse.'
+              ? 'Al publicar vamos a validar tu identidad. Licencia, vehículo y antecedentes se pueden completar después.'
+              : 'Tu identidad está verificada, así que este viaje puede publicarse.'
           }
         />
       </ScrollView>

@@ -1,6 +1,6 @@
 import { Elysia, t } from 'elysia';
 
-import { buildWhatsAppRideLink } from '@car/integrations-ar';
+import { buildWhatsAppRideLink } from '@car/integrations';
 import {
   ridePublishSchema,
   type LatLng,
@@ -691,7 +691,7 @@ export const ridesRoutes = new Elysia({ prefix: '/rides' })
         return status(403, {
           message:
             canDrive.requiredAction ??
-            'You must complete Argentine driver license verification before publishing a trip.',
+            'You must complete identity verification before publishing a trip.',
           code: canDrive.reasonCode,
         });
       }

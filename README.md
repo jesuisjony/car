@@ -704,20 +704,53 @@ API includes:
 
 ## Didit KYC Setup (Initial Integration)
 
-The current Didit KYC integration uses backend-created sessions plus native SDK launch on mobile, with an in-app browser fallback:
+The current KYC flow first lets users try Mercado Pago OAuth identity validation, then falls
+back to Didit document verification when Mercado Pago cannot validate DNI + name. Didit still uses
+backend-created sessions plus native SDK launch on mobile, with an in-app browser fallback:
 
+- `POST /verification/mercadopago/start`
+- `GET /verification/mercadopago/callback`
+- `GET /verification/mercadopago/status/:attemptId`
 - `POST /verification/kyc/sessions`
 - `GET /verification/kyc/status/:userId`
 - `GET /verification/kyc/callback`
 - `POST /verification/kyc/webhooks/didit`
+- `POST /verification/kyc-waitlist`
 
 Runtime behavior by platform:
 
 - iOS / Android: `@didit-protocol/sdk-react-native` with session token
-- Driver publishing can trigger both the Argentine license and driver background-check Didit
-  workflows before the trip is allowed to publish.
+- Passenger and driver flows require identity verification. Driver license, vehicle/patente, and
+  antecedentes penales are optional trust/profile upgrades and do not block publishing.
+- Mercado Pago is only offered for identity verification. Driver license verification uses the
+  driver-license Didit workflow because Mercado Pago OAuth does not validate licenses.
 - iOS / Android fallback: opens Didit `verificationUrl` in an in-app browser wrapper
 - Web: opens Didit `verificationUrl` through the Expo web browser bridge
+- When the monthly Didit free quota is exhausted (`DIDIT_MONTHLY_FREE_QUOTA`, default `100`), users
+  who choose document verification join the authenticated KYC waitlist, separate from the marketing
+  landing waitlist.
+
+### 0. Mercado Pago OAuth sandbox
+
+Mercado Pago OAuth is configured server-side only. Local and staging should use sandbox:
+
+- `MERCADO_PAGO_OAUTH_ENV=sandbox`
+- `MERCADO_PAGO_OAUTH_CLIENT_ID`
+- `MERCADO_PAGO_OAUTH_CLIENT_SECRET`
+- `MERCADO_PAGO_OAUTH_REDIRECT_URL`
+
+In sandbox, the token exchange includes `test_token: 'true'`; in production it sends
+`test_token: 'false'`. Keep the authorization URL, PKCE verifier/challenge, `state`, and exact static
+redirect URL tied to the same server-side attempt. Use Mercado Pago test users to exercise the OAuth
+mechanics before production. The callback endpoint returns a small browser page and updates the
+server-side attempt; after the browser closes, the app polls
+`/verification/mercadopago/status/:attemptId` with a bounded timeout. Attempts expire after 10
+minutes and callback/start endpoints are rate-limited.
+
+The validation is best-effort: the API only approves Mercado Pago identity when the provider returns
+enough account data to match the submitted DNI hash and the user's account name with fuzzy matching.
+DNI comparison accepts DNI and CUIL/CUIT formats, but stores only hashes and redacted audit metadata.
+If provider data is missing or mismatched, the app shows the Didit fallback.
 
 ### 1. Configure Didit Console
 

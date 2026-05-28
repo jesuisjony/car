@@ -250,19 +250,27 @@ Selected provider decision: Resend is the chosen hosted email provider for auth 
 
 ## 4. Legacy Payment Providers (Not Default)
 
-Status in codebase: Mercado Pago webhook helpers and a stubbed Stripe fallback adapter remain for historical cleanup, but they are not part of the planned payment stack.
+Status in codebase: Mercado Pago payment helpers and a stubbed Stripe fallback adapter remain for
+historical cleanup, but they are not part of the planned payment stack. Mercado Pago OAuth is allowed
+only for best-effort identity validation before Didit fallback.
 
 ### Current stance
 
-1. Do not configure Stripe or Mercado Pago for new environments.
+1. Do not configure Stripe or Mercado Pago for new payment environments.
 2. Use dLocal payins and payouts for new payment work.
 3. Keep legacy code isolated under `packages/integrations` until it is removed in a dedicated cleanup.
 4. The legacy Mercado Pago checkout endpoint returns `410 Gone`; use `POST /payments/create` instead.
+5. Mercado Pago OAuth identity validation uses `MERCADO_PAGO_OAUTH_ENV=sandbox` locally/staging,
+   PKCE, and `test_token: 'true'` during sandbox token exchange. It must never store raw DNI values,
+   OAuth tokens, or full provider identity payloads. It is not used for driver license
+   verification; that path stays on the Didit driver-license workflow.
+6. Mercado Pago OAuth returns to the API callback URL, which renders a small browser completion page.
+   The app confirms completion by polling the attempt status endpoint after the browser closes.
 
 ### Notes
 
 - Historical migrations and enum values may still include `mercado_pago` and `stripe` so old records remain readable.
-- Do not add new product flows that depend on Stripe or Mercado Pago.
+- Do not add new payment flows that depend on Stripe or Mercado Pago.
 
 ---
 

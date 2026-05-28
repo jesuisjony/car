@@ -37,39 +37,48 @@ Sources:
 
 ## Core Events
 
-| Event                             | Surface | Why it matters                                   | Key properties                                       |
-| --------------------------------- | ------- | ------------------------------------------------ | ---------------------------------------------------- |
-| `waitlist lead submitted`         | API     | Earliest demand signal and city expansion input. | `source`, `hasCity`, `hasPhone`, `hasName`           |
-| `user registered`                 | API     | Account creation conversion.                     | `authProvider`, `hasPhoneNumber`                     |
-| `user logged in`                  | API     | Activation and retention.                        | `authProvider`                                       |
-| `entry account sign up completed` | App     | Client funnel completion before app entry.       | `source`                                             |
-| `entry account sign in completed` | App     | Returning-user entry.                            | `source`                                             |
-| `phone otp sent`                  | App     | Phone verification funnel start.                 | `source`, `channel`                                  |
-| `phone otp verified`              | App     | Trust funnel progress.                           | `source`, `channel`                                  |
-| `verification started`            | API     | KYC/driver trust funnel start.                   | `provider`, `purpose`, `hasArgentineDriversLicense`  |
-| `kyc session created`             | API     | Didit session creation success.                  | `provider`                                           |
-| `kyc webhook processed`           | API     | Verification provider completion signal.         | `provider`, `signatureVerified`, `isTestWebhook`     |
-| `manual driver license submitted` | API     | Manual trust/safety workload.                    | `status`, `canDrive`                                 |
-| `rides searched`                  | API     | Marketplace demand and liquidity signal.         | `radiusMeters`, `resultCount`, `hasLimit`            |
-| `ride created`                    | API     | Marketplace supply signal.                       | `originCity`, `destinationCity`, `seatPriceArsCents` |
-| `checkout created`                | API     | Monetization funnel start.                       | `quantity`, `unitPriceArsCents`                      |
-| `payment webhook received`        | API     | Provider-side payment confirmation path.         | `provider`, `signatureVerified`                      |
-| `payment webhook rejected`        | API     | Security and integration health.                 | `provider`, `signatureVerified`                      |
-| `api request failed`              | App     | Client-visible API failure rate.                 | `path`, `method`, `statusCode`                       |
+| Event                                       | Surface | Why it matters                                   | Key properties                                       |
+| ------------------------------------------- | ------- | ------------------------------------------------ | ---------------------------------------------------- |
+| `waitlist lead submitted`                   | API     | Earliest demand signal and city expansion input. | `source`, `hasCity`, `hasPhone`, `hasName`           |
+| `user registered`                           | API     | Account creation conversion.                     | `authProvider`, `hasPhoneNumber`                     |
+| `user logged in`                            | API     | Activation and retention.                        | `authProvider`                                       |
+| `entry account sign up completed`           | App     | Client funnel completion before app entry.       | `source`                                             |
+| `entry account sign in completed`           | App     | Returning-user entry.                            | `source`                                             |
+| `phone otp sent`                            | App     | Phone verification funnel start.                 | `source`, `channel`                                  |
+| `phone otp verified`                        | App     | Trust funnel progress.                           | `source`, `channel`                                  |
+| `verification started`                      | API     | KYC/driver trust funnel start.                   | `provider`, `purpose`, `hasArgentineDriversLicense`  |
+| `mercadopago oauth started`                 | API     | Mercado Pago identity path start.                | `provider`, `providerEnvironment`                    |
+| `mercadopago identity validation completed` | API     | Best-effort DNI/name validation outcome.         | `provider`, `providerEnvironment`, `result`          |
+| `didit capacity exceeded`                   | API     | Monthly free Didit quota guard.                  | `provider`, `quota`                                  |
+| `kyc waitlist lead submitted`               | API     | Authenticated KYC-specific waitlist demand.      | `source`, `reason`, `status`                         |
+| `kyc session created`                       | API     | Didit session creation success.                  | `provider`                                           |
+| `kyc webhook processed`                     | API     | Verification provider completion signal.         | `provider`, `signatureVerified`, `isTestWebhook`     |
+| `manual driver license submitted`           | API     | Manual trust/safety workload.                    | `status`, `canDrive`                                 |
+| `rides searched`                            | API     | Marketplace demand and liquidity signal.         | `radiusMeters`, `resultCount`, `hasLimit`            |
+| `ride created`                              | API     | Marketplace supply signal.                       | `originCity`, `destinationCity`, `seatPriceArsCents` |
+| `checkout created`                          | API     | Monetization funnel start.                       | `quantity`, `unitPriceArsCents`                      |
+| `payment webhook received`                  | API     | Provider-side payment confirmation path.         | `provider`, `signatureVerified`                      |
+| `payment webhook rejected`                  | API     | Security and integration health.                 | `provider`, `signatureVerified`                      |
+| `api request failed`                        | App     | Client-visible API failure rate.                 | `path`, `method`, `statusCode`                       |
 
 ### Bus & Experimental Flows (added 2026-05)
 
-| Event                                         | Surface | Why it matters                                      | Key properties                                                                         |
-| --------------------------------------------- | ------- | --------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| `bus trips searched`                          | API     | Demand signal for experimental bus-ticket discovery | `provider`, `origin_provided`, `destination_provided`, `date_provided`, `result_count` |
-| `bus trips blocked by feature flag`           | API     | Measures `busTrips` flag effectiveness              | `provider`                                                                             |
-| `bus price reference requested`               | API     | Price transparency / comparison intent              | `provider`, `origin_provided`, `destination_provided`, `date_provided`, `result_count` |
-| `bus price reference blocked by feature flag` | API     | Measures `busTrips` flag on price reference flow    | `provider`                                                                             |
-| `bus trips search failed`                     | API     | Reliability of P10 provider integration             | `provider`                                                                             |
-| `bus price reference search failed`           | API     | Reliability of P10 provider integration             | `provider`                                                                             |
-| `waitlist form submitted`                     | Web     | Intent to join waitlist (hero + contact surfaces)   | `form`, `has_city`, `has_phone`, `has_message`                                         |
-| `waitlist form succeeded` / `failed`          | Web     | Conversion funnel for waitlist leads                | `form`                                                                                 |
-| `waitlist form rejected`                      | Web     | Validation / UX friction on waitlist form           | `form`, `reason`                                                                       |
+| Event                                         | Surface | Why it matters                                                      | Key properties                                                                         |
+| --------------------------------------------- | ------- | ------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| `bus trips searched`                          | API     | Demand signal for experimental bus-ticket discovery                 | `provider`, `origin_provided`, `destination_provided`, `date_provided`, `result_count` |
+| `bus trips blocked by feature flag`           | API     | Measures `busTrips` flag effectiveness                              | `provider`                                                                             |
+| `bus price reference requested`               | API     | Price transparency / comparison intent                              | `provider`, `origin_provided`, `destination_provided`, `date_provided`, `result_count` |
+| `bus price reference blocked by feature flag` | API     | Measures `busTrips` flag on price reference flow                    | `provider`                                                                             |
+| `bus trips search failed`                     | API     | Reliability of P10 provider integration                             | `provider`                                                                             |
+| `bus price reference search failed`           | API     | Reliability of P10 provider integration                             | `provider`                                                                             |
+| `waitlist form submitted`                     | Web     | Intent to join waitlist (hero + contact surfaces)                   | `form`, `has_city`, `has_phone`, `has_message`                                         |
+| `waitlist form succeeded` / `failed`          | Web     | Conversion funnel for waitlist leads                                | `form`                                                                                 |
+| `waitlist form rejected`                      | Web     | Validation / UX friction on waitlist form                           | `form`, `reason`                                                                       |
+| `kyc entry opened`                            | App     | Entry into identity or driver-license verification                  | `entryPoint`, `purpose`                                                                |
+| `kyc verification method selected`            | App     | Choice between Mercado Pago and Didit; driver license is Didit-only | `entryPoint`, `purpose`, `method`                                                      |
+| `kyc dni submitted`                           | App     | Mercado Pago DNI step attempt                                       | `entryPoint`, `dniLength`                                                              |
+| `kyc fallback shown`                          | App     | Mercado Pago fallback to Didit                                      | `fromProvider`, `toProvider`, `reason`                                                 |
+| `kyc didit waitlist joined`                   | App     | User joins authenticated KYC waitlist                               | `entryPoint`, `status`                                                                 |
 
 ## First-Stage Product Metrics
 
@@ -78,7 +87,7 @@ Sources:
 - Account registration conversion rate.
 - Sign-in success and API failure rates.
 - Phone OTP send-to-verify conversion rate by channel.
-- KYC start-to-processed conversion rate.
+- KYC method choice, Mercado Pago validation success/fallback rate, Didit start-to-processed rate.
 - Manual review volume and approval rate.
 - Nearby ride searches, no-result rate, and result-count distribution.
 - Published rides by route, price band, and driver eligibility status.

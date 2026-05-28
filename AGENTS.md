@@ -60,7 +60,6 @@ Also update `.env.example`, README, and migrations when the change requires it.
 Use these installed Codex skills when the user asks for the matching workflow:
 
 - `$car-feature-bootstrap`: production-ready feature slices.
-- `$car-ar-integration`: Argentina-specific provider integrations.
 - `$github-issue-draft`: structured GitHub issue drafting.
 - `$github-repo-scaffold`: GitHub repository support files.
 - `$git-pr-command`: PR command generation from git history and diffs.

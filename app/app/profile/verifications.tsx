@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppHeader } from '../../src/components/AppHeader';
 import { tDynamic } from '../../src/i18n';
 
-import { useCurrentUser, useUserVerifications } from '../../src/lib/user';
+import { getVerificationItemLabel, useCurrentUser, useUserVerifications } from '../../src/lib/user';
 
 export default function ProfileVerificationsScreen(): JSX.Element {
   const router = useRouter();
@@ -57,7 +57,7 @@ export default function ProfileVerificationsScreen(): JSX.Element {
               className="text-base font-bold text-primary-600 dark:text-dark-primary"
               style={{ fontFamily: 'PlusJakartaSans-Bold' }}
             >
-              {v.label}
+              {getVerificationItemLabel(v)}
             </Text>
             <View className={`size-3 rounded-md ${v.done ? 'bg-primary' : 'bg-gray-300'}`} />
           </View>

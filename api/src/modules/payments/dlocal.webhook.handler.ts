@@ -2,7 +2,7 @@ import {
   dlocalPayinPaymentSchema,
   dlocalPayoutSchema,
   verifyDlocalPayinsSignature,
-} from '@car/integrations-ar';
+} from '@car/integrations';
 
 import { env } from '../../config/env';
 import { captureApiEvent } from '../../lib/analytics';

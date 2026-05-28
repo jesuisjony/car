@@ -6,11 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAuthSession } from '../../lib/auth';
 import { tDynamic } from '../../i18n';
-import {
-  isIdentityInReview,
-  isIdentityVerified,
-  resumeDiditIdentityVerification,
-} from '../../lib/identityVerification';
+import { isIdentityInReview, isIdentityVerified } from '../../lib/identityVerification';
 import { useTripsHistory, useTripsUpcoming } from '../../lib/trips';
 import { getFirstName, useCurrentUser } from '../../lib/user';
 import { getDiditKycStatus } from '../../lib/verification';
@@ -154,15 +150,7 @@ export function RequestHomeScreen({
 
     setIsStartingVerification(true);
     try {
-      const resumeUrl = diditStatusQuery.data?.verificationUrl;
-      if (resumeUrl) {
-        await resumeDiditIdentityVerification({
-          sessionToken: diditStatusQuery.data?.sessionToken,
-          verificationUrl: resumeUrl,
-        });
-      } else {
-        router.push('/verification/license-choice');
-      }
+      router.push('/verification/license-choice?entryPoint=home_banner');
       await diditStatusQuery.refetch();
     } catch (error) {
       Alert.alert(

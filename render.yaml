@@ -24,7 +24,6 @@ services:
         - api/**
         - packages/shared/**
         - packages/integrations/**
-        - packages/integrations-ar/**
         - package.json
         - bun.lock
         - bunfig.toml
