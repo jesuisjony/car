@@ -1,9 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-  extractDiditLicenseDecision,
-  isArgentineDriverLicenseDecision,
-} from '@car/integrations-ar';
+import { extractDiditLicenseDecision, isArgentineDriverLicenseDecision } from '@car/integrations';
 
 describe('didit decision extraction', () => {
   it('extracts license details from V3 id_verifications payloads', () => {

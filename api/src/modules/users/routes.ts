@@ -49,6 +49,8 @@ const usersById = new Map(demoUsers.map((u) => [u.id, u]));
 const driverPreferencesByUserId = new Map(demoDriverPreferences);
 
 type VerificationItem = {
+  key: 'identity' | 'phone' | 'driver_license' | 'vehicle' | 'background_check';
+  i18nKey: string;
   label: string;
   done: boolean;
 };
@@ -60,6 +62,61 @@ const luggageCapacityType = t.Object({
   medium: t.Number({ minimum: 0, maximum: 20 }),
   large: t.Number({ minimum: 0, maximum: 20 }),
 });
+
+function buildVerificationItem(input: {
+  key: VerificationItem['key'];
+  label: string;
+  done: boolean;
+}): VerificationItem {
+  const i18nKeyByKey: Record<VerificationItem['key'], string> = {
+    identity: 'verification.items.identityValidated',
+    phone: 'verification.items.phoneVerified',
+    driver_license: 'verification.items.driverLicense',
+    vehicle: 'verification.items.vehicleVerified',
+    background_check: 'verification.items.backgroundCheck',
+  };
+
+  return {
+    key: input.key,
+    i18nKey: i18nKeyByKey[input.key],
+    label: input.label,
+    done: input.done,
+  };
+}
+
+function normalizeVerificationItems(
+  items: Array<{ label: string; done: boolean }>,
+): VerificationItem[] {
+  const knownLabels: Record<string, Pick<VerificationItem, 'key' | 'i18nKey'>> = {
+    'Identidad validada': {
+      key: 'identity',
+      i18nKey: 'verification.items.identityValidated',
+    },
+    'Teléfono verificado': {
+      key: 'phone',
+      i18nKey: 'verification.items.phoneVerified',
+    },
+    'Licencia de conducir': {
+      key: 'driver_license',
+      i18nKey: 'verification.items.driverLicense',
+    },
+    'Vehículo verificado': {
+      key: 'vehicle',
+      i18nKey: 'verification.items.vehicleVerified',
+    },
+    'Antecedentes penales': {
+      key: 'background_check',
+      i18nKey: 'verification.items.backgroundCheck',
+    },
+  };
+
+  return items.map((item) => ({
+    key: knownLabels[item.label]?.key ?? 'identity',
+    i18nKey: knownLabels[item.label]?.i18nKey ?? 'verification.items.identityValidated',
+    label: item.label,
+    done: item.done,
+  }));
+}
 
 function isUuid(value: string): boolean {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
@@ -299,11 +356,23 @@ function buildFallbackVerificationItems(input: {
     demoAuthAccount?.verificationLevel === 'driver_license_verified';
 
   return [
-    { label: 'Identidad validada', done: identityDone },
-    { label: 'Teléfono verificado', done: phoneDone },
-    { label: 'Licencia de conducir', done: driverLicenseDone },
-    { label: 'Vehículo verificado', done: Boolean(input.user.vehicle) && driverLicenseDone },
-    { label: 'Antecedentes penales', done: driverLicenseDone },
+    buildVerificationItem({ key: 'identity', label: 'Identidad validada', done: identityDone }),
+    buildVerificationItem({ key: 'phone', label: 'Teléfono verificado', done: phoneDone }),
+    buildVerificationItem({
+      key: 'driver_license',
+      label: 'Licencia de conducir',
+      done: driverLicenseDone,
+    }),
+    buildVerificationItem({
+      key: 'vehicle',
+      label: 'Vehículo verificado',
+      done: Boolean(input.user.vehicle) && driverLicenseDone,
+    }),
+    buildVerificationItem({
+      key: 'background_check',
+      label: 'Antecedentes penales',
+      done: driverLicenseDone,
+    }),
   ];
 }
 
@@ -359,17 +428,26 @@ async function buildPersistedVerificationItems(
     user.verificationLevel === 'driver_license_verified';
 
   return [
-    { label: 'Identidad validada', done: identityDone },
-    {
+    buildVerificationItem({ key: 'identity', label: 'Identidad validada', done: identityDone }),
+    buildVerificationItem({
+      key: 'phone',
       label: 'Teléfono verificado',
       done:
         user.phoneNumberVerified ||
         Boolean(fallback?.phoneNumberVerified) ||
         Boolean(fallback?.phoneNumber),
-    },
-    { label: 'Licencia de conducir', done: driverLicenseDone },
-    { label: 'Vehículo verificado', done: false },
-    { label: 'Antecedentes penales', done: backgroundCheckDone },
+    }),
+    buildVerificationItem({
+      key: 'driver_license',
+      label: 'Licencia de conducir',
+      done: driverLicenseDone,
+    }),
+    buildVerificationItem({ key: 'vehicle', label: 'Vehículo verificado', done: false }),
+    buildVerificationItem({
+      key: 'background_check',
+      label: 'Antecedentes penales',
+      done: backgroundCheckDone,
+    }),
   ];
 }
 
@@ -392,7 +470,9 @@ async function buildVerificationItemsForUserPayload(
   const demoUser = usersById.get(user.id) ?? resolveDemoProfileByEmail(resolvedEmail) ?? user;
   const verifications = usersById.has(demoUser.id) ? demoVerifications.get(demoUser.id) : null;
 
-  return verifications ?? buildFallbackVerificationItems({ user: demoUser, email: resolvedEmail });
+  return verifications
+    ? normalizeVerificationItems(verifications)
+    : buildFallbackVerificationItems({ user: demoUser, email: resolvedEmail });
 }
 
 async function buildUserProfileDetails(
@@ -546,8 +626,9 @@ export const usersRoutes = new Elysia({ prefix: '/users' })
       const verifications = demoVerifications.get(user.id);
 
       return {
-        verifications:
-          verifications ?? buildFallbackVerificationItems({ user, email: resolvedEmail }),
+        verifications: verifications
+          ? normalizeVerificationItems(verifications)
+          : buildFallbackVerificationItems({ user, email: resolvedEmail }),
       };
     },
     {

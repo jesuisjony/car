@@ -2,7 +2,7 @@ import { createHmac } from 'node:crypto';
 
 import { describe, expect, it } from 'vitest';
 
-import { verifyDiditWebhookSignature } from '@car/integrations-ar';
+import { verifyDiditWebhookSignature } from '@car/integrations';
 
 function shortenFloats(v: unknown): unknown {
   if (Array.isArray(v)) return v.map(shortenFloats);

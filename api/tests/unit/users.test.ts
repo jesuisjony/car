@@ -38,6 +38,8 @@ describe('users routes', () => {
     );
     const payload = (await response.json()) as {
       verifications: Array<{
+        key: string;
+        i18nKey: string;
         label: string;
         done: boolean;
       }>;
@@ -45,11 +47,36 @@ describe('users routes', () => {
 
     expect(response.status).toBe(200);
     expect(payload.verifications).toEqual([
-      { label: 'Identidad validada', done: true },
-      { label: 'Teléfono verificado', done: true },
-      { label: 'Licencia de conducir', done: false },
-      { label: 'Vehículo verificado', done: false },
-      { label: 'Antecedentes penales', done: false },
+      {
+        key: 'identity',
+        i18nKey: 'verification.items.identityValidated',
+        label: 'Identidad validada',
+        done: true,
+      },
+      {
+        key: 'phone',
+        i18nKey: 'verification.items.phoneVerified',
+        label: 'Teléfono verificado',
+        done: true,
+      },
+      {
+        key: 'driver_license',
+        i18nKey: 'verification.items.driverLicense',
+        label: 'Licencia de conducir',
+        done: false,
+      },
+      {
+        key: 'vehicle',
+        i18nKey: 'verification.items.vehicleVerified',
+        label: 'Vehículo verificado',
+        done: false,
+      },
+      {
+        key: 'background_check',
+        i18nKey: 'verification.items.backgroundCheck',
+        label: 'Antecedentes penales',
+        done: false,
+      },
     ]);
   });
 
@@ -61,6 +88,8 @@ describe('users routes', () => {
     );
     const payload = (await response.json()) as {
       verifications: Array<{
+        key: string;
+        i18nKey: string;
         label: string;
         done: boolean;
       }>;
@@ -68,11 +97,36 @@ describe('users routes', () => {
 
     expect(response.status).toBe(200);
     expect(payload.verifications).toEqual([
-      { label: 'Identidad validada', done: false },
-      { label: 'Teléfono verificado', done: true },
-      { label: 'Licencia de conducir', done: false },
-      { label: 'Vehículo verificado', done: false },
-      { label: 'Antecedentes penales', done: false },
+      {
+        key: 'identity',
+        i18nKey: 'verification.items.identityValidated',
+        label: 'Identidad validada',
+        done: false,
+      },
+      {
+        key: 'phone',
+        i18nKey: 'verification.items.phoneVerified',
+        label: 'Teléfono verificado',
+        done: true,
+      },
+      {
+        key: 'driver_license',
+        i18nKey: 'verification.items.driverLicense',
+        label: 'Licencia de conducir',
+        done: false,
+      },
+      {
+        key: 'vehicle',
+        i18nKey: 'verification.items.vehicleVerified',
+        label: 'Vehículo verificado',
+        done: false,
+      },
+      {
+        key: 'background_check',
+        i18nKey: 'verification.items.backgroundCheck',
+        label: 'Antecedentes penales',
+        done: false,
+      },
     ]);
   });
 });
