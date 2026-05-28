@@ -165,6 +165,13 @@ const envSchema = z.object({
   MERCADO_PAGO_SUCCESS_URL: z.string().url().optional(),
   MERCADO_PAGO_FAILURE_URL: z.string().url().optional(),
   MERCADO_PAGO_PENDING_URL: z.string().url().optional(),
+  MERCADO_PAGO_OAUTH_ENV: z.enum(['sandbox', 'production']).default('sandbox'),
+  MERCADO_PAGO_OAUTH_CLIENT_ID: z.string().optional(),
+  MERCADO_PAGO_OAUTH_CLIENT_SECRET: z.string().optional(),
+  MERCADO_PAGO_OAUTH_REDIRECT_URL: z
+    .string()
+    .url()
+    .default('http://localhost:3007/verification/mercadopago/callback'),
   DLOCAL_ENV: z.enum(['sandbox', 'production']).default('sandbox'),
   DLOCAL_PAYINS_BASE_URL: z.string().url().default('https://sandbox.dlocal.com'),
   DLOCAL_PAYINS_X_LOGIN: z.string().optional(),
@@ -203,6 +210,7 @@ const envSchema = z.object({
   DIDIT_WEBHOOK_SECRET_FALLBACK: z.string().min(1).optional(),
   DIDIT_API_BASE_URL: z.string().url().default('https://verification.didit.me/v3'),
   DIDIT_CALLBACK_URL: z.string().url().default('http://localhost:8083/verification/complete'),
+  DIDIT_MONTHLY_FREE_QUOTA: z.coerce.number().int().min(0).default(100),
 });
 
 const parsedEnv = envSchema.parse(rawEnv);
