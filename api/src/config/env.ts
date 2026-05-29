@@ -210,6 +210,12 @@ const envSchema = z.object({
   ROUTING_REQUEST_TIMEOUT_MS: z.coerce.number().int().min(250).max(30000).default(5000),
   API_NINJAS_API_KEY: z.string().optional(),
   API_NINJAS_BASE_URL: z.string().url().default('https://api.api-ninjas.com/v1'),
+  CARPOOLEAR_API_BASE_URL: z.string().url().default('https://carpoolear.com.ar/api'),
+  CARPOOLEAR_API_TOKEN: z.string().optional(),
+  TRIP_COORDINATION_WHATSAPP_PHONE: z
+    .string()
+    .regex(/^\d{8,18}$/)
+    .optional(),
   DIDIT_API_KEY: z.string().min(1),
   DIDIT_WORKFLOW_ID: z.string().min(1),
   DIDIT_WORKFLOW_IDENTITY: z.string().min(1).optional(),

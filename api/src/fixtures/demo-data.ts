@@ -455,9 +455,9 @@ function resolveDemoDriverTripPreferences(driverId: string): TripPreferences {
   return demoDriverPreferences.get(driverId)?.defaultTripPreferences ?? defaultTripPreferences;
 }
 
-// ─── Rides (search results / published trips) ───────────────
+// ─── Trips (search results / published trips) ───────────────
 
-type DemoRide = {
+type DemoTrip = {
   id: string;
   originCity: string;
   destinationCity: string;
@@ -552,7 +552,7 @@ export function resolveDemoCityCoords(city: string): LatLng {
   return demoCityCoords[city] ?? defaultDemoCityCoords;
 }
 
-export function createDemoRideMapGeometry(
+export function createDemoTripMapGeometry(
   originCity: string,
   destinationCity: string,
 ): {
@@ -616,14 +616,14 @@ const trunkFriendlyLuggageCapacity: LuggageCapacity = {
   large: 2,
 };
 
-const buenosAiresLaPlataRideSeatPricesArsCents = {
-  'ride-1': 1_250_000,
-  'ride-2': 1_400_000,
-  'ride-3': 1_650_000,
-  'ride-6': 1_800_000,
+const buenosAiresLaPlataTripSeatPricesArsCents = {
+  'trip-1': 1_250_000,
+  'trip-2': 1_400_000,
+  'trip-3': 1_650_000,
+  'trip-6': 1_800_000,
 } as const;
 
-function createDemoRide(input: {
+function createDemoTrip(input: {
   id: string;
   destinationCity: string;
   departureHour: number;
@@ -632,11 +632,11 @@ function createDemoRide(input: {
   driverId: string;
   availableSeats: number;
   luggageCapacity: LuggageCapacity;
-}): DemoRide {
+}): DemoTrip {
   const driver = resolveDemoUserById(input.driverId);
 
   if (!driver?.vehicle) {
-    throw new Error(`Demo ride ${input.id} requires a driver with a vehicle`);
+    throw new Error(`Demo trip ${input.id} requires a driver with a vehicle`);
   }
 
   return {
@@ -653,17 +653,17 @@ function createDemoRide(input: {
     availableSeats: input.availableSeats,
     luggageCapacity: input.luggageCapacity,
     tripPreferences: resolveDemoDriverTripPreferences(input.driverId),
-    ...createDemoRideMapGeometry('Buenos Aires', input.destinationCity),
+    ...createDemoTripMapGeometry('Buenos Aires', input.destinationCity),
   };
 }
 
-export const demoRides: DemoRide[] = [
+export const demoTrips: DemoTrip[] = [
   {
-    id: 'ride-1',
+    id: 'trip-1',
     originCity: 'Buenos Aires',
     destinationCity: 'La Plata',
     departureAt: todayAt(8, 0).toISOString(),
-    seatPriceArsCents: buenosAiresLaPlataRideSeatPricesArsCents['ride-1'],
+    seatPriceArsCents: buenosAiresLaPlataTripSeatPricesArsCents['trip-1'],
     driverId: 'user-cecilia',
     driverName: 'Cecilia Greirson',
     driverInitials: 'CG',
@@ -672,14 +672,14 @@ export const demoRides: DemoRide[] = [
     availableSeats: 1,
     luggageCapacity: standardLuggageCapacity,
     tripPreferences: resolveDemoDriverTripPreferences('user-cecilia'),
-    ...createDemoRideMapGeometry('Buenos Aires', 'La Plata'),
+    ...createDemoTripMapGeometry('Buenos Aires', 'La Plata'),
   },
   {
-    id: 'ride-2',
+    id: 'trip-2',
     originCity: 'Buenos Aires',
     destinationCity: 'La Plata',
     departureAt: todayAt(9, 0).toISOString(),
-    seatPriceArsCents: buenosAiresLaPlataRideSeatPricesArsCents['ride-2'],
+    seatPriceArsCents: buenosAiresLaPlataTripSeatPricesArsCents['trip-2'],
     driverId: 'user-manuel',
     driverName: 'Manuel Belgrano',
     driverInitials: 'MB',
@@ -688,14 +688,14 @@ export const demoRides: DemoRide[] = [
     availableSeats: 2,
     luggageCapacity: trunkFriendlyLuggageCapacity,
     tripPreferences: resolveDemoDriverTripPreferences('user-manuel'),
-    ...createDemoRideMapGeometry('Buenos Aires', 'La Plata'),
+    ...createDemoTripMapGeometry('Buenos Aires', 'La Plata'),
   },
   {
-    id: 'ride-3',
+    id: 'trip-3',
     originCity: 'Buenos Aires',
     destinationCity: 'La Plata',
     departureAt: todayAt(10, 0).toISOString(),
-    seatPriceArsCents: buenosAiresLaPlataRideSeatPricesArsCents['ride-3'],
+    seatPriceArsCents: buenosAiresLaPlataTripSeatPricesArsCents['trip-3'],
     driverId: 'user-lucia',
     driverName: 'Lucía Herrera',
     driverInitials: 'LH',
@@ -704,10 +704,10 @@ export const demoRides: DemoRide[] = [
     availableSeats: 1,
     luggageCapacity: compactLuggageCapacity,
     tripPreferences: resolveDemoDriverTripPreferences('user-lucia'),
-    ...createDemoRideMapGeometry('Buenos Aires', 'La Plata'),
+    ...createDemoTripMapGeometry('Buenos Aires', 'La Plata'),
   },
   {
-    id: 'ride-4',
+    id: 'trip-4',
     originCity: 'Buenos Aires',
     destinationCity: 'Santa Fe',
     departureAt: todayAt(14, 0).toISOString(),
@@ -720,10 +720,10 @@ export const demoRides: DemoRide[] = [
     availableSeats: 2,
     luggageCapacity: trunkFriendlyLuggageCapacity,
     tripPreferences: resolveDemoDriverTripPreferences('user-cecilia'),
-    ...createDemoRideMapGeometry('Buenos Aires', 'Santa Fe'),
+    ...createDemoTripMapGeometry('Buenos Aires', 'Santa Fe'),
   },
   {
-    id: 'ride-5',
+    id: 'trip-5',
     originCity: 'Buenos Aires',
     destinationCity: 'Mar de Ajo',
     departureAt: todayAt(12, 0).toISOString(),
@@ -736,14 +736,14 @@ export const demoRides: DemoRide[] = [
     availableSeats: 2,
     luggageCapacity: standardLuggageCapacity,
     tripPreferences: resolveDemoDriverTripPreferences('user-lucia'),
-    ...createDemoRideMapGeometry('Buenos Aires', 'Mar de Ajo'),
+    ...createDemoTripMapGeometry('Buenos Aires', 'Mar de Ajo'),
   },
   {
-    id: 'ride-6',
+    id: 'trip-6',
     originCity: 'Buenos Aires',
     destinationCity: 'La Plata',
     departureAt: todayAt(16, 0).toISOString(),
-    seatPriceArsCents: buenosAiresLaPlataRideSeatPricesArsCents['ride-6'],
+    seatPriceArsCents: buenosAiresLaPlataTripSeatPricesArsCents['trip-6'],
     driverId: 'user-manuel',
     driverName: 'Manuel Belgrano',
     driverInitials: 'MB',
@@ -752,10 +752,10 @@ export const demoRides: DemoRide[] = [
     availableSeats: 1,
     luggageCapacity: compactLuggageCapacity,
     tripPreferences: resolveDemoDriverTripPreferences('user-manuel'),
-    ...createDemoRideMapGeometry('Buenos Aires', 'La Plata'),
+    ...createDemoTripMapGeometry('Buenos Aires', 'La Plata'),
   },
   {
-    id: 'ride-7',
+    id: 'trip-7',
     originCity: 'Buenos Aires',
     destinationCity: 'Pinamar',
     departureAt: todayAt(18, 0).toISOString(),
@@ -768,10 +768,10 @@ export const demoRides: DemoRide[] = [
     availableSeats: 2,
     luggageCapacity: trunkFriendlyLuggageCapacity,
     tripPreferences: resolveDemoDriverTripPreferences('user-marcos'),
-    ...createDemoRideMapGeometry('Buenos Aires', 'Pinamar'),
+    ...createDemoTripMapGeometry('Buenos Aires', 'Pinamar'),
   },
-  createDemoRide({
-    id: 'ride-8',
+  createDemoTrip({
+    id: 'trip-8',
     destinationCity: 'Pilar',
     departureHour: 7,
     departureMinute: 30,
@@ -780,8 +780,8 @@ export const demoRides: DemoRide[] = [
     availableSeats: 3,
     luggageCapacity: standardLuggageCapacity,
   }),
-  createDemoRide({
-    id: 'ride-9',
+  createDemoTrip({
+    id: 'trip-9',
     destinationCity: 'Pilar',
     departureHour: 12,
     departureMinute: 45,
@@ -790,8 +790,8 @@ export const demoRides: DemoRide[] = [
     availableSeats: 2,
     luggageCapacity: trunkFriendlyLuggageCapacity,
   }),
-  createDemoRide({
-    id: 'ride-10',
+  createDemoTrip({
+    id: 'trip-10',
     destinationCity: 'Pilar',
     departureHour: 18,
     departureMinute: 15,
@@ -800,8 +800,8 @@ export const demoRides: DemoRide[] = [
     availableSeats: 1,
     luggageCapacity: compactLuggageCapacity,
   }),
-  createDemoRide({
-    id: 'ride-11',
+  createDemoTrip({
+    id: 'trip-11',
     destinationCity: 'Mar del Plata',
     departureHour: 8,
     departureMinute: 15,
@@ -810,8 +810,8 @@ export const demoRides: DemoRide[] = [
     availableSeats: 3,
     luggageCapacity: trunkFriendlyLuggageCapacity,
   }),
-  createDemoRide({
-    id: 'ride-12',
+  createDemoTrip({
+    id: 'trip-12',
     destinationCity: 'Mar del Plata',
     departureHour: 14,
     departureMinute: 30,
@@ -820,8 +820,8 @@ export const demoRides: DemoRide[] = [
     availableSeats: 2,
     luggageCapacity: standardLuggageCapacity,
   }),
-  createDemoRide({
-    id: 'ride-13',
+  createDemoTrip({
+    id: 'trip-13',
     destinationCity: 'Mar del Plata',
     departureHour: 20,
     departureMinute: 0,
@@ -830,8 +830,8 @@ export const demoRides: DemoRide[] = [
     availableSeats: 2,
     luggageCapacity: trunkFriendlyLuggageCapacity,
   }),
-  createDemoRide({
-    id: 'ride-14',
+  createDemoTrip({
+    id: 'trip-14',
     destinationCity: 'Mar de Ajo',
     departureHour: 9,
     departureMinute: 45,
@@ -840,8 +840,8 @@ export const demoRides: DemoRide[] = [
     availableSeats: 2,
     luggageCapacity: standardLuggageCapacity,
   }),
-  createDemoRide({
-    id: 'ride-15',
+  createDemoTrip({
+    id: 'trip-15',
     destinationCity: 'Mar de Ajo',
     departureHour: 17,
     departureMinute: 30,
@@ -850,8 +850,8 @@ export const demoRides: DemoRide[] = [
     availableSeats: 3,
     luggageCapacity: trunkFriendlyLuggageCapacity,
   }),
-  createDemoRide({
-    id: 'ride-16',
+  createDemoTrip({
+    id: 'trip-16',
     destinationCity: 'Rosario',
     departureHour: 8,
     departureMinute: 0,
@@ -860,8 +860,8 @@ export const demoRides: DemoRide[] = [
     availableSeats: 3,
     luggageCapacity: standardLuggageCapacity,
   }),
-  createDemoRide({
-    id: 'ride-17',
+  createDemoTrip({
+    id: 'trip-17',
     destinationCity: 'Rosario',
     departureHour: 13,
     departureMinute: 15,
@@ -870,8 +870,8 @@ export const demoRides: DemoRide[] = [
     availableSeats: 2,
     luggageCapacity: trunkFriendlyLuggageCapacity,
   }),
-  createDemoRide({
-    id: 'ride-18',
+  createDemoTrip({
+    id: 'trip-18',
     destinationCity: 'Rosario',
     departureHour: 19,
     departureMinute: 30,
@@ -880,8 +880,8 @@ export const demoRides: DemoRide[] = [
     availableSeats: 1,
     luggageCapacity: compactLuggageCapacity,
   }),
-  createDemoRide({
-    id: 'ride-19',
+  createDemoTrip({
+    id: 'trip-19',
     destinationCity: 'Santa Fe',
     departureHour: 7,
     departureMinute: 45,
@@ -890,8 +890,8 @@ export const demoRides: DemoRide[] = [
     availableSeats: 2,
     luggageCapacity: standardLuggageCapacity,
   }),
-  createDemoRide({
-    id: 'ride-20',
+  createDemoTrip({
+    id: 'trip-20',
     destinationCity: 'Santa Fe',
     departureHour: 20,
     departureMinute: 15,
@@ -902,15 +902,15 @@ export const demoRides: DemoRide[] = [
   }),
 ];
 
-export const demoRideDetails = new Map([
+export const demoTripDetails = new Map([
   [
-    'ride-1',
+    'trip-1',
     {
-      id: 'ride-1',
+      id: 'trip-1',
       originCity: 'Buenos Aires',
       destinationCity: 'La Plata',
       departureAt: todayAt(8, 0).toISOString(),
-      seatPriceArsCents: buenosAiresLaPlataRideSeatPricesArsCents['ride-1'],
+      seatPriceArsCents: buenosAiresLaPlataTripSeatPricesArsCents['trip-1'],
       driverId: 'user-cecilia',
       driverName: 'Cecilia Greirson',
       driverInitials: 'CG',
@@ -925,17 +925,17 @@ export const demoRideDetails = new Map([
       duration: '65m',
       conditions: ['Aire acondicionado', 'Mascotas pequeñas'],
       meetingPoint: 'Esquina de Av. Santa Fe y Callao',
-      ...createDemoRideMapGeometry('Buenos Aires', 'La Plata'),
+      ...createDemoTripMapGeometry('Buenos Aires', 'La Plata'),
     },
   ],
   [
-    'ride-2',
+    'trip-2',
     {
-      id: 'ride-2',
+      id: 'trip-2',
       originCity: 'Buenos Aires',
       destinationCity: 'La Plata',
       departureAt: todayAt(9, 0).toISOString(),
-      seatPriceArsCents: buenosAiresLaPlataRideSeatPricesArsCents['ride-2'],
+      seatPriceArsCents: buenosAiresLaPlataTripSeatPricesArsCents['trip-2'],
       driverId: 'user-manuel',
       driverName: 'Manuel Belgrano',
       driverInitials: 'MB',
@@ -950,17 +950,17 @@ export const demoRideDetails = new Map([
       duration: '70m',
       conditions: ['No fumar'],
       meetingPoint: 'Estación Retiro',
-      ...createDemoRideMapGeometry('Buenos Aires', 'La Plata'),
+      ...createDemoTripMapGeometry('Buenos Aires', 'La Plata'),
     },
   ],
   [
-    'ride-3',
+    'trip-3',
     {
-      id: 'ride-3',
+      id: 'trip-3',
       originCity: 'Buenos Aires',
       destinationCity: 'La Plata',
       departureAt: todayAt(10, 0).toISOString(),
-      seatPriceArsCents: buenosAiresLaPlataRideSeatPricesArsCents['ride-3'],
+      seatPriceArsCents: buenosAiresLaPlataTripSeatPricesArsCents['trip-3'],
       driverId: 'user-lucia',
       driverName: 'Lucía Herrera',
       driverInitials: 'LH',
@@ -975,13 +975,13 @@ export const demoRideDetails = new Map([
       duration: '68m',
       conditions: ['Música suave'],
       meetingPoint: 'Subte Linea D - Bulnes',
-      ...createDemoRideMapGeometry('Buenos Aires', 'La Plata'),
+      ...createDemoTripMapGeometry('Buenos Aires', 'La Plata'),
     },
   ],
   [
-    'ride-4',
+    'trip-4',
     {
-      id: 'ride-4',
+      id: 'trip-4',
       originCity: 'Buenos Aires',
       destinationCity: 'Santa Fe',
       departureAt: todayAt(14, 0).toISOString(),
@@ -1000,13 +1000,13 @@ export const demoRideDetails = new Map([
       duration: '5h 20m',
       conditions: ['Aire acondicionado', 'No fumar'],
       meetingPoint: 'Av. del Libertador y Cerrito',
-      ...createDemoRideMapGeometry('Buenos Aires', 'Santa Fe'),
+      ...createDemoTripMapGeometry('Buenos Aires', 'Santa Fe'),
     },
   ],
   [
-    'ride-5',
+    'trip-5',
     {
-      id: 'ride-5',
+      id: 'trip-5',
       originCity: 'Buenos Aires',
       destinationCity: 'Mar de Ajo',
       departureAt: todayAt(12, 0).toISOString(),
@@ -1025,17 +1025,17 @@ export const demoRideDetails = new Map([
       duration: '4h 30m',
       conditions: ['Musica suave', 'Una valija grande'],
       meetingPoint: 'Autopista Buenos Aires - La Plata peaje Dock Sud',
-      ...createDemoRideMapGeometry('Buenos Aires', 'Mar de Ajo'),
+      ...createDemoTripMapGeometry('Buenos Aires', 'Mar de Ajo'),
     },
   ],
   [
-    'ride-6',
+    'trip-6',
     {
-      id: 'ride-6',
+      id: 'trip-6',
       originCity: 'Buenos Aires',
       destinationCity: 'La Plata',
       departureAt: todayAt(16, 0).toISOString(),
-      seatPriceArsCents: buenosAiresLaPlataRideSeatPricesArsCents['ride-6'],
+      seatPriceArsCents: buenosAiresLaPlataTripSeatPricesArsCents['trip-6'],
       driverId: 'user-manuel',
       driverName: 'Manuel Belgrano',
       driverInitials: 'MB',
@@ -1050,13 +1050,13 @@ export const demoRideDetails = new Map([
       duration: '1h 5m',
       conditions: ['No fumar'],
       meetingPoint: 'Avenida 9 de Julio y San Juan',
-      ...createDemoRideMapGeometry('Buenos Aires', 'La Plata'),
+      ...createDemoTripMapGeometry('Buenos Aires', 'La Plata'),
     },
   ],
   [
-    'ride-7',
+    'trip-7',
     {
-      id: 'ride-7',
+      id: 'trip-7',
       originCity: 'Buenos Aires',
       destinationCity: 'Pinamar',
       departureAt: todayAt(18, 0).toISOString(),
@@ -1075,7 +1075,7 @@ export const demoRideDetails = new Map([
       duration: '4h 45m',
       conditions: ['No fumar', 'Parada corta en Chascomús'],
       meetingPoint: 'Puente Pueyrredón, autopista',
-      ...createDemoRideMapGeometry('Buenos Aires', 'Pinamar'),
+      ...createDemoTripMapGeometry('Buenos Aires', 'Pinamar'),
     },
   ],
 ]);
