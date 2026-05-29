@@ -88,10 +88,10 @@ export default function OfferMeetingPointScreen(): JSX.Element {
           showsVerticalScrollIndicator={false}
         >
           <OfferHeader
-            stepText={tDynamic('offer.stepOf', { step: 8, total: 9 })}
+            stepText={tDynamic('offer.stepOf', { step: 9, total: 10 })}
             onBackPress={() => router.back()}
           />
-          <OfferProgressBar step={8} total={9} />
+          <OfferProgressBar step={9} total={10} />
           <OfferTitleBlock
             title={tDynamic('offer.meetingPointQuestion')}
             subtitle={tDynamic('offer.meetingPointSubtitle')}

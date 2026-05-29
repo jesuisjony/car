@@ -32,10 +32,10 @@ export default function OfferOriginScreen(): JSX.Element {
       }
     >
       <OfferHeader
-        stepText={tDynamic('offer.stepOf', { step: 1, total: 9 })}
+        stepText={tDynamic('offer.stepOf', { step: 1, total: 10 })}
         onBackPress={() => router.back()}
       />
-      <OfferProgressBar step={1} total={9} />
+      <OfferProgressBar step={1} total={10} />
       <OfferTitleBlock
         title={tDynamic('offer.originQuestion')}
         subtitle={tDynamic('offer.originSubtitle')}

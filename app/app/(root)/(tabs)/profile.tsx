@@ -25,7 +25,7 @@ type ProfileActionRow = {
   label: string;
   value?: string;
   helper?: string;
-  iconName: 'bell' | 'chevronRight' | 'idCard' | 'luggage' | 'phone' | 'shieldCheck';
+  iconName: 'bell' | 'chevronRight' | 'idCard' | 'luggage' | 'phone' | 'settings' | 'shieldCheck';
   verified?: boolean;
   onPress: () => void;
 };
@@ -67,6 +67,26 @@ function formatLuggagePreference(
 
   const { small, medium, large } = preferences.defaultLuggageCapacity;
   return `${small} chica · ${medium} mediana · ${large} grande`;
+}
+
+function formatTripPreferenceSummary(
+  preferences:
+    | {
+        defaultTripPreferences: {
+          smoking: boolean;
+          children: boolean;
+          pets: boolean;
+        };
+      }
+    | null
+    | undefined,
+): string {
+  if (!preferences) {
+    return 'Sin preferencia';
+  }
+
+  const enabled = Object.values(preferences.defaultTripPreferences).filter(Boolean).length;
+  return `${enabled} permitidas · ${3 - enabled} desactivadas`;
 }
 
 export default function ProfileTab(): JSX.Element {
@@ -242,6 +262,13 @@ export default function ProfileTab(): JSX.Element {
             value={formatLuggagePreference(user?.driverPreferences)}
             helper="Para viajes como conductor"
             iconName="luggage"
+            onPress={() => router.push('/profile/luggage-preferences')}
+          />
+          <ActionRow
+            label="Preferencias de viaje"
+            value={formatTripPreferenceSummary(user?.driverPreferences)}
+            helper="Fumar, niños y mascotas"
+            iconName="settings"
             onPress={() => router.push('/profile/luggage-preferences')}
           />
         </ProfileBlock>

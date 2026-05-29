@@ -70,7 +70,7 @@ export default function OfferBaggageScreen(): JSX.Element {
 
   const handleContinue = (): void => {
     setStoredBaggage(baggage);
-    router.push('/offer/meeting-point');
+    router.push('/offer/trip-preferences');
   };
 
   return (
@@ -82,10 +82,10 @@ export default function OfferBaggageScreen(): JSX.Element {
         showsVerticalScrollIndicator={false}
       >
         <OfferHeader
-          stepText={tDynamic('offer.stepOf', { step: 7, total: 9 })}
+          stepText={tDynamic('offer.stepOf', { step: 7, total: 10 })}
           onBackPress={() => router.back()}
         />
-        <OfferProgressBar step={7} total={9} />
+        <OfferProgressBar step={7} total={10} />
         <OfferTitleBlock
           title={tDynamic('offer.baggageQuestion')}
           subtitle={tDynamic('offer.baggageSubtitle')}

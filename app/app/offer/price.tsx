@@ -122,10 +122,10 @@ export default function OfferPriceScreen(): JSX.Element {
         showsVerticalScrollIndicator={false}
       >
         <OfferHeader
-          stepText={tDynamic('offer.stepOf', { step: 6, total: 9 })}
+          stepText={tDynamic('offer.stepOf', { step: 6, total: 10 })}
           onBackPress={() => router.back()}
         />
-        <OfferProgressBar step={6} total={9} />
+        <OfferProgressBar step={6} total={10} />
         <OfferTitleBlock
           title={tDynamic('offer.priceQuestion')}
           subtitle={tDynamic('offer.priceSubtitle')}

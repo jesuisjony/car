@@ -28,6 +28,7 @@ const OFFER_STEP_TO_ROUTE: Record<string, Href<string>> = {
   'meeting-point': '/offer/meeting-point',
   seats: '/offer/seats',
   baggage: '/offer/baggage',
+  'trip-preferences': '/offer/trip-preferences',
   price: '/offer/price',
   'payment-method-sheet': '/offer/payment-method-sheet',
   'add-card-sheet': '/offer/add-card-sheet',

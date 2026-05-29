@@ -3,6 +3,7 @@ import type { ExpoConfig } from 'expo/config';
 const appScheme = process.env.EXPO_PUBLIC_APP_SCHEME?.trim() || 'car';
 const iosBundleIdentifier = process.env.IOS_BUNDLE_IDENTIFIER?.trim() || 'com.edyhvh.car';
 const androidPackage = process.env.ANDROID_PACKAGE?.trim() || 'com.edyhvh.car';
+const googleMapsAndroidApiKey = process.env.GOOGLE_MAPS_ANDROID_API_KEY?.trim();
 const enableAppleSignIn = process.env.IOS_ENABLE_APPLE_SIGN_IN?.trim().toLowerCase() === 'true';
 const iosEntitlements = enableAppleSignIn
   ? {
@@ -34,6 +35,15 @@ const config: ExpoConfig = {
   },
   android: {
     package: androidPackage,
+    ...(googleMapsAndroidApiKey
+      ? {
+          config: {
+            googleMaps: {
+              apiKey: googleMapsAndroidApiKey,
+            },
+          },
+        }
+      : {}),
   },
   experiments: {
     typedRoutes: false,
@@ -62,6 +72,7 @@ const config: ExpoConfig = {
   extra: {
     apiUrl: process.env.EXPO_PUBLIC_API_URL,
     osmStyleUrl: process.env.EXPO_PUBLIC_OSM_STYLE_URL,
+    googleMapsAndroidApiKeyConfigured: Boolean(googleMapsAndroidApiKey),
   },
 };
 

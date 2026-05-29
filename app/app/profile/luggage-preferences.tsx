@@ -2,14 +2,27 @@ import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import type { TripPreferences } from '@car/shared';
 
 import { AppHeader } from '../../src/components/AppHeader';
 import { useQueryClient } from '@tanstack/react-query';
 
 import { apiRequest } from '../../src/lib/api';
 import { useCurrentUser } from '../../src/lib/user';
+import {
+  TripPreferenceIcon,
+  tripPreferenceItems,
+  type TripPreferenceKey,
+} from '../../src/components/TripPreferenceIcons';
+import { tDynamic } from '../../src/i18n';
 
 type LuggageSize = 'small' | 'medium' | 'large';
+
+const defaultTripPreferences: TripPreferences = {
+  smoking: true,
+  children: true,
+  pets: true,
+};
 
 export default function ProfileLuggagePreferencesScreen(): JSX.Element {
   const router = useRouter();
@@ -20,6 +33,7 @@ export default function ProfileLuggagePreferencesScreen(): JSX.Element {
   const [small, setSmall] = useState(0);
   const [medium, setMedium] = useState(0);
   const [large, setLarge] = useState(0);
+  const [tripPreferences, setTripPreferences] = useState<TripPreferences>(defaultTripPreferences);
   const [isSaving, setIsSaving] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -31,6 +45,7 @@ export default function ProfileLuggagePreferencesScreen(): JSX.Element {
     setSmall(user.driverPreferences.defaultLuggageCapacity.small);
     setMedium(user.driverPreferences.defaultLuggageCapacity.medium);
     setLarge(user.driverPreferences.defaultLuggageCapacity.large);
+    setTripPreferences(user.driverPreferences.defaultTripPreferences ?? defaultTripPreferences);
   }, [user]);
 
   const changeCount = (size: LuggageSize, delta: number): void => {
@@ -47,6 +62,13 @@ export default function ProfileLuggagePreferencesScreen(): JSX.Element {
     setLarge((current) => Math.max(0, Math.min(20, current + delta)));
   };
 
+  const togglePreference = (key: TripPreferenceKey): void => {
+    setTripPreferences((current) => ({
+      ...current,
+      [key]: !current[key],
+    }));
+  };
+
   const savePreferences = async (): Promise<void> => {
     setIsSaving(true);
     setErrorMessage(null);
@@ -60,6 +82,7 @@ export default function ProfileLuggagePreferencesScreen(): JSX.Element {
             medium,
             large,
           },
+          defaultTripPreferences: tripPreferences,
         }),
       });
 
@@ -124,6 +147,74 @@ export default function ProfileLuggagePreferencesScreen(): JSX.Element {
             onDecrease={() => changeCount('large', -1)}
             onIncrease={() => changeCount('large', 1)}
           />
+        </View>
+
+        <View
+          className="rounded-2xl border border-gray-200 dark:border-dark-border bg-white dark:bg-dark-surface p-4"
+          style={{ gap: 14 }}
+        >
+          <View style={{ gap: 4 }}>
+            <Text
+              className="text-base font-black text-primary-600 dark:text-dark-primary"
+              style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
+            >
+              {tDynamic('tripPreferences.title')}
+            </Text>
+            <Text
+              className="text-small text-gray-600 dark:text-dark-secondary"
+              style={{ fontFamily: 'PlusJakartaSans-Regular', lineHeight: 18 }}
+            >
+              {tDynamic('profile.tripPreferencesHelper')}
+            </Text>
+          </View>
+
+          {tripPreferenceItems.map((item) => {
+            const allowed = tripPreferences[item.key];
+
+            return (
+              <Pressable
+                key={item.key}
+                accessibilityRole="switch"
+                accessibilityState={{ checked: allowed }}
+                onPress={() => togglePreference(item.key)}
+                className="flex-row items-center rounded-2xl border border-gray-100 bg-cream-50 p-3 dark:border-dark-border dark:bg-dark-muted"
+                style={{ gap: 12 }}
+              >
+                <TripPreferenceIcon
+                  iconName={item.iconName}
+                  allowed={allowed}
+                  color="#193126"
+                  disabledColor="#8A8A8A"
+                  backgroundColor="#F4EFE4"
+                  borderColor="#E8DDCB"
+                  size={42}
+                />
+                <View style={{ flex: 1, gap: 3 }}>
+                  <Text
+                    className="text-base font-black text-primary-600 dark:text-dark-primary"
+                    style={{
+                      fontFamily: 'PlusJakartaSans-Black',
+                      fontVariationSettings: "'wght' 900",
+                    }}
+                  >
+                    {tDynamic(item.labelKey)}
+                  </Text>
+                  <Text
+                    className="text-small text-gray-600 dark:text-dark-secondary"
+                    style={{ fontFamily: 'PlusJakartaSans-Regular', lineHeight: 18 }}
+                  >
+                    {tDynamic(item.descriptionKey)}
+                  </Text>
+                </View>
+                <Text
+                  className="text-xs font-black uppercase text-gray-500 dark:text-dark-tertiary"
+                  style={{ fontFamily: 'PlusJakartaSans-Black' }}
+                >
+                  {tDynamic(allowed ? 'tripPreferences.allowed' : 'tripPreferences.notAllowed')}
+                </Text>
+              </Pressable>
+            );
+          })}
         </View>
 
         {errorMessage ? (

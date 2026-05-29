@@ -32,10 +32,10 @@ export default function OfferDestinationScreen(): JSX.Element {
       }
     >
       <OfferHeader
-        stepText={tDynamic('offer.stepOf', { step: 2, total: 9 })}
+        stepText={tDynamic('offer.stepOf', { step: 2, total: 10 })}
         onBackPress={() => router.back()}
       />
-      <OfferProgressBar step={2} total={9} />
+      <OfferProgressBar step={2} total={10} />
       <OfferTitleBlock
         title={tDynamic('offer.destinationQuestion')}
         subtitle={tDynamic('offer.destinationSubtitle')}
