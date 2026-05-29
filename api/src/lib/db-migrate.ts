@@ -28,6 +28,10 @@ async function getAppliedMigrationHashes(): Promise<Set<string>> {
   return new Set(rows.map((row) => row.hash));
 }
 
+function shouldRunBeforeMigrationTransaction(statement: string): boolean {
+  return /\bALTER\s+TYPE\b[\s\S]*\bADD\s+VALUE\b/i.test(statement);
+}
+
 /**
  * Drizzle's built-in migrate() only runs files newer than MAX(created_at).
  * If later migrations were recorded out of order, earlier SQL never runs.
@@ -42,11 +46,21 @@ async function applyPendingMigrationsByHash(): Promise<void> {
       continue;
     }
 
+    for (const statement of migration.sql) {
+      const trimmed = statement.trim();
+
+      if (!trimmed || !shouldRunBeforeMigrationTransaction(trimmed)) {
+        continue;
+      }
+
+      await sql.unsafe(trimmed);
+    }
+
     await sql.begin(async (tx) => {
       for (const statement of migration.sql) {
         const trimmed = statement.trim();
 
-        if (!trimmed) {
+        if (!trimmed || shouldRunBeforeMigrationTransaction(trimmed)) {
           continue;
         }
 

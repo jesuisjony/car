@@ -16,6 +16,11 @@ describe('users routes', () => {
             medium: number;
             large: number;
           };
+          defaultTripPreferences: {
+            smoking: boolean;
+            children: boolean;
+            pets: boolean;
+          };
         } | null;
       };
     };
@@ -27,6 +32,11 @@ describe('users routes', () => {
       small: 2,
       medium: 2,
       large: 2,
+    });
+    expect(payload.user.driverPreferences?.defaultTripPreferences).toEqual({
+      smoking: false,
+      children: true,
+      pets: false,
     });
   });
 

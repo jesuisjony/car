@@ -6,6 +6,7 @@ import {
   type LatLng,
   type LuggageCapacity,
   type RidePublishInput,
+  type TripPreferences,
   type VehicleSummary,
 } from '@car/shared';
 
@@ -15,8 +16,8 @@ import { auth } from '../auth/better-auth';
 import { normalizeSearchText } from '../trips/search-text';
 import { computeCanDrive } from '../verification/service';
 import { decodePolyline } from '../trips/route-geometry';
-import { getOsrmRoute } from '../trips/routing.service';
-import { rides, tripParticipants, trips } from '../../db/schema';
+import { getOsrmRoute, getTrafficAwareRouteMetrics } from '../trips/routing.service';
+import { driverPreferences, rides, tripParticipants, trips } from '../../db/schema';
 import {
   createDemoRideMapGeometry,
   createRouteLineStringWkt,
@@ -137,6 +138,12 @@ const luggageCapacityType = t.Object({
   large: t.Number({ minimum: 0, maximum: 20 }),
 });
 
+const tripPreferencesType = t.Object({
+  smoking: t.Boolean(),
+  children: t.Boolean(),
+  pets: t.Boolean(),
+});
+
 type SessionUser = {
   id: string;
   email?: string | null;
@@ -151,6 +158,7 @@ type RideItem = {
   departureAt: string;
   seatPriceArsCents: number;
   luggageCapacity: LuggageCapacity;
+  tripPreferences: TripPreferences;
   availableSeats: number;
   destinationCoords: LatLng;
   originCoords: LatLng;
@@ -160,6 +168,7 @@ type RideItem = {
   driverInitials?: string;
   driverRating?: number;
   vehicle?: VehicleSummary;
+  duration?: string;
 };
 
 type PersistedRideRow = {
@@ -171,6 +180,9 @@ type PersistedRideRow = {
   luggageSmallCount: number;
   luggageMediumCount: number;
   luggageLargeCount: number;
+  smokingAllowed: boolean;
+  childrenAllowed: boolean;
+  petsAllowed: boolean;
   availableSeats: number;
   destinationLatitude: number;
   destinationLongitude: number;
@@ -179,6 +191,7 @@ type PersistedRideRow = {
   driverId: string;
   driverName: string;
   driverInitials: string;
+  routeDurationSeconds: number | null;
 };
 
 async function resolveSessionUser(request: Request): Promise<SessionUser | null> {
@@ -236,6 +249,45 @@ function calculateApproxRouteMetrics(
   };
 }
 
+function formatDuration(seconds: number): string {
+  const totalMinutes = Math.max(1, Math.round(seconds / 60));
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
+
+  if (hours === 0) {
+    return `${minutes} min`;
+  }
+
+  if (minutes === 0) {
+    return `${hours} h`;
+  }
+
+  return `${hours} h ${minutes} min`;
+}
+
+const fallbackDemoRideDurationByDestination: Record<string, string> = {
+  'La Plata': '1 h 5 min',
+  Pinamar: '4 h 45 min',
+  Pilar: '50 min',
+  'Mar del Plata': '5 h',
+  'Mar de Ajo': '4 h 30 min',
+  Rosario: '4 h',
+  'Santa Fe': '5 h 30 min',
+};
+
+function getDemoRideDuration(ride: {
+  id: string;
+  destinationCity: string;
+  duration?: string;
+}): string {
+  return (
+    ride.duration ??
+    demoRideDetails.get(ride.id)?.duration ??
+    fallbackDemoRideDurationByDestination[ride.destinationCity] ??
+    '1 h'
+  );
+}
+
 function mapPersistedRideRow(row: PersistedRideRow): RideItem {
   const originCoords = {
     latitude: Number(row.originLatitude),
@@ -245,6 +297,8 @@ function mapPersistedRideRow(row: PersistedRideRow): RideItem {
     latitude: Number(row.destinationLatitude),
     longitude: Number(row.destinationLongitude),
   };
+  const fallbackRouteMetrics = calculateApproxRouteMetrics(originCoords, destinationCoords);
+  const routeDurationSeconds = row.routeDurationSeconds ?? fallbackRouteMetrics.durationSeconds;
 
   return {
     id: row.id,
@@ -257,6 +311,11 @@ function mapPersistedRideRow(row: PersistedRideRow): RideItem {
       medium: row.luggageMediumCount,
       large: row.luggageLargeCount,
     },
+    tripPreferences: {
+      smoking: row.smokingAllowed,
+      children: row.childrenAllowed,
+      pets: row.petsAllowed,
+    },
     availableSeats: row.availableSeats,
     destinationCoords,
     originCoords,
@@ -264,6 +323,7 @@ function mapPersistedRideRow(row: PersistedRideRow): RideItem {
     driverName: row.driverName,
     driverInitials: row.driverInitials?.toUpperCase(),
     vehicle: resolveDemoRideVehicle(row.driverId),
+    duration: formatDuration(routeDurationSeconds),
     routeCoordinates: createDemoRideMapGeometry(row.originCity, row.destinationCity)
       .routeCoordinates,
   };
@@ -289,6 +349,9 @@ async function listPersistedRides(input: {
       r.luggage_small_count AS "luggageSmallCount",
       r.luggage_medium_count AS "luggageMediumCount",
       r.luggage_large_count AS "luggageLargeCount",
+      r.smoking_allowed AS "smokingAllowed",
+      r.children_allowed AS "childrenAllowed",
+      r.pets_allowed AS "petsAllowed",
       r.available_seats AS "availableSeats",
       ST_Y(r.destination_geom::geometry) AS "destinationLatitude",
       ST_X(r.destination_geom::geometry) AS "destinationLongitude",
@@ -296,11 +359,17 @@ async function listPersistedRides(input: {
       ST_X(r.origin_geom::geometry) AS "originLongitude",
       u.id::text AS "driverId",
       u.full_name AS "driverName",
-      LEFT(u.full_name, 2) AS "driverInitials"
+      LEFT(u.full_name, 2) AS "driverInitials",
+      t.route_duration_seconds AS "routeDurationSeconds"
     FROM rides r
     LEFT JOIN users u ON u.id = r.driver_user_id
+    LEFT JOIN trips t ON t.driver_user_id = r.driver_user_id
+      AND t.departure_at = r.departure_at
+      AND t.pickup_point_name = r.origin_city
+      AND t.dropoff_point_name = r.destination_city
     WHERE (${originFilter}::text IS NULL OR lower(r.origin_city) LIKE ${originFilter})
       AND (${destinationFilter}::text IS NULL OR lower(r.destination_city) LIKE ${destinationFilter})
+      AND r.available_seats > 0
     ORDER BY r.departure_at ASC
     LIMIT ${input.limit ?? 50}
   `;
@@ -323,6 +392,9 @@ async function getPersistedRide(id: string): Promise<RideItem | null> {
       r.luggage_small_count AS "luggageSmallCount",
       r.luggage_medium_count AS "luggageMediumCount",
       r.luggage_large_count AS "luggageLargeCount",
+      r.smoking_allowed AS "smokingAllowed",
+      r.children_allowed AS "childrenAllowed",
+      r.pets_allowed AS "petsAllowed",
       r.available_seats AS "availableSeats",
       ST_Y(r.destination_geom::geometry) AS "destinationLatitude",
       ST_X(r.destination_geom::geometry) AS "destinationLongitude",
@@ -330,9 +402,14 @@ async function getPersistedRide(id: string): Promise<RideItem | null> {
       ST_X(r.origin_geom::geometry) AS "originLongitude",
       u.id::text AS "driverId",
       u.full_name AS "driverName",
-      LEFT(u.full_name, 2) AS "driverInitials"
+      LEFT(u.full_name, 2) AS "driverInitials",
+      t.route_duration_seconds AS "routeDurationSeconds"
     FROM rides r
     LEFT JOIN users u ON u.id = r.driver_user_id
+    LEFT JOIN trips t ON t.driver_user_id = r.driver_user_id
+      AND t.departure_at = r.departure_at
+      AND t.pickup_point_name = r.origin_city
+      AND t.dropoff_point_name = r.destination_city
     WHERE r.id = ${id}::uuid
     LIMIT 1
   `;
@@ -348,6 +425,10 @@ function matchesRideCityFilter(city: string, query: string | undefined): boolean
   }
 
   return normalizeSearchText(city).includes(normalizedQuery);
+}
+
+function hasAvailableRideSeats(ride: { availableSeats: number }): boolean {
+  return ride.availableSeats > 0;
 }
 
 function calculateDistanceMeters(
@@ -383,6 +464,7 @@ function buildNearbyRideItemsFromDemo(input: {
   };
 
   return demoRides
+    .filter(hasAvailableRideSeats)
     .map((ride) => {
       const originCoords =
         ride.originCoords ??
@@ -399,6 +481,7 @@ function buildNearbyRideItemsFromDemo(input: {
         departureAt: ride.departureAt,
         seatPriceArsCents: ride.seatPriceArsCents,
         luggageCapacity: ride.luggageCapacity,
+        tripPreferences: ride.tripPreferences,
         distanceMeters,
         availableSeats: ride.availableSeats,
         destinationCoords,
@@ -407,6 +490,7 @@ function buildNearbyRideItemsFromDemo(input: {
         driverName: ride.driverName,
         driverInitials: ride.driverInitials?.toUpperCase(),
         vehicle: ride.vehicle ?? resolveDemoRideVehicle(ride.driverId),
+        duration: getDemoRideDuration(ride),
       };
     })
     .filter((ride) => ride.distanceMeters <= input.radiusMeters)
@@ -424,6 +508,7 @@ function appendDemoRides(input: {
   const demoItems = demoRides
     .filter(
       (ride) =>
+        hasAvailableRideSeats(ride) &&
         matchesRideCityFilter(ride.originCity, input.origin) &&
         matchesRideCityFilter(ride.destinationCity, input.destination) &&
         !seenIds.has(ride.id),
@@ -431,6 +516,7 @@ function appendDemoRides(input: {
     .map((ride) => ({
       ...ride,
       vehicle: ride.vehicle ?? resolveDemoRideVehicle(ride.driverId),
+      duration: getDemoRideDuration(ride),
       routeCoordinates:
         getCachedRouteCoordinates(ride.originCity, ride.destinationCity) ?? ride.routeCoordinates,
     }));
@@ -444,6 +530,7 @@ export const ridesRoutes = new Elysia({ prefix: '/rides' })
     async ({ query }) => {
       const filtered = demoRides.filter(
         (ride) =>
+          hasAvailableRideSeats(ride) &&
           matchesRideCityFilter(ride.originCity, query.origin) &&
           matchesRideCityFilter(ride.destinationCity, query.destination),
       );
@@ -464,6 +551,7 @@ export const ridesRoutes = new Elysia({ prefix: '/rides' })
         items = filtered.map((ride) => ({
           ...ride,
           vehicle: ride.vehicle ?? resolveDemoRideVehicle(ride.driverId),
+          duration: getDemoRideDuration(ride),
           routeCoordinates:
             getCachedRouteCoordinates(ride.originCity, ride.destinationCity) ??
             ride.routeCoordinates,
@@ -563,6 +651,9 @@ export const ridesRoutes = new Elysia({ prefix: '/rides' })
             luggageSmallCount: number;
             luggageMediumCount: number;
             luggageLargeCount: number;
+            smokingAllowed: boolean;
+            childrenAllowed: boolean;
+            petsAllowed: boolean;
             availableSeats: number;
             distanceMeters: number;
             destinationLatitude: number;
@@ -583,6 +674,9 @@ export const ridesRoutes = new Elysia({ prefix: '/rides' })
             r.luggage_small_count AS "luggageSmallCount",
             r.luggage_medium_count AS "luggageMediumCount",
             r.luggage_large_count AS "luggageLargeCount",
+            r.smoking_allowed AS "smokingAllowed",
+            r.children_allowed AS "childrenAllowed",
+            r.pets_allowed AS "petsAllowed",
             r.available_seats AS "availableSeats",
             ST_Distance(
               r.origin_geom,
@@ -602,6 +696,7 @@ export const ridesRoutes = new Elysia({ prefix: '/rides' })
             ST_SetSRID(ST_MakePoint(${longitude}, ${latitude}), 4326)::geography,
             ${radiusMeters}
           )
+            AND r.available_seats > 0
           ORDER BY "distanceMeters" ASC
           LIMIT ${maxResults}
         `;
@@ -616,6 +711,11 @@ export const ridesRoutes = new Elysia({ prefix: '/rides' })
             small: ride.luggageSmallCount,
             medium: ride.luggageMediumCount,
             large: ride.luggageLargeCount,
+          },
+          tripPreferences: {
+            smoking: ride.smokingAllowed,
+            children: ride.childrenAllowed,
+            pets: ride.petsAllowed,
           },
           distanceMeters: ride.distanceMeters,
           availableSeats: ride.availableSeats,
@@ -699,11 +799,16 @@ export const ridesRoutes = new Elysia({ prefix: '/rides' })
       const payload = ridePublishSchema.parse(body) as RidePublishInput;
       const driverDisplay = resolveDriverDisplay(actorUser);
       const geometry = createDemoRideMapGeometry(payload.originCity, payload.destinationCity);
-      const routeMetrics = calculateApproxRouteMetrics(
+      const departureAt = new Date(payload.departureAt);
+      const fallbackRouteMetrics = calculateApproxRouteMetrics(
         geometry.originCoords,
         geometry.destinationCoords,
       );
-      const departureAt = new Date(payload.departureAt);
+      const routeMetrics = await getTrafficAwareRouteMetrics({
+        origin: geometry.originCoords,
+        destination: geometry.destinationCoords,
+        departureAt,
+      }).catch(() => fallbackRouteMetrics);
 
       const { insertedRide, insertedTrip } = await db.transaction(async (tx) => {
         const [rideRow] = await tx
@@ -719,6 +824,9 @@ export const ridesRoutes = new Elysia({ prefix: '/rides' })
             luggageSmallCount: payload.luggageCapacity.small,
             luggageMediumCount: payload.luggageCapacity.medium,
             luggageLargeCount: payload.luggageCapacity.large,
+            smokingAllowed: payload.tripPreferences.smoking,
+            childrenAllowed: payload.tripPreferences.children,
+            petsAllowed: payload.tripPreferences.pets,
             seatPriceArsCents: payload.seatPriceArsCents,
           })
           .returning({ id: rides.id });
@@ -759,6 +867,31 @@ export const ridesRoutes = new Elysia({ prefix: '/rides' })
           confirmedAt: new Date(),
         });
 
+        await tx
+          .insert(driverPreferences)
+          .values({
+            userId: actorUser.id,
+            defaultLuggageSmallCount: payload.luggageCapacity.small,
+            defaultLuggageMediumCount: payload.luggageCapacity.medium,
+            defaultLuggageLargeCount: payload.luggageCapacity.large,
+            defaultSmokingAllowed: payload.tripPreferences.smoking,
+            defaultChildrenAllowed: payload.tripPreferences.children,
+            defaultPetsAllowed: payload.tripPreferences.pets,
+            updatedAt: new Date(),
+          })
+          .onConflictDoUpdate({
+            target: driverPreferences.userId,
+            set: {
+              defaultLuggageSmallCount: payload.luggageCapacity.small,
+              defaultLuggageMediumCount: payload.luggageCapacity.medium,
+              defaultLuggageLargeCount: payload.luggageCapacity.large,
+              defaultSmokingAllowed: payload.tripPreferences.smoking,
+              defaultChildrenAllowed: payload.tripPreferences.children,
+              defaultPetsAllowed: payload.tripPreferences.pets,
+              updatedAt: new Date(),
+            },
+          });
+
         return {
           insertedRide: rideRow,
           insertedTrip: tripRow,
@@ -773,6 +906,7 @@ export const ridesRoutes = new Elysia({ prefix: '/rides' })
         departureAt: departureAt.toISOString(),
         availableSeats: payload.availableSeats,
         luggageCapacity: payload.luggageCapacity,
+        tripPreferences: payload.tripPreferences,
         seatPriceArsCents: payload.seatPriceArsCents,
         ...driverDisplay,
         ...geometry,
@@ -789,6 +923,9 @@ export const ridesRoutes = new Elysia({ prefix: '/rides' })
           luggageSmallCount: ride.luggageCapacity.small,
           luggageMediumCount: ride.luggageCapacity.medium,
           luggageLargeCount: ride.luggageCapacity.large,
+          smokingAllowed: ride.tripPreferences.smoking,
+          childrenAllowed: ride.tripPreferences.children,
+          petsAllowed: ride.tripPreferences.pets,
           seatPriceArsCents: ride.seatPriceArsCents,
         },
       });
@@ -810,6 +947,7 @@ export const ridesRoutes = new Elysia({ prefix: '/rides' })
         seatPriceArsCents: t.Number({ minimum: 1 }),
         availableSeats: t.Number({ minimum: 1, maximum: 8 }),
         luggageCapacity: luggageCapacityType,
+        tripPreferences: t.Optional(tripPreferencesType),
       }),
     },
   );

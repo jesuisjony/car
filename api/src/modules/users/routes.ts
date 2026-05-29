@@ -63,6 +63,12 @@ const luggageCapacityType = t.Object({
   large: t.Number({ minimum: 0, maximum: 20 }),
 });
 
+const tripPreferencesType = t.Object({
+  smoking: t.Boolean(),
+  children: t.Boolean(),
+  pets: t.Boolean(),
+});
+
 function buildVerificationItem(input: {
   key: VerificationItem['key'];
   label: string;
@@ -175,6 +181,9 @@ async function getPersistedDriverPreferences(userId: string) {
       small: driverPreferencesTable.defaultLuggageSmallCount,
       medium: driverPreferencesTable.defaultLuggageMediumCount,
       large: driverPreferencesTable.defaultLuggageLargeCount,
+      smoking: driverPreferencesTable.defaultSmokingAllowed,
+      children: driverPreferencesTable.defaultChildrenAllowed,
+      pets: driverPreferencesTable.defaultPetsAllowed,
       updatedAt: driverPreferencesTable.updatedAt,
     })
     .from(driverPreferencesTable)
@@ -192,6 +201,11 @@ async function getPersistedDriverPreferences(userId: string) {
       small: preferences.small,
       medium: preferences.medium,
       large: preferences.large,
+    },
+    defaultTripPreferences: {
+      smoking: preferences.smoking,
+      children: preferences.children,
+      pets: preferences.pets,
     },
     updatedAt: preferences.updatedAt.toISOString(),
   };
@@ -547,9 +561,19 @@ export const usersRoutes = new Elysia({ prefix: '/users' })
       }
 
       const driverPreferencesKey = resolveDriverPreferencesKey(sessionUser.id, sessionUser.email);
+      const existingDriverPreferences = isUuid(sessionUser.id)
+        ? await getPersistedDriverPreferences(sessionUser.id)
+        : (driverPreferencesByUserId.get(driverPreferencesKey) ?? null);
+      const defaultTripPreferences = body.defaultTripPreferences ??
+        existingDriverPreferences?.defaultTripPreferences ?? {
+          smoking: true,
+          children: true,
+          pets: true,
+        };
 
       const savedDriverPreferences = {
         defaultLuggageCapacity: body.defaultLuggageCapacity,
+        defaultTripPreferences,
         updatedAt: new Date().toISOString(),
       };
 
@@ -563,6 +587,9 @@ export const usersRoutes = new Elysia({ prefix: '/users' })
             defaultLuggageSmallCount: body.defaultLuggageCapacity.small,
             defaultLuggageMediumCount: body.defaultLuggageCapacity.medium,
             defaultLuggageLargeCount: body.defaultLuggageCapacity.large,
+            defaultSmokingAllowed: defaultTripPreferences.smoking,
+            defaultChildrenAllowed: defaultTripPreferences.children,
+            defaultPetsAllowed: defaultTripPreferences.pets,
             updatedAt: now,
           })
           .onConflictDoUpdate({
@@ -571,6 +598,9 @@ export const usersRoutes = new Elysia({ prefix: '/users' })
               defaultLuggageSmallCount: body.defaultLuggageCapacity.small,
               defaultLuggageMediumCount: body.defaultLuggageCapacity.medium,
               defaultLuggageLargeCount: body.defaultLuggageCapacity.large,
+              defaultSmokingAllowed: defaultTripPreferences.smoking,
+              defaultChildrenAllowed: defaultTripPreferences.children,
+              defaultPetsAllowed: defaultTripPreferences.pets,
               updatedAt: now,
             },
           });
@@ -583,6 +613,7 @@ export const usersRoutes = new Elysia({ prefix: '/users' })
     {
       body: t.Object({
         defaultLuggageCapacity: luggageCapacityType,
+        defaultTripPreferences: t.Optional(tripPreferencesType),
       }),
     },
   )

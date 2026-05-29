@@ -12,7 +12,7 @@ import {
   TripDropoffAddressServiceError,
 } from './dropoff-address.service';
 import { routeGeometryFromPolyline } from './route-geometry';
-import { calculateDetour, getOsrmRoute } from './routing.service';
+import { calculateDetour, getOsrmRoute, getTrafficAwareRouteMetrics } from './routing.service';
 import {
   getTripReviewEligibility,
   submitTripReview,
@@ -388,6 +388,17 @@ export const tripsRoutes = new Elysia({ prefix: '/trips' })
           longitude: payload.dropoffPointLongitude,
         },
       ]);
+      const trafficAwareMetrics = await getTrafficAwareRouteMetrics({
+        origin: {
+          latitude: payload.pickupPointLatitude,
+          longitude: payload.pickupPointLongitude,
+        },
+        destination: {
+          latitude: payload.dropoffPointLatitude,
+          longitude: payload.dropoffPointLongitude,
+        },
+        departureAt: payload.departureAt,
+      }).catch(() => routedTrip);
 
       const routeGeom = routeGeometryFromPolyline(routedTrip.polyline);
       const [trip] = await db
@@ -412,8 +423,8 @@ export const tripsRoutes = new Elysia({ prefix: '/trips' })
           },
           routeGeom,
           routePolyline: routedTrip.polyline,
-          routeDistanceMeters: routedTrip.distanceMeters,
-          routeDurationSeconds: routedTrip.durationSeconds,
+          routeDistanceMeters: trafficAwareMetrics.distanceMeters,
+          routeDurationSeconds: trafficAwareMetrics.durationSeconds,
           departureAt: payload.departureAt,
           availableSeats: payload.availableSeats,
           seatPriceArsCents: payload.seatPriceArsCents,
