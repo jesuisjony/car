@@ -104,7 +104,7 @@ Paper mapping:
 - `02f · ID · Selfie` -> `onboarding/id-selfie.tsx`
 - `02 · Home · Verificación pendiente` -> home/banner state, not a standalone route by default
 
-### Offer a Ride
+### Offer a Trip
 
 This is a dedicated driver flow and should not live inside the request route set.
 
@@ -237,7 +237,7 @@ These overlays should be implemented once and opened from multiple flows:
 
 - `04i2 · Solicitar · Pago fallido sheet`
 - `04i3 · Solicitar · Pago procesado sheet`
-- any equivalent payment result sheet from Offer a Ride
+- any equivalent payment result sheet from Offer a Trip
 - message action sheet
 - shared location selection sheets if they are truly overlays in Paper
 
@@ -273,7 +273,7 @@ locked enough to code against:
 1. Public entry goes through Request a Trip before auth.
 2. Account completion hands off to onboarding verification.
 3. Onboarding progress must be resumable.
-4. Offer a Ride is a distinct driver flow.
+4. Offer a Trip is a distinct driver flow.
 5. Payment result sheets are shared overlays, not duplicated routes.
 6. Waitlist remains separate in `web`.
 

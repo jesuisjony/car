@@ -172,7 +172,7 @@ structure. It should be refined after the UX question pass for each page.
 | ---------------------------- | ------- | ------------------------------------------------------- |
 | `01 · Entry & Account`       | `app`   | `app/app/(auth)/...`                                    |
 | `02 · Identity Verification` | `app`   | `app/app/(root)/verification/...`                       |
-| `03 · Offer a Ride`          | `app`   | `app/app/(root)/offer/...`                              |
+| `03 · Offer a Trip`          | `app`   | `app/app/(root)/offer/...`                              |
 | `04 · Request a Trip`        | `app`   | `app/app/(root)/request/...`                            |
 | `05 · Trips & History`       | `app`   | `app/app/(root)/(tabs)/trips` plus nested detail routes |
 | `06 · Payment Methods`       | `app`   | `app/app/(root)/payments/...`                           |

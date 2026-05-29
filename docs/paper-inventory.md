@@ -18,7 +18,7 @@
   - 02d · ID · Frente
   - 02e · ID · Dorso
   - 02f · ID · Selfie
-- 03 · Offer a Ride
+- 03 · Offer a Trip
   - 03 · Inicio conductor
   - 03a · Licencia · Frente
   - 03b · Licencia · Dorso

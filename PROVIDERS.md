@@ -470,7 +470,7 @@ Status in codebase: active integration across API (`posthog-node`), app (`postho
   - Logs: 50GB/month
   - Session replay: 5K recordings/month
 - Current implementation keeps session replay and logs disabled by default to control cost and privacy scope.
-- `busTrips` is the only PostHog rollout control. Rides, KYC, and payments should emit analytics
+- `busTrips` is the only PostHog rollout control. Trips, KYC, and payments should emit analytics
   without being gated by PostHog feature flags.
 - API, app, and web events include an `environment` property so dashboards can filter development
   traffic away from production traffic in the same PostHog project.
@@ -479,7 +479,7 @@ Status in codebase: active integration across API (`posthog-node`), app (`postho
 
 ### Verification checklist
 
-1. API emits events for auth, rides, payments, and verification flows.
+1. API emits events for auth, trips, payments, and verification flows.
 2. App emits sign-in and request-failure events and tracks screens.
 3. Web emits waitlist form events; only `busTrips` boolean flag is evaluated in API/app/web with safe defaults.
 4. Feature flags resolve in API/app/web with safe defaults when unavailable.
