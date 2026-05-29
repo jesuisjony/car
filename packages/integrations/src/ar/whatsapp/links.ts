@@ -1,12 +1,12 @@
-type RideWhatsAppContext = {
-  rideId: string;
+type TripWhatsAppContext = {
+  tripId: string;
   originCity: string;
   destinationCity: string;
 };
 
-export function buildWhatsAppRideLink(phone: string, context: RideWhatsAppContext): string {
+export function buildWhatsAppTripLink(phone: string, context: TripWhatsAppContext): string {
   const message = encodeURIComponent(
-    `Hi! I am contacting you about ride ${context.rideId} from ${context.originCity} to ${context.destinationCity}.`,
+    `Hi! I am contacting you about trip ${context.tripId} from ${context.originCity} to ${context.destinationCity}.`,
   );
   return `https://wa.me/${phone}?text=${message}`;
 }
