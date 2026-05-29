@@ -24,7 +24,7 @@ test.describe('profile journeys', () => {
 
     await page.getByText('Explorar').click();
 
-    await expect(page).toHaveURL(/\/request\/rides/);
-    await expect(page.getByTestId('rides-screen-title')).toBeVisible();
+    await expect(page).toHaveURL(/\/request\/results/);
+    await expect(page.getByText('RESULTADOS')).toBeVisible();
   });
 });

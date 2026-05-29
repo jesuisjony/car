@@ -542,10 +542,10 @@ Feature flag operations:
 - List code-defined flags and example commands: `bun run flags:list`
 - Check whether code-defined flags are active, partially rolled out, or inactive in PostHog:
   `bun run flags:status`
-- Enable a flag for everyone: `bun run flags:enable freeDriverRidePosting`
+- Enable a flag for everyone: `bun run flags:enable freeDriverTripPosting`
 - Enable a flag for selected user IDs only:
-  `bun run flags:add-users freeDriverRidePosting user_123 user_456`
-- Disable a flag: `bun run flags:disable freeDriverRidePosting`
+  `bun run flags:add-users freeDriverTripPosting user_123 user_456`
+- Disable a flag: `bun run flags:disable freeDriverTripPosting`
 
 ### Marketing web
 
@@ -593,7 +593,7 @@ Source of truth:
 
 - `api/src/fixtures/demo-data.ts` defines the personas, credentials, and verification state in `demoAuthAccounts`.
 - `api/src/modules/auth/demo-seed.ts` provisions credential accounts and assigns admin roles.
-- `api/src/modules/trips/demo-seed.ts` seeds ride/review scenarios for the core rider and driver personas.
+- `api/src/modules/trips/demo-seed.ts` seeds trip/review scenarios for the core passenger and driver personas.
 
 Note: `demoUsers` in `api/src/fixtures/demo-data.ts` uses `@example.com` emails for fixture identity data. The actual sign-in accounts for local testing are the `@demo.car.test` emails below.
 
@@ -654,6 +654,12 @@ The API startup also runs:
 
 - `CREATE EXTENSION IF NOT EXISTS postgis`
 
+Before running migration `0025_remove_legacy_rides` against shared or production data, run a
+preflight query against `legacy_bookings_trip_migration_failures` in a restored copy of the
+database. The migration intentionally aborts if any legacy booking cannot be mapped to a trip.
+City names are normalized for punctuation/case, but operators should still reconcile spelling,
+accent, or historical pickup/dropoff mismatches before applying it to production.
+
 ## How Uber Repo Structure Was Adapted
 
 The original Uber reference is a single Expo codebase. This repository adapts those ideas into monorepo boundaries:
@@ -673,6 +679,10 @@ The original Uber reference is a single Expo codebase. This repository adapts th
 - Feature-flag style rollout of sensitive modules
 - Trust and identity validation as first-class flow
 - Hybrid payment realities: digital provider + manual transfers
+
+Carpoolear reputation import is gated by the `externalReputationImport` feature flag and server
+cooldown `EXTERNAL_REPUTATION_IMPORT_COOLDOWN_SECONDS`. Trip offer demo overlays are controlled by
+`ENABLE_DEMO_TRIP_OFFERS`; set it explicitly in staging so tests can cover persisted-only behavior.
 
 ### From the broader carpooling ecosystem
 
@@ -698,9 +708,9 @@ API includes:
 
 - Swagger UI at `/docs`
 - Health endpoint at `/health`
-- WebSocket endpoint at `/ws/rides`
+- WebSocket endpoint at `/ws/trips`
 - WebSocket endpoint at `/ws/chat/:bookingId`
-- Geospatial endpoint at `/rides/nearby` using PostGIS (`ST_DWithin`, `ST_Distance`)
+- Geospatial endpoint at `/trips/nearby` using PostGIS (`ST_DWithin`, `ST_Distance`)
 
 ## Didit KYC Setup (Initial Integration)
 
@@ -847,7 +857,7 @@ Included:
 
 Not included yet:
 
-- Full production ride matching/pricing engine
+- Full production trip matching/pricing engine
 - Complete KYC operator dashboards
 - Full idempotent webhook reconciliation lifecycle
 - Full feature-complete E2E and unit test suites

@@ -3,6 +3,7 @@ import { eq } from 'drizzle-orm';
 
 import {
   driverDashboardResponseSchema,
+  externalReputationImportRequestSchema,
   type DriverDashboardNextAction,
   type DriverDashboardResponse,
 } from '@car/shared';
@@ -15,16 +16,26 @@ import {
   resolveDemoUserById,
 } from '../../fixtures/demo-data';
 import { db } from '../../lib/db';
+import { env } from '../../config/env';
 import {
   buildDriverBalanceFromCompletedTrips,
   buildDriverStatsFromTrips,
   getDriverDashboardSnapshot,
 } from './trip-summary.service';
+import {
+  buildExternalReputationBanner,
+  ExternalReputationImportError,
+  getExternalReputationImportSummary,
+  importExternalReputation,
+} from './external-reputation.service';
+import { getApiBooleanFeatureFlag } from '../../lib/analytics';
 
 type SessionUser = {
   id: string;
   email: string | null;
 };
+
+const externalReputationImportAttempts = new Map<string, number>();
 
 async function resolveSessionUser(request: Request): Promise<SessionUser | null> {
   const session = await auth.api.getSession({ headers: request.headers });
@@ -66,6 +77,47 @@ function isIdentityComplete(input: {
 
 function isVerificationPending(status: string): boolean {
   return status === 'dni_pending' || status === 'in_review' || status === 'resubmitted';
+}
+
+function getExternalReputationImportRateLimitKey(input: {
+  userId: string;
+  provider: string;
+  externalEmail: string;
+}): string {
+  return `${input.userId}:${input.provider}:${input.externalEmail.trim().toLowerCase()}`;
+}
+
+function checkExternalReputationImportRateLimit(input: {
+  userId: string;
+  provider: string;
+  externalEmail: string;
+}): { allowed: true } | { allowed: false; retryAfterSeconds: number } {
+  const cooldownMs = env.EXTERNAL_REPUTATION_IMPORT_COOLDOWN_SECONDS * 1000;
+
+  if (cooldownMs <= 0) {
+    return { allowed: true };
+  }
+
+  const key = getExternalReputationImportRateLimitKey(input);
+  const now = Date.now();
+  const lastAttemptAt = externalReputationImportAttempts.get(key);
+
+  if (lastAttemptAt && now - lastAttemptAt < cooldownMs) {
+    return {
+      allowed: false,
+      retryAfterSeconds: Math.ceil((cooldownMs - (now - lastAttemptAt)) / 1000),
+    };
+  }
+
+  externalReputationImportAttempts.set(key, now);
+
+  for (const [attemptKey, attemptedAt] of externalReputationImportAttempts) {
+    if (now - attemptedAt > cooldownMs) {
+      externalReputationImportAttempts.delete(attemptKey);
+    }
+  }
+
+  return { allowed: true };
 }
 
 function buildLockedBalance(input: {
@@ -154,9 +206,18 @@ async function buildDriverDashboard(sessionUser: SessionUser): Promise<DriverDas
 
   // Current policy: identity is the only hard verification requirement for publishing trips.
   const canCreateTrips = nextAction === 'none';
+  const externalReputationImportEnabled = await getApiBooleanFeatureFlag(
+    'externalReputationImport',
+    sessionUser.id,
+  );
   const dashboardSnapshot = canCreateTrips
     ? await getDriverDashboardSnapshot(sessionUser.id)
     : { upcoming: [], completed: [] };
+  const externalReputationImport = await buildExternalReputationBanner({
+    userId: sessionUser.id,
+    enabled: externalReputationImportEnabled,
+    canCreateTrips,
+  });
   const balance = canCreateTrips
     ? buildDriverBalanceFromCompletedTrips(dashboardSnapshot.completed)
     : buildLockedBalance({
@@ -181,6 +242,7 @@ async function buildDriverDashboard(sessionUser: SessionUser): Promise<DriverDas
       upcoming: dashboardSnapshot.upcoming,
       completed: dashboardSnapshot.completed,
     },
+    externalReputationImport,
   });
 }
 
@@ -193,6 +255,70 @@ export const driverRoutes = new Elysia({ prefix: '/driver' })
     }
 
     return await buildDriverDashboard(sessionUser);
+  })
+  .get('/external-reputation/:provider', async ({ params, request, status }) => {
+    const sessionUser = await resolveSessionUser(request);
+
+    if (!sessionUser) {
+      return status(401, { message: 'Unauthorized' });
+    }
+
+    const parsed = externalReputationImportRequestSchema
+      .pick({ provider: true })
+      .safeParse({ provider: params.provider });
+
+    if (!parsed.success) {
+      return status(400, { message: 'Unsupported provider' });
+    }
+
+    return {
+      summary: await getExternalReputationImportSummary(sessionUser.id, parsed.data.provider),
+    };
+  })
+  .post('/external-reputation/import', async ({ body, request, status }) => {
+    const sessionUser = await resolveSessionUser(request);
+
+    if (!sessionUser) {
+      return status(401, { message: 'Unauthorized' });
+    }
+
+    const parsed = externalReputationImportRequestSchema.safeParse(body);
+
+    if (!parsed.success) {
+      return status(400, { message: 'Invalid external reputation import request' });
+    }
+
+    const enabled = await getApiBooleanFeatureFlag('externalReputationImport', sessionUser.id);
+    const rateLimit = checkExternalReputationImportRateLimit({
+      userId: sessionUser.id,
+      provider: parsed.data.provider,
+      externalEmail: parsed.data.externalEmail,
+    });
+
+    if (!rateLimit.allowed) {
+      return status(429, {
+        message: 'Please wait before retrying this external reputation import',
+        code: 'EXTERNAL_REPUTATION_RATE_LIMITED',
+        retryAfterSeconds: rateLimit.retryAfterSeconds,
+      });
+    }
+
+    try {
+      return {
+        summary: await importExternalReputation({
+          userId: sessionUser.id,
+          provider: parsed.data.provider,
+          externalEmail: parsed.data.externalEmail,
+          enabled,
+        }),
+      };
+    } catch (error) {
+      if (error instanceof ExternalReputationImportError) {
+        return status(error.statusCode, { message: error.message, code: error.code });
+      }
+
+      throw error;
+    }
   })
   .get('/stats', async ({ request, status }) => {
     const sessionUser = await resolveSessionUser(request);

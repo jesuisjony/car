@@ -45,7 +45,7 @@ car/
 
 ## 3. Request Lifecycle: How a Request Flows
 
-Let's trace a real request through the system using **POST /rides** (publish a new trip) as our example.
+Let's trace a real request through the system using **POST /trips** (publish a new trip) as our example.
 
 ### Step-by-step flow:
 
@@ -80,10 +80,10 @@ Let's trace a real request through the system using **POST /rides** (publish a n
 3. **Route matching** — Elysia prefixes routes:
 
    ```ts
-   .use(ridesRoutes)  // prefix: /rides
+   .use(tripsRoutes)  // prefix: /trips
    ```
 
-4. **Auth check in the route** (`api/src/modules/rides/routes.ts`):
+4. **Auth check in the route** (`api/src/modules/trips/routes.ts`):
 
    ```ts
    const actorUserId = await resolveSessionUserId(request);
@@ -112,7 +112,7 @@ Let's trace a real request through the system using **POST /rides** (publish a n
    ```ts
    // Drizzle ORM (type-safe)
    import { db } from '../../lib/db';
-   await db.insert(rides).values({ ... });
+   await db.insert(trips).values({ ... });
 
    // Raw SQL (for complex geospatial queries)
    import { sql } from '../../lib/db';
@@ -136,8 +136,8 @@ api/src/modules/
 │   ├── plugin.ts          # Better Auth Elysia plugin
 │   ├── telegram-oidc.ts   # Telegram-specific auth flow
 │   └── twilio-verify.ts   # SMS/WhatsApp OTP
-├── rides/
-│   └── routes.ts          # Ride listing, publishing, geospatial search
+├── trips/
+│   └── routes.ts          # Trip listing, publishing, geospatial search
 ├── payments/
 │   ├── routes.ts          # Payment + webhook endpoints
 │   ├── payment.service.ts # Orchestration layer
@@ -246,26 +246,26 @@ This package is the **contract layer** between frontend and backend. It prevents
 packages/shared/src/
 ├── schemas/
 │   ├── auth.ts           # signInSchema, signUpSchema, phoneOtpSendSchema, ...
-│   ├── rides.ts          # ridePublishSchema
+│   ├── trips.ts          # tripPublishSchema
 │   ├── payments.ts       # Payment DTOs
 │   ├── verification.ts   # Verification schemas
 │   ├── chat.ts           # Chat schemas
 │   ├── car-catalog.ts    # Car catalog schemas
 │   └── phone.ts          # Phone normalization schemas
 ├── types/
-│   ├── domain.ts         # Core domain types (User, Ride, Booking, ...)
+│   ├── domain.ts         # Core domain types (User, Trip, Booking, ...)
 │   └── feature-flags.ts  # Feature flag definitions
 └── utils/
     ├── money.ts          # Money arithmetic helpers
     └── phone.ts          # Phone normalization utilities
 ```
 
-**Example from `packages/shared/src/schemas/rides.ts`:**
+**Example from `packages/shared/src/schemas/trips.ts`:**
 
 ```ts
 import { z } from 'zod';
 
-export const ridePublishSchema = z.object({
+export const tripPublishSchema = z.object({
   originCity: z.string().min(2),
   destinationCity: z.string().min(2),
   departureAt: z.string().datetime(),
@@ -273,7 +273,7 @@ export const ridePublishSchema = z.object({
   seatPriceArsCents: z.number().int().min(1),
 });
 
-export type RidePublishInput = z.infer<typeof ridePublishSchema>;
+export type TripPublishInput = z.infer<typeof tripPublishSchema>;
 ```
 
 The API imports this schema and uses it for body validation. The app imports it to know what shape to send. **One source of truth.**
@@ -373,7 +373,7 @@ All env vars are centralized in `api/src/config/env.ts`.
 
 ## 10. Feature Flags
 
-The app uses **PostHog** for one rollout flag, `busTrips`. Core flows such as rides, KYC, and
+The app uses **PostHog** for one rollout flag, `busTrips`. Core flows such as trips, KYC, and
 payments should emit analytics events but should not be gated by PostHog feature flags.
 
 ```ts
@@ -417,7 +417,7 @@ Before you move to Lesson 2, make sure you can answer these:
 2. **What is the difference between `db` and `sql` from `api/src/lib/db.ts`? When would you use each?**
 3. **If you need to integrate a new Brazilian payment provider, where does that code go?**
 4. **What happens if `DATABASE_URL` is missing when the server starts?**
-5. **How does the `/rides/nearby` endpoint use PostGIS?**
+5. **How does the `/trips/nearby` endpoint use PostGIS?**
 6. **What is the purpose of `api/src/config/env.ts`? Why not just use `process.env` directly?**
 
 ---

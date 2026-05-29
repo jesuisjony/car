@@ -420,10 +420,10 @@ function printList(): void {
 
   console.log('');
   console.log('Enable a flag for everyone:');
-  console.log('  bun run flags:enable freeDriverRidePosting');
+  console.log('  bun run flags:enable freeDriverTripPosting');
   console.log('');
   console.log('Enable a flag for selected users only:');
-  console.log('  bun run flags:add-users freeDriverRidePosting user_123 user_456');
+  console.log('  bun run flags:add-users freeDriverTripPosting user_123 user_456');
   console.log('');
   console.log('Check rollout state:');
   console.log('  bun run flags:status');

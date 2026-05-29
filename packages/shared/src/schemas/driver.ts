@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { externalReputationBannerSchema } from './external-reputation';
+
 export const driverDashboardNextActionSchema = z.enum([
   'create_driver_profile',
   'start_identity_verification',
@@ -69,6 +71,7 @@ export const driverDashboardResponseSchema = z.object({
     upcoming: z.array(driverDashboardTripSchema),
     completed: z.array(driverDashboardTripSchema),
   }),
+  externalReputationImport: externalReputationBannerSchema.nullable(),
 });
 
 export type DriverDashboardNextAction = z.infer<typeof driverDashboardNextActionSchema>;

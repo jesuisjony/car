@@ -210,6 +210,14 @@ const envSchema = z.object({
   ROUTING_REQUEST_TIMEOUT_MS: z.coerce.number().int().min(250).max(30000).default(5000),
   API_NINJAS_API_KEY: z.string().optional(),
   API_NINJAS_BASE_URL: z.string().url().default('https://api.api-ninjas.com/v1'),
+  ENABLE_DEMO_TRIP_OFFERS: z.coerce.boolean().optional(),
+  CARPOOLEAR_API_BASE_URL: z.string().url().default('https://carpoolear.com.ar/api'),
+  CARPOOLEAR_API_TOKEN: z.string().optional(),
+  EXTERNAL_REPUTATION_IMPORT_COOLDOWN_SECONDS: z.coerce.number().int().min(0).max(3600).default(60),
+  TRIP_COORDINATION_WHATSAPP_PHONE: z
+    .string()
+    .regex(/^\d{8,18}$/)
+    .optional(),
   DIDIT_API_KEY: z.string().min(1),
   DIDIT_WORKFLOW_ID: z.string().min(1),
   DIDIT_WORKFLOW_IDENTITY: z.string().min(1).optional(),
@@ -244,6 +252,7 @@ if (
 export const env = {
   ...parsedEnv,
   API_PORT: parsedEnv.PORT ?? parsedEnv.API_PORT,
+  ENABLE_DEMO_TRIP_OFFERS: parsedEnv.ENABLE_DEMO_TRIP_OFFERS ?? parsedEnv.NODE_ENV !== 'production',
   BETTER_AUTH_URL:
     parsedEnv.BETTER_AUTH_URL ?? parsedEnv.RENDER_EXTERNAL_URL ?? 'http://localhost:3007',
   CHAT_MASTER_KEYS_JSON: resolvedChatMasterKeysJson,

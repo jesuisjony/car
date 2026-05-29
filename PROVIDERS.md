@@ -178,7 +178,30 @@ Status in codebase: active KYC provider via session creation, status lookup, cal
      - Copy the HTTPS forwarding URL (example: `https://abc123.ngrok-free.app`).
    - Cloudflare Tunnel:
      - Run: `cloudflared tunnel --url http://localhost:3007`
-     - Copy the generated HTTPS URL.
+
+---
+
+## 2.1 Carpoolear (External Reputation Import)
+
+Status in codebase: optional driver reputation import behind the `externalReputationImport` feature flag.
+
+### Setup steps
+
+1. Confirm the upstream API base URL and whether your environment requires a bearer token.
+2. Add env vars:
+   - `CARPOOLEAR_API_BASE_URL`
+   - `CARPOOLEAR_API_TOKEN` if required by the provider
+   - `EXTERNAL_REPUTATION_IMPORT_COOLDOWN_SECONDS`
+3. Keep the PostHog `externalReputationImport` flag disabled until KYC, name matching, and duplicate-profile handling are verified in staging.
+4. Test import with a KYC-complete user. The API requires the verified Car profile name to match the Carpoolear display name before storing reviews.
+
+### Operational notes
+
+- `/driver/external-reputation/import` has an in-process per-user/provider/email cooldown to protect the upstream API. Use a shared Redis-backed limiter before scaling to multiple API replicas.
+- If the Carpoolear search response exposes emails, the client requires an exact normalized email match. If it does not expose emails, a single unambiguous search result is required.
+- Imported trip count is based on distinct rated trip IDs when Carpoolear ratings include trip IDs; otherwise it falls back to provider rating counters.
+  - Copy the generated HTTPS URL.
+
 3. Build the Didit webhook URL:
    - `<public-https-url>/verification/kyc/webhooks/didit`
 4. Keep the tunnel process running while testing webhooks.
@@ -470,7 +493,7 @@ Status in codebase: active integration across API (`posthog-node`), app (`postho
   - Logs: 50GB/month
   - Session replay: 5K recordings/month
 - Current implementation keeps session replay and logs disabled by default to control cost and privacy scope.
-- `busTrips` is the only PostHog rollout control. Rides, KYC, and payments should emit analytics
+- `busTrips` is the only PostHog rollout control. Trips, KYC, and payments should emit analytics
   without being gated by PostHog feature flags.
 - API, app, and web events include an `environment` property so dashboards can filter development
   traffic away from production traffic in the same PostHog project.
@@ -479,7 +502,7 @@ Status in codebase: active integration across API (`posthog-node`), app (`postho
 
 ### Verification checklist
 
-1. API emits events for auth, rides, payments, and verification flows.
+1. API emits events for auth, trips, payments, and verification flows.
 2. App emits sign-in and request-failure events and tracks screens.
 3. Web emits waitlist form events; only `busTrips` boolean flag is evaluated in API/app/web with safe defaults.
 4. Feature flags resolve in API/app/web with safe defaults when unavailable.

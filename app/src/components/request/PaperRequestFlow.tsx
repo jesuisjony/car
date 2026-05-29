@@ -726,8 +726,8 @@ export function RequestBottomNav(): JSX.Element {
     {
       label: 'Explorar',
       iconName: 'map',
-      href: '/request/rides',
-      activePrefixes: ['/request/rides'],
+      href: '/request/results',
+      activePrefixes: ['/request/results', '/request/trips'],
     },
     {
       label: 'Viajes',
@@ -786,7 +786,9 @@ export function RequestBottomNav(): JSX.Element {
           const active =
             item.href === '/request'
               ? pathname === '/' ||
-                (pathname.startsWith('/request') && !pathname.startsWith('/request/rides')) ||
+                (pathname.startsWith('/request') &&
+                  !pathname.startsWith('/request/results') &&
+                  !pathname.startsWith('/request/trips')) ||
                 pathname.startsWith('/offer')
               : item.activePrefixes.some((prefix) => pathname.startsWith(prefix));
 

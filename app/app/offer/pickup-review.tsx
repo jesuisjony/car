@@ -17,7 +17,7 @@ import {
 import { useAuthSession } from '../../src/lib/auth';
 import { useDriverDashboard } from '../../src/lib/driver';
 import { formatLocalizedCurrencyAmount } from '../../src/lib/priceFormat';
-import { createRide } from '../../src/lib/rides';
+import { createTrip } from '../../src/lib/trips';
 import { useCurrentUser } from '../../src/lib/user';
 import { useOfferFormStore } from '../../src/store/offerForm';
 import { tDynamic } from '../../src/i18n';
@@ -138,7 +138,7 @@ export default function OfferPickupReviewScreen(): JSX.Element {
           return;
         }
 
-        await createRide({
+        await createTrip({
           originCity: origin.trim(),
           destinationCity: destination.trim(),
           departureAt,

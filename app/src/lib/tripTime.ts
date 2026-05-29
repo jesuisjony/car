@@ -1,6 +1,6 @@
 import { getCurrentNumberLocale } from './i18n/format';
 
-export function parseRideDurationMinutes(duration: string | undefined): number | null {
+export function parseTripDurationMinutes(duration: string | undefined): number | null {
   if (!duration) {
     return null;
   }
@@ -19,7 +19,7 @@ export function parseRideDurationMinutes(duration: string | undefined): number |
   return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
 }
 
-export function formatRideDurationLabel(minutes: number): string {
+export function formatTripDurationLabel(minutes: number): string {
   const hours = Math.floor(minutes / 60);
   const remainingMinutes = minutes % 60;
 
@@ -34,7 +34,7 @@ export function formatRideDurationLabel(minutes: number): string {
   return `${minutes} min`;
 }
 
-export function getRideArrivalDate(departureAt: string, durationMinutes: number): Date | null {
+export function getTripArrivalDate(departureAt: string, durationMinutes: number): Date | null {
   const departure = new Date(departureAt);
 
   if (Number.isNaN(departure.getTime())) {
@@ -44,7 +44,7 @@ export function getRideArrivalDate(departureAt: string, durationMinutes: number)
   return new Date(departure.getTime() + durationMinutes * 60_000);
 }
 
-export function formatRideClockTime(value: Date | string): string {
+export function formatTripClockTime(value: Date | string): string {
   const date = typeof value === 'string' ? new Date(value) : value;
 
   if (Number.isNaN(date.getTime())) {

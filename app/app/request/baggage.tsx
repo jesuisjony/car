@@ -18,7 +18,7 @@ import { formatPriceCents, getCurrentNumberLocale } from '../../src/lib/i18n/for
 import type { BaggageOption } from '../../src/store/requestForm';
 import { useRequestFormStore } from '../../src/store/requestForm';
 
-type SelectedRideSummary = {
+type SelectedTripSummary = {
   id: string;
   originCity: string;
   destinationCity: string;
@@ -60,15 +60,15 @@ export default function RequestBaggageScreen(): JSX.Element {
 
   const { baggage, date, origin, destination, selectedTripId, setBaggage } = useRequestFormStore();
   const { data } = useQuery({
-    queryKey: ['rides', selectedTripId, 'summary'],
+    queryKey: ['trips', selectedTripId, 'car-summary'],
     queryFn: () =>
       apiRequest<{
-        ride: SelectedRideSummary;
-      }>(`/rides/${selectedTripId}`),
+        trip: SelectedTripSummary;
+      }>(`/trips/${selectedTripId}`),
     enabled: Boolean(selectedTripId),
   });
   const [selectedBaggage, setSelectedBaggage] = useState<BaggageOption[]>(baggage);
-  const ride = data?.ride;
+  const trip = data?.trip;
 
   const backToTripDetail = (): void => {
     router.back();
@@ -87,9 +87,9 @@ export default function RequestBaggageScreen(): JSX.Element {
     );
   };
 
-  const departureDate = ride ? new Date(ride.departureAt) : null;
-  const tripOrigin = ride?.originCity ?? (origin || 'Buenos Aires');
-  const tripDestination = ride?.destinationCity ?? (destination || 'Pinamar');
+  const departureDate = trip ? new Date(trip.departureAt) : null;
+  const tripOrigin = trip?.originCity ?? (origin || 'Buenos Aires');
+  const tripDestination = trip?.destinationCity ?? (destination || 'Pinamar');
   const tripDate =
     departureDate?.toLocaleDateString(getCurrentNumberLocale(), {
       weekday: 'long',
@@ -103,8 +103,8 @@ export default function RequestBaggageScreen(): JSX.Element {
       hour: '2-digit',
       minute: '2-digit',
     }) ?? '—';
-  const tripDriverName = ride?.driverName ?? 'Conductor';
-  const tripPrice = ride != null ? formatPriceCents(ride.seatPriceArsCents) : '—';
+  const tripDriverName = trip?.driverName ?? 'Conductor';
+  const tripPrice = trip != null ? formatPriceCents(trip.seatPriceArsCents) : '—';
 
   return (
     <RequestScreen>

@@ -2,16 +2,16 @@ import { expect, test } from '@playwright/test';
 
 import { signInThroughUi } from '../helpers/auth';
 
-test.describe('rides journeys', () => {
-  test('shows nearby rides from API response', async ({ page }) => {
-    await page.route('**/rides/nearby**', async (route) => {
+test.describe('trip discovery journeys', () => {
+  test('shows nearby trips from API response', async ({ page }) => {
+    await page.route('**/trips/nearby**', async (route) => {
       await route.fulfill({
         status: 200,
         contentType: 'application/json',
         body: JSON.stringify({
           items: [
             {
-              id: 'ride-e2e-1',
+              id: 'trip-e2e-1',
               originCity: 'Rosario',
               destinationCity: 'Cordoba',
               departureAt: '2026-05-05T12:00:00.000Z',
@@ -33,14 +33,14 @@ test.describe('rides journeys', () => {
     });
 
     await signInThroughUi(page);
-    await page.getByTestId('tab-rides-button').click();
+    await page.getByTestId('tab-explore-button').click();
 
-    await expect(page.getByTestId('rides-screen-title')).toBeVisible();
-    await expect(page.getByTestId('ride-item-ride-e2e-1')).toBeVisible();
+    await expect(page.getByTestId('trips-discovery-screen-title')).toBeVisible();
+    await expect(page.getByTestId('trip-item-trip-e2e-1')).toBeVisible();
   });
 
   test('shows loading state while request is pending', async ({ page }) => {
-    await page.route('**/rides/nearby**', async (route) => {
+    await page.route('**/trips/nearby**', async (route) => {
       await new Promise((resolve) => setTimeout(resolve, 1200));
       await route.fulfill({
         status: 200,
@@ -53,14 +53,14 @@ test.describe('rides journeys', () => {
     });
 
     await signInThroughUi(page);
-    await page.getByTestId('tab-rides-button').click();
+    await page.getByTestId('tab-explore-button').click();
 
-    await expect(page.getByTestId('rides-loading-state')).toBeVisible();
-    await expect(page.getByTestId('rides-empty-state')).toBeVisible();
+    await expect(page.getByTestId('trips-loading-state')).toBeVisible();
+    await expect(page.getByTestId('trips-empty-state')).toBeVisible();
   });
 
   test('shows error state when nearby request fails', async ({ page }) => {
-    await page.route('**/rides/nearby**', async (route) => {
+    await page.route('**/trips/nearby**', async (route) => {
       await route.fulfill({
         status: 500,
         contentType: 'application/json',
@@ -71,8 +71,8 @@ test.describe('rides journeys', () => {
     });
 
     await signInThroughUi(page);
-    await page.getByTestId('tab-rides-button').click();
+    await page.getByTestId('tab-explore-button').click();
 
-    await expect(page.getByTestId('rides-error-state')).toBeVisible();
+    await expect(page.getByTestId('trips-error-state')).toBeVisible();
   });
 });

@@ -13,7 +13,8 @@ export default function RequestLayout(): JSX.Element {
   return (
     <Stack screenOptions={{ animation: 'slide_from_right', headerShown: false }}>
       <Stack.Screen name="index" options={{ animation: 'none' }} />
-      <Stack.Screen name="rides" options={{ animation: 'none' }} />
+      <Stack.Screen name="results" options={{ animation: 'none' }} />
+      <Stack.Screen name="trips/[tripId]" options={{ animation: 'none' }} />
     </Stack>
   );
 }

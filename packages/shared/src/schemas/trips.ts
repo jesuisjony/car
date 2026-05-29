@@ -22,9 +22,13 @@ export const defaultTripPreferences = {
   pets: true,
 } satisfies z.infer<typeof tripPreferencesSchema>;
 
-export const ridePublishSchema = z.object({
+export const tripPublishSchema = z.object({
   originCity: z.string().min(2),
   destinationCity: z.string().min(2),
+  originLatitude: z.number().finite().min(-90).max(90).optional(),
+  originLongitude: z.number().finite().min(-180).max(180).optional(),
+  destinationLatitude: z.number().finite().min(-90).max(90).optional(),
+  destinationLongitude: z.number().finite().min(-180).max(180).optional(),
   departureAt: z.string().datetime(),
   seatPriceArsCents: z.number().int().positive(),
   availableSeats: z.number().int().min(1).max(8),
@@ -35,4 +39,4 @@ export const ridePublishSchema = z.object({
 export type LuggageSize = z.infer<typeof luggageSizeSchema>;
 export type LuggageCapacity = z.infer<typeof luggageCapacitySchema>;
 export type TripPreferences = z.infer<typeof tripPreferencesSchema>;
-export type RidePublishInput = z.infer<typeof ridePublishSchema>;
+export type TripPublishInput = z.infer<typeof tripPublishSchema>;

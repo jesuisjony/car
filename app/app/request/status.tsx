@@ -1,9 +1,10 @@
 import { useRouter } from 'expo-router';
+import { useQuery } from '@tanstack/react-query';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@car/ui';
 
-import { useTrip } from '../../src/lib/trips';
+import { apiRequest } from '../../src/lib/api';
 import { useRequestFormStore } from '../../src/store/requestForm';
 import {
   InfoRow,
@@ -13,13 +14,35 @@ import {
   SecondaryButton,
   requestColors,
 } from '../../src/components/request/PaperRequestFlow';
-import { formatCurrencyAmount } from '../../src/lib/i18n/format';
+import { formatCurrencyAmount, getCurrentNumberLocale } from '../../src/lib/i18n/format';
+
+type SelectedTripSummary = {
+  id: string;
+  originCity: string;
+  destinationCity: string;
+  departureAt: string;
+  seatPriceArsCents: number;
+  driverName?: string;
+};
 
 export default function RequestStatusScreen(): JSX.Element {
   const router = useRouter();
   const { selectedTripId } = useRequestFormStore();
-  const { data } = useTrip(selectedTripId ?? 'trip-401');
+  const { data } = useQuery({
+    queryKey: ['trips', selectedTripId, 'request-status'],
+    queryFn: () =>
+      apiRequest<{
+        trip: SelectedTripSummary;
+      }>(`/trips/${selectedTripId}`),
+    enabled: Boolean(selectedTripId),
+  });
   const trip = data?.trip;
+  const departureDate = trip?.departureAt ? new Date(trip.departureAt) : null;
+  const departureTime =
+    departureDate?.toLocaleTimeString(getCurrentNumberLocale(), {
+      hour: '2-digit',
+      minute: '2-digit',
+    }) ?? '18:45';
 
   return (
     <RequestScreen>
@@ -40,14 +63,14 @@ export default function RequestStatusScreen(): JSX.Element {
       <View style={styles.summaryCard}>
         <InfoRow
           label="Ruta"
-          value={`${trip?.origin ?? 'Buenos Aires'} → ${trip?.destination ?? 'Pinamar'}`}
+          value={`${trip?.originCity ?? 'Buenos Aires'} → ${trip?.destinationCity ?? 'Pinamar'}`}
         />
         <View style={styles.divider} />
-        <InfoRow label="Salida" value={trip?.departureTime ?? '18:45'} />
+        <InfoRow label="Salida" value={departureTime} />
         <View style={styles.divider} />
         <InfoRow
           label="Precio"
-          value={formatCurrencyAmount(trip?.price ?? 2500, trip?.currency ?? 'ARS')}
+          value={formatCurrencyAmount((trip?.seatPriceArsCents ?? 250000) / 100, 'ARS')}
         />
       </View>
 
@@ -61,11 +84,7 @@ export default function RequestStatusScreen(): JSX.Element {
 
       <View style={styles.actions}>
         <PrimaryButton onPress={() => router.push('/trips')}>Ver mis viajes</PrimaryButton>
-        <SecondaryButton
-          onPress={() => router.push(`/request/rating?tripId=${selectedTripId ?? ''}`)}
-        >
-          Cerrar demo
-        </SecondaryButton>
+        <SecondaryButton onPress={() => router.push('/request')}>Cerrar demo</SecondaryButton>
       </View>
     </RequestScreen>
   );

@@ -108,7 +108,7 @@ Technical notes:
 
 ## Publish Trip
 
-Purpose: let a driver create a ride offering with route, timing, seats, price,
+Purpose: let a driver create a trip offering with route, timing, seats, price,
 and vehicle details.
 
 ```mermaid
@@ -137,11 +137,11 @@ Technical notes:
 
 - App routes may live under `app/app/(root)/` or a dedicated publish stack.
 - Shared validation and price constraints should come from `packages/shared/`.
-- Persisted trip creation logic should mention `api/src/modules/rides/`.
+- Persisted trip creation logic should mention `api/src/modules/trips/`.
 
 ## Search & Book
 
-Purpose: help passengers discover rides, compare options, and request or confirm
+Purpose: help passengers discover trips, compare options, and request or confirm
 their booking.
 
 ```mermaid
@@ -170,7 +170,7 @@ Suggested screens:
 
 Technical notes:
 
-- Route and nearby-search logic may touch `api/src/modules/rides/` and any map
+- Route and nearby-search logic may touch `api/src/modules/trips/` and any map
   or geospatial helpers.
 - Booking rules should remain consistent with shared schemas.
 - If the payment branch changes, update both this section and the Payment flow.

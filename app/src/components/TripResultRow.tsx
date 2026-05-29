@@ -6,14 +6,14 @@ import { useTranslation } from '../i18n';
 import { useAppThemeColors } from '../lib/themeColors';
 import { getCurrentNumberLocale } from '../lib/i18n/format';
 import {
-  formatRideClockTime,
-  formatRideDurationLabel,
-  getRideArrivalDate,
-  parseRideDurationMinutes,
-} from '../lib/rideTime';
+  formatTripClockTime,
+  formatTripDurationLabel,
+  getTripArrivalDate,
+  parseTripDurationMinutes,
+} from '../lib/tripTime';
 import { TripPreferenceIcons } from './TripPreferenceIcons';
 
-export type TripResultRide = {
+export type TripResultItem = {
   id: string;
   originCity: string;
   destinationCity: string;
@@ -80,12 +80,12 @@ function formatVehicleSummary(vehicle: VehicleSummary | undefined): string | nul
 }
 
 export function TripResultRow({
-  ride,
+  trip,
   highlighted,
   onPress,
   onDriverPress,
 }: {
-  ride: TripResultRide;
+  trip: TripResultItem;
   highlighted: boolean;
   onPress: () => void;
   onDriverPress: () => void;
@@ -93,17 +93,17 @@ export function TripResultRow({
   const colors = useAppThemeColors();
   const { t } = useTranslation();
   const { width } = useWindowDimensions();
-  const durationMinutes = parseRideDurationMinutes(ride.duration);
-  const departureTime = formatRideClockTime(ride.departureAt);
-  const luggageRows = getLuggageCapacityRows(ride.luggageCapacity);
+  const durationMinutes = parseTripDurationMinutes(trip.duration);
+  const departureTime = formatTripClockTime(trip.departureAt);
+  const luggageRows = getLuggageCapacityRows(trip.luggageCapacity);
   const luggageSummary = formatLuggageCapacitySummary(luggageRows);
-  const vehicleSummary = formatVehicleSummary(ride.vehicle);
+  const vehicleSummary = formatVehicleSummary(trip.vehicle);
   const showsInlineLuggage = width < 640;
   const arrivalDate = durationMinutes
-    ? getRideArrivalDate(ride.departureAt, durationMinutes)
+    ? getTripArrivalDate(trip.departureAt, durationMinutes)
     : null;
-  const arrivalTime = arrivalDate ? formatRideClockTime(arrivalDate) : '--:--';
-  const hasBadge = highlighted || ride.availableSeats === 1;
+  const arrivalTime = arrivalDate ? formatTripClockTime(arrivalDate) : '--:--';
+  const hasBadge = highlighted || trip.availableSeats === 1;
 
   return (
     <Pressable
@@ -125,7 +125,7 @@ export function TripResultRow({
           <View style={styles.timeColumn}>
             <Text style={[styles.timeText, { color: colors.primary }]}>{departureTime}</Text>
             <Text style={[styles.durationText, { color: colors.tertiary }]}>
-              {durationMinutes ? formatRideDurationLabel(durationMinutes) : '--'}
+              {durationMinutes ? formatTripDurationLabel(durationMinutes) : '--'}
             </Text>
             <Text style={[styles.timeText, { color: colors.primary }]}>{arrivalTime}</Text>
           </View>
@@ -146,10 +146,10 @@ export function TripResultRow({
           </View>
           <View style={styles.routeColumn}>
             <Text style={[styles.routeCity, { color: colors.primary }]} numberOfLines={1}>
-              {ride.originCity}
+              {trip.originCity}
             </Text>
             <Text style={[styles.routeCity, { color: colors.primary }]} numberOfLines={1}>
-              {ride.destinationCity}
+              {trip.destinationCity}
             </Text>
           </View>
         </View>
@@ -157,7 +157,7 @@ export function TripResultRow({
         <View style={styles.priceRow}>
           <View style={[styles.pricePill, { backgroundColor: colors.action }]}>
             <Text style={[styles.pricePillText, { color: colors.inverse }]} numberOfLines={1}>
-              ARS {(ride.seatPriceArsCents / 100).toLocaleString(getCurrentNumberLocale())}
+              ARS {(trip.seatPriceArsCents / 100).toLocaleString(getCurrentNumberLocale())}
             </Text>
           </View>
         </View>
@@ -175,7 +175,7 @@ export function TripResultRow({
                 </Text>
               </View>
             ) : null}
-            {ride.availableSeats === 1 ? (
+            {trip.availableSeats === 1 ? (
               <View
                 style={[
                   styles.resultBadgePill,
@@ -190,8 +190,8 @@ export function TripResultRow({
           </View>
         ) : null}
         <Pressable
-          accessibilityRole={ride.driverId ? 'button' : undefined}
-          disabled={!ride.driverId}
+          accessibilityRole={trip.driverId ? 'button' : undefined}
+          disabled={!trip.driverId}
           onPress={(event) => {
             event.stopPropagation();
             onDriverPress();
@@ -205,12 +205,12 @@ export function TripResultRow({
             ]}
           >
             <Text style={[styles.driverAvatarText, { color: colors.primary }]}>
-              {ride.driverInitials ?? 'C'}
+              {trip.driverInitials ?? 'C'}
             </Text>
           </View>
           <View style={styles.driverIdentity}>
             <Text style={[styles.driverName, { color: colors.primary }]} numberOfLines={1}>
-              {getDriverFirstName(ride.driverName)}
+              {getDriverFirstName(trip.driverName)}
             </Text>
             {vehicleSummary ? (
               <Text style={[styles.vehicleSummary, { color: colors.secondary }]} numberOfLines={1}>
@@ -221,18 +221,18 @@ export function TripResultRow({
           <View style={[styles.driverMetaPill, { backgroundColor: colors.muted }]}>
             <Icon name="star" size={13} color={colors.primary} strokeWidth={2.4} />
             <Text style={[styles.driverMetaText, { color: colors.primary }]}>
-              {(ride.driverRating ?? 4.8).toFixed(1)}
+              {(trip.driverRating ?? 4.8).toFixed(1)}
             </Text>
           </View>
           <View style={[styles.driverMetaPill, { backgroundColor: colors.muted }]}>
             <Icon name="user" size={13} color={colors.primary} strokeWidth={2.4} />
             <Text style={[styles.driverMetaText, { color: colors.primary }]}>
-              {ride.availableSeats ?? 2}
+              {trip.availableSeats ?? 2}
             </Text>
           </View>
         </Pressable>
         <TripPreferenceIcons
-          preferences={ride.tripPreferences}
+          preferences={trip.tripPreferences}
           color={colors.primary}
           disabledColor={colors.tertiary}
           backgroundColor={colors.muted}

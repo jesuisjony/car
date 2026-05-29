@@ -21,7 +21,7 @@ Single source of truth: [`packages/ui/src/theme/tokens.ts`](../packages/ui/src/t
 | `(tabs)/profile`  | done     |
 | `(tabs)/messages` | integral |
 | `(tabs)/trips`    | integral |
-| `(tabs)/rides`    | done     |
+| `(tabs)/explore`  | done     |
 | `messages/*`      | integral |
 | `trips/*`         | integral |
 | `payments/*`      | integral |
@@ -62,7 +62,7 @@ Single source of truth: [`packages/ui/src/theme/tokens.ts`](../packages/ui/src/t
 
 Manual smoke after theme changes:
 
-- [ ] Tab bar + header on rides, profile, trips, messages, payments
+- [ ] Tab bar + header on explore, profile, trips, messages, payments
 - [ ] One trip detail (`trips/[tripId]`) and wallet screen
 - [ ] One auth screen (sign-in) and one onboarding step
 - [ ] Home banners on offer/request home shells
