@@ -192,7 +192,12 @@ export const tripReviewModerationStatusEnum = pgEnum('trip_review_moderation_sta
   'removed',
 ]);
 
-export const verificationProviderEnum = pgEnum('verification_provider', ['didit', 'manual']);
+// Keep additive provider changes aligned with Postgres enum migration constraints.
+export const verificationProviderEnum = pgEnum('verification_provider', [
+  'didit',
+  'manual',
+  'mercado_pago',
+]);
 
 export const carCatalogSourceEnum = pgEnum('car_catalog_source', ['api_ninjas']);
 
@@ -373,6 +378,9 @@ export const trips = pgTable(
     routeDurationSeconds: integer('route_duration_seconds').notNull(),
     departureAt: timestamp('departure_at', { withTimezone: true }).notNull(),
     availableSeats: integer('available_seats').notNull().default(1),
+    smokingAllowed: boolean('smoking_allowed').notNull().default(true),
+    childrenAllowed: boolean('children_allowed').notNull().default(true),
+    petsAllowed: boolean('pets_allowed').notNull().default(true),
     seatPriceArsCents: integer('seat_price_ars_cents').notNull(),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
@@ -496,6 +504,9 @@ export const driverPreferences = pgTable(
     defaultLuggageSmallCount: integer('default_luggage_small_count').notNull().default(0),
     defaultLuggageMediumCount: integer('default_luggage_medium_count').notNull().default(0),
     defaultLuggageLargeCount: integer('default_luggage_large_count').notNull().default(0),
+    defaultSmokingAllowed: boolean('default_smoking_allowed').notNull().default(true),
+    defaultChildrenAllowed: boolean('default_children_allowed').notNull().default(true),
+    defaultPetsAllowed: boolean('default_pets_allowed').notNull().default(true),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
@@ -518,6 +529,9 @@ export const rides = pgTable('rides', {
   luggageSmallCount: integer('luggage_small_count').notNull().default(0),
   luggageMediumCount: integer('luggage_medium_count').notNull().default(0),
   luggageLargeCount: integer('luggage_large_count').notNull().default(0),
+  smokingAllowed: boolean('smoking_allowed').notNull().default(true),
+  childrenAllowed: boolean('children_allowed').notNull().default(true),
+  petsAllowed: boolean('pets_allowed').notNull().default(true),
   seatPriceArsCents: integer('seat_price_ars_cents').notNull(),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 });
@@ -1087,6 +1101,39 @@ export const verificationEvents = pgTable('verification_events', {
   signatureVerified: boolean('signature_verified').notNull().default(false),
 });
 
+export const mercadoPagoIdentityAttempts = pgTable(
+  'mercado_pago_identity_attempts',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    state: varchar('state', { length: 120 }).notNull().unique(),
+    dniHash: varchar('dni_hash', { length: 64 }).notNull(),
+    providerEnvironment: varchar('provider_environment', { length: 20 }).notNull(),
+    status: varchar('status', { length: 20 }).notNull().default('pending'),
+    result: varchar('result', { length: 40 }),
+    matchScoreBucket: varchar('match_score_bucket', { length: 20 }),
+    providerUserId: varchar('provider_user_id', { length: 120 }),
+    codeVerifier: varchar('code_verifier', { length: 128 }),
+    failureCode: varchar('failure_code', { length: 60 }),
+    failureReason: varchar('failure_reason', { length: 120 }),
+    metadata: jsonb('metadata').notNull().default({}),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    consumedAt: timestamp('consumed_at', { withTimezone: true }),
+    completedAt: timestamp('completed_at', { withTimezone: true }),
+  },
+  (table) => ({
+    userCreatedAtIdx: index('mercado_pago_identity_attempts_user_id_created_at_idx').on(
+      table.userId,
+      table.createdAt,
+    ),
+    stateIdx: index('mercado_pago_identity_attempts_state_idx').on(table.state),
+  }),
+);
+
 export const userVerifications = pgTable(
   'user_verifications',
   {
@@ -1123,6 +1170,37 @@ export const userVerifications = pgTable(
     userStatusIdx: index('user_verifications_user_id_status_idx').on(table.userId, table.status),
     verificationSessionIdx: index('user_verifications_session_id_idx').on(
       table.verificationSessionId,
+    ),
+    mercadoPagoApprovedIdentityUnique: uniqueIndex('user_verifications_mp_approved_identity_unique')
+      .on(table.userId, table.provider, table.purpose)
+      .where(
+        sql`${table.provider} = 'mercado_pago' AND ${table.purpose} = 'onboarding_identity' AND ${table.status} = 'approved'`,
+      ),
+  }),
+);
+
+export const kycWaitlistEntries = pgTable(
+  'kyc_waitlist_entries',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    email: varchar('email', { length: 120 }).notNull(),
+    source: varchar('source', { length: 40 }).notNull(),
+    reason: varchar('reason', { length: 60 }).notNull(),
+    status: varchar('status', { length: 30 }).notNull().default('joined'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => ({
+    userReasonUnique: uniqueIndex('kyc_waitlist_entries_user_reason_unique').on(
+      table.userId,
+      table.reason,
+    ),
+    statusCreatedAtIdx: index('kyc_waitlist_entries_status_created_at_idx').on(
+      table.status,
+      table.createdAt,
     ),
   }),
 );

@@ -10,7 +10,7 @@ import {
   type BusTripDetail,
   type BusTripSummary,
 } from '@car/shared';
-import { createP10Client, UnsupportedProviderOperationError } from '@car/integrations-ar';
+import { createP10Client, UnsupportedProviderOperationError } from '@car/integrations';
 
 import { demoBusTripDetails, demoBusTrips } from '../../fixtures/demo-data';
 import {

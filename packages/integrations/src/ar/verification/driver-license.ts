@@ -36,7 +36,7 @@ export function validateManualDriverLicenseSubmission(
     return {
       status: 'rejected',
       normalizedCountry,
-      reason: 'Only Argentine driver licenses are allowed to publish rides.',
+      reason: 'Only Argentine driver licenses are accepted for driver-license verification.',
     };
   }
 

@@ -1,4 +1,5 @@
 export * from './mercadopago/checkout';
+export * from './mercadopago/oauth';
 export * from './mercadopago/webhook';
 export * from './stripe/fallback';
 export * from './manual-transfer/bank-transfer';

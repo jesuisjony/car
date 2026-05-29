@@ -45,6 +45,64 @@ export const verificationOutcomeStatusSchema = z.enum([
   'expired',
 ]);
 
+export const mercadoPagoOAuthEnvironmentSchema = z.enum(['sandbox', 'production']);
+
+export const mercadoPagoIdentityValidationResultSchema = z.enum([
+  'matched',
+  'insufficient_data',
+  'mismatch',
+  'provider_error',
+  'persistence_error',
+  'state_mismatch',
+]);
+
+export const mercadoPagoIdentityStartRequestSchema = z.object({
+  userId: z.string().uuid(),
+  dni: z
+    .string()
+    .trim()
+    .min(7)
+    .max(16)
+    .regex(/^[\d.\s-]+$/),
+});
+
+export const mercadoPagoIdentityStartResponseSchema = z.object({
+  provider: z.literal('mercado_pago'),
+  providerEnvironment: mercadoPagoOAuthEnvironmentSchema,
+  attemptId: z.string().uuid(),
+  authorizationUrl: z.string().url(),
+});
+
+export const mercadoPagoIdentityStatusResponseSchema = z.object({
+  provider: z.literal('mercado_pago'),
+  providerEnvironment: mercadoPagoOAuthEnvironmentSchema,
+  attemptId: z.string().uuid(),
+  status: z.enum(['pending', 'approved', 'failed']),
+  result: mercadoPagoIdentityValidationResultSchema.nullable(),
+  canFallbackToDidit: z.boolean(),
+});
+
+export const kycWaitlistJoinRequestSchema = z.object({
+  userId: z.string().uuid(),
+  source: z
+    .enum([
+      'home_banner',
+      'request_checkout',
+      'offer_home',
+      'offer_publish',
+      'driver_profile',
+      'didit_capacity',
+    ])
+    .default('didit_capacity'),
+  reason: z.enum(['didit_monthly_capacity']).default('didit_monthly_capacity'),
+});
+
+export const kycWaitlistJoinResponseSchema = z.object({
+  ok: z.literal(true),
+  waitlistId: z.string().uuid(),
+  status: z.enum(['joined', 'already_joined']),
+});
+
 export const driverDocumentStatusSchema = z.enum([
   'pending',
   'approved',
@@ -55,12 +113,7 @@ export const driverDocumentStatusSchema = z.enum([
 
 export const canDriveReasonCodeSchema = z.enum([
   'OK',
-  'ARGENTINE_LICENSE_REQUIRED',
-  'DRIVER_LICENSE_PENDING',
-  'DRIVER_LICENSE_REJECTED',
-  'BACKGROUND_CHECK_REQUIRED',
-  'BACKGROUND_CHECK_PENDING',
-  'BACKGROUND_CHECK_REJECTED',
+  'IDENTITY_VERIFICATION_REQUIRED',
   'USER_NOT_FOUND',
 ]);
 
@@ -204,6 +257,19 @@ export type LocalKycStatus = z.infer<typeof localKycStatusSchema>;
 export type VerificationLevel = z.infer<typeof verificationLevelSchema>;
 export type VerificationPurpose = z.infer<typeof verificationPurposeSchema>;
 export type VerificationOutcomeStatus = z.infer<typeof verificationOutcomeStatusSchema>;
+export type MercadoPagoOAuthEnvironment = z.infer<typeof mercadoPagoOAuthEnvironmentSchema>;
+export type MercadoPagoIdentityValidationResult = z.infer<
+  typeof mercadoPagoIdentityValidationResultSchema
+>;
+export type MercadoPagoIdentityStartRequest = z.infer<typeof mercadoPagoIdentityStartRequestSchema>;
+export type MercadoPagoIdentityStartResponse = z.infer<
+  typeof mercadoPagoIdentityStartResponseSchema
+>;
+export type MercadoPagoIdentityStatusResponse = z.infer<
+  typeof mercadoPagoIdentityStatusResponseSchema
+>;
+export type KycWaitlistJoinRequest = z.infer<typeof kycWaitlistJoinRequestSchema>;
+export type KycWaitlistJoinResponse = z.infer<typeof kycWaitlistJoinResponseSchema>;
 export type DriverDocumentStatus = z.infer<typeof driverDocumentStatusSchema>;
 export type CanDriveReasonCode = z.infer<typeof canDriveReasonCodeSchema>;
 export type DiditSessionCreateInput = z.infer<typeof diditSessionCreateInputSchema>;

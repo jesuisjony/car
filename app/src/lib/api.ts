@@ -17,6 +17,25 @@ function resolveApiBaseUrl(): string {
 
 const API_BASE_URL = resolveApiBaseUrl();
 
+export class ApiRequestError extends Error {
+  readonly statusCode: number;
+  readonly code: string | null;
+  readonly details: Record<string, unknown> | null;
+
+  constructor(input: {
+    message: string;
+    statusCode: number;
+    code?: string | null;
+    details?: Record<string, unknown> | null;
+  }) {
+    super(input.message);
+    this.name = 'ApiRequestError';
+    this.statusCode = input.statusCode;
+    this.code = input.code ?? null;
+    this.details = input.details ?? null;
+  }
+}
+
 function getAuthCookie(): string | null {
   if (isWebRuntime()) {
     return null;
@@ -51,13 +70,24 @@ export async function apiRequest<T>(path: string, init?: RequestInit): Promise<T
 
     if (!response.ok) {
       let message = `Request failed with status ${response.status}`;
+      let code: string | null = null;
+      let details: Record<string, unknown> | null = null;
 
       try {
-        const payload = (await response.json()) as { message?: unknown; error?: unknown };
+        const payload = (await response.json()) as {
+          message?: unknown;
+          error?: unknown;
+          code?: unknown;
+        };
+        details = { ...payload };
         const responseMessage = payload.message ?? payload.error;
 
         if (typeof responseMessage === 'string' && responseMessage.trim().length > 0) {
           message = responseMessage;
+        }
+
+        if (typeof payload.code === 'string' && payload.code.trim().length > 0) {
+          code = payload.code;
         }
       } catch {
         try {
@@ -77,7 +107,12 @@ export async function apiRequest<T>(path: string, init?: RequestInit): Promise<T
         statusCode: response.status,
       });
 
-      throw new Error(message);
+      throw new ApiRequestError({
+        message,
+        statusCode: response.status,
+        code,
+        details,
+      });
     }
 
     return (await response.json()) as T;

@@ -31,7 +31,6 @@
   },
   "dependencies": {
     "@better-auth/expo": "latest",
-    "@car/integrations-ar": "workspace:*",
     "@car/shared": "workspace:*",
     "@car/ui": "workspace:*",
     "@didit-protocol/sdk-react-native": "3.4.1",

@@ -1,9 +1,17 @@
-import type { LuggageCapacity, VehicleSummary } from '@car/shared';
+import type { LuggageCapacity, TripPreferences, VehicleSummary } from '@car/shared';
 import { Icon, getPressedFeedbackStyle, type IconName } from '@car/ui';
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
+import { useTranslation } from '../i18n';
 import { useAppThemeColors } from '../lib/themeColors';
 import { getCurrentNumberLocale } from '../lib/i18n/format';
+import {
+  formatRideClockTime,
+  formatRideDurationLabel,
+  getRideArrivalDate,
+  parseRideDurationMinutes,
+} from '../lib/rideTime';
+import { TripPreferenceIcons } from './TripPreferenceIcons';
 
 export type TripResultRide = {
   id: string;
@@ -15,6 +23,7 @@ export type TripResultRide = {
   departureAt: string;
   seatPriceArsCents: number;
   luggageCapacity: LuggageCapacity;
+  tripPreferences: TripPreferences;
   driverId?: string;
   driverInitials?: string;
   driverName?: string;
@@ -56,21 +65,6 @@ function formatLuggageCapacitySummary(rows: LuggageCapacityRow[]): string {
   return rows.map((row) => `${row.label} × ${row.value}`).join(' · ');
 }
 
-function formatRideClockTime(value: string): string {
-  const date = new Date(value);
-
-  if (Number.isNaN(date.getTime())) {
-    return '--:--';
-  }
-
-  return `${date.getHours().toString().padStart(2, '0')}:${date.getMinutes().toString().padStart(2, '0')}`;
-}
-
-function getDurationMinutes(duration: string | undefined): number {
-  const parsed = Number.parseInt(duration ?? '', 10);
-  return Number.isFinite(parsed) && parsed > 0 ? parsed : 20;
-}
-
 function getDriverFirstName(driverName: string | undefined): string {
   const firstName = driverName?.trim().split(/\s+/)[0];
 
@@ -97,19 +91,19 @@ export function TripResultRow({
   onDriverPress: () => void;
 }): JSX.Element {
   const colors = useAppThemeColors();
+  const { t } = useTranslation();
   const { width } = useWindowDimensions();
-  const departure = new Date(ride.departureAt);
-  const durationMinutes = getDurationMinutes(ride.duration);
+  const durationMinutes = parseRideDurationMinutes(ride.duration);
   const departureTime = formatRideClockTime(ride.departureAt);
   const luggageRows = getLuggageCapacityRows(ride.luggageCapacity);
   const luggageSummary = formatLuggageCapacitySummary(luggageRows);
   const vehicleSummary = formatVehicleSummary(ride.vehicle);
   const showsInlineLuggage = width < 640;
-  const arrivalTime = formatRideClockTime(
-    Number.isNaN(departure.getTime())
-      ? ride.departureAt
-      : new Date(departure.getTime() + durationMinutes * 60000).toISOString(),
-  );
+  const arrivalDate = durationMinutes
+    ? getRideArrivalDate(ride.departureAt, durationMinutes)
+    : null;
+  const arrivalTime = arrivalDate ? formatRideClockTime(arrivalDate) : '--:--';
+  const hasBadge = highlighted || ride.availableSeats === 1;
 
   return (
     <Pressable
@@ -131,7 +125,7 @@ export function TripResultRow({
           <View style={styles.timeColumn}>
             <Text style={[styles.timeText, { color: colors.primary }]}>{departureTime}</Text>
             <Text style={[styles.durationText, { color: colors.tertiary }]}>
-              {durationMinutes}m
+              {durationMinutes ? formatRideDurationLabel(durationMinutes) : '--'}
             </Text>
             <Text style={[styles.timeText, { color: colors.primary }]}>{arrivalTime}</Text>
           </View>
@@ -167,16 +161,32 @@ export function TripResultRow({
             </Text>
           </View>
         </View>
-        {highlighted ? (
-          <View
-            style={[
-              styles.bestPricePill,
-              { backgroundColor: colors.accent, borderColor: colors.action },
-            ]}
-          >
-            <Text style={[styles.bestPricePillText, { color: colors.accentText }]}>
-              Mejor precio
-            </Text>
+        {hasBadge ? (
+          <View style={styles.resultBadgeStack}>
+            {highlighted ? (
+              <View
+                style={[
+                  styles.resultBadgePill,
+                  { backgroundColor: colors.accent, borderColor: colors.action },
+                ]}
+              >
+                <Text style={[styles.resultBadgePillText, { color: colors.accentText }]}>
+                  {t('request.bestPrice')}
+                </Text>
+              </View>
+            ) : null}
+            {ride.availableSeats === 1 ? (
+              <View
+                style={[
+                  styles.resultBadgePill,
+                  { backgroundColor: colors.muted, borderColor: colors.border },
+                ]}
+              >
+                <Text style={[styles.resultBadgePillText, { color: colors.secondary }]}>
+                  {t('request.oneSeatLeft')}
+                </Text>
+              </View>
+            ) : null}
           </View>
         ) : null}
         <Pressable
@@ -221,6 +231,13 @@ export function TripResultRow({
             </Text>
           </View>
         </Pressable>
+        <TripPreferenceIcons
+          preferences={ride.tripPreferences}
+          color={colors.primary}
+          disabledColor={colors.tertiary}
+          backgroundColor={colors.muted}
+          borderColor={colors.border}
+        />
         {showsInlineLuggage ? (
           <View style={styles.luggageInlineRow}>
             <View
@@ -373,16 +390,20 @@ const styles = StyleSheet.create({
     lineHeight: 20,
     fontWeight: '900',
   },
-  bestPricePill: {
+  resultBadgeStack: {
     position: 'absolute',
     top: 14,
     right: 14,
+    alignItems: 'flex-end',
+    gap: 6,
+  },
+  resultBadgePill: {
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderWidth: 0,
     borderRadius: 999,
   },
-  bestPricePillText: {
+  resultBadgePillText: {
     fontSize: 12,
     lineHeight: 16,
     fontWeight: '900',

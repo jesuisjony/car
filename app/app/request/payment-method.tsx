@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Alert, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
 
 import {
@@ -15,11 +15,7 @@ import { apiRequest } from '../../src/lib/api';
 import { formatPriceCents, getCurrentNumberLocale } from '../../src/lib/i18n/format';
 import { useAppOverlay } from '../../src/providers/AppOverlayProvider';
 import { useAuthSession } from '../../src/lib/auth';
-import {
-  isIdentityInReview,
-  isIdentityVerified,
-  resumeDiditIdentityVerification,
-} from '../../src/lib/identityVerification';
+import { isIdentityInReview, isIdentityVerified } from '../../src/lib/identityVerification';
 import { getDiditKycStatus } from '../../src/lib/verification';
 import type { PaymentMethod } from '../../src/store/requestForm';
 import { useRequestFormStore } from '../../src/store/requestForm';
@@ -73,32 +69,13 @@ export default function RequestPaymentMethodScreen(): JSX.Element {
 
     setIsStartingVerification(true);
     try {
-      const resumeUrl = diditStatusQuery.data?.verificationUrl;
-      const result = resumeUrl
-        ? await resumeDiditIdentityVerification({
-            sessionToken: diditStatusQuery.data?.sessionToken,
-            verificationUrl: resumeUrl,
-          })
-        : null;
-
-      if (!result) {
-        router.push('/verification/license-choice');
-        return;
-      }
-
-      if (result.type === 'failed') {
-        Alert.alert('No pudimos abrir Didit', result.message);
-      }
+      router.push(
+        '/verification/license-choice?entryPoint=request_checkout&next=/request/payment-method',
+      );
     } finally {
       setIsStartingVerification(false);
     }
-  }, [
-    diditStatusQuery.data?.sessionToken,
-    diditStatusQuery.data?.verificationUrl,
-    isStartingVerification,
-    router,
-    user?.id,
-  ]);
+  }, [isStartingVerification, router, user?.id]);
 
   const confirmPayment = async (): Promise<void> => {
     if (!isAuthenticated) {

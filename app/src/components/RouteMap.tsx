@@ -1,5 +1,6 @@
 import type { LatLng } from '@car/shared';
 import type { DesignTokenSet } from '@car/ui';
+import Constants from 'expo-constants';
 import { useEffect, useMemo, useRef } from 'react';
 import { NativeModules, Platform, StyleSheet, Text, UIManager, View } from 'react-native';
 
@@ -23,6 +24,7 @@ type MapHandle = {
 type LoadedMapComponents = {
   MapView: React.ComponentType<{
     ref?: React.Ref<MapHandle>;
+    provider?: string;
     style?: object;
     initialRegion: {
       latitude: number;
@@ -49,10 +51,18 @@ type LoadedMapComponents = {
     lineCap?: 'round' | 'butt' | 'square';
     lineJoin?: 'round' | 'bevel' | 'miter';
   }>;
+  PROVIDER_GOOGLE?: string;
 };
 
 function hasNativeMapSupport(): boolean {
   if (Platform.OS === 'web') {
+    return false;
+  }
+
+  if (
+    Platform.OS === 'android' &&
+    Constants.expoConfig?.extra?.googleMapsAndroidApiKeyConfigured !== true
+  ) {
     return false;
   }
 
@@ -76,6 +86,7 @@ function loadMapComponents(): LoadedMapComponents | null {
       default?: LoadedMapComponents['MapView'];
       Marker?: LoadedMapComponents['Marker'];
       Polyline?: LoadedMapComponents['Polyline'];
+      PROVIDER_GOOGLE?: string;
     };
 
     if (!mapsModule.default || !mapsModule.Marker || !mapsModule.Polyline) {
@@ -86,6 +97,7 @@ function loadMapComponents(): LoadedMapComponents | null {
       MapView: mapsModule.default,
       Marker: mapsModule.Marker,
       Polyline: mapsModule.Polyline,
+      PROVIDER_GOOGLE: mapsModule.PROVIDER_GOOGLE,
     };
   } catch {
     return null;
@@ -284,13 +296,15 @@ export function RouteMap({ origin, destination, routeCoordinates }: RouteMapProp
     return <StaticRoutePreview coordinates={coordinates} />;
   }
 
-  const { MapView, Marker, Polyline } = mapComponents;
+  const { MapView, Marker, Polyline, PROVIDER_GOOGLE } = mapComponents;
+  const provider = Platform.OS === 'android' ? PROVIDER_GOOGLE : undefined;
 
   return (
     <MapView
       ref={(value) => {
         mapRef.current = value;
       }}
+      provider={provider}
       style={StyleSheet.absoluteFill}
       initialRegion={initialRegion}
       scrollEnabled={false}

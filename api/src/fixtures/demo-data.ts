@@ -9,6 +9,7 @@ import type {
   BusTripSummary,
   LatLng,
   LuggageCapacity,
+  TripPreferences,
   VehicleSummary,
 } from '@car/shared';
 
@@ -402,6 +403,11 @@ export const demoDriverPreferences = new Map([
         medium: 1,
         large: 1,
       },
+      defaultTripPreferences: {
+        smoking: false,
+        children: true,
+        pets: true,
+      },
       updatedAt: '2026-05-18T12:00:00.000Z',
     },
   ],
@@ -412,6 +418,11 @@ export const demoDriverPreferences = new Map([
         small: 2,
         medium: 2,
         large: 2,
+      },
+      defaultTripPreferences: {
+        smoking: false,
+        children: true,
+        pets: false,
       },
       updatedAt: '2026-05-18T12:00:00.000Z',
     },
@@ -424,10 +435,25 @@ export const demoDriverPreferences = new Map([
         medium: 1,
         large: 0,
       },
+      defaultTripPreferences: {
+        smoking: true,
+        children: false,
+        pets: false,
+      },
       updatedAt: '2026-05-18T12:00:00.000Z',
     },
   ],
 ]);
+
+const defaultTripPreferences: TripPreferences = {
+  smoking: true,
+  children: true,
+  pets: true,
+};
+
+function resolveDemoDriverTripPreferences(driverId: string): TripPreferences {
+  return demoDriverPreferences.get(driverId)?.defaultTripPreferences ?? defaultTripPreferences;
+}
 
 // ─── Rides (search results / published trips) ───────────────
 
@@ -444,9 +470,11 @@ type DemoRide = {
   vehicle?: VehicleSummary;
   availableSeats: number;
   luggageCapacity: LuggageCapacity;
+  tripPreferences: TripPreferences;
   originCoords: LatLng;
   destinationCoords: LatLng;
   routeCoordinates: LatLng[];
+  duration?: string;
 };
 
 export type DemoCitySearchItem = {
@@ -624,6 +652,7 @@ function createDemoRide(input: {
     vehicle: driver.vehicle,
     availableSeats: input.availableSeats,
     luggageCapacity: input.luggageCapacity,
+    tripPreferences: resolveDemoDriverTripPreferences(input.driverId),
     ...createDemoRideMapGeometry('Buenos Aires', input.destinationCity),
   };
 }
@@ -642,6 +671,7 @@ export const demoRides: DemoRide[] = [
     vehicle: { brand: 'Toyota', model: 'Corolla', year: 2019 },
     availableSeats: 1,
     luggageCapacity: standardLuggageCapacity,
+    tripPreferences: resolveDemoDriverTripPreferences('user-cecilia'),
     ...createDemoRideMapGeometry('Buenos Aires', 'La Plata'),
   },
   {
@@ -657,6 +687,7 @@ export const demoRides: DemoRide[] = [
     vehicle: { brand: 'Volkswagen', model: 'Amarok', year: 2021 },
     availableSeats: 2,
     luggageCapacity: trunkFriendlyLuggageCapacity,
+    tripPreferences: resolveDemoDriverTripPreferences('user-manuel'),
     ...createDemoRideMapGeometry('Buenos Aires', 'La Plata'),
   },
   {
@@ -672,6 +703,7 @@ export const demoRides: DemoRide[] = [
     vehicle: { brand: 'Fiat', model: 'Cronos', year: 2020 },
     availableSeats: 1,
     luggageCapacity: compactLuggageCapacity,
+    tripPreferences: resolveDemoDriverTripPreferences('user-lucia'),
     ...createDemoRideMapGeometry('Buenos Aires', 'La Plata'),
   },
   {
@@ -687,6 +719,7 @@ export const demoRides: DemoRide[] = [
     vehicle: { brand: 'Toyota', model: 'Corolla', year: 2019 },
     availableSeats: 2,
     luggageCapacity: trunkFriendlyLuggageCapacity,
+    tripPreferences: resolveDemoDriverTripPreferences('user-cecilia'),
     ...createDemoRideMapGeometry('Buenos Aires', 'Santa Fe'),
   },
   {
@@ -702,6 +735,7 @@ export const demoRides: DemoRide[] = [
     vehicle: { brand: 'Fiat', model: 'Cronos', year: 2020 },
     availableSeats: 2,
     luggageCapacity: standardLuggageCapacity,
+    tripPreferences: resolveDemoDriverTripPreferences('user-lucia'),
     ...createDemoRideMapGeometry('Buenos Aires', 'Mar de Ajo'),
   },
   {
@@ -717,6 +751,7 @@ export const demoRides: DemoRide[] = [
     vehicle: { brand: 'Volkswagen', model: 'Amarok', year: 2021 },
     availableSeats: 1,
     luggageCapacity: compactLuggageCapacity,
+    tripPreferences: resolveDemoDriverTripPreferences('user-manuel'),
     ...createDemoRideMapGeometry('Buenos Aires', 'La Plata'),
   },
   {
@@ -732,6 +767,7 @@ export const demoRides: DemoRide[] = [
     vehicle: { brand: 'Ford', model: 'Focus', year: 2018 },
     availableSeats: 2,
     luggageCapacity: trunkFriendlyLuggageCapacity,
+    tripPreferences: resolveDemoDriverTripPreferences('user-marcos'),
     ...createDemoRideMapGeometry('Buenos Aires', 'Pinamar'),
   },
   createDemoRide({
@@ -885,6 +921,7 @@ export const demoRideDetails = new Map([
       seats: 2,
       availableSeats: 1,
       luggageCapacity: standardLuggageCapacity,
+      tripPreferences: resolveDemoDriverTripPreferences('user-cecilia'),
       duration: '65m',
       conditions: ['Aire acondicionado', 'Mascotas pequeñas'],
       meetingPoint: 'Esquina de Av. Santa Fe y Callao',
@@ -909,6 +946,7 @@ export const demoRideDetails = new Map([
       seats: 3,
       availableSeats: 2,
       luggageCapacity: trunkFriendlyLuggageCapacity,
+      tripPreferences: resolveDemoDriverTripPreferences('user-manuel'),
       duration: '70m',
       conditions: ['No fumar'],
       meetingPoint: 'Estación Retiro',
@@ -933,6 +971,7 @@ export const demoRideDetails = new Map([
       seats: 2,
       availableSeats: 1,
       luggageCapacity: compactLuggageCapacity,
+      tripPreferences: resolveDemoDriverTripPreferences('user-lucia'),
       duration: '68m',
       conditions: ['Música suave'],
       meetingPoint: 'Subte Linea D - Bulnes',
@@ -957,6 +996,7 @@ export const demoRideDetails = new Map([
       seats: 4,
       availableSeats: 2,
       luggageCapacity: trunkFriendlyLuggageCapacity,
+      tripPreferences: resolveDemoDriverTripPreferences('user-cecilia'),
       duration: '5h 20m',
       conditions: ['Aire acondicionado', 'No fumar'],
       meetingPoint: 'Av. del Libertador y Cerrito',
@@ -981,6 +1021,7 @@ export const demoRideDetails = new Map([
       seats: 3,
       availableSeats: 2,
       luggageCapacity: standardLuggageCapacity,
+      tripPreferences: resolveDemoDriverTripPreferences('user-lucia'),
       duration: '4h 30m',
       conditions: ['Musica suave', 'Una valija grande'],
       meetingPoint: 'Autopista Buenos Aires - La Plata peaje Dock Sud',
@@ -1005,6 +1046,7 @@ export const demoRideDetails = new Map([
       seats: 2,
       availableSeats: 1,
       luggageCapacity: compactLuggageCapacity,
+      tripPreferences: resolveDemoDriverTripPreferences('user-manuel'),
       duration: '1h 5m',
       conditions: ['No fumar'],
       meetingPoint: 'Avenida 9 de Julio y San Juan',
@@ -1029,6 +1071,7 @@ export const demoRideDetails = new Map([
       seats: 4,
       availableSeats: 2,
       luggageCapacity: trunkFriendlyLuggageCapacity,
+      tripPreferences: resolveDemoDriverTripPreferences('user-marcos'),
       duration: '4h 45m',
       conditions: ['No fumar', 'Parada corta en Chascomús'],
       meetingPoint: 'Puente Pueyrredón, autopista',

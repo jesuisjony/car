@@ -14,7 +14,7 @@
     "clean": "rm -rf dist"
   },
   "dependencies": {
-    "@car/integrations-ar": "workspace:*",
+    "@car/shared": "workspace:*",
     "zod": "^3.24.1"
   }
 }

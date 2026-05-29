@@ -6,7 +6,7 @@ import {
   createDlocalAuthorizationHeader,
   createDlocalPayinsSignature,
   verifyDlocalPayinsSignature,
-} from '@car/integrations-ar';
+} from '@car/integrations';
 
 describe('dLocal PayIns signature helpers', () => {
   it('generates the documented HMAC over x-login, x-date, and raw body', () => {

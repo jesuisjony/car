@@ -1,7 +1,12 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { getVisibleVerificationItems, useUser, useUserVerifications } from '../../src/lib/user';
+import {
+  getVerificationItemLabel,
+  getVisibleVerificationItems,
+  useUser,
+  useUserVerifications,
+} from '../../src/lib/user';
 import {
   RequestHeader,
   RequestScreen,
@@ -57,7 +62,7 @@ export default function RequestDriverProfileScreen(): JSX.Element {
               index === verifications.length - 1 ? styles.lastVerificationRow : null,
             ]}
           >
-            <Text style={styles.verificationLabel}>{verification.label}</Text>
+            <Text style={styles.verificationLabel}>{getVerificationItemLabel(verification)}</Text>
             <View style={verification.done ? styles.doneDot : styles.pendingDot} />
           </View>
         ))}

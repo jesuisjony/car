@@ -8,12 +8,6 @@ import { Icon, SearchCard, SegmentedControl, UserGreeting } from '@car/ui';
 import { useAuthSession } from '../../lib/auth';
 import { tDynamic } from '../../i18n';
 import { useDriverDashboard } from '../../lib/driver';
-import {
-  resumeDiditIdentityVerification,
-  triggerDiditDriverBackgroundCheckVerification,
-  triggerDiditDriverLicenseVerification,
-} from '../../lib/identityVerification';
-import { getDiditKycStatus } from '../../lib/verification';
 import { getFirstName, useCurrentUser } from '../../lib/user';
 import { useAppThemeColors } from '../../lib/themeColors';
 import { useFlowProgressStore } from '../../store/flowProgress';
@@ -143,34 +137,8 @@ export function OfferHomeScreen({
 
     if (nextAction === 'create_driver_profile' || nextAction === 'start_identity_verification') {
       await runVerification(async () => {
-        if (diditIncomplete) {
-          const status = await getDiditKycStatus(sessionUserId);
-          if (status.verificationUrl) {
-            await resumeDiditIdentityVerification({
-              sessionToken: status.sessionToken,
-              verificationUrl: status.verificationUrl,
-            });
-            return;
-          }
-        }
-
-        router.push('/verification/license-choice');
+        router.push('/verification/license-choice?entryPoint=offer_home');
       });
-      return;
-    }
-
-    if (nextAction === 'start_license_verification') {
-      await runVerification(() => triggerDiditDriverLicenseVerification(sessionUserId));
-      return;
-    }
-
-    if (nextAction === 'start_background_check') {
-      await runVerification(() => triggerDiditDriverBackgroundCheckVerification(sessionUserId));
-      return;
-    }
-
-    if (nextAction === 'start_vehicle_onboarding') {
-      router.push('/offer/vehicle-brand');
       return;
     }
 

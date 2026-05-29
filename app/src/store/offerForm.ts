@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 
-import type { LuggageCapacity } from '@car/shared';
+import type { LuggageCapacity, TripPreferences } from '@car/shared';
 
 type OfferFormState = {
   origin: string;
@@ -10,6 +10,7 @@ type OfferFormState = {
   time: string;
   seats: number;
   baggage: LuggageCapacity;
+  tripPreferences: TripPreferences;
   price: string;
   meetingPoint: string;
   setOrigin: (origin: string) => void;
@@ -20,6 +21,7 @@ type OfferFormState = {
   setTime: (time: string) => void;
   setSeats: (seats: number) => void;
   setBaggage: (baggage: LuggageCapacity) => void;
+  setTripPreferences: (tripPreferences: TripPreferences) => void;
   setPrice: (price: string) => void;
   setMeetingPoint: (meetingPoint: string) => void;
   reset: () => void;
@@ -37,6 +39,11 @@ const initialState = {
     medium: 1,
     large: 0,
   } satisfies LuggageCapacity,
+  tripPreferences: {
+    smoking: true,
+    children: true,
+    pets: true,
+  } satisfies TripPreferences,
   price: '',
   meetingPoint: '',
 };
@@ -51,6 +58,7 @@ export const useOfferFormStore = create<OfferFormState>((set) => ({
   setTime: (time) => set({ time }),
   setSeats: (seats) => set({ seats }),
   setBaggage: (baggage) => set({ baggage }),
+  setTripPreferences: (tripPreferences) => set({ tripPreferences }),
   setPrice: (price) => set({ price }),
   setMeetingPoint: (meetingPoint) => set({ meetingPoint }),
   reset: () => set(initialState),

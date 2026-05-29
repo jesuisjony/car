@@ -125,10 +125,10 @@ export default function OfferScheduleScreen(): JSX.Element {
           showsVerticalScrollIndicator={false}
         >
           <OfferHeader
-            stepText={tDynamic('offer.stepOf', { step: 4, total: 9 })}
+            stepText={tDynamic('offer.stepOf', { step: 4, total: 10 })}
             onBackPress={() => router.back()}
           />
-          <OfferProgressBar step={4} total={9} />
+          <OfferProgressBar step={4} total={10} />
           <OfferTitleBlock
             title={tDynamic('offer.whenDoYouLeave')}
             subtitle="Elegí un horario que puedas cumplir. Los pasajeros lo ven antes de solicitar."

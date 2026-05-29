@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { createApiApp } from '../../src/app';
+import { demoRides } from '../../src/fixtures/demo-data';
 
 describe('rides routes', () => {
   afterEach(() => {
@@ -134,6 +135,52 @@ describe('rides routes', () => {
     });
   });
 
+  it('returns backend duration for every demo search result', async () => {
+    const app = await createApiApp({ bootstrapDatabase: false });
+
+    const response = await app.handle(new Request('http://localhost/rides?origin=Buenos%20Aires'));
+
+    expect(response.status).toBe(200);
+
+    const body = (await response.json()) as {
+      items: Array<{
+        id: string;
+        duration?: string;
+      }>;
+    };
+
+    expect(body.items.length).toBeGreaterThan(0);
+    expect(body.items.every((ride) => ride.duration && ride.duration !== '20 min')).toBe(true);
+  });
+
+  it('does not return fully booked demo rides in route search results', async () => {
+    const pinamarRide = demoRides.find((ride) => ride.id === 'ride-7');
+    const originalAvailableSeats = pinamarRide?.availableSeats;
+
+    expect(pinamarRide).toBeDefined();
+    pinamarRide!.availableSeats = 0;
+
+    try {
+      const app = await createApiApp({ bootstrapDatabase: false });
+
+      const response = await app.handle(
+        new Request('http://localhost/rides?origin=Buenos%20Aires&destination=Pinamar'),
+      );
+
+      expect(response.status).toBe(200);
+
+      const body = (await response.json()) as {
+        items: Array<{ id: string; availableSeats: number }>;
+        total: number;
+      };
+
+      expect(body.items).toEqual([]);
+      expect(body.total).toBe(0);
+    } finally {
+      pinamarRide!.availableSeats = originalAvailableSeats ?? 2;
+    }
+  });
+
   it('falls back to Buenos Aires demo rides for nearby search when the database is unavailable', async () => {
     const app = await createApiApp({ bootstrapDatabase: false });
 
@@ -168,6 +215,35 @@ describe('rides routes', () => {
       model: 'Corolla',
       year: 2019,
     });
+  });
+
+  it('does not return fully booked demo rides in nearby discovery results', async () => {
+    const nearbyRide = demoRides.find((ride) => ride.id === 'ride-1');
+    const originalAvailableSeats = nearbyRide?.availableSeats;
+
+    expect(nearbyRide).toBeDefined();
+    nearbyRide!.availableSeats = 0;
+
+    try {
+      const app = await createApiApp({ bootstrapDatabase: false });
+
+      const response = await app.handle(
+        new Request(
+          'http://localhost/rides/nearby?latitude=-34.6037&longitude=-58.3816&radiusMeters=50000&limit=10',
+        ),
+      );
+
+      expect(response.status).toBe(200);
+
+      const body = (await response.json()) as {
+        items: Array<{ id: string; availableSeats: number }>;
+      };
+
+      expect(body.items.some((ride) => ride.id === nearbyRide!.id)).toBe(false);
+      expect(body.items.every((ride) => ride.availableSeats > 0)).toBe(true);
+    } finally {
+      nearbyRide!.availableSeats = originalAvailableSeats ?? 1;
+    }
   });
 
   it('requires authentication to publish rides', async () => {

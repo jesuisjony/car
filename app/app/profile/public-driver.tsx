@@ -4,7 +4,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppHeader } from '../../src/components/AppHeader';
 
-import { getVisibleVerificationItems, useUser, useUserVerifications } from '../../src/lib/user';
+import {
+  getVerificationItemLabel,
+  getVisibleVerificationItems,
+  useUser,
+  useUserVerifications,
+} from '../../src/lib/user';
 
 export default function ProfilePublicDriverScreen(): JSX.Element {
   const router = useRouter();
@@ -93,7 +98,7 @@ export default function ProfilePublicDriverScreen(): JSX.Element {
               className="text-base font-bold text-primary-600 dark:text-dark-primary"
               style={{ fontFamily: 'PlusJakartaSans-Bold' }}
             >
-              {v.label}
+              {getVerificationItemLabel(v)}
             </Text>
             <View
               className={`size-3 rounded-md ${

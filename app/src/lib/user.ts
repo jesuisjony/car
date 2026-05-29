@@ -1,5 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
-import type { LuggageCapacity, UserRatingSummary, TripParticipantRole } from '@car/shared';
+import type {
+  LuggageCapacity,
+  TripPreferences,
+  UserRatingSummary,
+  TripParticipantRole,
+} from '@car/shared';
 
 import { apiRequest } from './api';
 import { queryClient, queryStaleTimes } from './queryClient';
@@ -7,6 +12,7 @@ import { tDynamic } from '../i18n';
 
 export type DriverPreferences = {
   defaultLuggageCapacity: LuggageCapacity;
+  defaultTripPreferences: TripPreferences;
   updatedAt: string;
 };
 
@@ -56,17 +62,48 @@ export function getFirstName(name: string | null | undefined): string | null {
 }
 
 export type VerificationItem = {
+  key?: 'identity' | 'phone' | 'driver_license' | 'vehicle' | 'background_check';
+  i18nKey?: string;
   label: string;
   done: boolean;
 };
 
 export const defaultVerificationItems: VerificationItem[] = [
-  { label: tDynamic('verification.identity'), done: false },
-  { label: tDynamic('verification.phone'), done: false },
-  { label: tDynamic('verification.license'), done: false },
-  { label: tDynamic('verification.vehicle'), done: false },
-  { label: tDynamic('verification.background'), done: false },
+  {
+    key: 'identity',
+    i18nKey: 'verification.items.identityValidated',
+    label: tDynamic('verification.items.identityValidated'),
+    done: false,
+  },
+  {
+    key: 'phone',
+    i18nKey: 'verification.items.phoneVerified',
+    label: tDynamic('verification.items.phoneVerified'),
+    done: false,
+  },
+  {
+    key: 'driver_license',
+    i18nKey: 'verification.items.driverLicense',
+    label: tDynamic('verification.items.driverLicense'),
+    done: false,
+  },
+  {
+    key: 'vehicle',
+    i18nKey: 'verification.items.vehicleVerified',
+    label: tDynamic('verification.items.vehicleVerified'),
+    done: false,
+  },
+  {
+    key: 'background_check',
+    i18nKey: 'verification.items.backgroundCheck',
+    label: tDynamic('verification.items.backgroundCheck'),
+    done: false,
+  },
 ];
+
+export function getVerificationItemLabel(item: VerificationItem): string {
+  return item.i18nKey ? tDynamic(item.i18nKey) : item.label;
+}
 
 export function getVisibleVerificationItems(
   verifications: VerificationItem[] | null | undefined,

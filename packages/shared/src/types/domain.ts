@@ -12,7 +12,7 @@ import type {
   TripReviewEligibility,
   UserRatingSummary,
 } from '../schemas/trip-reviews';
-import type { LuggageCapacity } from '../schemas/rides';
+import type { LuggageCapacity, TripPreferences } from '../schemas/rides';
 
 export type VerificationStatus =
   | 'unverified'
@@ -50,6 +50,7 @@ export type RideSummary = {
   departureAt: string;
   seatPriceArsCents: number;
   luggageCapacity: LuggageCapacity;
+  tripPreferences: TripPreferences;
 };
 
 export type VehicleSummary = {

@@ -1,41 +1,49 @@
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
-import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Alert, Image, Pressable, Text, View } from 'react-native';
+import type { ImageSourcePropType } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { startDiditVerification } from '../../src/lib/diditSdk';
+import mercadoPagoLogo from '../../assets/brands/mercado-pago-vertical.png';
+import { OnboardingHeader, OnboardingProgressBar } from '../../src/components/onboarding';
+import { captureAnalyticsEvent } from '../../src/lib/analytics';
 import { useAuthSession } from '../../src/lib/auth';
-import { OnboardingHeader } from '../../src/components/onboarding';
-import { startDiditVerificationSession } from '../../src/lib/verification';
+import { startDiditVerification } from '../../src/lib/diditSdk';
+import {
+  createDiditKycSession,
+  firstParam,
+  getKycEntryPoint,
+  getSafeNext,
+  getVerificationPurpose,
+  isDiditCapacityExceededError,
+  startDiditVerificationSession,
+} from '../../src/lib/verification';
+import { useTranslation } from '../../src/i18n';
 import { useFlowProgressStore } from '../../src/store/flowProgress';
 
-type OptionId = 'license' | 'other';
+type VerificationMethod = 'mercado_pago' | 'didit';
 
-const CONSENT_VERSION = 'identity-license-choice-2026-05';
+const CONSENT_VERSION = 'identity-choice-2026-05';
+const DRIVER_LICENSE_CONSENT_VERSION = 'driver-license-choice-2026-05';
 
-function firstParam(value: string | string[] | undefined): string | undefined {
-  return Array.isArray(value) ? value[0] : value;
-}
-
-function getSafeNext(value: string | string[] | undefined): string | null {
-  const next = firstParam(value);
-
-  if (!next || !next.startsWith('/') || next.startsWith('//')) {
-    return null;
-  }
-
-  return next;
-}
-
-export default function VerificationLicenseChoiceScreen(): JSX.Element {
+export default function VerificationMethodChoiceScreen(): JSX.Element {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { t } = useTranslation();
   const { isAuthenticated, isPending, user } = useAuthSession();
-  const params = useLocalSearchParams<{ next?: string }>();
-  const [selected, setSelected] = useState<OptionId>('license');
+  const params = useLocalSearchParams<{ next?: string; entryPoint?: string; purpose?: string }>();
   const [isStarting, setIsStarting] = useState(false);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const setDiditIncomplete = useFlowProgressStore((state) => state.setDiditIncomplete);
+  const entryPoint = getKycEntryPoint(params.entryPoint);
+  const purpose = getVerificationPurpose(params.purpose);
+  const isDriverLicensePurpose = purpose === 'driver_license';
+
+  useEffect(() => {
+    captureAnalyticsEvent('kyc entry opened', {
+      entryPoint,
+      purpose,
+    });
+  }, [entryPoint, purpose]);
 
   if (isPending) {
     return <View className="flex-1 bg-cream-50 dark:bg-dark-bg" />;
@@ -52,21 +60,43 @@ export default function VerificationLicenseChoiceScreen(): JSX.Element {
     );
   }
 
-  const handleContinue = async (): Promise<void> => {
+  const handleMethodPress = async (method: VerificationMethod): Promise<void> => {
+    captureAnalyticsEvent('kyc verification method selected', {
+      method,
+      entryPoint,
+      purpose,
+    });
+
+    if (method === 'mercado_pago' && !isDriverLicensePurpose) {
+      router.push({
+        pathname: '/verification/mercadopago-dni',
+        params: {
+          entryPoint,
+          next: firstParam(params.next),
+        },
+      });
+      return;
+    }
+
     if (isStarting) {
       return;
     }
 
     setIsStarting(true);
-    setErrorMessage(null);
 
     try {
-      const session = await startDiditVerificationSession({
-        userId: user.id,
-        consentVersion: CONSENT_VERSION,
-        hasArgentineDriversLicense: selected === 'license',
-        language: 'es',
-      });
+      const session = isDriverLicensePurpose
+        ? await startDiditVerificationSession({
+            userId: user.id,
+            consentVersion: DRIVER_LICENSE_CONSENT_VERSION,
+            hasArgentineDriversLicense: true,
+            language: 'es',
+          })
+        : await createDiditKycSession({
+            userId: user.id,
+            consentVersion: CONSENT_VERSION,
+            language: 'es',
+          });
 
       const result = await startDiditVerification({
         sessionToken: session.sessionToken,
@@ -76,7 +106,7 @@ export default function VerificationLicenseChoiceScreen(): JSX.Element {
 
       if (result.type === 'failed') {
         setDiditIncomplete(user.id, true);
-        setErrorMessage(result.message);
+        Alert.alert(t('verification.diditOpenFailedTitle'), result.message);
         return;
       }
 
@@ -84,28 +114,84 @@ export default function VerificationLicenseChoiceScreen(): JSX.Element {
 
       if (result.type !== 'cancelled') {
         const next = getSafeNext(params.next);
-
-        if (next) {
-          router.replace(next);
-        } else {
-          router.back();
-        }
+        router.replace(next ?? '/(root)/(tabs)');
       }
     } catch (error) {
-      setDiditIncomplete(user.id, true);
-      setErrorMessage(error instanceof Error ? error.message : 'No pudimos iniciar Didit.');
+      const message = error instanceof Error ? error.message : t('common.errorGeneric');
+
+      if (isDiditCapacityExceededError(error)) {
+        router.replace({
+          pathname: '/verification/kyc-waitlist',
+          params: { entryPoint },
+        });
+        return;
+      }
+
+      Alert.alert(t('verification.diditOpenFailedTitle'), message);
     } finally {
       setIsStarting(false);
     }
   };
 
+  if (isDriverLicensePurpose) {
+    return (
+      <View
+        className="flex-1 bg-cream-50 px-6 dark:bg-dark-bg"
+        style={{ paddingTop: insets.top + 24, paddingBottom: Math.max(insets.bottom, 16) + 24 }}
+      >
+        <View style={{ gap: 24 }}>
+          <OnboardingHeader stepText={t('verification.title')} onBackPress={() => router.back()} />
+
+          <View style={{ gap: 10, marginTop: 12 }}>
+            <Text
+              className="text-3xl font-black text-primary-600 dark:text-dark-primary"
+              style={{
+                fontFamily: 'PlusJakartaSans-Black',
+                fontVariationSettings: "'wght' 900",
+                lineHeight: 36,
+              }}
+            >
+              {t('verification.driverLicenseChoiceTitle')}
+            </Text>
+            <Text
+              className="text-body text-gray-600 dark:text-dark-secondary"
+              style={{ fontFamily: 'PlusJakartaSans-Regular', lineHeight: 23 }}
+            >
+              {t('verification.driverLicenseChoiceSubtitle')}
+            </Text>
+          </View>
+        </View>
+
+        <View className="flex-1" />
+
+        <Pressable
+          disabled={isStarting}
+          onPress={() => {
+            void handleMethodPress('didit');
+          }}
+          className={`h-[54px] items-center justify-center rounded-2xl ${
+            isStarting ? 'bg-gray-300' : 'bg-primary-600'
+          }`}
+        >
+          <Text
+            className="text-base font-extrabold text-white"
+            style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
+          >
+            {isStarting ? t('common.loading') : t('common.continue')}
+          </Text>
+        </Pressable>
+      </View>
+    );
+  }
+
   return (
     <View
-      className="flex-1 bg-cream-50 dark:bg-dark-bg px-6"
+      className="flex-1 bg-cream-50 px-6 dark:bg-dark-bg"
       style={{ paddingTop: insets.top + 24, paddingBottom: Math.max(insets.bottom, 16) + 24 }}
     >
       <View style={{ gap: 24 }}>
-        <OnboardingHeader onBackPress={() => router.back()} />
+        <OnboardingHeader stepText={t('verification.title')} onBackPress={() => router.back()} />
+        <OnboardingProgressBar step={1} total={3} fillColor="#111111" />
 
         <View style={{ gap: 10, marginTop: 12 }}>
           <Text
@@ -116,102 +202,113 @@ export default function VerificationLicenseChoiceScreen(): JSX.Element {
               lineHeight: 36,
             }}
           >
-            ¿Tenés licencia de conducir argentina a mano?
+            {isDriverLicensePurpose
+              ? t('verification.driverLicenseChoiceTitle')
+              : t('verification.choiceTitle')}
           </Text>
           <Text
             className="text-body text-gray-600 dark:text-dark-secondary"
             style={{ fontFamily: 'PlusJakartaSans-Regular', lineHeight: 23 }}
           >
-            Elegí qué documento vas a usar. Abrimos el flujo de Didit correcto según tu respuesta.
+            {isDriverLicensePurpose
+              ? t('verification.driverLicenseChoiceSubtitle')
+              : t('verification.choiceSubtitle')}
           </Text>
         </View>
 
         <View style={{ gap: 12 }}>
-          <Pressable
-            onPress={() => setSelected('license')}
-            className={`h-[76px] flex-row items-center justify-between rounded-xl px-3 ${
-              selected === 'license'
-                ? 'border-2 border-primary bg-white dark:bg-dark-surface'
-                : 'border border-gray-200 dark:border-dark-border bg-white dark:bg-dark-surface'
-            }`}
-          >
-            <View style={{ gap: 4 }}>
-              <Text
-                className="text-base font-black text-primary-600 dark:text-dark-primary"
-                style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
-              >
-                Sí, tengo licencia argentina
-              </Text>
-              <Text
-                className="text-small text-gray-600 dark:text-dark-secondary"
-                style={{ fontFamily: 'PlusJakartaSans-Regular' }}
-              >
-                Verificación con licencia de conducir
-              </Text>
-            </View>
-            <View
-              className={`size-[22px] rounded-full ${selected === 'license' ? 'bg-primary' : 'border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-surface'}`}
-              style={{ width: 22, height: 22 }}
+          <VerificationOption
+            title={
+              isDriverLicensePurpose
+                ? t('verification.driverLicenseDiditOptionTitle')
+                : t('verification.diditOptionTitle')
+            }
+            subtitle={
+              isDriverLicensePurpose
+                ? t('verification.driverLicenseDiditOptionSubtitle')
+                : t('verification.diditOptionSubtitle')
+            }
+            disabled={isStarting}
+            onPress={() => {
+              void handleMethodPress('didit');
+            }}
+          />
+          {isDriverLicensePurpose ? null : (
+            <VerificationOption
+              title={t('verification.mercadoPagoOptionTitle')}
+              subtitle={t('verification.mercadoPagoOptionSubtitle')}
+              brandAsset={mercadoPagoLogo}
+              brandAssetLabel="Mercado Pago"
+              onPress={() => {
+                void handleMethodPress('mercado_pago');
+              }}
             />
-          </Pressable>
-
-          <Pressable
-            onPress={() => setSelected('other')}
-            className={`h-[76px] flex-row items-center justify-between rounded-xl px-3 ${
-              selected === 'other'
-                ? 'border-2 border-primary bg-white dark:bg-dark-surface'
-                : 'border border-gray-200 dark:border-dark-border bg-white dark:bg-dark-surface'
-            }`}
-          >
-            <View style={{ gap: 4 }}>
-              <Text
-                className="text-base font-black text-primary-600 dark:text-dark-primary"
-                style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
-              >
-                No, usar otro documento
-              </Text>
-              <Text
-                className="text-small text-gray-600 dark:text-dark-secondary"
-                style={{ fontFamily: 'PlusJakartaSans-Regular' }}
-              >
-                Verificación con DNI argentino o pasaporte
-              </Text>
-            </View>
-            <View
-              className={`size-[22px] rounded-full ${selected === 'other' ? 'bg-primary' : 'border border-gray-300 dark:border-dark-border bg-white dark:bg-dark-surface'}`}
-              style={{ width: 22, height: 22 }}
-            />
-          </Pressable>
+          )}
         </View>
 
-        {errorMessage ? (
+        {isDriverLicensePurpose ? null : (
           <Text
-            className="text-small font-bold text-red-600"
-            style={{ fontFamily: 'PlusJakartaSans-Bold', lineHeight: 20 }}
+            className="text-small text-gray-600 dark:text-dark-secondary"
+            style={{ fontFamily: 'PlusJakartaSans-Regular', lineHeight: 20 }}
           >
-            {errorMessage}
+            {t('verification.optionalDriverChecksNote')}
           </Text>
-        ) : null}
+        )}
       </View>
-
-      <View className="flex-1" />
-
-      <Pressable
-        disabled={isStarting}
-        onPress={() => {
-          void handleContinue();
-        }}
-        className={`h-[54px] items-center justify-center rounded-2xl ${
-          isStarting ? 'bg-gray-300' : 'bg-primary-600'
-        }`}
-      >
-        <Text
-          className="text-base font-extrabold text-white"
-          style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
-        >
-          {isStarting ? 'Abriendo Didit...' : 'Continuar'}
-        </Text>
-      </Pressable>
     </View>
+  );
+}
+
+function VerificationOption({
+  title,
+  subtitle,
+  brandAsset,
+  brandAssetLabel,
+  disabled,
+  onPress,
+}: {
+  title: string;
+  subtitle: string;
+  brandAsset?: ImageSourcePropType;
+  brandAssetLabel?: string;
+  disabled?: boolean;
+  onPress: () => void;
+}): JSX.Element {
+  return (
+    <Pressable
+      disabled={disabled}
+      onPress={onPress}
+      className="min-h-[78px] flex-row items-center justify-between rounded-xl border border-gray-200 bg-white px-4 py-3 dark:border-dark-border dark:bg-dark-surface"
+    >
+      {brandAsset ? (
+        <Image
+          source={brandAsset}
+          accessibilityIgnoresInvertColors
+          accessibilityLabel={brandAssetLabel}
+          resizeMode="contain"
+          style={{ width: 44, height: 44, marginRight: 12 }}
+        />
+      ) : null}
+      <View style={{ flex: 1, gap: 4 }}>
+        <Text
+          className="text-base font-black text-primary-600 dark:text-dark-primary"
+          style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
+        >
+          {title}
+        </Text>
+        <Text
+          className="text-small text-gray-600 dark:text-dark-secondary"
+          style={{ fontFamily: 'PlusJakartaSans-Regular', lineHeight: 19 }}
+        >
+          {subtitle}
+        </Text>
+      </View>
+      <Text
+        className="text-2xl text-gray-500 dark:text-dark-secondary"
+        style={{ fontFamily: 'PlusJakartaSans-Regular' }}
+      >
+        ›
+      </Text>
+    </Pressable>
   );
 }

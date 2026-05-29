@@ -235,7 +235,7 @@ Suggested screens:
 
 Technical notes:
 
-- Payment behavior often spans `api/src/modules/payments/` and `packages/integrations-ar/`.
+- Payment behavior often spans `api/src/modules/payments/` and `packages/integrations/src/ar/`.
 - If webhooks or provider callbacks affect the user path, mention them in the
   notes below the diagram.
 - Keep provider names explicit when the branch differs by integration.

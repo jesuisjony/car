@@ -1,22 +1,36 @@
-import { and, desc, eq } from 'drizzle-orm';
+import { and, count, desc, eq, gte, isNull } from 'drizzle-orm';
 
 import {
   createDiditSession,
+  buildMercadoPagoAuthorizationUrl,
+  createMercadoPagoOAuthState,
+  createMercadoPagoPkceChallenge,
+  createMercadoPagoPkceVerifier,
+  exchangeMercadoPagoAuthorizationCode,
+  extractArgentineDniForComparison,
   extractDiditLicenseDecision,
+  fetchMercadoPagoIdentityProfile,
+  hashMercadoPagoDni,
+  hashMercadoPagoProviderUserId,
+  isValidArgentineDni,
   isArgentineDriverLicenseDecision,
+  validateMercadoPagoIdentity,
   retrieveDiditSessionDecision,
   resolveDiditWorkflowId,
   validateManualDriverLicenseSubmission,
   verifyDiditWebhookSignature,
   type CreateDiditSessionResult,
+  type MercadoPagoIdentityValidation,
   type VerifyDiditWebhookSignatureInput,
 } from '@car/integrations';
 import {
   canDriveResponseSchema,
   driverBackgroundCheckStartRequestSchema,
   diditWebhookPayloadSchema,
+  kycWaitlistJoinRequestSchema,
   kycSessionCreateRequestSchema,
   manualDriverLicenseSubmissionSchema,
+  mercadoPagoIdentityStartRequestSchema,
   verificationStartRequestSchema,
   type CanDriveResponse,
   type DiditSessionStatus,
@@ -25,7 +39,13 @@ import {
   type DriverDocumentStatus,
   type ManualDriverLicenseSubmission,
   type KycSessionCreateRequest,
+  type KycWaitlistJoinRequest,
+  type KycWaitlistJoinResponse,
   type LocalKycStatus,
+  type MercadoPagoIdentityValidationResult,
+  type MercadoPagoIdentityStartRequest,
+  type MercadoPagoIdentityStartResponse,
+  type MercadoPagoIdentityStatusResponse,
   type VerificationLevel,
   type VerificationOutcomeStatus,
   type VerificationPurpose,
@@ -37,12 +57,125 @@ import { env } from '../../config/env';
 import { db } from '../../lib/db';
 import {
   driverDocuments,
+  kycWaitlistEntries,
   manualVerifications,
+  mercadoPagoIdentityAttempts,
   userVerifications,
   users,
   verificationEvents,
   verificationSessions,
 } from '../../db/schema';
+
+const MERCADO_PAGO_VALIDATION_RESULTS = new Set<MercadoPagoIdentityValidationResult>([
+  'matched',
+  'insufficient_data',
+  'mismatch',
+  'provider_error',
+  'persistence_error',
+  'state_mismatch',
+]);
+const MERCADO_PAGO_ATTEMPT_TTL_MS = 10 * 60 * 1000;
+const UNKNOWN_MERCADO_PAGO_ATTEMPT_ID = '00000000-0000-0000-0000-000000000000';
+
+function normalizeMercadoPagoResult(
+  value: string | null,
+): MercadoPagoIdentityValidationResult | null {
+  if (!value) {
+    return null;
+  }
+
+  return MERCADO_PAGO_VALIDATION_RESULTS.has(value as MercadoPagoIdentityValidationResult)
+    ? (value as MercadoPagoIdentityValidationResult)
+    : null;
+}
+
+function normalizeMercadoPagoMatchScoreBucket(
+  value: string | null,
+): MercadoPagoIdentityValidation['matchScoreBucket'] | null {
+  if (value === 'none' || value === 'low' || value === 'medium' || value === 'high') {
+    return value;
+  }
+
+  return null;
+}
+
+function normalizeMercadoPagoStatus(value: string): 'pending' | 'approved' | 'failed' {
+  if (value === 'approved' || value === 'pending') {
+    return value;
+  }
+
+  return 'failed';
+}
+
+function normalizeMercadoPagoEnvironment(value: string): 'sandbox' | 'production' {
+  return value === 'production' ? 'production' : 'sandbox';
+}
+
+type MercadoPagoIdentityGrantWriter = Pick<typeof db, 'insert' | 'select' | 'update'>;
+
+async function persistMercadoPagoIdentityGrant(
+  writer: MercadoPagoIdentityGrantWriter,
+  input: {
+    userId: string;
+    attemptId: string;
+    providerEnvironment: 'sandbox' | 'production';
+    matchScoreBucket: MercadoPagoIdentityValidation['matchScoreBucket'] | null;
+    completedAt: Date;
+  },
+): Promise<void> {
+  const userRows = await writer
+    .select({ verificationLevel: users.verificationLevel })
+    .from(users)
+    .where(eq(users.id, input.userId))
+    .limit(1);
+  const currentLevel = userRows[0]?.verificationLevel ?? 'unverified';
+  const mergedLevel = maxVerificationLevel(currentLevel, 'identity_verified');
+
+  const existingVerification = await writer
+    .select({ id: userVerifications.id })
+    .from(userVerifications)
+    .where(
+      and(
+        eq(userVerifications.userId, input.userId),
+        eq(userVerifications.provider, 'mercado_pago'),
+        eq(userVerifications.purpose, 'onboarding_identity'),
+        eq(userVerifications.status, 'approved'),
+      ),
+    )
+    .limit(1);
+
+  if (!existingVerification[0]) {
+    await writer
+      .insert(userVerifications)
+      .values({
+        userId: input.userId,
+        provider: 'mercado_pago',
+        purpose: 'onboarding_identity',
+        targetLevel: 'identity_verified',
+        achievedLevel: 'identity_verified',
+        status: 'approved',
+        countryCode: 'AR',
+        metadata: {
+          mercadoPagoAttemptId: input.attemptId,
+          providerEnvironment: input.providerEnvironment,
+          matchScoreBucket: input.matchScoreBucket,
+        },
+        reviewedAt: input.completedAt,
+        updatedAt: input.completedAt,
+      })
+      .onConflictDoNothing();
+  }
+
+  await writer
+    .update(users)
+    .set({
+      verificationStatus: 'dni_verified',
+      verificationLevel: mergedLevel,
+      countryCode: 'AR',
+      updatedAt: input.completedAt,
+    })
+    .where(eq(users.id, input.userId));
+}
 
 function mapDiditStatusToLocalStatus(status: DiditSessionStatus): LocalKycStatus {
   if (status === 'Approved') {
@@ -204,6 +337,30 @@ function buildDiditConfig(workflowId: string): {
   };
 }
 
+async function assertDiditMonthlyCapacity(): Promise<void> {
+  if (env.DIDIT_MONTHLY_FREE_QUOTA === 0) {
+    throw new DiditCapacityExceededError(env.DIDIT_MONTHLY_FREE_QUOTA);
+  }
+
+  const now = new Date();
+  const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+  const rows = await db
+    .select({ value: count() })
+    .from(verificationSessions)
+    .where(
+      and(
+        eq(verificationSessions.provider, 'didit'),
+        gte(verificationSessions.createdAt, monthStart),
+      ),
+    );
+
+  const used = rows[0]?.value ?? 0;
+
+  if (used >= env.DIDIT_MONTHLY_FREE_QUOTA) {
+    throw new DiditCapacityExceededError(env.DIDIT_MONTHLY_FREE_QUOTA);
+  }
+}
+
 function hasDecisionContent(decision: unknown): boolean {
   if (decision === null || decision === undefined) {
     return false;
@@ -234,8 +391,41 @@ function requireInsertedRow<T>(rows: T[], entityName: string): T {
   return row;
 }
 
+export class DiditCapacityExceededError extends Error {
+  constructor(public readonly quota: number) {
+    super('Didit monthly verification capacity is full');
+    this.name = 'DiditCapacityExceededError';
+  }
+}
+
+export class MercadoPagoConfigError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'MercadoPagoConfigError';
+  }
+}
+
+function buildMercadoPagoOAuthConfig() {
+  if (!env.MERCADO_PAGO_OAUTH_CLIENT_ID) {
+    throw new MercadoPagoConfigError('MERCADO_PAGO_OAUTH_CLIENT_ID is required');
+  }
+
+  if (!env.MERCADO_PAGO_OAUTH_CLIENT_SECRET) {
+    throw new MercadoPagoConfigError('MERCADO_PAGO_OAUTH_CLIENT_SECRET is required');
+  }
+
+  return {
+    clientId: env.MERCADO_PAGO_OAUTH_CLIENT_ID,
+    clientSecret: env.MERCADO_PAGO_OAUTH_CLIENT_SECRET,
+    redirectUrl: env.MERCADO_PAGO_OAUTH_REDIRECT_URL,
+    environment: env.MERCADO_PAGO_OAUTH_ENV,
+  };
+}
+
 async function ensureUserExists(userId: string): Promise<{
   id: string;
+  fullName: string;
+  email: string;
   verificationLevel: VerificationLevel;
   countryCode: string | null;
   driverLicenseIssuerCountry: string | null;
@@ -243,6 +433,8 @@ async function ensureUserExists(userId: string): Promise<{
   const existing = await db
     .select({
       id: users.id,
+      fullName: users.fullName,
+      email: users.email,
       verificationLevel: users.verificationLevel,
       countryCode: users.countryCode,
       driverLicenseIssuerCountry: users.driverLicenseIssuerCountry,
@@ -257,6 +449,8 @@ async function ensureUserExists(userId: string): Promise<{
 
   return {
     id: existing[0].id,
+    fullName: existing[0].fullName,
+    email: existing[0].email,
     verificationLevel: existing[0].verificationLevel,
     countryCode: existing[0].countryCode,
     driverLicenseIssuerCountry: existing[0].driverLicenseIssuerCountry,
@@ -370,6 +564,8 @@ export async function startVerification(
   const purpose = toVerificationPurpose(payload.hasArgentineDriversLicense);
   const workflowId = resolveWorkflowId(payload.hasArgentineDriversLicense);
 
+  await assertDiditMonthlyCapacity();
+
   const diditSession = await createDiditSession(buildDiditConfig(workflowId), {
     userId: payload.userId,
     callbackUrl,
@@ -419,6 +615,8 @@ export async function startDriverBackgroundCheck(
   const callbackUrl = payload.callbackUrl ?? env.DIDIT_CALLBACK_URL;
   const purpose: VerificationPurpose = 'driver_background_check';
   const workflowId = resolveBackgroundCheckWorkflowId();
+
+  await assertDiditMonthlyCapacity();
 
   const diditSession = await createDiditSession(buildDiditConfig(workflowId), {
     userId: payload.userId,
@@ -487,6 +685,447 @@ export async function createKycSession(input: KycSessionCreateRequest): Promise<
     verificationUrl: started.verificationUrl,
     providerStatus: started.providerStatus,
     localStatus: started.localStatus,
+  };
+}
+
+export async function startMercadoPagoIdentityValidation(
+  input: MercadoPagoIdentityStartRequest,
+): Promise<MercadoPagoIdentityStartResponse> {
+  const payload = mercadoPagoIdentityStartRequestSchema.parse(input);
+  const user = await ensureUserExists(payload.userId);
+  const dni = extractArgentineDniForComparison(payload.dni);
+
+  if (!dni || !isValidArgentineDni(dni)) {
+    throw new Error('DNI must contain 7 or 8 digits');
+  }
+
+  const config = buildMercadoPagoOAuthConfig();
+  const state = createMercadoPagoOAuthState();
+  const codeVerifier = createMercadoPagoPkceVerifier();
+  const codeChallenge = createMercadoPagoPkceChallenge(codeVerifier);
+  const now = new Date();
+  const inserted = await db
+    .insert(mercadoPagoIdentityAttempts)
+    .values({
+      userId: user.id,
+      state,
+      dniHash: hashMercadoPagoDni(dni),
+      providerEnvironment: config.environment,
+      status: 'pending',
+      codeVerifier,
+      metadata: {
+        source: 'car-app',
+      },
+      updatedAt: now,
+      expiresAt: new Date(now.getTime() + MERCADO_PAGO_ATTEMPT_TTL_MS),
+    })
+    .returning({ id: mercadoPagoIdentityAttempts.id });
+
+  const row = requireInsertedRow(inserted, 'Mercado Pago identity attempt');
+
+  return {
+    provider: 'mercado_pago',
+    providerEnvironment: config.environment,
+    attemptId: row.id,
+    authorizationUrl: buildMercadoPagoAuthorizationUrl({ config, state, codeChallenge }),
+  };
+}
+
+export async function completeMercadoPagoIdentityValidation(input: {
+  code: string;
+  state: string;
+}): Promise<MercadoPagoIdentityStatusResponse> {
+  const config = buildMercadoPagoOAuthConfig();
+  const attempts = await db
+    .select({
+      id: mercadoPagoIdentityAttempts.id,
+      userId: mercadoPagoIdentityAttempts.userId,
+      dniHash: mercadoPagoIdentityAttempts.dniHash,
+      providerEnvironment: mercadoPagoIdentityAttempts.providerEnvironment,
+      status: mercadoPagoIdentityAttempts.status,
+      result: mercadoPagoIdentityAttempts.result,
+      codeVerifier: mercadoPagoIdentityAttempts.codeVerifier,
+      expiresAt: mercadoPagoIdentityAttempts.expiresAt,
+      consumedAt: mercadoPagoIdentityAttempts.consumedAt,
+      fullName: users.fullName,
+    })
+    .from(mercadoPagoIdentityAttempts)
+    .innerJoin(users, eq(users.id, mercadoPagoIdentityAttempts.userId))
+    .where(eq(mercadoPagoIdentityAttempts.state, input.state))
+    .limit(1);
+
+  const attempt = attempts[0];
+
+  if (!attempt) {
+    return {
+      provider: 'mercado_pago',
+      providerEnvironment: config.environment,
+      attemptId: UNKNOWN_MERCADO_PAGO_ATTEMPT_ID,
+      status: 'failed',
+      result: 'state_mismatch',
+      canFallbackToDidit: true,
+    };
+  }
+
+  if (attempt.status !== 'pending') {
+    const status = normalizeMercadoPagoStatus(attempt.status);
+
+    return {
+      provider: 'mercado_pago',
+      providerEnvironment: config.environment,
+      attemptId: attempt.id,
+      status,
+      result: normalizeMercadoPagoResult(attempt.result),
+      canFallbackToDidit: status !== 'approved',
+    };
+  }
+
+  const now = new Date();
+
+  if (attempt.consumedAt) {
+    return {
+      provider: 'mercado_pago',
+      providerEnvironment: config.environment,
+      attemptId: attempt.id,
+      status: 'failed',
+      result: 'provider_error',
+      canFallbackToDidit: true,
+    };
+  }
+
+  if (attempt.expiresAt <= now) {
+    await db
+      .update(mercadoPagoIdentityAttempts)
+      .set({
+        status: 'failed',
+        result: 'provider_error',
+        failureCode: 'expired',
+        failureReason: 'OAuth authorization code expired',
+        codeVerifier: null,
+        consumedAt: now,
+        updatedAt: now,
+        completedAt: now,
+      })
+      .where(eq(mercadoPagoIdentityAttempts.id, attempt.id));
+
+    return {
+      provider: 'mercado_pago',
+      providerEnvironment: config.environment,
+      attemptId: attempt.id,
+      status: 'failed',
+      result: 'provider_error',
+      canFallbackToDidit: true,
+    };
+  }
+
+  if (!attempt.codeVerifier) {
+    await db
+      .update(mercadoPagoIdentityAttempts)
+      .set({
+        status: 'failed',
+        result: 'provider_error',
+        failureCode: 'missing_pkce_verifier',
+        failureReason: 'PKCE verifier was not available',
+        consumedAt: now,
+        updatedAt: now,
+        completedAt: now,
+      })
+      .where(eq(mercadoPagoIdentityAttempts.id, attempt.id));
+
+    return {
+      provider: 'mercado_pago',
+      providerEnvironment: config.environment,
+      attemptId: attempt.id,
+      status: 'failed',
+      result: 'provider_error',
+      canFallbackToDidit: true,
+    };
+  }
+
+  const claimed = await db.transaction(async (tx) =>
+    tx
+      .update(mercadoPagoIdentityAttempts)
+      .set({
+        consumedAt: now,
+        updatedAt: now,
+      })
+      .where(
+        and(
+          eq(mercadoPagoIdentityAttempts.id, attempt.id),
+          eq(mercadoPagoIdentityAttempts.status, 'pending'),
+          isNull(mercadoPagoIdentityAttempts.consumedAt),
+        ),
+      )
+      .returning({ id: mercadoPagoIdentityAttempts.id }),
+  );
+
+  if (!claimed[0]) {
+    return {
+      provider: 'mercado_pago',
+      providerEnvironment: config.environment,
+      attemptId: attempt.id,
+      status: 'failed',
+      result: 'provider_error',
+      canFallbackToDidit: true,
+    };
+  }
+
+  let approvedByProvider = false;
+  let validationForRecovery: MercadoPagoIdentityValidation | null = null;
+
+  try {
+    const token = await exchangeMercadoPagoAuthorizationCode({
+      config,
+      code: input.code,
+      codeVerifier: attempt.codeVerifier,
+    });
+    const profile = await fetchMercadoPagoIdentityProfile({
+      config,
+      accessToken: token.accessToken,
+    });
+    const validation = validateMercadoPagoIdentity({
+      expectedDniHash: attempt.dniHash,
+      expectedName: attempt.fullName,
+      profile,
+    });
+    const approved = validation.result === 'matched';
+    approvedByProvider = approved;
+    validationForRecovery = validation;
+    const completedAt = new Date();
+    const providerUserId = profile.id ?? (token.userId ? String(token.userId) : null);
+
+    await db.transaction(async (tx) => {
+      await tx
+        .update(mercadoPagoIdentityAttempts)
+        .set({
+          status: approved ? 'approved' : 'failed',
+          result: validation.result,
+          matchScoreBucket: validation.matchScoreBucket,
+          providerUserId: providerUserId ? hashMercadoPagoProviderUserId(providerUserId) : null,
+          codeVerifier: null,
+          failureCode: approved ? null : validation.result,
+          failureReason: approved ? null : validation.result,
+          metadata: {
+            dniMatches: validation.dniMatches,
+            hasProviderName: Boolean(profile.fullName ?? profile.firstName ?? profile.lastName),
+            hasProviderDni: Boolean(profile.identificationNumber),
+            providerIdentificationType: profile.identificationType ?? null,
+            nameScoreBucket: validation.matchScoreBucket,
+          },
+          updatedAt: completedAt,
+          completedAt,
+        })
+        .where(eq(mercadoPagoIdentityAttempts.id, attempt.id));
+
+      if (!approved) {
+        return;
+      }
+
+      await persistMercadoPagoIdentityGrant(tx, {
+        userId: attempt.userId,
+        attemptId: attempt.id,
+        providerEnvironment: config.environment,
+        matchScoreBucket: validation.matchScoreBucket,
+        completedAt,
+      });
+    });
+
+    return {
+      provider: 'mercado_pago',
+      providerEnvironment: config.environment,
+      attemptId: attempt.id,
+      status: approved ? 'approved' : 'failed',
+      result: validation.result,
+      canFallbackToDidit: !approved,
+    };
+  } catch (error) {
+    const result = approvedByProvider ? 'persistence_error' : 'provider_error';
+    const failedAt = new Date();
+
+    if (approvedByProvider) {
+      await db
+        .update(mercadoPagoIdentityAttempts)
+        .set({
+          status: 'failed',
+          result,
+          matchScoreBucket: validationForRecovery?.matchScoreBucket ?? null,
+          failureCode: result,
+          failureReason: error instanceof Error ? error.message.slice(0, 120) : result,
+          metadata: validationForRecovery
+            ? {
+                recoveryRequired: true,
+                dniMatches: validationForRecovery.dniMatches,
+                nameScoreBucket: validationForRecovery.matchScoreBucket,
+              }
+            : { recoveryRequired: true },
+          codeVerifier: null,
+          updatedAt: failedAt,
+          completedAt: failedAt,
+        })
+        .where(eq(mercadoPagoIdentityAttempts.id, attempt.id));
+
+      return {
+        provider: 'mercado_pago',
+        providerEnvironment: config.environment,
+        attemptId: attempt.id,
+        status: 'failed',
+        result,
+        canFallbackToDidit: false,
+      };
+    }
+
+    await db
+      .update(mercadoPagoIdentityAttempts)
+      .set({
+        status: 'failed',
+        result,
+        failureCode: result,
+        failureReason: error instanceof Error ? error.message.slice(0, 120) : result,
+        codeVerifier: null,
+        updatedAt: failedAt,
+        completedAt: failedAt,
+      })
+      .where(eq(mercadoPagoIdentityAttempts.id, attempt.id));
+
+    return {
+      provider: 'mercado_pago',
+      providerEnvironment: config.environment,
+      attemptId: attempt.id,
+      status: 'failed',
+      result,
+      canFallbackToDidit: true,
+    };
+  }
+}
+
+export async function getMercadoPagoIdentityValidationStatus(input: {
+  userId: string;
+  attemptId: string;
+}): Promise<MercadoPagoIdentityStatusResponse> {
+  const attempts = await db
+    .select({
+      id: mercadoPagoIdentityAttempts.id,
+      providerEnvironment: mercadoPagoIdentityAttempts.providerEnvironment,
+      matchScoreBucket: mercadoPagoIdentityAttempts.matchScoreBucket,
+      status: mercadoPagoIdentityAttempts.status,
+      result: mercadoPagoIdentityAttempts.result,
+    })
+    .from(mercadoPagoIdentityAttempts)
+    .where(
+      and(
+        eq(mercadoPagoIdentityAttempts.id, input.attemptId),
+        eq(mercadoPagoIdentityAttempts.userId, input.userId),
+      ),
+    )
+    .limit(1);
+
+  const attempt = attempts[0];
+
+  if (!attempt) {
+    throw new Error('Mercado Pago identity attempt not found');
+  }
+
+  const status = normalizeMercadoPagoStatus(attempt.status);
+  const providerEnvironment = normalizeMercadoPagoEnvironment(attempt.providerEnvironment);
+
+  if (attempt.result === 'persistence_error') {
+    const recoveredAt = new Date();
+
+    try {
+      await db.transaction(async (tx) => {
+        await persistMercadoPagoIdentityGrant(tx, {
+          userId: input.userId,
+          attemptId: attempt.id,
+          providerEnvironment,
+          matchScoreBucket: normalizeMercadoPagoMatchScoreBucket(attempt.matchScoreBucket),
+          completedAt: recoveredAt,
+        });
+        await tx
+          .update(mercadoPagoIdentityAttempts)
+          .set({
+            status: 'approved',
+            result: 'matched',
+            failureCode: null,
+            failureReason: null,
+            updatedAt: recoveredAt,
+          })
+          .where(eq(mercadoPagoIdentityAttempts.id, attempt.id));
+      });
+    } catch {
+      return {
+        provider: 'mercado_pago',
+        providerEnvironment,
+        attemptId: attempt.id,
+        status: 'failed',
+        result: 'persistence_error',
+        canFallbackToDidit: false,
+      };
+    }
+
+    return {
+      provider: 'mercado_pago',
+      providerEnvironment,
+      attemptId: attempt.id,
+      status: 'approved',
+      result: 'matched',
+      canFallbackToDidit: false,
+    };
+  }
+
+  return {
+    provider: 'mercado_pago',
+    providerEnvironment,
+    attemptId: attempt.id,
+    status,
+    result: normalizeMercadoPagoResult(attempt.result),
+    canFallbackToDidit: status !== 'approved',
+  };
+}
+
+export async function joinKycWaitlist(
+  input: KycWaitlistJoinRequest,
+): Promise<KycWaitlistJoinResponse> {
+  const payload = kycWaitlistJoinRequestSchema.parse(input);
+  const user = await ensureUserExists(payload.userId);
+  const now = new Date();
+  const inserted = await db
+    .insert(kycWaitlistEntries)
+    .values({
+      userId: user.id,
+      email: user.email,
+      source: payload.source,
+      reason: payload.reason,
+      status: 'joined',
+      createdAt: now,
+      updatedAt: now,
+    })
+    .onConflictDoNothing({
+      target: [kycWaitlistEntries.userId, kycWaitlistEntries.reason],
+    })
+    .returning({ id: kycWaitlistEntries.id });
+
+  if (inserted[0]) {
+    return {
+      ok: true,
+      waitlistId: inserted[0].id,
+      status: 'joined',
+    };
+  }
+
+  const existing = await db
+    .select({ id: kycWaitlistEntries.id })
+    .from(kycWaitlistEntries)
+    .where(
+      and(eq(kycWaitlistEntries.userId, user.id), eq(kycWaitlistEntries.reason, payload.reason)),
+    )
+    .limit(1);
+
+  const row = requireInsertedRow(existing, 'KYC waitlist entry');
+
+  return {
+    ok: true,
+    waitlistId: row.id,
+    status: 'already_joined',
   };
 }
 
@@ -742,7 +1381,6 @@ export async function computeCanDrive(userId: string): Promise<CanDriveResponse>
     .select({
       id: users.id,
       verificationLevel: users.verificationLevel,
-      driverLicenseIssuerCountry: users.driverLicenseIssuerCountry,
     })
     .from(users)
     .where(eq(users.id, userId))
@@ -759,94 +1397,15 @@ export async function computeCanDrive(userId: string): Promise<CanDriveResponse>
   }
 
   if (
-    user[0].verificationLevel === 'driver_license_verified' &&
-    user[0].driverLicenseIssuerCountry === 'AR'
-  ) {
-    const latestBackgroundCheck = await db
-      .select({
-        status: userVerifications.status,
-      })
-      .from(userVerifications)
-      .where(
-        and(
-          eq(userVerifications.userId, userId),
-          eq(userVerifications.purpose, 'driver_background_check'),
-        ),
-      )
-      .orderBy(desc(userVerifications.createdAt))
-      .limit(1);
-
-    if (latestBackgroundCheck[0]?.status === 'approved') {
-      return canDriveResponseSchema.parse({
-        userId,
-        canDrive: true,
-        level: user[0].verificationLevel,
-        reasonCode: 'OK',
-        requiredAction: null,
-      });
-    }
-
-    if (latestBackgroundCheck[0]?.status === 'rejected') {
-      return canDriveResponseSchema.parse({
-        userId,
-        canDrive: false,
-        level: user[0].verificationLevel,
-        reasonCode: 'BACKGROUND_CHECK_REJECTED',
-        requiredAction: 'Complete a valid background check to publish trips.',
-      });
-    }
-
-    if (
-      latestBackgroundCheck[0]?.status === 'pending' ||
-      latestBackgroundCheck[0]?.status === 'requires_review'
-    ) {
-      return canDriveResponseSchema.parse({
-        userId,
-        canDrive: false,
-        level: user[0].verificationLevel,
-        reasonCode: 'BACKGROUND_CHECK_PENDING',
-        requiredAction: 'Wait until your background check is completed.',
-      });
-    }
-
-    return canDriveResponseSchema.parse({
-      userId,
-      canDrive: false,
-      level: user[0].verificationLevel,
-      reasonCode: 'BACKGROUND_CHECK_REQUIRED',
-      requiredAction: 'Complete a background check to publish trips.',
-    });
-  }
-
-  const latestDriverDocument = await db
-    .select({
-      status: driverDocuments.status,
-    })
-    .from(driverDocuments)
-    .where(eq(driverDocuments.userId, userId))
-    .orderBy(desc(driverDocuments.createdAt))
-    .limit(1);
-
-  if (latestDriverDocument[0]?.status === 'rejected') {
-    return canDriveResponseSchema.parse({
-      userId,
-      canDrive: false,
-      level: user[0].verificationLevel,
-      reasonCode: 'DRIVER_LICENSE_REJECTED',
-      requiredAction: 'Submit a valid Argentine driver license to continue.',
-    });
-  }
-
-  if (
-    latestDriverDocument[0]?.status === 'pending' ||
-    latestDriverDocument[0]?.status === 'requires_review'
+    user[0].verificationLevel === 'identity_verified' ||
+    user[0].verificationLevel === 'driver_license_verified'
   ) {
     return canDriveResponseSchema.parse({
       userId,
-      canDrive: false,
+      canDrive: true,
       level: user[0].verificationLevel,
-      reasonCode: 'DRIVER_LICENSE_PENDING',
-      requiredAction: 'Wait until your Argentine driver license verification is completed.',
+      reasonCode: 'OK',
+      requiredAction: null,
     });
   }
 
@@ -854,8 +1413,8 @@ export async function computeCanDrive(userId: string): Promise<CanDriveResponse>
     userId,
     canDrive: false,
     level: user[0].verificationLevel,
-    reasonCode: 'ARGENTINE_LICENSE_REQUIRED',
-    requiredAction: 'Complete Argentine driver license verification to publish trips.',
+    reasonCode: 'IDENTITY_VERIFICATION_REQUIRED',
+    requiredAction: 'Complete identity verification to publish trips.',
   });
 }
 
@@ -1004,7 +1563,7 @@ export async function processDiditWebhook(
         decision: resolvedDecision,
         reason:
           outcome === 'approved' && !isArgentine
-            ? 'Only Argentine driver licenses are allowed to publish trips.'
+            ? 'Only Argentine driver licenses are accepted for driver-license verification.'
             : null,
       });
     }
@@ -1046,7 +1605,7 @@ export async function processDiditWebhook(
         decision: resolvedDecision,
         reason:
           outcome === 'approved' && !isArgentine
-            ? 'Only Argentine driver licenses are allowed to publish trips.'
+            ? 'Only Argentine driver licenses are accepted for driver-license verification.'
             : null,
       });
     }

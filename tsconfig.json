@@ -7,7 +7,6 @@
     { "path": "./api" },
     { "path": "./packages/shared" },
     { "path": "./packages/ui" },
-    { "path": "./packages/integrations" },
-    { "path": "./packages/integrations-ar" }
+    { "path": "./packages/integrations" }
   ]
 }

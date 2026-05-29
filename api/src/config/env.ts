@@ -145,6 +145,15 @@ const envSchema = z.object({
   GOOGLE_WEB_CLIENT_ID: z.string().optional(),
   GOOGLE_IOS_CLIENT_ID: z.string().optional(),
   GOOGLE_ANDROID_CLIENT_ID: z.string().optional(),
+  GOOGLE_ROUTES_API_KEY: z.string().optional(),
+  GOOGLE_ROUTES_BASE_URL: z
+    .string()
+    .url()
+    .default('https://routes.googleapis.com/directions/v2:computeRoutes'),
+  GOOGLE_ROUTES_LANGUAGE_CODE: z.string().min(2).default('es-AR'),
+  GOOGLE_ROUTES_TRAFFIC_MODEL: z
+    .enum(['BEST_GUESS', 'PESSIMISTIC', 'OPTIMISTIC'])
+    .default('BEST_GUESS'),
   APPLE_CLIENT_ID: z.string().optional(),
   APPLE_CLIENT_SECRET: z.string().optional(),
   APPLE_TEAM_ID: z.string().optional(),
@@ -165,6 +174,13 @@ const envSchema = z.object({
   MERCADO_PAGO_SUCCESS_URL: z.string().url().optional(),
   MERCADO_PAGO_FAILURE_URL: z.string().url().optional(),
   MERCADO_PAGO_PENDING_URL: z.string().url().optional(),
+  MERCADO_PAGO_OAUTH_ENV: z.enum(['sandbox', 'production']).default('sandbox'),
+  MERCADO_PAGO_OAUTH_CLIENT_ID: z.string().optional(),
+  MERCADO_PAGO_OAUTH_CLIENT_SECRET: z.string().optional(),
+  MERCADO_PAGO_OAUTH_REDIRECT_URL: z
+    .string()
+    .url()
+    .default('http://localhost:3007/verification/mercadopago/callback'),
   DLOCAL_ENV: z.enum(['sandbox', 'production']).default('sandbox'),
   DLOCAL_PAYINS_BASE_URL: z.string().url().default('https://sandbox.dlocal.com'),
   DLOCAL_PAYINS_X_LOGIN: z.string().optional(),
@@ -203,6 +219,7 @@ const envSchema = z.object({
   DIDIT_WEBHOOK_SECRET_FALLBACK: z.string().min(1).optional(),
   DIDIT_API_BASE_URL: z.string().url().default('https://verification.didit.me/v3'),
   DIDIT_CALLBACK_URL: z.string().url().default('http://localhost:8083/verification/complete'),
+  DIDIT_MONTHLY_FREE_QUOTA: z.coerce.number().int().min(0).default(100),
 });
 
 const parsedEnv = envSchema.parse(rawEnv);

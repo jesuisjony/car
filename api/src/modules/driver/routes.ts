@@ -1,5 +1,5 @@
 import { Elysia } from 'elysia';
-import { and, desc, eq } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 
 import {
   driverDashboardResponseSchema,
@@ -8,7 +8,7 @@ import {
 } from '@car/shared';
 
 import { auth } from '../auth/better-auth';
-import { driverDocuments, driverPreferences, userVerifications, users } from '../../db/schema';
+import { driverPreferences, users } from '../../db/schema';
 import {
   resolveDemoAuthAccountByEmail,
   resolveDemoUserByEmail,
@@ -118,37 +118,6 @@ async function hasPersistedDriverPreferences(userId: string): Promise<boolean> {
   return Boolean(rows[0]);
 }
 
-async function getLatestDriverDocumentStatus(
-  userId: string,
-): Promise<'pending' | 'approved' | 'rejected' | 'requires_review' | 'expired' | null> {
-  const rows = await db
-    .select({ status: driverDocuments.status })
-    .from(driverDocuments)
-    .where(eq(driverDocuments.userId, userId))
-    .orderBy(desc(driverDocuments.createdAt))
-    .limit(1);
-
-  return rows[0]?.status ?? null;
-}
-
-async function getLatestBackgroundCheckStatus(
-  userId: string,
-): Promise<'pending' | 'approved' | 'rejected' | 'requires_review' | 'expired' | null> {
-  const rows = await db
-    .select({ status: userVerifications.status })
-    .from(userVerifications)
-    .where(
-      and(
-        eq(userVerifications.userId, userId),
-        eq(userVerifications.purpose, 'driver_background_check'),
-      ),
-    )
-    .orderBy(desc(userVerifications.createdAt))
-    .limit(1);
-
-  return rows[0]?.status ?? null;
-}
-
 async function buildDriverDashboard(sessionUser: SessionUser): Promise<DriverDashboardResponse> {
   const demoProfile = resolveDemoDriverProfile(sessionUser.email);
   const verification = await getUserVerificationSnapshot(sessionUser);
@@ -156,40 +125,16 @@ async function buildDriverDashboard(sessionUser: SessionUser): Promise<DriverDas
   const hasDriverProfile =
     hasDemoDriverProfile || (await hasPersistedDriverPreferences(sessionUser.id));
   const identityComplete = isIdentityComplete(verification);
-  const licenseComplete =
-    verification.verificationLevel === 'driver_license_verified' &&
-    verification.driverLicenseIssuerCountry === 'AR';
-  const latestDriverDocumentStatus = await getLatestDriverDocumentStatus(sessionUser.id);
-  const latestBackgroundCheckStatus = await getLatestBackgroundCheckStatus(sessionUser.id);
-  const vehicleComplete = Boolean(demoProfile?.vehicle) && licenseComplete;
-  const demoBackgroundCheckComplete =
-    (demoProfile?.role === 'driver' || demoProfile?.role === 'both') &&
-    verification.verificationLevel === 'driver_license_verified' &&
-    verification.driverLicenseIssuerCountry === 'AR';
-  const backgroundCheckComplete =
-    latestBackgroundCheckStatus === 'approved' ||
-    (latestBackgroundCheckStatus === null && demoBackgroundCheckComplete);
-  const backgroundCheckPending =
-    latestBackgroundCheckStatus === 'pending' || latestBackgroundCheckStatus === 'requires_review';
   const missingRequirements: DriverDashboardResponse['profile']['missingRequirements'] = [];
 
-  if (!licenseComplete) {
-    missingRequirements.push('driver_license');
+  if (!identityComplete) {
+    missingRequirements.push('identity');
   }
-
-  if (!backgroundCheckComplete) {
-    missingRequirements.push('background_check');
-  }
-
-  const vehiclePending =
-    hasDriverProfile &&
-    licenseComplete &&
-    !vehicleComplete &&
-    (latestDriverDocumentStatus === 'pending' || latestDriverDocumentStatus === 'requires_review');
 
   let nextAction: DriverDashboardNextAction = 'none';
   let statusLabel = 'Perfil conductor habilitado';
-  let statusDescription = 'Ya podés publicar viajes y ver tu balance.';
+  let statusDescription =
+    'Ya podés publicar viajes. Licencia, vehículo y antecedentes se pueden completar después.';
 
   if (!hasDriverProfile) {
     nextAction = 'create_driver_profile';
@@ -204,34 +149,10 @@ async function buildDriverDashboard(sessionUser: SessionUser): Promise<DriverDas
       : 'Verificá tu identidad';
     statusDescription = isVerificationPending(verification.verificationStatus)
       ? 'Estamos revisando tu identidad. Te avisamos cuando termine.'
-      : 'Sube tus documentos, de esta forma hacemos que los viajes sean seguros.';
-  } else if (!licenseComplete) {
-    if (
-      latestDriverDocumentStatus === 'pending' ||
-      latestDriverDocumentStatus === 'requires_review'
-    ) {
-      nextAction = 'wait_for_review';
-      statusLabel = 'Verificación pendiente';
-      statusDescription = 'Para ser conductor necesitamos verificar más información.';
-    } else {
-      nextAction = 'start_license_verification';
-      statusLabel = 'Verificación pendiente';
-      statusDescription = 'Para ser conductor necesitamos verificar más información.';
-    }
-  } else if (!backgroundCheckComplete) {
-    nextAction = backgroundCheckPending ? 'wait_for_review' : 'start_background_check';
-    statusLabel = backgroundCheckPending ? 'Antecedentes pendientes' : 'Antecedentes pendientes';
-    statusDescription = backgroundCheckPending
-      ? 'Estamos revisando tus antecedentes.'
-      : 'Sube tus documentos como conductor, así revisamos tus antecedentes antes de publicar.';
-  } else if (!vehicleComplete) {
-    nextAction = vehiclePending ? 'wait_for_review' : 'start_vehicle_onboarding';
-    statusLabel = vehiclePending ? 'Vehículo pendiente' : 'Vehículo pendiente';
-    statusDescription = vehiclePending
-      ? 'Estamos revisando los datos de tu auto.'
-      : 'Completá los datos del auto para que podamos revisarlos.';
+      : 'Validá tu identidad para publicar y pedir viajes con más confianza.';
   }
 
+  // Current policy: identity is the only hard verification requirement for publishing trips.
   const canCreateTrips = nextAction === 'none';
   const dashboardSnapshot = canCreateTrips
     ? await getDriverDashboardSnapshot(sessionUser.id)

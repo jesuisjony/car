@@ -44,7 +44,7 @@ export default function OfferStopsScreen(): JSX.Element {
           showsVerticalScrollIndicator={false}
         >
           <OfferHeader stepText="Paso 3 de 9" onBackPress={() => router.back()} />
-          <OfferProgressBar step={3} total={9} />
+          <OfferProgressBar step={3} total={10} />
           <OfferTitleBlock
             title="¿Hacés paradas?"
             subtitle="Agregá paradas intermedias para que más pasajeros encuentren tu viaje."

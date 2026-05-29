@@ -1,5 +1,6 @@
 export {
   ArrowLeft,
+  Baby,
   Bell,
   Calendar,
   Car,
@@ -8,6 +9,7 @@ export {
   ChevronRight,
   CircleAlert,
   CircleCheck,
+  Cigarette,
   Clock,
   CreditCard,
   Edit3,
@@ -20,6 +22,7 @@ export {
   MapPin,
   Menu,
   MessageCircle,
+  PawPrint,
   Phone,
   Plus,
   Search,

@@ -65,7 +65,6 @@ Also update `.env.example`, README, and migrations when the change requires it.
 ## Codex skills (when relevant)
 
 - `$car-feature-bootstrap` — production-ready feature slices
-- `$car-ar-integration` — Argentina provider integrations
 - `$github-issue-draft` — GitHub issue drafting
 - `$github-repo-scaffold` — repo support files
 - `$git-pr-command` — PR command from git history

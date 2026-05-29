@@ -7,7 +7,7 @@ import {
   type DlocalPayoutRequest,
   type DlocalRefund,
   type DlocalRefundRequest,
-} from '@car/integrations-ar';
+} from '@car/integrations';
 
 import { env } from '../../config/env';
 import { PaymentServiceError } from './payment.types';

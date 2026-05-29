@@ -1,9 +1,10 @@
 import { useRouter } from 'expo-router';
+import type React from 'react';
 import { useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import type { LuggageCapacity } from '@car/shared';
+import type { LuggageCapacity, TripPreferences } from '@car/shared';
 import { Icon, PrimaryButton, type IconName } from '@car/ui';
 
 import {
@@ -14,17 +15,13 @@ import {
   offerColors,
 } from '../../src/components/offer/PaperOfferFlow';
 import { useAuthSession } from '../../src/lib/auth';
-import type { DiditSdkLaunchResult } from '../../src/lib/diditSdk';
 import { useDriverDashboard } from '../../src/lib/driver';
-import {
-  triggerDiditDriverBackgroundCheckVerification,
-  triggerDiditDriverLicenseVerification,
-} from '../../src/lib/identityVerification';
 import { formatLocalizedCurrencyAmount } from '../../src/lib/priceFormat';
 import { createRide } from '../../src/lib/rides';
 import { useCurrentUser } from '../../src/lib/user';
 import { useOfferFormStore } from '../../src/store/offerForm';
 import { tDynamic } from '../../src/i18n';
+import { TripPreferenceIcons } from '../../src/components/TripPreferenceIcons';
 
 function formatBaggageSummary(baggage: LuggageCapacity): string {
   const parts = [
@@ -34,6 +31,12 @@ function formatBaggageSummary(baggage: LuggageCapacity): string {
   ].filter((part): part is string => part != null);
 
   return parts.length > 0 ? parts.join(' · ') : 'Sin equipaje';
+}
+
+function formatTripPreferencesSummary(preferences: TripPreferences): string {
+  const allowedCount = Object.values(preferences).filter(Boolean).length;
+
+  return tDynamic('tripPreferences.allowedCount', { count: allowedCount });
 }
 
 function parseShortDate(value: string): Date | null {
@@ -95,24 +98,12 @@ export default function OfferPickupReviewScreen(): JSX.Element {
   const { user: sessionUser } = useAuthSession();
   const { data: userData } = useCurrentUser();
   const { data: dashboardData, refetch: refetchDriverDashboard } = useDriverDashboard();
-  const { origin, destination, date, time, seats, baggage, price, meetingPoint } =
+  const { origin, destination, date, time, seats, baggage, tripPreferences, price, meetingPoint } =
     useOfferFormStore();
   const [isPublishing, setIsPublishing] = useState(false);
   const userId = sessionUser?.id ?? userData?.user?.id ?? '';
   const missingRequirements = dashboardData?.profile.missingRequirements ?? [];
   const hasMissingRequirements = missingRequirements.length > 0 || !dashboardData;
-
-  const handleDiditResult = (result: DiditSdkLaunchResult): boolean => {
-    if (result.type === 'completed') {
-      return true;
-    }
-
-    if (result.type === 'failed') {
-      Alert.alert(tDynamic('offer.verificationFailedTitle'), result.message);
-    }
-
-    return false;
-  };
 
   const handlePublishPress = async (): Promise<void> => {
     if (isPublishing) {
@@ -132,8 +123,7 @@ export default function OfferPickupReviewScreen(): JSX.Element {
     try {
       const latestDashboard = (await refetchDriverDashboard()).data ?? dashboardData;
       const activeMissingRequirements = latestDashboard?.profile.missingRequirements ?? [
-        'driver_license',
-        'background_check',
+        'identity',
       ];
 
       if (activeMissingRequirements.length === 0) {
@@ -154,6 +144,7 @@ export default function OfferPickupReviewScreen(): JSX.Element {
           departureAt,
           availableSeats: seats,
           luggageCapacity: baggage,
+          tripPreferences,
           seatPriceArsCents,
         });
 
@@ -161,20 +152,9 @@ export default function OfferPickupReviewScreen(): JSX.Element {
         return;
       }
 
-      if (activeMissingRequirements.includes('driver_license')) {
-        const result = await triggerDiditDriverLicenseVerification(userId);
-
-        if (!handleDiditResult(result)) {
-          return;
-        }
-      }
-
-      if (activeMissingRequirements.includes('background_check')) {
-        const result = await triggerDiditDriverBackgroundCheckVerification(userId);
-
-        if (!handleDiditResult(result)) {
-          return;
-        }
+      if (activeMissingRequirements.includes('identity')) {
+        router.push('/verification/license-choice?entryPoint=offer_publish');
+        return;
       }
 
       await refetchDriverDashboard();
@@ -200,7 +180,7 @@ export default function OfferPickupReviewScreen(): JSX.Element {
         showsVerticalScrollIndicator={false}
       >
         <OfferHeader stepText={tDynamic('offer.reviewStep')} onBackPress={() => router.back()} />
-        <OfferProgressBar step={9} total={9} />
+        <OfferProgressBar step={10} total={10} />
         <OfferTitleBlock
           title="Revisá tu viaje"
           subtitle="Esto es lo que ven los pasajeros antes de pedir un asiento."
@@ -240,6 +220,21 @@ export default function OfferPickupReviewScreen(): JSX.Element {
             onPress={() => router.push('/offer/seats')}
           />
           <ReviewDetailRow
+            iconName="settings"
+            label={tDynamic('tripPreferences.title')}
+            value={formatTripPreferencesSummary(tripPreferences)}
+            onPress={() => router.push('/offer/trip-preferences')}
+            trailing={
+              <TripPreferenceIcons
+                preferences={tripPreferences}
+                color={offerColors.primary}
+                disabledColor={offerColors.tertiary}
+                backgroundColor={offerColors.muted}
+                borderColor={offerColors.border}
+              />
+            }
+          />
+          <ReviewDetailRow
             iconName="mapPin"
             label="Punto de encuentro"
             value={meetingPoint || 'A definir'}
@@ -251,8 +246,8 @@ export default function OfferPickupReviewScreen(): JSX.Element {
           verified={!hasMissingRequirements}
           text={
             hasMissingRequirements
-              ? 'Al publicar vamos a abrir Didit si falta completar tu licencia o antecedentes.'
-              : 'Tu licencia está verificada, así que este viaje puede publicarse.'
+              ? 'Al publicar vamos a validar tu identidad. Licencia, vehículo y antecedentes se pueden completar después.'
+              : 'Tu identidad está verificada, así que este viaje puede publicarse.'
           }
         />
       </ScrollView>
@@ -271,11 +266,13 @@ function ReviewDetailRow({
   label,
   value,
   onPress,
+  trailing,
 }: {
   iconName: IconName;
   label: string;
   value: string;
   onPress: () => void;
+  trailing?: React.ReactNode;
 }): JSX.Element {
   return (
     <Pressable accessibilityRole="button" onPress={onPress} style={styles.detailRow}>
@@ -288,6 +285,7 @@ function ReviewDetailRow({
           {value}
         </Text>
       </View>
+      {trailing}
       <Icon name="chevronRight" size={18} color={offerColors.tertiary} strokeWidth={2.5} />
     </Pressable>
   );

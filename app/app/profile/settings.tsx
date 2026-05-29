@@ -29,6 +29,10 @@ export default function ProfileSettingsScreen(): JSX.Element {
       label: tDynamic('profile.luggagePreferences'),
       onPress: () => router.push('/profile/luggage-preferences'),
     },
+    {
+      label: tDynamic('profile.tripPreferences'),
+      onPress: () => router.push('/profile/luggage-preferences'),
+    },
     { label: tDynamic('profile.paymentMethods'), onPress: () => router.push('/payments/methods') },
     { label: tDynamic('profile.wallet'), onPress: () => router.push('/payments/wallet') },
     { label: tDynamic('profile.signOut'), onPress: () => void signOut() },

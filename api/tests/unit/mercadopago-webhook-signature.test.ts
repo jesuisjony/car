@@ -2,7 +2,7 @@ import { createHmac } from 'node:crypto';
 
 import { describe, expect, it } from 'vitest';
 
-import { verifyMercadoPagoWebhookSignature } from '@car/integrations-ar';
+import { verifyMercadoPagoWebhookSignature } from '@car/integrations';
 
 describe('mercado pago webhook signature verification', () => {
   it('accepts a valid signature', () => {

@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -11,13 +11,9 @@ import {
 } from '../../../src/components/GlassChrome';
 import { getBottomTabScrollPadding } from '../../../src/components/layout/BottomTabScrollSpacer';
 import { signOut, useAuthSession } from '../../../src/lib/auth';
-import { startDiditVerification } from '../../../src/lib/diditSdk';
-import {
-  createDiditKycSession,
-  startDiditVerificationSession,
-} from '../../../src/lib/verification';
 import {
   getVisibleVerificationItems,
+  getVerificationItemLabel,
   useCurrentUser,
   type UserReviewPreview,
   type VerificationItem,
@@ -29,7 +25,7 @@ type ProfileActionRow = {
   label: string;
   value?: string;
   helper?: string;
-  iconName: 'bell' | 'chevronRight' | 'idCard' | 'luggage' | 'phone' | 'shieldCheck';
+  iconName: 'bell' | 'chevronRight' | 'idCard' | 'luggage' | 'phone' | 'settings' | 'shieldCheck';
   verified?: boolean;
   onPress: () => void;
 };
@@ -38,10 +34,18 @@ function isDriverRole(role: string | undefined): boolean {
   return role === 'driver' || role === 'both';
 }
 
-function getVerificationDone(verifications: VerificationItem[], labels: string[]): boolean {
+function getVerificationDone(
+  verifications: VerificationItem[],
+  key: VerificationItem['key'],
+  labels: string[],
+): boolean {
   return verifications.some(
     (item) =>
-      labels.some((label) => item.label.toLowerCase().includes(label.toLowerCase())) && item.done,
+      (item.key === key ||
+        labels.some((label) =>
+          getVerificationItemLabel(item).toLowerCase().includes(label.toLowerCase()),
+        )) &&
+      item.done,
   );
 }
 
@@ -65,6 +69,26 @@ function formatLuggagePreference(
   return `${small} chica · ${medium} mediana · ${large} grande`;
 }
 
+function formatTripPreferenceSummary(
+  preferences:
+    | {
+        defaultTripPreferences: {
+          smoking: boolean;
+          children: boolean;
+          pets: boolean;
+        };
+      }
+    | null
+    | undefined,
+): string {
+  if (!preferences) {
+    return 'Sin preferencia';
+  }
+
+  const enabled = Object.values(preferences.defaultTripPreferences).filter(Boolean).length;
+  return `${enabled} permitidas · ${3 - enabled} desactivadas`;
+}
+
 export default function ProfileTab(): JSX.Element {
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -74,8 +98,6 @@ export default function ProfileTab(): JSX.Element {
   const verifications = getVisibleVerificationItems(userData?.verifications);
   const profileRatingSummary = userData?.ratingSummary;
   const latestReviews = userData?.reviews ?? [];
-  const [statusMessage, setStatusMessage] = useState<string | null>(null);
-  const [activeDocument, setActiveDocument] = useState<string | null>(null);
   const themeMode = useThemeStore((state) => state.mode);
   const setThemeMode = useThemeStore((state) => state.setMode);
   // Using tDynamic to avoid deep instantiation error during i18n rollout
@@ -85,11 +107,14 @@ export default function ProfileTab(): JSX.Element {
 
   const verificationState = useMemo(
     () => ({
-      dni: getVerificationDone(verifications, ['identidad', 'dni']),
-      phone: getVerificationDone(verifications, ['teléfono', 'telefono']),
-      license: getVerificationDone(verifications, ['licencia']),
-      background: getVerificationDone(verifications, ['antecedentes']),
-      vehicle: getVerificationDone(verifications, ['vehículo', 'vehiculo']),
+      dni: getVerificationDone(verifications, 'identity', ['identidad', 'dni', 'identity']),
+      phone: getVerificationDone(verifications, 'phone', ['teléfono', 'telefono', 'phone']),
+      license: getVerificationDone(verifications, 'driver_license', ['licencia', 'license']),
+      background: getVerificationDone(verifications, 'background_check', [
+        'antecedentes',
+        'background',
+      ]),
+      vehicle: getVerificationDone(verifications, 'vehicle', ['vehículo', 'vehiculo', 'vehicle']),
     }),
     [verifications],
   );
@@ -99,67 +124,20 @@ export default function ProfileTab(): JSX.Element {
   const displayEmailVerified = Boolean(user?.emailVerified || sessionUser?.emailVerified);
   const displayPhoneVerified = verificationState.phone || Boolean(sessionUser?.phoneNumberVerified);
 
-  const startDniVerification = async (): Promise<void> => {
+  const startDniVerification = (): void => {
     if (!user?.id) {
       return;
     }
 
-    setActiveDocument('dni');
-    setStatusMessage(null);
-
-    try {
-      const session = await createDiditKycSession({
-        userId: user.id,
-        consentVersion: 'profile-verification-v1',
-        language: 'es',
-      });
-
-      const result = await startDiditVerification({
-        sessionToken: session.sessionToken,
-        verificationUrl: session.verificationUrl,
-        languageCode: 'es',
-      });
-
-      if (result.type === 'failed') {
-        setStatusMessage(result.message);
-      }
-    } catch (error) {
-      setStatusMessage(error instanceof Error ? error.message : 'No pudimos iniciar Didit.');
-    } finally {
-      setActiveDocument(null);
-    }
+    router.push('/verification/license-choice?entryPoint=home_banner');
   };
 
-  const startLicenseVerification = async (): Promise<void> => {
+  const startLicenseVerification = (): void => {
     if (!user?.id) {
       return;
     }
 
-    setActiveDocument('license');
-    setStatusMessage(null);
-
-    try {
-      const session = await startDiditVerificationSession({
-        userId: user.id,
-        consentVersion: 'driver-license-profile-v1',
-        hasArgentineDriversLicense: true,
-        language: 'es',
-      });
-
-      const result = await startDiditVerification({
-        sessionToken: session.sessionToken,
-        verificationUrl: session.verificationUrl,
-        languageCode: 'es',
-      });
-
-      if (result.type === 'failed') {
-        setStatusMessage(result.message);
-      }
-    } catch (error) {
-      setStatusMessage(error instanceof Error ? error.message : 'No pudimos iniciar Didit.');
-    } finally {
-      setActiveDocument(null);
-    }
+    router.push('/verification/license-choice?purpose=driver_license&entryPoint=driver_profile');
   };
 
   if (isLoading && !user) {
@@ -186,12 +164,6 @@ export default function ProfileTab(): JSX.Element {
           gap: 16,
         }}
       >
-        {statusMessage ? (
-          <View className="rounded-2xl border border-error/20 bg-white dark:bg-dark-surface px-4 py-3 dark:bg-dark-surface">
-            <Text className="text-sm font-bold text-error">{statusMessage}</Text>
-          </View>
-        ) : null}
-
         <View
           className="rounded-3xl border border-gray-200 dark:border-dark-border bg-white dark:bg-dark-surface p-5 dark:border-dark-border dark:bg-dark-surface"
           style={{ gap: 16 }}
@@ -292,6 +264,13 @@ export default function ProfileTab(): JSX.Element {
             iconName="luggage"
             onPress={() => router.push('/profile/luggage-preferences')}
           />
+          <ActionRow
+            label="Preferencias de viaje"
+            value={formatTripPreferenceSummary(user?.driverPreferences)}
+            helper="Fumar, niños y mascotas"
+            iconName="settings"
+            onPress={() => router.push('/profile/luggage-preferences')}
+          />
         </ProfileBlock>
 
         <ProfileBlock title="Documentos verificados">
@@ -300,9 +279,8 @@ export default function ProfileTab(): JSX.Element {
             helper="Seleccionar y subir con Didit"
             iconName="idCard"
             verified={verificationState.dni}
-            value={activeDocument === 'dni' ? 'Abriendo...' : undefined}
             onPress={() => {
-              void startDniVerification();
+              startDniVerification();
             }}
           />
           <ActionRow
@@ -310,9 +288,8 @@ export default function ProfileTab(): JSX.Element {
             helper="Seleccionar y subir con Didit"
             iconName="idCard"
             verified={verificationState.license}
-            value={activeDocument === 'license' ? 'Abriendo...' : undefined}
             onPress={() => {
-              void startLicenseVerification();
+              startLicenseVerification();
             }}
           />
           <ActionRow

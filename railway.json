@@ -6,7 +6,7 @@
     "watchPatterns": [
       "api/**",
       "packages/shared/**",
-      "packages/integrations-ar/**",
+      "packages/integrations/**",
       "package.json",
       "bunfig.toml",
       "tsconfig.base.json",

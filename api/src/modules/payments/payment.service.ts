@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
-import type { DlocalPayinPayment, DlocalPayout } from '@car/integrations-ar';
+import type { DlocalPayinPayment, DlocalPayout } from '@car/integrations';
 
 import { env } from '../../config/env';
 import { captureApiEvent, captureApiException } from '../../lib/analytics';
