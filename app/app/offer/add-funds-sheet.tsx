@@ -13,39 +13,39 @@ const serviceFeeLabel = 'ARS 1.200';
 
 export default function OfferAddFundsSheetScreen(): JSX.Element {
   const router = useRouter();
-  const freeDriverRidePosting = useCarBooleanFeatureFlag('freeDriverRidePosting');
+  const freeDriverTripPosting = useCarBooleanFeatureFlag('freeDriverTripPosting');
 
   return (
     <OfferBottomSheet
-      title={freeDriverRidePosting ? 'Publicación gratis' : 'Agregá saldo'}
+      title={freeDriverTripPosting ? 'Publicación gratis' : 'Agregá saldo'}
       description={
-        freeDriverRidePosting
+        freeDriverTripPosting
           ? 'Podés publicar este viaje sin pagar la tarifa de servicio.'
           : 'Para publicar este viaje necesitás cubrir una tarifa de servicio con tarjeta.'
       }
       footer={
         <OfferButton
           onPress={() =>
-            freeDriverRidePosting ? router.replace('/offer/pickup-review') : router.back()
+            freeDriverTripPosting ? router.replace('/offer/pickup-review') : router.back()
           }
         >
-          {freeDriverRidePosting ? 'Continuar' : 'Pagar con saldo'}
+          {freeDriverTripPosting ? 'Continuar' : 'Pagar con saldo'}
         </OfferButton>
       }
     >
       <OfferCard style={styles.card}>
         <Text style={styles.label}>TARIFA DE SERVICIO</Text>
         <View style={styles.feeRow}>
-          <Text style={[styles.amount, freeDriverRidePosting ? styles.freeAmount : null]}>
+          <Text style={[styles.amount, freeDriverTripPosting ? styles.freeAmount : null]}>
             {serviceFeeLabel}
           </Text>
-          {freeDriverRidePosting ? (
+          {freeDriverTripPosting ? (
             <View style={styles.freePill}>
               <Text style={styles.freePillText}>Gratis</Text>
             </View>
           ) : null}
         </View>
-        {freeDriverRidePosting ? (
+        {freeDriverTripPosting ? (
           <Text style={styles.helperText}>
             En el futuro, cobrar esta tarifa nos va a ayudar a mantener la app funcionando.
           </Text>

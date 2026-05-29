@@ -1,5 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
-import type { DriverDashboardResponse } from '@car/shared';
+import type {
+  DriverDashboardResponse,
+  ExternalReputationImportRequest,
+  ExternalReputationImportSummary,
+} from '@car/shared';
 
 import { apiRequest } from './api';
 
@@ -49,6 +53,15 @@ export function useDriverDashboard(options?: { enabled?: boolean }) {
     queryKey: ['driver', 'dashboard'],
     queryFn: () => apiRequest('/driver/dashboard'),
     enabled: options?.enabled,
+  });
+}
+
+export async function importExternalReputation(
+  input: ExternalReputationImportRequest,
+): Promise<{ summary: ExternalReputationImportSummary }> {
+  return apiRequest('/driver/external-reputation/import', {
+    method: 'POST',
+    body: JSON.stringify(input),
   });
 }
 

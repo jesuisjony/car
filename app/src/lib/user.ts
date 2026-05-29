@@ -47,6 +47,8 @@ export type UserReviewPreview = {
   score: number;
   comment: string | null;
   createdAt: string;
+  source?: 'internal' | 'external';
+  sourceLabel?: string | null;
 };
 
 export type CurrentUserProfileResponse = {

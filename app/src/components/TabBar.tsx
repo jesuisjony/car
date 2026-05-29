@@ -53,7 +53,7 @@ function isDefaultPrevented(event: unknown): boolean {
 
 const tabs: TabConfig[] = [
   { name: 'index', labelKey: 'tabs.home', iconName: 'home' },
-  { name: 'rides', labelKey: 'tabs.explore', iconName: 'map' },
+  { name: 'explore', labelKey: 'tabs.explore', iconName: 'map' },
   { name: 'trips', labelKey: 'tabs.trips', iconName: 'car' },
   { name: 'messages', labelKey: 'tabs.messages', iconName: 'messageCircle' },
   { name: 'profile', labelKey: 'tabs.profile', iconName: 'user' },

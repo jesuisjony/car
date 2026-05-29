@@ -19,16 +19,16 @@ const paymentOptions = [
 
 export default function OfferPaymentMethodSheetScreen(): JSX.Element {
   const router = useRouter();
-  const freeDriverRidePosting = useCarBooleanFeatureFlag('freeDriverRidePosting');
+  const freeDriverTripPosting = useCarBooleanFeatureFlag('freeDriverTripPosting');
   useOfferStep('payment-method-sheet');
 
   useEffect(() => {
-    if (freeDriverRidePosting) {
+    if (freeDriverTripPosting) {
       router.replace('/offer/pickup-review');
     }
-  }, [freeDriverRidePosting, router]);
+  }, [freeDriverTripPosting, router]);
 
-  if (freeDriverRidePosting) {
+  if (freeDriverTripPosting) {
     return (
       <OfferBottomSheet
         title={tDynamic('offer.publishTrip')}

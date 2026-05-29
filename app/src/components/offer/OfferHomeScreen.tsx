@@ -1,12 +1,12 @@
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon, SearchCard, SegmentedControl, UserGreeting } from '@car/ui';
 
 import { useAuthSession } from '../../lib/auth';
-import { tDynamic } from '../../i18n';
+import { tDynamic, useTranslation } from '../../i18n';
 import { useDriverDashboard } from '../../lib/driver';
 import { getFirstName, useCurrentUser } from '../../lib/user';
 import { useAppThemeColors } from '../../lib/themeColors';
@@ -21,6 +21,7 @@ import {
 } from '../request/PaperRequestFlow';
 import { CalendarSheet, DestinationSheet, OriginSheet } from '../request/RequestSheets';
 import { LatestTripBanner, NextTripBanner, OfferTripSection } from './OfferTripBanners';
+import carpoolearLogo from '../../../assets/brands/carpoolear-logo.png';
 
 const DEFAULT_ORIGIN = 'Buenos Aires';
 
@@ -210,6 +211,15 @@ export function OfferHomeScreen({
       );
     }
 
+    if (dashboard?.externalReputationImport) {
+      return (
+        <ExternalReputationImportBanner
+          providerLabel={dashboard.externalReputationImport.providerLabel}
+          onPress={() => router.push('/offer/import-reputation')}
+        />
+      );
+    }
+
     return null;
   })();
 
@@ -380,6 +390,42 @@ export function OfferHomeScreen({
   );
 }
 
+function ExternalReputationImportBanner({
+  providerLabel,
+  onPress,
+}: {
+  providerLabel: string;
+  onPress: () => void;
+}): JSX.Element {
+  const colors = useAppThemeColors();
+  const { t } = useTranslation();
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={t('offer.externalReputationBannerTitle', {
+        provider: providerLabel,
+      })}
+      onPress={onPress}
+      style={[
+        styles.externalBanner,
+        { backgroundColor: colors.bannerSoft, borderColor: colors.border },
+      ]}
+    >
+      <Image source={carpoolearLogo} style={styles.logo} />
+      <View style={styles.externalBannerCopy}>
+        <Text style={[styles.externalBannerTitle, { color: colors.bannerSoftText }]}>
+          {t('offer.externalReputationBannerTitle', { provider: providerLabel })}
+        </Text>
+        <Text style={[styles.externalBannerDescription, { color: colors.bannerMuted }]}>
+          {t('offer.externalReputationBannerDescription')}
+        </Text>
+      </View>
+      <Icon name="chevronRight" size={18} color={colors.bannerSoftText} strokeWidth={2.6} />
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
   balanceCard: {
     overflow: 'hidden',
@@ -421,5 +467,33 @@ const styles = StyleSheet.create({
     fontFamily: 'PlusJakartaSans-Medium',
     fontSize: 13,
     lineHeight: 18,
+  },
+  externalBanner: {
+    minHeight: 92,
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderRadius: 18,
+    padding: 14,
+    gap: 12,
+  },
+  logo: {
+    width: 48,
+    height: 48,
+    borderRadius: 12,
+  },
+  externalBannerCopy: {
+    flex: 1,
+    gap: 4,
+  },
+  externalBannerTitle: {
+    fontFamily: 'PlusJakartaSans-Black',
+    fontSize: 15,
+    lineHeight: 20,
+  },
+  externalBannerDescription: {
+    fontFamily: 'PlusJakartaSans-Medium',
+    fontSize: 12,
+    lineHeight: 17,
   },
 });

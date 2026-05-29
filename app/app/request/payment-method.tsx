@@ -20,7 +20,7 @@ import { getDiditKycStatus } from '../../src/lib/verification';
 import type { PaymentMethod } from '../../src/store/requestForm';
 import { useRequestFormStore } from '../../src/store/requestForm';
 
-type SelectedRideSummary = {
+type SelectedTripSummary = {
   id: string;
   originCity: string;
   destinationCity: string;
@@ -39,11 +39,11 @@ export default function RequestPaymentMethodScreen(): JSX.Element {
   const [isStartingVerification, setIsStartingVerification] = useState(false);
 
   const { data } = useQuery({
-    queryKey: ['rides', selectedTripId, 'payment-summary'],
+    queryKey: ['trips', selectedTripId, 'car-payment-summary'],
     queryFn: () =>
       apiRequest<{
-        ride: SelectedRideSummary;
-      }>(`/rides/${selectedTripId}`),
+        trip: SelectedTripSummary;
+      }>(`/trips/${selectedTripId}`),
     enabled: Boolean(selectedTripId),
   });
   const diditStatusQuery = useQuery({
@@ -52,15 +52,15 @@ export default function RequestPaymentMethodScreen(): JSX.Element {
     enabled: Boolean(isAuthenticated && user?.id),
   });
 
-  const ride = data?.ride;
-  const departureDate = ride?.departureAt ? new Date(ride.departureAt) : null;
+  const trip = data?.trip;
+  const departureDate = trip?.departureAt ? new Date(trip.departureAt) : null;
   const tripTime = departureDate
     ? departureDate.toLocaleTimeString(getCurrentNumberLocale(), {
         hour: '2-digit',
         minute: '2-digit',
       })
     : '—';
-  const tripPrice = ride ? formatPriceCents(ride.seatPriceArsCents) : '—';
+  const tripPrice = trip ? formatPriceCents(trip.seatPriceArsCents) : '—';
 
   const startVerification = useCallback(async (): Promise<void> => {
     if (!user?.id || isStartingVerification) {
@@ -122,8 +122,8 @@ export default function RequestPaymentMethodScreen(): JSX.Element {
       <RequestHeader title="Elegir método" onBackPress={() => router.back()} />
 
       <TripSummaryCard
-        origin={ride?.originCity ?? origin}
-        destination={ride?.destinationCity ?? destination}
+        origin={trip?.originCity ?? origin}
+        destination={trip?.destinationCity ?? destination}
         date={
           departureDate?.toLocaleDateString(getCurrentNumberLocale(), {
             weekday: 'long',
@@ -132,7 +132,7 @@ export default function RequestPaymentMethodScreen(): JSX.Element {
           }) ?? date
         }
         time={tripTime}
-        driverName={ride?.driverName ?? 'Conductor'}
+        driverName={trip?.driverName ?? 'Conductor'}
         price={tripPrice}
       />
 
