@@ -168,16 +168,19 @@ async function listPendingRequestsByTripId(
 }
 
 function isMissingTripsSchemaError(error: unknown): boolean {
-  if (!(error instanceof Error)) {
-    return false;
+  let current: unknown = error;
+
+  while (typeof current === 'object' && current !== null) {
+    const candidate = current as { code?: unknown; cause?: unknown };
+
+    if (candidate.code === '42P01') {
+      return true;
+    }
+
+    current = candidate.cause;
   }
 
-  const errorWithCode = error as Error & { code?: string };
-  return (
-    errorWithCode.code === '42P01' ||
-    error.message.includes('relation "trips" does not exist') ||
-    error.message.includes('relation "trip_participants" does not exist')
-  );
+  return false;
 }
 
 export async function listDriverTrips(

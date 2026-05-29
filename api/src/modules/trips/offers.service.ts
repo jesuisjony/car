@@ -22,6 +22,7 @@ import {
   createRouteLineStringWkt,
   demoTrips as demoTripOffers,
   demoTripDetails as demoTripOfferDetails,
+  getDemoCityCoords,
   resolveDemoUserById,
   resolveDemoCityCoords,
 } from '../../fixtures/demo-data';
@@ -33,10 +34,11 @@ const osrmRouteRequests = new Map<
 >();
 const osrmRouteFailures = new Map<string, number>();
 const OSRM_ROUTE_FAILURE_RETRY_MS = 5 * 60 * 1000;
+const OSRM_ROUTE_CACHE_MAX_ENTRIES = 200;
 const DEMO_COORDINATION_WHATSAPP_PHONE = '5493410000000';
 
 function shouldIncludeDemoTripOffers(): boolean {
-  return process.env.NODE_ENV !== 'production';
+  return env.ENABLE_DEMO_TRIP_OFFERS;
 }
 
 function getRouteCacheKey(originCity: string, destinationCity: string): string {
@@ -48,6 +50,21 @@ function getCachedRouteCoordinates(
   destinationCity: string,
 ): Array<{ latitude: number; longitude: number }> | null {
   return osrmRouteCache.get(getRouteCacheKey(originCity, destinationCity)) ?? null;
+}
+
+function setCachedRouteCoordinates(
+  cacheKey: string,
+  coordinates: Array<{ latitude: number; longitude: number }>,
+): void {
+  if (osrmRouteCache.size >= OSRM_ROUTE_CACHE_MAX_ENTRIES && !osrmRouteCache.has(cacheKey)) {
+    const oldestKey = osrmRouteCache.keys().next().value;
+
+    if (oldestKey) {
+      osrmRouteCache.delete(oldestKey);
+    }
+  }
+
+  osrmRouteCache.set(cacheKey, coordinates);
 }
 
 function shouldRetryOsrmRoute(cacheKey: string): boolean {
@@ -100,7 +117,7 @@ function warmRouteCoordinates(originCity: string, destinationCity: string): void
       ]);
 
       const coordinates = decodePolyline(route.polyline);
-      osrmRouteCache.set(cacheKey, coordinates);
+      setCachedRouteCoordinates(cacheKey, coordinates);
       osrmRouteFailures.delete(cacheKey);
       return coordinates;
     } catch (error) {
@@ -195,6 +212,24 @@ type PublishRoute = {
   durationSeconds: number;
 };
 
+type PublishGeometry = {
+  originCoords: LatLng;
+  destinationCoords: LatLng;
+  routeCoordinates: LatLng[];
+  source: 'explicit' | 'city';
+};
+
+class TripOfferPublishError extends Error {
+  constructor(
+    readonly statusCode: 400,
+    readonly code: 'TRIP_COORDINATES_REQUIRED',
+    message: string,
+  ) {
+    super(message);
+    this.name = 'TripOfferPublishError';
+  }
+}
+
 async function resolveSessionUser(request: Request): Promise<SessionUser | null> {
   const session = await auth.api.getSession({ headers: request.headers });
   return session?.user ?? null;
@@ -274,18 +309,116 @@ function calculateApproxRouteMetrics(
   };
 }
 
+function hasExplicitPublishCoordinates(input: TripPublishInput): boolean {
+  const coordinateValues = [
+    input.originLatitude,
+    input.originLongitude,
+    input.destinationLatitude,
+    input.destinationLongitude,
+  ];
+  const providedCount = coordinateValues.filter((value) => value != null).length;
+
+  if (providedCount > 0 && providedCount < coordinateValues.length) {
+    throw new TripOfferPublishError(
+      400,
+      'TRIP_COORDINATES_REQUIRED',
+      'Origin and destination coordinates must be provided together',
+    );
+  }
+
+  return (
+    input.originLatitude != null &&
+    input.originLongitude != null &&
+    input.destinationLatitude != null &&
+    input.destinationLongitude != null
+  );
+}
+
+async function resolvePersistedCityCoords(cityName: string): Promise<LatLng | null> {
+  const normalizedCityName = normalizeSearchText(cityName);
+  const rows = await sql<Array<{ latitude: number; longitude: number }>>`
+    SELECT latitude, longitude
+    FROM cities
+    WHERE country_code = 'AR'
+      AND (search_name = ${normalizedCityName} OR lower(name) = lower(${cityName}))
+    ORDER BY population DESC NULLS LAST
+    LIMIT 1
+  `;
+  const city = rows[0];
+
+  return city ? { latitude: Number(city.latitude), longitude: Number(city.longitude) } : null;
+}
+
+async function resolvePublishCityCoords(cityName: string): Promise<LatLng | null> {
+  try {
+    const persistedCoords = await resolvePersistedCityCoords(cityName);
+
+    if (persistedCoords) {
+      return persistedCoords;
+    }
+  } catch (error) {
+    if (!shouldIncludeDemoTripOffers()) {
+      throw error;
+    }
+  }
+
+  return shouldIncludeDemoTripOffers() ? getDemoCityCoords(cityName) : null;
+}
+
+async function resolvePublishGeometry(payload: TripPublishInput): Promise<PublishGeometry> {
+  if (hasExplicitPublishCoordinates(payload)) {
+    const originCoords = {
+      latitude: payload.originLatitude as number,
+      longitude: payload.originLongitude as number,
+    };
+    const destinationCoords = {
+      latitude: payload.destinationLatitude as number,
+      longitude: payload.destinationLongitude as number,
+    };
+
+    return {
+      originCoords,
+      destinationCoords,
+      routeCoordinates: [originCoords, destinationCoords],
+      source: 'explicit',
+    };
+  }
+
+  const [originCoords, destinationCoords] = await Promise.all([
+    resolvePublishCityCoords(payload.originCity),
+    resolvePublishCityCoords(payload.destinationCity),
+  ]);
+
+  if (!originCoords || !destinationCoords) {
+    throw new TripOfferPublishError(
+      400,
+      'TRIP_COORDINATES_REQUIRED',
+      'Publish trips with explicit origin and destination coordinates, or use supported city names',
+    );
+  }
+
+  return {
+    originCoords,
+    destinationCoords,
+    routeCoordinates: [originCoords, destinationCoords],
+    source: 'city',
+  };
+}
+
 async function resolvePublishRoute(input: {
   originCity: string;
   destinationCity: string;
+  geometry: PublishGeometry;
   departureAt: Date;
 }): Promise<PublishRoute> {
-  const geometry = createDemoTripMapGeometry(input.originCity, input.destinationCity);
-
   try {
-    const osrmRoute = await getOsrmRoute([geometry.originCoords, geometry.destinationCoords]);
+    const osrmRoute = await getOsrmRoute([
+      input.geometry.originCoords,
+      input.geometry.destinationCoords,
+    ]);
     const routeMetrics = await getTrafficAwareRouteMetrics({
-      origin: geometry.originCoords,
-      destination: geometry.destinationCoords,
+      origin: input.geometry.originCoords,
+      destination: input.geometry.destinationCoords,
       departureAt: input.departureAt,
     }).catch(() => osrmRoute);
     const routeCoordinates = decodePolyline(osrmRoute.polyline);
@@ -299,10 +432,10 @@ async function resolvePublishRoute(input: {
     };
   } catch (error) {
     const fallbackRouteMetrics = calculateApproxRouteMetrics(
-      geometry.originCoords,
-      geometry.destinationCoords,
+      input.geometry.originCoords,
+      input.geometry.destinationCoords,
     );
-    const routePolyline = encodePolyline(geometry.routeCoordinates);
+    const routePolyline = encodePolyline(input.geometry.routeCoordinates);
 
     console.warn(
       `[trips] OSRM route unavailable while publishing ${input.originCity} -> ${
@@ -311,8 +444,8 @@ async function resolvePublishRoute(input: {
     );
 
     return {
-      routeCoordinates: geometry.routeCoordinates,
-      routeGeom: createRouteLineStringWkt(geometry.routeCoordinates),
+      routeCoordinates: input.geometry.routeCoordinates,
+      routeGeom: createRouteLineStringWkt(input.geometry.routeCoordinates),
       routePolyline,
       distanceMeters: fallbackRouteMetrics.distanceMeters,
       durationSeconds: fallbackRouteMetrics.durationSeconds,
@@ -831,7 +964,7 @@ export async function listNearbyTripOfferItems(input: {
 export async function publishTripOffer(input: {
   body: unknown;
   request: Request;
-}): Promise<{ statusCode?: 401 | 403; payload: unknown }> {
+}): Promise<{ statusCode?: 400 | 401 | 403; payload: unknown }> {
   const actorUser = await resolveSessionUser(input.request);
 
   if (!actorUser) {
@@ -856,14 +989,30 @@ export async function publishTripOffer(input: {
   }
 
   const payload = tripPublishSchema.parse(input.body) as TripPublishInput;
+  const coordinationPhone = resolveTripCoordinationPhone();
   const driverDisplay = resolveDriverDisplay(actorUser);
   const departureAt = new Date(payload.departureAt);
-  const geometry = createDemoTripMapGeometry(payload.originCity, payload.destinationCity);
-  const publishRoute = await resolvePublishRoute({
-    originCity: payload.originCity,
-    destinationCity: payload.destinationCity,
-    departureAt,
-  });
+  let geometry: PublishGeometry;
+  let publishRoute: PublishRoute;
+
+  try {
+    geometry = await resolvePublishGeometry(payload);
+    publishRoute = await resolvePublishRoute({
+      originCity: payload.originCity,
+      destinationCity: payload.destinationCity,
+      geometry,
+      departureAt,
+    });
+  } catch (error) {
+    if (error instanceof TripOfferPublishError) {
+      return {
+        statusCode: error.statusCode,
+        payload: { message: error.message, code: error.code },
+      };
+    }
+
+    throw error;
+  }
 
   const insertedTrip = await db.transaction(async (tx) => {
     const [tripRow] = await tx
@@ -944,12 +1093,10 @@ export async function publishTripOffer(input: {
     tripPreferences: payload.tripPreferences,
     seatPriceArsCents: payload.seatPriceArsCents,
     ...driverDisplay,
-    ...geometry,
+    originCoords: geometry.originCoords,
+    destinationCoords: geometry.destinationCoords,
+    routeCoordinates: publishRoute.routeCoordinates,
   };
-  if (shouldIncludeDemoTripOffers()) {
-    demoTripOffers.unshift(trip);
-  }
-
   captureApiEvent({
     distinctId: actorUser.id,
     event: 'trip created',
@@ -964,13 +1111,14 @@ export async function publishTripOffer(input: {
       childrenAllowed: trip.tripPreferences.children,
       petsAllowed: trip.tripPreferences.pets,
       seatPriceArsCents: trip.seatPriceArsCents,
+      geometrySource: geometry.source,
     },
   });
 
   return {
     payload: {
       trip,
-      coordinationLink: buildWhatsAppTripLink(resolveTripCoordinationPhone(), {
+      coordinationLink: buildWhatsAppTripLink(coordinationPhone, {
         originCity: trip.originCity,
         destinationCity: trip.destinationCity,
         tripId: trip.id,

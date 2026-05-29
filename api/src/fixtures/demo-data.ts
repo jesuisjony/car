@@ -507,6 +507,11 @@ const demoCityCoords: Record<string, LatLng> = {
   'Puerto Madero': { latitude: -34.6118, longitude: -58.3636 },
   'Villa Crespo': { latitude: -34.5995, longitude: -58.4369 },
   Bariloche: { latitude: -41.1335, longitude: -71.3103 },
+  Córdoba: { latitude: -31.4201, longitude: -64.1888 },
+  Cordoba: { latitude: -31.4201, longitude: -64.1888 },
+  Mendoza: { latitude: -32.8895, longitude: -68.8458 },
+  Neuquén: { latitude: -38.9516, longitude: -68.0591 },
+  Neuquen: { latitude: -38.9516, longitude: -68.0591 },
 };
 
 function createDemoCitySearchItem(
@@ -550,6 +555,10 @@ export const demoCitySearchItems: DemoCitySearchItem[] = [
 
 export function resolveDemoCityCoords(city: string): LatLng {
   return demoCityCoords[city] ?? defaultDemoCityCoords;
+}
+
+export function getDemoCityCoords(city: string): LatLng | null {
+  return demoCityCoords[city] ?? null;
 }
 
 export function createDemoTripMapGeometry(
