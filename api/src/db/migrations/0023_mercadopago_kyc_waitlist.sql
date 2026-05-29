@@ -1,6 +1,7 @@
--- One-time additive enum change. This migration assumes PostgreSQL versions that
--- allow ALTER TYPE ADD VALUE in the migration runner's transaction mode.
+-- One-time additive enum change. PostgreSQL requires this value to be committed
+-- before later DDL in this migration can use it in expressions.
 ALTER TYPE verification_provider ADD VALUE IF NOT EXISTS 'mercado_pago';
+--> statement-breakpoint
 
 CREATE TABLE IF NOT EXISTS mercado_pago_identity_attempts (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),

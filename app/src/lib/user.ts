@@ -1,5 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
-import type { LuggageCapacity, UserRatingSummary, TripParticipantRole } from '@car/shared';
+import type {
+  LuggageCapacity,
+  TripPreferences,
+  UserRatingSummary,
+  TripParticipantRole,
+} from '@car/shared';
 
 import { apiRequest } from './api';
 import { queryClient, queryStaleTimes } from './queryClient';
@@ -7,6 +12,7 @@ import { tDynamic } from '../i18n';
 
 export type DriverPreferences = {
   defaultLuggageCapacity: LuggageCapacity;
+  defaultTripPreferences: TripPreferences;
   updatedAt: string;
 };
 
