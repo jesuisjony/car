@@ -61,6 +61,7 @@ function buildGoogleRoutesClient(): GoogleRoutesClient | null {
   return new GoogleRoutesClient({
     apiKey: env.GOOGLE_ROUTES_API_KEY,
     baseUrl: env.GOOGLE_ROUTES_BASE_URL,
+    languageCode: env.GOOGLE_ROUTES_LANGUAGE_CODE,
     timeoutMs: env.ROUTING_REQUEST_TIMEOUT_MS,
     userAgent: 'Car API / 0.1.0',
   });

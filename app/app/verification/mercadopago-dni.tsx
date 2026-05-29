@@ -89,7 +89,7 @@ export default function MercadoPagoDniScreen(): JSX.Element {
       setIsCheckingStatus(true);
       const status = await waitForValidationStatus(started.attemptId);
 
-      if (status.status === 'approved') {
+      if (status.status === 'approved' && status.result === 'matched') {
         router.replace(getSafeNext(params.next) ?? '/(root)/(tabs)');
         return;
       }
@@ -113,6 +113,7 @@ export default function MercadoPagoDniScreen(): JSX.Element {
       router.replace({
         pathname: '/verification/mercadopago-failed',
         params: {
+          attemptId: started.attemptId,
           entryPoint,
           next: firstParam(params.next),
           reason: status.result ?? 'provider_error',

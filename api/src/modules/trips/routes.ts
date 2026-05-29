@@ -1,7 +1,7 @@
 import { Elysia, t } from 'elysia';
 import { z } from 'zod';
 
-import { submitTripReviewSchema } from '@car/shared';
+import { defaultTripPreferences, submitTripReviewSchema, tripPreferencesSchema } from '@car/shared';
 
 import { db, sql } from '../../lib/db';
 import { trips } from '../../db/schema';
@@ -31,6 +31,7 @@ const createTripSchema = z.object({
   dropoffPointLongitude: z.number().finite().min(-180).max(180),
   departureAt: z.coerce.date(),
   availableSeats: z.number().int().min(1).max(8),
+  tripPreferences: tripPreferencesSchema.default(defaultTripPreferences),
   seatPriceArsCents: z.number().int().positive(),
 });
 
@@ -70,6 +71,9 @@ type TripSearchCandidateRow = {
   routeDurationSeconds: number;
   departureAt: string;
   availableSeats: number;
+  smokingAllowed: boolean;
+  childrenAllowed: boolean;
+  petsAllowed: boolean;
   seatPriceArsCents: number;
   pickupPointDistanceMeters: number;
   dropoffPointDistanceMeters: number;
@@ -427,6 +431,9 @@ export const tripsRoutes = new Elysia({ prefix: '/trips' })
           routeDurationSeconds: trafficAwareMetrics.durationSeconds,
           departureAt: payload.departureAt,
           availableSeats: payload.availableSeats,
+          smokingAllowed: payload.tripPreferences.smoking,
+          childrenAllowed: payload.tripPreferences.children,
+          petsAllowed: payload.tripPreferences.pets,
           seatPriceArsCents: payload.seatPriceArsCents,
         })
         .returning({
@@ -446,6 +453,9 @@ export const tripsRoutes = new Elysia({ prefix: '/trips' })
           routeDurationSeconds: trips.routeDurationSeconds,
           departureAt: trips.departureAt,
           availableSeats: trips.availableSeats,
+          smokingAllowed: trips.smokingAllowed,
+          childrenAllowed: trips.childrenAllowed,
+          petsAllowed: trips.petsAllowed,
           seatPriceArsCents: trips.seatPriceArsCents,
           createdAt: trips.createdAt,
         });
@@ -499,6 +509,9 @@ export const tripsRoutes = new Elysia({ prefix: '/trips' })
             t.route_duration_seconds AS "routeDurationSeconds",
             t.departure_at::text AS "departureAt",
             t.available_seats AS "availableSeats",
+            t.smoking_allowed AS "smokingAllowed",
+            t.children_allowed AS "childrenAllowed",
+            t.pets_allowed AS "petsAllowed",
             t.seat_price_ars_cents AS "seatPriceArsCents",
             ST_Distance(t.pickup_point_geom, i.pickup_geog)::int AS "pickupPointDistanceMeters",
             ST_Distance(t.dropoff_point_geom, i.dropoff_geog)::int AS "dropoffPointDistanceMeters",
@@ -573,6 +586,11 @@ export const tripsRoutes = new Elysia({ prefix: '/trips' })
           matchType: candidate.matchType,
           departureAt: candidate.departureAt,
           availableSeats: candidate.availableSeats,
+          tripPreferences: {
+            smoking: candidate.smokingAllowed,
+            children: candidate.childrenAllowed,
+            pets: candidate.petsAllowed,
+          },
           seatPriceArsCents: candidate.seatPriceArsCents,
           pickupPoint: {
             name: candidate.pickupPointName,
@@ -648,6 +666,11 @@ export const tripsRoutes = new Elysia({ prefix: '/trips' })
                 matchType: candidate.matchType,
                 departureAt: candidate.departureAt,
                 availableSeats: candidate.availableSeats,
+                tripPreferences: {
+                  smoking: candidate.smokingAllowed,
+                  children: candidate.childrenAllowed,
+                  pets: candidate.petsAllowed,
+                },
                 seatPriceArsCents: candidate.seatPriceArsCents,
                 pickupPoint: {
                   name: candidate.pickupPointName,

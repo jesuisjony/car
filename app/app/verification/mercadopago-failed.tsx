@@ -46,7 +46,7 @@ export default function MercadoPagoFailedScreen(): JSX.Element {
     try {
       const status = await getMercadoPagoIdentityValidationStatus({ attemptId });
 
-      if (status.status === 'approved') {
+      if (status.status === 'approved' && status.result === 'matched') {
         router.replace(getSafeNext(params.next) ?? '/(root)/(tabs)');
         return;
       }

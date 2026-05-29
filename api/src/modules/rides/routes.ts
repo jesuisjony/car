@@ -850,6 +850,9 @@ export const ridesRoutes = new Elysia({ prefix: '/rides' })
             routeDurationSeconds: routeMetrics.durationSeconds,
             departureAt,
             availableSeats: payload.availableSeats,
+            smokingAllowed: payload.tripPreferences.smoking,
+            childrenAllowed: payload.tripPreferences.children,
+            petsAllowed: payload.tripPreferences.pets,
             seatPriceArsCents: payload.seatPriceArsCents,
           })
           .returning({ id: trips.id });

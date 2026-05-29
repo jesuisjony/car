@@ -150,6 +150,7 @@ const envSchema = z.object({
     .string()
     .url()
     .default('https://routes.googleapis.com/directions/v2:computeRoutes'),
+  GOOGLE_ROUTES_LANGUAGE_CODE: z.string().min(2).default('es-AR'),
   GOOGLE_ROUTES_TRAFFIC_MODEL: z
     .enum(['BEST_GUESS', 'PESSIMISTIC', 'OPTIMISTIC'])
     .default('BEST_GUESS'),

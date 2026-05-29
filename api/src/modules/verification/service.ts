@@ -123,6 +123,14 @@ async function persistMercadoPagoIdentityGrant(
     completedAt: Date;
   },
 ): Promise<void> {
+  const userRows = await writer
+    .select({ verificationLevel: users.verificationLevel })
+    .from(users)
+    .where(eq(users.id, input.userId))
+    .limit(1);
+  const currentLevel = userRows[0]?.verificationLevel ?? 'unverified';
+  const mergedLevel = maxVerificationLevel(currentLevel, 'identity_verified');
+
   const existingVerification = await writer
     .select({ id: userVerifications.id })
     .from(userVerifications)
@@ -162,7 +170,7 @@ async function persistMercadoPagoIdentityGrant(
     .update(users)
     .set({
       verificationStatus: 'dni_verified',
-      verificationLevel: 'identity_verified',
+      verificationLevel: mergedLevel,
       countryCode: 'AR',
       updatedAt: input.completedAt,
     })
@@ -938,7 +946,7 @@ export async function completeMercadoPagoIdentityValidation(input: {
       await db
         .update(mercadoPagoIdentityAttempts)
         .set({
-          status: 'approved',
+          status: 'failed',
           result,
           matchScoreBucket: validationForRecovery?.matchScoreBucket ?? null,
           failureCode: result,
@@ -960,7 +968,7 @@ export async function completeMercadoPagoIdentityValidation(input: {
         provider: 'mercado_pago',
         providerEnvironment: config.environment,
         attemptId: attempt.id,
-        status: 'approved',
+        status: 'failed',
         result,
         canFallbackToDidit: false,
       };
@@ -1020,7 +1028,7 @@ export async function getMercadoPagoIdentityValidationStatus(input: {
   const status = normalizeMercadoPagoStatus(attempt.status);
   const providerEnvironment = normalizeMercadoPagoEnvironment(attempt.providerEnvironment);
 
-  if (status === 'approved' && attempt.result === 'persistence_error') {
+  if (attempt.result === 'persistence_error') {
     const recoveredAt = new Date();
 
     try {
@@ -1035,6 +1043,7 @@ export async function getMercadoPagoIdentityValidationStatus(input: {
         await tx
           .update(mercadoPagoIdentityAttempts)
           .set({
+            status: 'approved',
             result: 'matched',
             failureCode: null,
             failureReason: null,
@@ -1047,7 +1056,7 @@ export async function getMercadoPagoIdentityValidationStatus(input: {
         provider: 'mercado_pago',
         providerEnvironment,
         attemptId: attempt.id,
-        status: 'approved',
+        status: 'failed',
         result: 'persistence_error',
         canFallbackToDidit: false,
       };

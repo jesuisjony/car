@@ -8,6 +8,7 @@ import {
 export type GoogleRoutesClientConfig = {
   apiKey: string;
   baseUrl?: string;
+  languageCode?: string;
   timeoutMs?: number;
   userAgent?: string;
 };
@@ -68,7 +69,7 @@ export class GoogleRoutesClient {
       departureTime: params.departureTime?.toISOString(),
       polylineQuality: 'OVERVIEW',
       polylineEncoding: 'ENCODED_POLYLINE',
-      languageCode: 'es-AR',
+      languageCode: this.config.languageCode ?? 'es-AR',
       units: 'METRIC',
     };
     const controller = new AbortController();
