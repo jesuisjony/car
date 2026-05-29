@@ -10,6 +10,18 @@ export const luggageCapacitySchema = z.object({
   large: luggagePieceCountSchema,
 });
 
+export const tripPreferencesSchema = z.object({
+  smoking: z.boolean(),
+  children: z.boolean(),
+  pets: z.boolean(),
+});
+
+export const defaultTripPreferences = {
+  smoking: true,
+  children: true,
+  pets: true,
+} satisfies z.infer<typeof tripPreferencesSchema>;
+
 export const ridePublishSchema = z.object({
   originCity: z.string().min(2),
   destinationCity: z.string().min(2),
@@ -17,8 +29,10 @@ export const ridePublishSchema = z.object({
   seatPriceArsCents: z.number().int().positive(),
   availableSeats: z.number().int().min(1).max(8),
   luggageCapacity: luggageCapacitySchema,
+  tripPreferences: tripPreferencesSchema.default(defaultTripPreferences),
 });
 
 export type LuggageSize = z.infer<typeof luggageSizeSchema>;
 export type LuggageCapacity = z.infer<typeof luggageCapacitySchema>;
+export type TripPreferences = z.infer<typeof tripPreferencesSchema>;
 export type RidePublishInput = z.infer<typeof ridePublishSchema>;

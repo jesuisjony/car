@@ -145,6 +145,14 @@ const envSchema = z.object({
   GOOGLE_WEB_CLIENT_ID: z.string().optional(),
   GOOGLE_IOS_CLIENT_ID: z.string().optional(),
   GOOGLE_ANDROID_CLIENT_ID: z.string().optional(),
+  GOOGLE_ROUTES_API_KEY: z.string().optional(),
+  GOOGLE_ROUTES_BASE_URL: z
+    .string()
+    .url()
+    .default('https://routes.googleapis.com/directions/v2:computeRoutes'),
+  GOOGLE_ROUTES_TRAFFIC_MODEL: z
+    .enum(['BEST_GUESS', 'PESSIMISTIC', 'OPTIMISTIC'])
+    .default('BEST_GUESS'),
   APPLE_CLIENT_ID: z.string().optional(),
   APPLE_CLIENT_SECRET: z.string().optional(),
   APPLE_TEAM_ID: z.string().optional(),
