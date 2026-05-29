@@ -17,8 +17,9 @@ import {
 } from '../../src/components/request/PaperRequestFlow';
 import { BusTripResultRow } from '../../src/components/BusTripResultRow';
 import { TripResultRow } from '../../src/components/TripResultRow';
+import { useTranslation } from '../../src/i18n';
 
-type RideResult = {
+type CarTripResult = {
   id: string;
   originCity: string;
   destinationCity: string;
@@ -44,7 +45,7 @@ type RideResult = {
 
 type ResultsFilter = 'price' | 'departure';
 type ResultItem =
-  | { type: 'car'; item: RideResult; sortPriceArsCents: number; departureAt: string }
+  | { type: 'car'; item: CarTripResult; sortPriceArsCents: number; departureAt: string }
   | { type: 'bus'; item: BusTripSummary; sortPriceArsCents: number; departureAt: string };
 
 function getDepartureTimestamp(departureAt: string): number {
@@ -53,8 +54,8 @@ function getDepartureTimestamp(departureAt: string): number {
   return Number.isNaN(timestamp) ? Number.MAX_SAFE_INTEGER : timestamp;
 }
 
-function sortRides(rides: RideResult[], filter: ResultsFilter): RideResult[] {
-  return [...rides].sort((left, right) => {
+function sortCarTrips(trips: CarTripResult[], filter: ResultsFilter): CarTripResult[] {
+  return [...trips].sort((left, right) => {
     if (filter === 'price') {
       return left.seatPriceArsCents - right.seatPriceArsCents;
     }
@@ -79,6 +80,7 @@ function sortBusTrips(trips: BusTripSummary[], filter: ResultsFilter): BusTripSu
 
 export default function RequestResultsScreen(): JSX.Element {
   const router = useRouter();
+  const { t } = useTranslation();
   const {
     origin,
     destination,
@@ -94,8 +96,8 @@ export default function RequestResultsScreen(): JSX.Element {
   } = useRequestFormStore();
   const [selectedFilter, setSelectedFilter] = useState<ResultsFilter>('price');
 
-  const ridesQuery = useQuery({
-    queryKey: ['rides', 'list', origin, destination],
+  const carTripsQuery = useQuery({
+    queryKey: ['trips', 'list', origin, destination],
     queryFn: () => {
       const searchParams = new URLSearchParams();
 
@@ -110,8 +112,8 @@ export default function RequestResultsScreen(): JSX.Element {
       const search = searchParams.toString();
 
       return apiRequest<{
-        items: RideResult[];
-      }>(search ? `/rides?${search}` : '/rides');
+        items: CarTripResult[];
+      }>(search ? `/trips?${search}` : '/trips');
     },
     enabled: resultsMode === 'all' || resultsMode === 'car',
   });
@@ -122,16 +124,16 @@ export default function RequestResultsScreen(): JSX.Element {
     enabled: resultsMode === 'all' || resultsMode === 'bus',
   });
 
-  const rides = ridesQuery.data?.items ?? [];
-  const sortedRides = sortRides(rides, selectedFilter);
+  const trips = carTripsQuery.data?.items ?? [];
+  const sortedCarTrips = sortCarTrips(trips, selectedFilter);
   const busTrips = busTripsQuery.data?.items ?? [];
   const sortedBusTrips = sortBusTrips(busTrips, selectedFilter);
   const combinedResults = [
-    ...sortedRides.map<ResultItem>((ride) => ({
+    ...sortedCarTrips.map<ResultItem>((trip) => ({
       type: 'car',
-      item: ride,
-      sortPriceArsCents: ride.seatPriceArsCents,
-      departureAt: ride.departureAt,
+      item: trip,
+      sortPriceArsCents: trip.seatPriceArsCents,
+      departureAt: trip.departureAt,
     })),
     ...sortedBusTrips.map<ResultItem>((trip) => ({
       type: 'bus',
@@ -146,26 +148,37 @@ export default function RequestResultsScreen(): JSX.Element {
 
     return left.sortPriceArsCents - right.sortPriceArsCents;
   });
-  const selectedRide = sortedRides.find((ride) => ride.id === selectedTripId) ?? null;
-  const featuredRide = selectedRide ?? sortedRides[0] ?? null;
+  const selectedCarTrip = sortedCarTrips.find((trip) => trip.id === selectedTripId) ?? null;
+  const featuredCarTrip = selectedCarTrip ?? sortedCarTrips[0] ?? null;
   const selectedBusTrip = sortedBusTrips.find((trip) => trip.id === selectedBusTripId) ?? null;
   const activeItems =
-    resultsMode === 'all' ? combinedResults : resultsMode === 'bus' ? sortedBusTrips : sortedRides;
+    resultsMode === 'all'
+      ? combinedResults
+      : resultsMode === 'bus'
+        ? sortedBusTrips
+        : sortedCarTrips;
   const isLoading =
     resultsMode === 'all'
-      ? ridesQuery.isLoading || busTripsQuery.isLoading
+      ? carTripsQuery.isLoading || busTripsQuery.isLoading
       : resultsMode === 'bus'
         ? busTripsQuery.isLoading
-        : ridesQuery.isLoading;
+        : carTripsQuery.isLoading;
   const totalResults =
     resultsMode === 'all'
       ? combinedResults.length
       : resultsMode === 'bus'
         ? sortedBusTrips.length
-        : sortedRides.length;
-  const routeLabel = `${origin || 'Origen'} → ${destination || 'Destino'}`;
-  const tripSummary = `${routeLabel} · ${date || 'Hoy'} · 1 asiento`;
-  const selectedFilterLabel = selectedFilter === 'price' ? 'menor precio' : 'salida cercana';
+        : sortedCarTrips.length;
+  const routeLabel = `${origin || t('request.originFallback')} → ${
+    destination || t('request.destinationFallback')
+  }`;
+  const tripSummary = t('request.resultsSummary', {
+    route: routeLabel,
+    date: date || t('common.today'),
+    seats: 1,
+  });
+  const selectedFilterLabel =
+    selectedFilter === 'price' ? t('request.filterCheapest') : t('request.filterSoonest');
   const contentTopSpacer = 58;
 
   if (!isLoading && activeItems.length === 0) {
@@ -177,6 +190,9 @@ export default function RequestResultsScreen(): JSX.Element {
           <NoTripResultsState
             summary={tripSummary}
             onChangeSearch={() => router.replace('/request')}
+            title={t('request.emptyResultsTitle')}
+            changeSearchLabel={t('request.changeSearch')}
+            notifyLabel={t('request.notifyWhenTripAppears')}
           />
         </RequestScreen>
         <ResultsTranslucentHeader routeLabel={routeLabel} onBackPress={() => router.back()} />
@@ -193,14 +209,18 @@ export default function RequestResultsScreen(): JSX.Element {
           <Text style={styles.title}>
             {isLoading
               ? resultsMode === 'bus'
-                ? 'Buscando pasajes'
-                : 'Buscando viajes'
+                ? t('request.searchingBusTickets')
+                : t('request.searchingTrips')
               : resultsMode === 'bus'
-                ? `${totalResults} pasajes encontrados`
-                : `${totalResults} viajes encontrados`}
+                ? t('request.busTicketsFound', { count: totalResults })
+                : t('request.tripsFound', { count: totalResults })}
           </Text>
           <Text style={styles.subtitle}>
-            {date || 'Hoy'} · 1 asiento · ordenados por {selectedFilterLabel}.
+            {t('request.resultsSubtitle', {
+              date: date || t('common.today'),
+              seats: 1,
+              filter: selectedFilterLabel,
+            })}
           </Text>
         </View>
 
@@ -210,21 +230,21 @@ export default function RequestResultsScreen(): JSX.Element {
             selected={resultsMode === 'all'}
             onPress={() => setResultsMode('all')}
           >
-            Todos
+            {t('request.allResults')}
           </ResultsPill>
           <ResultsPill
             iconName="car"
             selected={resultsMode === 'car'}
             onPress={() => setResultsMode('car')}
           >
-            Autos
+            {t('request.cars')}
           </ResultsPill>
           <ResultsPill
             iconName="bus"
             selected={resultsMode === 'bus'}
             onPress={() => setResultsMode('bus')}
           >
-            Bus
+            {t('request.bus')}
           </ResultsPill>
         </View>
 
@@ -234,23 +254,23 @@ export default function RequestResultsScreen(): JSX.Element {
             selected={selectedFilter === 'price'}
             onPress={() => setSelectedFilter('price')}
           >
-            Menor precio
+            {t('request.filterCheapest')}
           </ResultsPill>
           <ResultsPill
             iconName="clock"
             selected={selectedFilter === 'departure'}
             onPress={() => setSelectedFilter('departure')}
           >
-            Salida cercana
+            {t('request.filterSoonest')}
           </ResultsPill>
         </View>
 
         {resultsMode === 'car' ? (
           <View style={styles.mapPreview}>
             <RouteMap
-              origin={featuredRide?.originCoords}
-              destination={featuredRide?.destinationCoords}
-              routeCoordinates={featuredRide?.routeCoordinates}
+              origin={featuredCarTrip?.originCoords}
+              destination={featuredCarTrip?.destinationCoords}
+              routeCoordinates={featuredCarTrip?.routeCoordinates}
             />
           </View>
         ) : resultsMode === 'bus' ? (
@@ -259,23 +279,23 @@ export default function RequestResultsScreen(): JSX.Element {
               <Text style={styles.busTerminalIconText}>BUS</Text>
             </View>
             <View style={styles.busTerminalCopy}>
-              <Text style={styles.busTerminalTitle}>Terminales confirmadas</Text>
+              <Text style={styles.busTerminalTitle}>{t('request.confirmedTerminals')}</Text>
               <Text style={styles.busTerminalSubtitle}>
                 {selectedBusTrip?.departureTerminal ??
                   sortedBusTrips[0]?.departureTerminal ??
-                  'Terminal Retiro'}{' '}
+                  t('request.defaultDepartureTerminal')}{' '}
                 →{' '}
                 {selectedBusTrip?.destinationTerminal ??
                   sortedBusTrips[0]?.destinationTerminal ??
-                  'Terminal destino'}
+                  t('request.defaultDestinationTerminal')}
               </Text>
             </View>
           </View>
         ) : null}
 
         <View style={styles.listHeader}>
-          <SectionLabel>RESULTADOS</SectionLabel>
-          <Text style={styles.listMeta}>Actualizado ahora</Text>
+          <SectionLabel>{t('request.resultsSection')}</SectionLabel>
+          <Text style={styles.listMeta}>{t('request.updatedNow')}</Text>
         </View>
 
         <View style={styles.resultsList}>
@@ -289,23 +309,23 @@ export default function RequestResultsScreen(): JSX.Element {
                       setSelectedBusTripId(trip.id);
                       setSelectedBusSeatTypeId(trip.seatPrices[0]?.id ?? null);
                       setSelectedBusSeatNumbers([]);
-                      router.push(`/request/${trip.id}`);
+                      router.push(`/request/trips/${trip.id}`);
                     }}
                   />
                 </View>
               ))
             : resultsMode === 'car'
-              ? sortedRides.map((ride, index) => (
-                  <View key={ride.id} style={styles.resultListItem}>
+              ? sortedCarTrips.map((trip, index) => (
+                  <View key={trip.id} style={styles.resultListItem}>
                     <TripResultRow
-                      ride={ride}
+                      trip={trip}
                       highlighted={index === 0}
                       onPress={() => {
-                        setSelectedTripId(ride.id);
-                        router.push(`/request/${ride.id}`);
+                        setSelectedTripId(trip.id);
+                        router.push(`/request/trips/${trip.id}`);
                       }}
                       onDriverPress={() =>
-                        router.push(`/profile/public-driver?id=${ride.driverId}`)
+                        router.push(`/profile/public-driver?id=${trip.driverId}`)
                       }
                     />
                   </View>
@@ -320,18 +340,18 @@ export default function RequestResultsScreen(): JSX.Element {
                           setSelectedBusTripId(result.item.id);
                           setSelectedBusSeatTypeId(result.item.seatPrices[0]?.id ?? null);
                           setSelectedBusSeatNumbers([]);
-                          router.push(`/request/${result.item.id}`);
+                          router.push(`/request/trips/${result.item.id}`);
                         }}
                       />
                     </View>
                   ) : (
                     <View key={result.item.id} style={styles.resultListItem}>
                       <TripResultRow
-                        ride={result.item}
+                        trip={result.item}
                         highlighted={index === 0}
                         onPress={() => {
                           setSelectedTripId(result.item.id);
-                          router.push(`/request/${result.item.id}`);
+                          router.push(`/request/trips/${result.item.id}`);
                         }}
                         onDriverPress={() =>
                           router.push(`/profile/public-driver?id=${result.item.driverId}`)
@@ -399,14 +419,20 @@ function ResultsPill({
 function NoTripResultsState({
   summary,
   onChangeSearch,
+  title,
+  changeSearchLabel,
+  notifyLabel,
 }: {
   summary: string;
   onChangeSearch: () => void;
+  title: string;
+  changeSearchLabel: string;
+  notifyLabel: string;
 }): JSX.Element {
   return (
     <View style={styles.emptyState}>
       <View style={styles.emptyCopy}>
-        <Text style={styles.emptyTitle}>No encontramos viajes</Text>
+        <Text style={styles.emptyTitle}>{title}</Text>
         <Text style={styles.emptySummary}>{summary}</Text>
       </View>
 
@@ -422,10 +448,10 @@ function NoTripResultsState({
           style={({ pressed }) => [styles.emptyPrimaryButton, getPressedFeedbackStyle(pressed)]}
           accessibilityRole="button"
         >
-          <Text style={styles.emptyPrimaryText}>Cambiar búsqueda</Text>
+          <Text style={styles.emptyPrimaryText}>{changeSearchLabel}</Text>
         </Pressable>
         <View style={styles.emptySecondaryButton}>
-          <Text style={styles.emptySecondaryText}>Avisarme si aparece un viaje</Text>
+          <Text style={styles.emptySecondaryText}>{notifyLabel}</Text>
         </View>
       </View>
     </View>

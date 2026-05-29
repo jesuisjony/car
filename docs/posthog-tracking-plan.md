@@ -27,7 +27,7 @@ Sources:
 - Never send DNI, phone numbers, payment provider tokens, raw emails, addresses, or chat message
   bodies as event properties.
 - Prefer booleans and counts over sensitive raw values, such as `hasPhone` instead of `phone`.
-- Use backend events for trusted conversion states: account creation, verification, ride publish,
+- Use backend events for trusted conversion states: account creation, verification, trip publish,
   payment, payout, webhook, and support-critical failures.
 - Use client events for intent and UI funnel steps: sign-in start, sign-up step completion, screen
   view, selected auth provider, and form submission attempts.
@@ -54,8 +54,8 @@ Sources:
 | `kyc session created`                       | API     | Didit session creation success.                  | `provider`                                           |
 | `kyc webhook processed`                     | API     | Verification provider completion signal.         | `provider`, `signatureVerified`, `isTestWebhook`     |
 | `manual driver license submitted`           | API     | Manual trust/safety workload.                    | `status`, `canDrive`                                 |
-| `rides searched`                            | API     | Marketplace demand and liquidity signal.         | `radiusMeters`, `resultCount`, `hasLimit`            |
-| `ride created`                              | API     | Marketplace supply signal.                       | `originCity`, `destinationCity`, `seatPriceArsCents` |
+| `trips searched`                            | API     | Marketplace demand and liquidity signal.         | `radiusMeters`, `resultCount`, `hasLimit`            |
+| `trip created`                              | API     | Marketplace supply signal.                       | `originCity`, `destinationCity`, `seatPriceArsCents` |
 | `checkout created`                          | API     | Monetization funnel start.                       | `quantity`, `unitPriceArsCents`                      |
 | `payment webhook received`                  | API     | Provider-side payment confirmation path.         | `provider`, `signatureVerified`                      |
 | `payment webhook rejected`                  | API     | Security and integration health.                 | `provider`, `signatureVerified`                      |
@@ -89,8 +89,8 @@ Sources:
 - Phone OTP send-to-verify conversion rate by channel.
 - KYC method choice, Mercado Pago validation success/fallback rate, Didit start-to-processed rate.
 - Manual review volume and approval rate.
-- Nearby ride searches, no-result rate, and result-count distribution.
-- Published rides by route, price band, and driver eligibility status.
+- Nearby trip searches, no-result rate, and result-count distribution.
+- Published trips by route, price band, and driver eligibility status.
 - Checkout creation count, payment webhook success count, rejected webhook count.
 - Exceptions by route, service, and release environment.
 - Bus ticket search and price-reference volume + success rate (P10 vs demo).
@@ -100,13 +100,13 @@ Sources:
 
 - Demand: weekly waitlist leads, city concentration, and route intent.
 - Activation: registered users, verified phone users, KYC-started users, KYC-approved users.
-- Marketplace liquidity: searches, no-result rate, published rides, route coverage, seats offered.
+- Marketplace liquidity: searches, no-result rate, published trips, route coverage, seats offered.
 - Monetization: checkouts created, completed payment webhooks, gross booking value proxy from seat
   price and quantity.
 - Trust and safety: manual reviews pending/approved/rejected, webhook rejection rate, exception rate
   on verification and payment flows.
 - Retention: weekly active users, returning users, screen/session activity, repeated searchers, and
-  repeated ride publishers once real ride persistence is live.
+  repeated trip publishers once real trip persistence is live.
 
 ## Feature Flag Created In PostHog
 
@@ -120,7 +120,7 @@ Create these PostHog dashboards after live traffic starts:
 
 - Acquisition: landing visits, waitlist leads, leads by city, lead conversion.
 - Activation: registrations, logins, phone verification, KYC starts and completions.
-- Marketplace: searches, no-result searches, ride publishes, top routes.
+- Marketplace: searches, no-result searches, trip publishes, top routes.
 - Trust and payments: KYC webhook outcomes, manual review load, checkouts, payment webhooks.
 - Reliability: API request failures, exceptions by route, webhook rejection events.
 - Bus & waitlist experiments: bus searches + price references (success/failure by provider), waitlist form funnel by surface (`hero_waitlist` vs `contact`).
@@ -135,7 +135,7 @@ Create these PostHog dashboards after live traffic starts:
    `VITE_PUBLIC_POSTHOG_ENVIRONMENT` to `development` locally and `production` in hosted production.
 4. Build dashboard filters and breakdowns around the `environment` event property when comparing
    local development traffic with production traffic.
-5. Keep only `busTrips` as a PostHog feature flag. Product flows such as rides, KYC, and dLocal
+5. Keep only `busTrips` as a PostHog feature flag. Product flows such as trips, KYC, and dLocal
    payments should emit analytics but should not be gated by PostHog flags.
 6. Keep session replay off or sampled low on mobile until the free recording budget is needed for a
    specific support or onboarding investigation.

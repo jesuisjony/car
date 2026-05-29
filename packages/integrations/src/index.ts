@@ -23,6 +23,8 @@ export * from './ar/chatwoot/types';
 export * from './ar/chatwoot/client';
 export * from './ar/chatwoot/webhook';
 export * from './ar/p10';
+export * from './ar/carpoolear/client';
+export * from './ar/carpoolear/types';
 export * from './routing/osrm/client';
 export * from './routing/osrm/types';
 export * from './routing/google-routes/client';

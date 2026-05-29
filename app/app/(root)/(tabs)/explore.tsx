@@ -16,13 +16,14 @@ import {
 } from '../../../src/components/request/PaperRequestFlow';
 import { OriginSheet } from '../../../src/components/request/RequestSheets';
 import { useAuthSession } from '../../../src/lib/auth';
-import { useNearbyRides } from '../../../src/lib/rides';
+import { useTranslation } from '../../../src/i18n';
+import { useNearbyTrips } from '../../../src/lib/trips';
 import { useAppThemeColors } from '../../../src/lib/themeColors';
 import { useCurrentUser } from '../../../src/lib/user';
 
 type ResultsFilter = 'price' | 'departure';
 
-type RideSearchLocation = {
+type TripSearchLocation = {
   label: string;
   exactOriginCity: string | null;
   latitude: number;
@@ -31,14 +32,14 @@ type RideSearchLocation = {
 
 const DEFAULT_DEPARTURE_CITY = 'Buenos Aires';
 
-const fallbackRideSearchLocation: RideSearchLocation = {
+const fallbackTripSearchLocation: TripSearchLocation = {
   label: DEFAULT_DEPARTURE_CITY,
   exactOriginCity: DEFAULT_DEPARTURE_CITY,
   latitude: -34.6037,
   longitude: -58.3816,
 };
 
-const knownRideOriginCoords: Record<string, { latitude: number; longitude: number }> = {
+const knownTripOriginCoords: Record<string, { latitude: number; longitude: number }> = {
   aeroparque: { latitude: -34.5592, longitude: -58.4156 },
   bariloche: { latitude: -41.1335, longitude: -71.3103 },
   'buenos aires': { latitude: -34.6037, longitude: -58.3816 },
@@ -64,11 +65,11 @@ function normalizeLocationName(value: string): string {
     .toLowerCase();
 }
 
-function resolveRideSearchLocation(location: string | null | undefined): RideSearchLocation {
+function resolveTripSearchLocation(location: string | null | undefined): TripSearchLocation {
   const trimmedLocation = location?.trim();
 
   if (!trimmedLocation) {
-    return fallbackRideSearchLocation;
+    return fallbackTripSearchLocation;
   }
 
   const parts = trimmedLocation
@@ -77,22 +78,22 @@ function resolveRideSearchLocation(location: string | null | undefined): RideSea
     .filter(Boolean);
   const label = parts[0] ?? trimmedLocation;
   const coordinateSource = [label, ...parts.slice(1), trimmedLocation].find(
-    (candidate) => knownRideOriginCoords[normalizeLocationName(candidate)] !== undefined,
+    (candidate) => knownTripOriginCoords[normalizeLocationName(candidate)] !== undefined,
   );
 
   if (!coordinateSource) {
     return {
-      ...fallbackRideSearchLocation,
+      ...fallbackTripSearchLocation,
       label,
       exactOriginCity: label,
     };
   }
 
-  const coords = knownRideOriginCoords[normalizeLocationName(coordinateSource)];
+  const coords = knownTripOriginCoords[normalizeLocationName(coordinateSource)];
 
   if (!coords) {
     return {
-      ...fallbackRideSearchLocation,
+      ...fallbackTripSearchLocation,
       label,
       exactOriginCity: label,
     };
@@ -111,18 +112,19 @@ function getDepartureTimestamp(departureAt: string): number {
   return Number.isNaN(timestamp) ? Number.MAX_SAFE_INTEGER : timestamp;
 }
 
-type RidesScreenProps = {
+type ExploreScreenProps = {
   showBottomNav?: boolean;
 };
 
-export function RidesScreen({ showBottomNav = false }: RidesScreenProps): JSX.Element {
+export function ExploreScreen({ showBottomNav = false }: ExploreScreenProps): JSX.Element {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { t } = useTranslation();
   const { isAuthenticated } = useAuthSession();
   const { data: userData } = useCurrentUser({ enabled: isAuthenticated });
   const user = userData?.user;
   const profileLocationContext = useMemo(
-    () => (__DEV__ ? fallbackRideSearchLocation : resolveRideSearchLocation(user?.location)),
+    () => (__DEV__ ? fallbackTripSearchLocation : resolveTripSearchLocation(user?.location)),
     [user?.location],
   );
   const [departureCity, setDepartureCity] = useState(profileLocationContext.label);
@@ -132,8 +134,8 @@ export function RidesScreen({ showBottomNav = false }: RidesScreenProps): JSX.El
     setDepartureCity(profileLocationContext.label);
   }, [profileLocationContext.label]);
 
-  const locationContext = useMemo(() => resolveRideSearchLocation(departureCity), [departureCity]);
-  const nearby = useNearbyRides({
+  const locationContext = useMemo(() => resolveTripSearchLocation(departureCity), [departureCity]);
+  const nearby = useNearbyTrips({
     latitude: locationContext.latitude,
     longitude: locationContext.longitude,
   });
@@ -141,30 +143,30 @@ export function RidesScreen({ showBottomNav = false }: RidesScreenProps): JSX.El
 
   const locationLabel = locationContext.label;
 
-  const cityScopedRides = useMemo(() => {
-    const rides = nearby.data?.items ?? [];
+  const cityScopedTrips = useMemo(() => {
+    const trips = nearby.data?.items ?? [];
 
     if (!locationContext.exactOriginCity) {
-      return rides;
+      return trips;
     }
 
     const normalizedOriginCity = normalizeLocationName(locationContext.exactOriginCity);
 
-    return rides.filter((ride) => normalizeLocationName(ride.originCity) === normalizedOriginCity);
+    return trips.filter((trip) => normalizeLocationName(trip.originCity) === normalizedOriginCity);
   }, [locationContext.exactOriginCity, nearby.data?.items]);
 
-  const sortedRides = useMemo(() => {
-    const rides = cityScopedRides;
-    return [...rides].sort((left, right) => {
+  const sortedCarTrips = useMemo(() => {
+    const trips = cityScopedTrips;
+    return [...trips].sort((left, right) => {
       if (selectedFilter === 'price') {
         return left.seatPriceArsCents - right.seatPriceArsCents;
       }
       return getDepartureTimestamp(left.departureAt) - getDepartureTimestamp(right.departureAt);
     });
-  }, [cityScopedRides, selectedFilter]);
+  }, [cityScopedTrips, selectedFilter]);
 
   return (
-    <View testID="rides-screen" className="flex-1 bg-cream-50 dark:bg-dark-bg">
+    <View testID="trips-discovery-screen" className="flex-1 bg-cream-50 dark:bg-dark-bg">
       <ScrollView
         style={{ flex: 1 }}
         contentContainerStyle={{
@@ -177,20 +179,20 @@ export function RidesScreen({ showBottomNav = false }: RidesScreenProps): JSX.El
         <OriginCityField origin={departureCity} onPress={() => setIsOriginSheetOpen(true)} />
 
         <View style={styles.filters}>
-          <RideFilterPill
+          <TripFilterPill
             iconName="circleDollarSign"
             selected={selectedFilter === 'price'}
             onPress={() => setSelectedFilter('price')}
           >
-            Menor precio
-          </RideFilterPill>
-          <RideFilterPill
+            {t('explore.filterCheapest')}
+          </TripFilterPill>
+          <TripFilterPill
             iconName="clock"
             selected={selectedFilter === 'departure'}
             onPress={() => setSelectedFilter('departure')}
           >
-            Salida cercana
-          </RideFilterPill>
+            {t('explore.filterSoonest')}
+          </TripFilterPill>
         </View>
 
         <View style={{ gap: 12 }}>
@@ -199,43 +201,43 @@ export function RidesScreen({ showBottomNav = false }: RidesScreenProps): JSX.El
               className="text-sm font-black uppercase tracking-widest text-gray-500 dark:text-dark-tertiary"
               style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
             >
-              Viajes disponibles
+              {t('explore.availableTrips')}
             </Text>
-            {sortedRides.length > 0 ? (
+            {sortedCarTrips.length > 0 ? (
               <Text className="text-xs font-extrabold text-gray-500 dark:text-dark-tertiary">
-                {sortedRides.length} resultados
+                {t('explore.resultCount', { count: sortedCarTrips.length })}
               </Text>
             ) : null}
           </View>
 
           {nearby.isLoading ? (
             <Text
-              testID="rides-loading-state"
+              testID="trips-loading-state"
               className="text-sm text-gray-500 dark:text-dark-tertiary"
             >
-              Cargando viajes...
+              {t('explore.loadingTrips')}
             </Text>
           ) : null}
 
           {nearby.isError ? (
-            <Text testID="rides-error-state" className="text-sm text-error">
-              No pudimos cargar los viajes.
+            <Text testID="trips-error-state" className="text-sm text-error">
+              {t('explore.loadTripsError')}
             </Text>
           ) : null}
 
-          {sortedRides.length > 0 ? (
+          {sortedCarTrips.length > 0 ? (
             <View style={{ marginBottom: -14 }}>
-              {sortedRides.map((ride, index) => (
-                <View key={ride.id} style={{ marginBottom: 14 }}>
+              {sortedCarTrips.map((trip, index) => (
+                <View key={trip.id} style={{ marginBottom: 14 }}>
                   <TripResultRow
-                    ride={ride}
+                    trip={trip}
                     highlighted={index === 0}
                     onPress={() => {
-                      router.push(`/request/${ride.id}`);
+                      router.push(`/request/trips/${trip.id}`);
                     }}
                     onDriverPress={() =>
-                      ride.driverId
-                        ? router.push(`/profile/public-driver?id=${ride.driverId}`)
+                      trip.driverId
+                        ? router.push(`/profile/public-driver?id=${trip.driverId}`)
                         : undefined
                     }
                   />
@@ -244,22 +246,25 @@ export function RidesScreen({ showBottomNav = false }: RidesScreenProps): JSX.El
             </View>
           ) : !nearby.isLoading && !nearby.isError ? (
             <Text
-              testID="rides-empty-state"
+              testID="trips-empty-state"
               className="text-xs text-gray-500 dark:text-dark-tertiary"
             >
-              Todavía no encontramos viajes saliendo desde {locationLabel}.
+              {t('explore.emptyFromLocation', { location: locationLabel })}
             </Text>
           ) : null}
         </View>
       </ScrollView>
 
-      <TopGlassScrollOverlay title="Buscar viajes" titleTestID="rides-screen-title" />
+      <TopGlassScrollOverlay
+        title={t('explore.searchTrips')}
+        titleTestID="trips-discovery-screen-title"
+      />
 
       {showBottomNav ? <RequestBottomNav /> : null}
 
       {isOriginSheetOpen ? (
         <RequestBottomSheet
-          title="Ciudad de origen"
+          title={t('explore.originCityTitle')}
           onClosePress={() => setIsOriginSheetOpen(false)}
         >
           <OriginSheet
@@ -274,11 +279,11 @@ export function RidesScreen({ showBottomNav = false }: RidesScreenProps): JSX.El
   );
 }
 
-export default function RidesTab(): JSX.Element {
-  return <RidesScreen />;
+export default function ExploreTab(): JSX.Element {
+  return <ExploreScreen />;
 }
 
-function RideFilterPill({
+function TripFilterPill({
   iconName,
   selected,
   onPress,

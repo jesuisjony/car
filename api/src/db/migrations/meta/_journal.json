@@ -176,6 +176,20 @@
       "when": 1700000000024,
       "tag": "0024_trip_preferences",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1700000000025,
+      "tag": "0025_remove_legacy_rides",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1700000000026,
+      "tag": "0026_external_reputation_imports",
+      "breakpoints": true
     }
   ]
 }

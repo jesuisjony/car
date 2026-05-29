@@ -12,7 +12,7 @@ import type {
   TripReviewEligibility,
   UserRatingSummary,
 } from '../schemas/trip-reviews';
-import type { LuggageCapacity, TripPreferences } from '../schemas/rides';
+import type { LuggageCapacity, TripPreferences } from '../schemas/trips';
 
 export type VerificationStatus =
   | 'unverified'
@@ -43,7 +43,7 @@ export type LatLng = {
   longitude: number;
 };
 
-export type RideSummary = {
+export type TripSummary = {
   id: string;
   originCity: string;
   destinationCity: string;
@@ -59,7 +59,7 @@ export type VehicleSummary = {
   year: number;
 };
 
-export type NearbyRide = RideSummary & {
+export type NearbyTrip = TripSummary & {
   distanceMeters: number;
   destinationCoords: LatLng;
   originCoords?: LatLng;
@@ -73,8 +73,8 @@ export type NearbyRide = RideSummary & {
   routeCoordinates?: Array<{ latitude: number; longitude: number }>;
 };
 
-export type NearbyRidesResponse = {
-  items: NearbyRide[];
+export type NearbyTripsResponse = {
+  items: NearbyTrip[];
   total: number;
 };
 

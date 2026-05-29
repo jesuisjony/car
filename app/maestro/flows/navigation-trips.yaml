@@ -2,8 +2,8 @@ appId: ${MAESTRO_APP_ID}
 ---
 - runFlow: auth-sign-in.yaml
 - tapOn:
-    id: tab-rides-button
+    id: tab-explore-button
 - assertVisible:
-    id: rides-screen-title
+    id: trips-discovery-screen-title
 - assertVisible:
-    id: rides-map-container
+    id: trips-discovery-screen

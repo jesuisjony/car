@@ -542,10 +542,10 @@ Feature flag operations:
 - List code-defined flags and example commands: `bun run flags:list`
 - Check whether code-defined flags are active, partially rolled out, or inactive in PostHog:
   `bun run flags:status`
-- Enable a flag for everyone: `bun run flags:enable freeDriverRidePosting`
+- Enable a flag for everyone: `bun run flags:enable freeDriverTripPosting`
 - Enable a flag for selected user IDs only:
-  `bun run flags:add-users freeDriverRidePosting user_123 user_456`
-- Disable a flag: `bun run flags:disable freeDriverRidePosting`
+  `bun run flags:add-users freeDriverTripPosting user_123 user_456`
+- Disable a flag: `bun run flags:disable freeDriverTripPosting`
 
 ### Marketing web
 
@@ -593,7 +593,7 @@ Source of truth:
 
 - `api/src/fixtures/demo-data.ts` defines the personas, credentials, and verification state in `demoAuthAccounts`.
 - `api/src/modules/auth/demo-seed.ts` provisions credential accounts and assigns admin roles.
-- `api/src/modules/trips/demo-seed.ts` seeds ride/review scenarios for the core rider and driver personas.
+- `api/src/modules/trips/demo-seed.ts` seeds trip/review scenarios for the core passenger and driver personas.
 
 Note: `demoUsers` in `api/src/fixtures/demo-data.ts` uses `@example.com` emails for fixture identity data. The actual sign-in accounts for local testing are the `@demo.car.test` emails below.
 
@@ -698,9 +698,9 @@ API includes:
 
 - Swagger UI at `/docs`
 - Health endpoint at `/health`
-- WebSocket endpoint at `/ws/rides`
+- WebSocket endpoint at `/ws/trips`
 - WebSocket endpoint at `/ws/chat/:bookingId`
-- Geospatial endpoint at `/rides/nearby` using PostGIS (`ST_DWithin`, `ST_Distance`)
+- Geospatial endpoint at `/trips/nearby` using PostGIS (`ST_DWithin`, `ST_Distance`)
 
 ## Didit KYC Setup (Initial Integration)
 
@@ -847,7 +847,7 @@ Included:
 
 Not included yet:
 
-- Full production ride matching/pricing engine
+- Full production trip matching/pricing engine
 - Complete KYC operator dashboards
 - Full idempotent webhook reconciliation lifecycle
 - Full feature-complete E2E and unit test suites

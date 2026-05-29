@@ -36,5 +36,5 @@ bun run test:e2e:native:auth
 ## Flows
 
 - `auth-sign-in.yaml`: login flow
-- `navigation-rides.yaml`: switch to rides tab and validate rides screen
+- `navigation-trips.yaml`: switch to explore and validate trip discovery
 - `logout.yaml`: logout and return to sign-in

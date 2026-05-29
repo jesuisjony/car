@@ -543,6 +543,13 @@ function ReviewRow({ review }: { review: UserReviewPreview }): JSX.Element {
       <Text className="text-xs font-bold uppercase tracking-widest text-gray-500 dark:text-dark-tertiary">
         {review.subjectRole === 'driver' ? 'Como conductor' : 'Como pasajero'}
       </Text>
+      {review.source === 'external' ? (
+        <View className="self-start rounded-full bg-gray-200 px-2 py-1 dark:bg-dark-border">
+          <Text className="text-[10px] font-black uppercase tracking-widest text-gray-600 dark:text-dark-secondary">
+            {tDynamic('profile.otherAppsReviewBadge')}
+          </Text>
+        </View>
+      ) : null}
       {review.comment ? (
         <Text className="text-sm text-gray-700 dark:text-dark-secondary" style={{ lineHeight: 20 }}>
           {review.comment}

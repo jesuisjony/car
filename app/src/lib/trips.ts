@@ -1,6 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
 
+import type { NearbyTripsResponse, TripPublishInput } from '@car/shared';
+
 import { apiRequest } from './api';
+import { queryClient, queryStaleTimes } from './queryClient';
 
 export type TripItem = {
   id: string;
@@ -121,5 +124,85 @@ export function useTripDropoffAddressSearch(
       (options?.enabled ?? true) &&
       (Boolean(destinationCityId) || Boolean(options?.fallbackCity?.trim())) &&
       trimmedQuery.length >= 3,
+  });
+}
+
+export const defaultNearbyTripsSearch = {
+  latitude: -34.6037,
+  longitude: -58.3816,
+  radiusMeters: 50_000,
+} as const;
+
+function buildNearbyTripsQueryKey(params: {
+  latitude: number;
+  longitude: number;
+  radiusMeters: number;
+}) {
+  return ['trips', 'nearby', params.latitude, params.longitude, params.radiusMeters] as const;
+}
+
+function fetchNearbyTrips(params: {
+  latitude: number;
+  longitude: number;
+  radiusMeters: number;
+}): Promise<NearbyTripsResponse> {
+  return apiRequest<NearbyTripsResponse>(
+    `/trips/nearby?latitude=${params.latitude}&longitude=${params.longitude}&radiusMeters=${params.radiusMeters}`,
+  );
+}
+
+export type TripPublishResponse = {
+  trip: {
+    id: string;
+    originCity: string;
+    destinationCity: string;
+    departureAt: string;
+    availableSeats: number;
+    seatPriceArsCents: number;
+  };
+  coordinationLink: string;
+};
+
+export function createTrip(input: TripPublishInput): Promise<TripPublishResponse> {
+  return apiRequest<TripPublishResponse>('/trips/offers', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  });
+}
+
+export function useNearbyTrips(params?: {
+  latitude?: number;
+  longitude?: number;
+  radiusMeters?: number;
+  enabled?: boolean;
+}): ReturnType<typeof useQuery<NearbyTripsResponse>> {
+  const latitude = params?.latitude ?? defaultNearbyTripsSearch.latitude;
+  const longitude = params?.longitude ?? defaultNearbyTripsSearch.longitude;
+  const radiusMeters = params?.radiusMeters ?? defaultNearbyTripsSearch.radiusMeters;
+  const enabled = params?.enabled ?? true;
+
+  return useQuery({
+    queryKey: buildNearbyTripsQueryKey({ latitude, longitude, radiusMeters }),
+    queryFn: () => fetchNearbyTrips({ latitude, longitude, radiusMeters }),
+    enabled,
+    staleTime: queryStaleTimes.nearbyTrips,
+  });
+}
+
+export async function prefetchNearbyTrips(params?: {
+  latitude?: number;
+  longitude?: number;
+  radiusMeters?: number;
+}): Promise<void> {
+  const search = {
+    latitude: params?.latitude ?? defaultNearbyTripsSearch.latitude,
+    longitude: params?.longitude ?? defaultNearbyTripsSearch.longitude,
+    radiusMeters: params?.radiusMeters ?? defaultNearbyTripsSearch.radiusMeters,
+  };
+
+  await queryClient.prefetchQuery({
+    queryKey: buildNearbyTripsQueryKey(search),
+    queryFn: () => fetchNearbyTrips(search),
+    staleTime: queryStaleTimes.nearbyTrips,
   });
 }

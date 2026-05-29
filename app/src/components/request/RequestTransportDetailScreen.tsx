@@ -7,14 +7,14 @@ import type {
   TripPreferences,
 } from '@car/shared';
 import { Icon, type IconName } from '@car/ui';
-import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { apiRequest } from '../../src/lib/api';
-import { useBusTrip } from '../../src/lib/bus';
-import { RouteMap } from '../../src/components/RouteMap';
-import { useRequestFormStore } from '../../src/store/requestForm';
+import { apiRequest } from '../../lib/api';
+import { useBusTrip } from '../../lib/bus';
+import { RouteMap } from '../RouteMap';
+import { useRequestFormStore } from '../../store/requestForm';
 import {
   InfoRow,
   PrimaryButton,
@@ -23,22 +23,22 @@ import {
   RequestScreen,
   SecondaryButton,
   requestColors,
-} from '../../src/components/request/PaperRequestFlow';
-import { tDynamic, useTranslation } from '../../src/i18n';
-import { formatPriceCents, getCurrentNumberLocale } from '../../src/lib/i18n/format';
+} from './PaperRequestFlow';
+import { tDynamic, useTranslation } from '../../i18n';
+import { formatPriceCents, getCurrentNumberLocale } from '../../lib/i18n/format';
 import {
-  formatRideClockTime,
-  formatRideDurationLabel,
-  getRideArrivalDate,
-  parseRideDurationMinutes,
-} from '../../src/lib/rideTime';
+  formatTripClockTime,
+  formatTripDurationLabel,
+  getTripArrivalDate,
+  parseTripDurationMinutes,
+} from '../../lib/tripTime';
 import {
   TripPreferenceIcon,
   TripPreferenceIcons,
   tripPreferenceItems,
-} from '../../src/components/TripPreferenceIcons';
+} from '../TripPreferenceIcons';
 
-type RideDetail = {
+type TripDetail = {
   id: string;
   originCity: string;
   destinationCity: string;
@@ -82,10 +82,6 @@ function getLuggageCapacityRows(luggageCapacity: LuggageCapacity): LuggageCapaci
   return rows.length > 0 ? rows : [{ iconName: 'backpack', label: 'Sin equipaje', value: '0' }];
 }
 
-function isBusTripId(tripId: string | undefined): boolean {
-  return tripId?.startsWith('bus-') === true || tripId?.startsWith('p10:') === true;
-}
-
 function calculateDistanceMeters(
   from: { latitude: number; longitude: number },
   to: { latitude: number; longitude: number },
@@ -107,8 +103,8 @@ function calculateDistanceMeters(
   return Math.round(earthRadiusMeters * c);
 }
 
-function getRouteDistanceMeters(ride: RideDetail): number {
-  const routeCoordinates = ride.routeCoordinates;
+function getRouteDistanceMeters(trip: TripDetail): number {
+  const routeCoordinates = trip.routeCoordinates;
 
   if (routeCoordinates && routeCoordinates.length > 1) {
     let totalMeters = 0;
@@ -125,7 +121,7 @@ function getRouteDistanceMeters(ride: RideDetail): number {
     return totalMeters;
   }
 
-  return calculateDistanceMeters(ride.originCoords, ride.destinationCoords);
+  return calculateDistanceMeters(trip.originCoords, trip.destinationCoords);
 }
 
 function formatDistanceLabel(distanceMeters: number): string {
@@ -141,21 +137,25 @@ function formatUppercaseLabel(label: string): string {
   return label.toLocaleUpperCase(getCurrentNumberLocale());
 }
 
-export default function RequestTripDetailScreen(): JSX.Element {
+function isBusTripId(tripId: string): boolean {
+  return tripId.startsWith('bus-') || tripId.startsWith('p10:');
+}
+
+export function RequestTripDetailScreen({ tripId }: { tripId: string }): JSX.Element {
+  if (isBusTripId(tripId)) {
+    return <RequestBusTripDetailContent tripId={tripId} />;
+  }
+
+  return <RequestCarTripDetailContent tripId={tripId} />;
+}
+
+function RequestCarTripDetailContent({ tripId }: { tripId: string }): JSX.Element {
   const router = useRouter();
   const { t } = useTranslation();
-  const { tripId } = useLocalSearchParams<{ tripId: string }>();
-  const {
-    setSelectedTripId,
-    selectedBusSeatTypeId,
-    setSelectedBusTripId,
-    setSelectedBusSeatTypeId,
-    setSelectedBusSeatNumbers,
-  } = useRequestFormStore();
+  const { setSelectedTripId } = useRequestFormStore();
   const baggageNavigationLockedRef = useRef(false);
   const [isOpeningBaggage, setIsOpeningBaggage] = useState(false);
   const [isPreferencesSheetOpen, setIsPreferencesSheetOpen] = useState(false);
-  const isBusTrip = isBusTripId(tripId);
 
   useFocusEffect(
     useCallback(() => {
@@ -165,39 +165,17 @@ export default function RequestTripDetailScreen(): JSX.Element {
   );
 
   const { data, isLoading } = useQuery({
-    queryKey: ['rides', tripId],
+    queryKey: ['trips', tripId, 'car-detail'],
     queryFn: () =>
       apiRequest<{
-        ride: RideDetail;
-      }>(`/rides/${tripId}`),
-    enabled: Boolean(tripId) && !isBusTrip,
+        trip: TripDetail;
+      }>(`/trips/${tripId}`),
+    enabled: Boolean(tripId),
   });
-  const busTripQuery = useBusTrip(isBusTrip ? tripId : null);
 
-  if (isBusTrip) {
-    return (
-      <BusTripDetailContent
-        trip={busTripQuery.data?.trip}
-        isLoading={busTripQuery.isLoading}
-        selectedSeatTypeId={selectedBusSeatTypeId}
-        onBackPress={() => router.back()}
-        onSelectSeatType={(seatTypeId) => {
-          setSelectedBusSeatTypeId(seatTypeId);
-          setSelectedBusSeatNumbers([]);
-        }}
-        onContinue={(busTrip, seatType) => {
-          setSelectedBusTripId(busTrip.id);
-          setSelectedBusSeatTypeId(seatType.id);
-          setSelectedBusSeatNumbers([]);
-          router.push('/request/bus-seats');
-        }}
-      />
-    );
-  }
+  const trip = data?.trip;
 
-  const ride = data?.ride;
-
-  if (isLoading || !ride) {
+  if (isLoading || !trip) {
     return (
       <RequestScreen centered>
         <Text style={styles.loadingText}>Cargando...</Text>
@@ -205,16 +183,16 @@ export default function RequestTripDetailScreen(): JSX.Element {
     );
   }
 
-  const durationMinutes = parseRideDurationMinutes(ride.duration);
-  const luggageRows = getLuggageCapacityRows(ride.luggageCapacity);
+  const durationMinutes = parseTripDurationMinutes(trip.duration);
+  const luggageRows = getLuggageCapacityRows(trip.luggageCapacity);
   const arrivalDate = durationMinutes
-    ? getRideArrivalDate(ride.departureAt, durationMinutes)
+    ? getTripArrivalDate(trip.departureAt, durationMinutes)
     : null;
-  const departureTime = formatRideClockTime(ride.departureAt);
-  const arrivalTime = arrivalDate ? formatRideClockTime(arrivalDate) : '--:--';
-  const estimatedDurationLabel = durationMinutes ? formatRideDurationLabel(durationMinutes) : '--';
-  const totalDistanceLabel = formatDistanceLabel(getRouteDistanceMeters(ride));
-  const driverProfileRoute = `/profile/public-driver?id=${ride.driverId ?? 'user-cecilia'}`;
+  const departureTime = formatTripClockTime(trip.departureAt);
+  const arrivalTime = arrivalDate ? formatTripClockTime(arrivalDate) : '--:--';
+  const estimatedDurationLabel = durationMinutes ? formatTripDurationLabel(durationMinutes) : '--';
+  const totalDistanceLabel = formatDistanceLabel(getRouteDistanceMeters(trip));
+  const driverProfileRoute = `/profile/public-driver?id=${trip.driverId ?? 'user-cecilia'}`;
 
   const handleRequestTrip = (): void => {
     if (baggageNavigationLockedRef.current) {
@@ -223,7 +201,7 @@ export default function RequestTripDetailScreen(): JSX.Element {
 
     baggageNavigationLockedRef.current = true;
     setIsOpeningBaggage(true);
-    setSelectedTripId(ride.id);
+    setSelectedTripId(trip.id);
     router.push('/request/baggage');
   };
 
@@ -233,17 +211,17 @@ export default function RequestTripDetailScreen(): JSX.Element {
         <RequestHeader onBackPress={() => router.back()} />
 
         <View style={styles.titleGroup}>
-          <Text style={styles.title}>{ride.driverName ?? 'Conductor'} puede llevarte</Text>
+          <Text style={styles.title}>{trip.driverName ?? 'Conductor'} puede llevarte</Text>
           <Text style={styles.subtitle}>
-            {ride.originCity} a {ride.destinationCity}
+            {trip.originCity} a {trip.destinationCity}
           </Text>
         </View>
 
         <View style={styles.mapPreview}>
           <RouteMap
-            origin={ride.originCoords}
-            destination={ride.destinationCoords}
-            routeCoordinates={ride.routeCoordinates}
+            origin={trip.originCoords}
+            destination={trip.destinationCoords}
+            routeCoordinates={trip.routeCoordinates}
           />
         </View>
 
@@ -279,13 +257,13 @@ export default function RequestTripDetailScreen(): JSX.Element {
           style={styles.driverCard}
         >
           <View style={styles.avatar}>
-            <Text style={styles.avatarText}>{ride.driverInitials ?? 'CG'}</Text>
+            <Text style={styles.avatarText}>{trip.driverInitials ?? 'CG'}</Text>
           </View>
           <View style={styles.driverTextGroup}>
-            <Text style={styles.driverName}>{ride.driverName ?? 'Conductor'}</Text>
-            <Text style={styles.driverMeta}>{ride.driverLocation ?? ride.originCity}</Text>
+            <Text style={styles.driverName}>{trip.driverName ?? 'Conductor'}</Text>
+            <Text style={styles.driverMeta}>{trip.driverLocation ?? trip.originCity}</Text>
             <Text style={styles.driverTrust}>
-              ★ {(ride.driverRating ?? 4.8).toFixed(1)} · {ride.driverTripCount ?? 34} viajes
+              ★ {(trip.driverRating ?? 4.8).toFixed(1)} · {trip.driverTripCount ?? 34} viajes
             </Text>
           </View>
         </Pressable>
@@ -297,7 +275,7 @@ export default function RequestTripDetailScreen(): JSX.Element {
         </View>
 
         <View style={styles.priceCard}>
-          <InfoRow label="Total por pasajero" value={formatPriceCents(ride.seatPriceArsCents)} />
+          <InfoRow label="Total por pasajero" value={formatPriceCents(trip.seatPriceArsCents)} />
           <View style={styles.priceDivider} />
           <View style={styles.luggageSection}>
             <Text style={styles.luggageSectionTitle}>Equipaje disponible</Text>
@@ -333,7 +311,7 @@ export default function RequestTripDetailScreen(): JSX.Element {
               </Text>
             </View>
             <TripPreferenceIcons
-              preferences={ride.tripPreferences}
+              preferences={trip.tripPreferences}
               color={requestColors.primary}
               disabledColor={requestColors.tertiary}
               backgroundColor={requestColors.muted}
@@ -364,7 +342,7 @@ export default function RequestTripDetailScreen(): JSX.Element {
         >
           <View style={styles.preferencesSheetList}>
             {tripPreferenceItems.map((item) => {
-              const allowed = ride.tripPreferences[item.key];
+              const allowed = trip.tripPreferences[item.key];
 
               return (
                 <View key={item.key} style={styles.preferenceSheetRow}>
@@ -390,6 +368,36 @@ export default function RequestTripDetailScreen(): JSX.Element {
         </RequestBottomSheet>
       ) : null}
     </>
+  );
+}
+
+function RequestBusTripDetailContent({ tripId }: { tripId: string }): JSX.Element {
+  const router = useRouter();
+  const {
+    selectedBusSeatTypeId,
+    setSelectedBusTripId,
+    setSelectedBusSeatTypeId,
+    setSelectedBusSeatNumbers,
+  } = useRequestFormStore();
+  const busTripQuery = useBusTrip(tripId);
+
+  return (
+    <BusTripDetailContent
+      trip={busTripQuery.data?.trip}
+      isLoading={busTripQuery.isLoading}
+      selectedSeatTypeId={selectedBusSeatTypeId}
+      onBackPress={() => router.back()}
+      onSelectSeatType={(seatTypeId) => {
+        setSelectedBusSeatTypeId(seatTypeId);
+        setSelectedBusSeatNumbers([]);
+      }}
+      onContinue={(busTrip, seatType) => {
+        setSelectedBusTripId(busTrip.id);
+        setSelectedBusSeatTypeId(seatType.id);
+        setSelectedBusSeatNumbers([]);
+        router.push('/request/bus-seats');
+      }}
+    />
   );
 }
 

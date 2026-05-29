@@ -1,6 +1,6 @@
 export * from './schemas/auth';
 export * from './schemas/phone';
-export * from './schemas/rides';
+export * from './schemas/trips';
 export * from './schemas/bus';
 export * from './schemas/payments';
 export * from './schemas/verification';
@@ -9,6 +9,7 @@ export * from './schemas/chat';
 export * from './schemas/driver';
 export * from './schemas/waitlist';
 export * from './schemas/trip-reviews';
+export * from './schemas/external-reputation';
 export * from './schemas/i18n';
 export * from './types/feature-flags';
 export * from './types/domain';

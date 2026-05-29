@@ -2,10 +2,11 @@ import { and, eq, inArray } from 'drizzle-orm';
 
 import { env } from '../../config/env';
 import {
-  createDemoRideMapGeometry,
+  createDemoTripMapGeometry,
   createRouteLineStringWkt,
   demoCitySearchItems,
 } from '../../fixtures/demo-data';
+import { encodePolyline } from './route-geometry';
 import {
   cities,
   tripParticipants,
@@ -673,7 +674,7 @@ function buildTripInsertValues(
     throw new Error(`Demo user not found for email: ${seed.driverEmail}`);
   }
 
-  const { originCoords, destinationCoords, routeCoordinates } = createDemoRideMapGeometry(
+  const { originCoords, destinationCoords, routeCoordinates } = createDemoTripMapGeometry(
     seed.originCity,
     seed.destinationCity,
   );
@@ -703,7 +704,7 @@ function buildTripInsertValues(
     dropoffPointLongitude: destinationCoords.longitude,
     dropoffPointGeom: destinationCoords,
     routeGeom: createRouteLineStringWkt(routeCoordinates),
-    routePolyline: 'demo',
+    routePolyline: encodePolyline(routeCoordinates),
     routeDistanceMeters: approxDistanceMeters,
     routeDurationSeconds: approxDurationSeconds,
     departureAt: seed.departureAt,

@@ -9,7 +9,14 @@ import type {
 } from '@car/shared';
 
 import { db } from '../../lib/db';
-import { tripParticipants, tripReviews, userRatingStats, users } from '../../db/schema';
+import {
+  externalReputationImports,
+  externalUserReviews,
+  tripParticipants,
+  tripReviews,
+  userRatingStats,
+  users,
+} from '../../db/schema';
 
 const TRIP_REVIEW_EDIT_WINDOW_HOURS = 72;
 
@@ -61,6 +68,8 @@ export type UserReviewPreview = {
   score: number;
   comment: string | null;
   createdAt: string;
+  source: 'internal' | 'external';
+  sourceLabel: string | null;
 };
 
 export class TripReviewsServiceError extends Error {
@@ -371,22 +380,70 @@ export async function submitTripReview(
 }
 
 export async function getUserRatingSummary(userId: string): Promise<UserRatingSummary> {
-  const stats = await db
-    .select({
-      role: userRatingStats.receivedRole,
-      averageScore: userRatingStats.averageScore,
-      ratingsCount: userRatingStats.ratingsCount,
-      commentsCount: userRatingStats.commentsCount,
-    })
-    .from(userRatingStats)
-    .where(eq(userRatingStats.userId, userId));
+  const [stats, externalStats] = await Promise.all([
+    db
+      .select({
+        role: userRatingStats.receivedRole,
+        averageScore: userRatingStats.averageScore,
+        ratingsCount: userRatingStats.ratingsCount,
+        commentsCount: userRatingStats.commentsCount,
+      })
+      .from(userRatingStats)
+      .where(eq(userRatingStats.userId, userId)),
+    db
+      .select({
+        role: externalUserReviews.subjectRole,
+        averageScore: sql<number>`COALESCE(AVG(${externalUserReviews.score})::float8, 0)`,
+        ratingsCount: sql<number>`COUNT(*)::int`,
+        commentsCount: sql<number>`COUNT(*) FILTER (
+          WHERE ${externalUserReviews.comment} IS NOT NULL
+          AND length(trim(${externalUserReviews.comment})) > 0
+        )::int`,
+      })
+      .from(externalUserReviews)
+      .innerJoin(
+        externalReputationImports,
+        and(
+          eq(externalReputationImports.userId, externalUserReviews.userId),
+          eq(externalReputationImports.provider, externalUserReviews.provider),
+          eq(externalReputationImports.status, 'imported'),
+        ),
+      )
+      .where(eq(externalUserReviews.userId, userId))
+      .groupBy(externalUserReviews.subjectRole),
+  ]);
 
-  const byRole = stats.map((row: RatingStatsRow) => ({
-    role: row.role,
-    averageScore: Number(row.averageScore),
-    ratingsCount: Number(row.ratingsCount),
-    commentsCount: Number(row.commentsCount),
-  }));
+  const mergedByRole = new Map<TripParticipantRole, RatingStatsRow>();
+
+  for (const row of [...stats, ...externalStats] as RatingStatsRow[]) {
+    const existing = mergedByRole.get(row.role);
+
+    if (!existing) {
+      mergedByRole.set(row.role, {
+        role: row.role,
+        averageScore: Number(row.averageScore),
+        ratingsCount: Number(row.ratingsCount),
+        commentsCount: Number(row.commentsCount),
+      });
+      continue;
+    }
+
+    const existingWeightedScore = existing.averageScore * existing.ratingsCount;
+    const incomingRatingsCount = Number(row.ratingsCount);
+    const ratingsCount = existing.ratingsCount + incomingRatingsCount;
+
+    mergedByRole.set(row.role, {
+      role: row.role,
+      averageScore:
+        ratingsCount > 0
+          ? (existingWeightedScore + Number(row.averageScore) * incomingRatingsCount) / ratingsCount
+          : 0,
+      ratingsCount,
+      commentsCount: existing.commentsCount + Number(row.commentsCount),
+    });
+  }
+
+  const byRole = Array.from(mergedByRole.values());
 
   const totals = byRole.reduce(
     (accumulator, current) => {
@@ -426,26 +483,52 @@ export async function getLatestUserReviews(
   userId: string,
   limit = 3,
 ): Promise<UserReviewPreview[]> {
-  const rows = await db
-    .select({
-      id: tripReviews.id,
-      authorUserId: tripReviews.authorUserId,
-      authorRole: tripReviews.authorRole,
-      subjectRole: tripReviews.subjectRole,
-      score: tripReviews.score,
-      comment: tripReviews.comment,
-      createdAt: tripReviews.createdAt,
-    })
-    .from(tripReviews)
-    .where(
-      and(
-        eq(tripReviews.subjectUserId, userId),
-        eq(tripReviews.visibilityStatus, 'public'),
-        ne(tripReviews.moderationStatus, 'removed'),
-      ),
-    )
-    .orderBy(desc(tripReviews.createdAt))
-    .limit(limit);
+  const [rows, externalRows] = await Promise.all([
+    db
+      .select({
+        id: tripReviews.id,
+        authorUserId: tripReviews.authorUserId,
+        authorRole: tripReviews.authorRole,
+        subjectRole: tripReviews.subjectRole,
+        score: tripReviews.score,
+        comment: tripReviews.comment,
+        createdAt: tripReviews.createdAt,
+      })
+      .from(tripReviews)
+      .where(
+        and(
+          eq(tripReviews.subjectUserId, userId),
+          eq(tripReviews.visibilityStatus, 'public'),
+          ne(tripReviews.moderationStatus, 'removed'),
+        ),
+      )
+      .orderBy(desc(tripReviews.createdAt))
+      .limit(limit),
+    db
+      .select({
+        id: externalUserReviews.id,
+        provider: externalUserReviews.provider,
+        externalReviewId: externalUserReviews.externalReviewId,
+        externalAuthorName: externalUserReviews.externalAuthorName,
+        subjectRole: externalUserReviews.subjectRole,
+        score: externalUserReviews.score,
+        comment: externalUserReviews.comment,
+        createdAt: externalUserReviews.externalCreatedAt,
+        fallbackCreatedAt: externalUserReviews.createdAt,
+      })
+      .from(externalUserReviews)
+      .innerJoin(
+        externalReputationImports,
+        and(
+          eq(externalReputationImports.userId, externalUserReviews.userId),
+          eq(externalReputationImports.provider, externalUserReviews.provider),
+          eq(externalReputationImports.status, 'imported'),
+        ),
+      )
+      .where(eq(externalUserReviews.userId, userId))
+      .orderBy(desc(externalUserReviews.externalCreatedAt), desc(externalUserReviews.createdAt))
+      .limit(limit),
+  ]);
 
   const authorIds = Array.from(new Set(rows.map((row) => row.authorUserId)));
   const authorRows =
@@ -460,7 +543,7 @@ export async function getLatestUserReviews(
       : [];
   const authorsById = new Map(authorRows.map((author) => [author.id, author.fullName]));
 
-  return rows.map((row) => {
+  const internalReviews = rows.map((row) => {
     const authorName = authorsById.get(row.authorUserId) ?? 'Usuario';
 
     return {
@@ -473,6 +556,30 @@ export async function getLatestUserReviews(
       score: row.score,
       comment: row.comment,
       createdAt: row.createdAt.toISOString(),
+      source: 'internal' as const,
+      sourceLabel: null,
     };
   });
+
+  const externalReviews = externalRows.map((row) => {
+    const createdAt = row.createdAt ?? row.fallbackCreatedAt;
+
+    return {
+      id: row.id,
+      authorUserId: `external:${row.provider}:${row.externalReviewId}`,
+      authorName: row.externalAuthorName,
+      authorInitials: getInitials(row.externalAuthorName),
+      authorRole: 'passenger' as const,
+      subjectRole: row.subjectRole,
+      score: row.score,
+      comment: row.comment,
+      createdAt: createdAt.toISOString(),
+      source: 'external' as const,
+      sourceLabel: row.provider === 'carpoolear' ? 'Carpoolear' : 'BlaBlaCar',
+    };
+  });
+
+  return [...internalReviews, ...externalReviews]
+    .sort((left, right) => Date.parse(right.createdAt) - Date.parse(left.createdAt))
+    .slice(0, limit);
 }

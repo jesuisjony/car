@@ -4,7 +4,7 @@ export const queryStaleTimes = {
   default: 30_000,
   userProfile: 5 * 60_000,
   userDetails: 5 * 60_000,
-  nearbyRides: 2 * 60_000,
+  nearbyTrips: 2 * 60_000,
 } as const;
 
 export const queryClient = new QueryClient({

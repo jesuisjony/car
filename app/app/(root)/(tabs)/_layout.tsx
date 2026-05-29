@@ -4,7 +4,7 @@ import { useEffect } from 'react';
 import { TabBar } from '../../../src/components/TabBar';
 import { tDynamic, useLanguageStore } from '../../../src/i18n';
 import { useAuthSession } from '../../../src/lib/auth';
-import { prefetchNearbyRides } from '../../../src/lib/rides';
+import { prefetchNearbyTrips } from '../../../src/lib/trips';
 import { prefetchCurrentUser } from '../../../src/lib/user';
 
 function tabBarButtonTestID(testID: string) {
@@ -23,7 +23,7 @@ export default function TabsLayout(): JSX.Element {
     }
 
     void prefetchCurrentUser();
-    void prefetchNearbyRides();
+    void prefetchNearbyTrips();
   }, [isAuthenticated]);
 
   return (
@@ -40,8 +40,8 @@ export default function TabsLayout(): JSX.Element {
         options={{ title: tDynamic('tabs.home'), ...tabBarButtonTestID('tab-home-button') }}
       />
       <Tabs.Screen
-        name="rides"
-        options={{ title: tDynamic('tabs.explore'), ...tabBarButtonTestID('tab-rides-button') }}
+        name="explore"
+        options={{ title: tDynamic('tabs.explore'), ...tabBarButtonTestID('tab-explore-button') }}
       />
       <Tabs.Screen
         name="trips"

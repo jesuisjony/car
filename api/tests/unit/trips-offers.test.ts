@@ -1,18 +1,18 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { createApiApp } from '../../src/app';
-import { demoRides } from '../../src/fixtures/demo-data';
+import { demoTrips } from '../../src/fixtures/demo-data';
 
-describe('rides routes', () => {
+describe('trips routes', () => {
   afterEach(() => {
     vi.restoreAllMocks();
   });
 
-  it('filters demo rides by origin and destination query params', async () => {
+  it('filters demo trips by origin and destination query params', async () => {
     const app = await createApiApp({ bootstrapDatabase: false });
 
     const response = await app.handle(
-      new Request('http://localhost/rides?origin=Buenos%20Aires&destination=Santa%20Fe'),
+      new Request('http://localhost/trips?origin=Buenos%20Aires&destination=Santa%20Fe'),
     );
 
     expect(response.status).toBe(200);
@@ -45,6 +45,52 @@ describe('rides routes', () => {
     });
   });
 
+  it('exposes car trip offers through the trip API', async () => {
+    const app = await createApiApp({ bootstrapDatabase: false });
+
+    const response = await app.handle(
+      new Request('http://localhost/trips?origin=Buenos%20Aires&destination=Santa%20Fe'),
+    );
+
+    expect(response.status).toBe(200);
+
+    const body = (await response.json()) as {
+      items: Array<{
+        originCity: string;
+        destinationCity: string;
+      }>;
+      total: number;
+    };
+
+    expect(body.total).toBeGreaterThanOrEqual(3);
+    expect(body.items[0]).toMatchObject({
+      originCity: 'Buenos Aires',
+      destinationCity: 'Santa Fe',
+    });
+  });
+
+  it('returns public car trip details through the trip API', async () => {
+    const app = await createApiApp({ bootstrapDatabase: false });
+
+    const response = await app.handle(new Request('http://localhost/trips/trip-1'));
+
+    expect(response.status).toBe(200);
+
+    const body = (await response.json()) as {
+      trip: {
+        id: string;
+        originCity: string;
+        destinationCity: string;
+      };
+    };
+
+    expect(body.trip).toMatchObject({
+      id: 'trip-1',
+      originCity: 'Buenos Aires',
+      destinationCity: 'La Plata',
+    });
+  });
+
   it('has at least three car options for each primary demo destination', async () => {
     const app = await createApiApp({ bootstrapDatabase: false });
     const destinations = ['Pilar', 'Mar del Plata', 'Mar de Ajo', 'Rosario', 'Santa Fe'];
@@ -54,7 +100,7 @@ describe('rides routes', () => {
         origin: 'Buenos Aires',
         destination,
       });
-      const response = await app.handle(new Request(`http://localhost/rides?${searchParams}`));
+      const response = await app.handle(new Request(`http://localhost/trips?${searchParams}`));
 
       expect(response.status).toBe(200);
 
@@ -68,13 +114,13 @@ describe('rides routes', () => {
       };
 
       expect(body.total, destination).toBeGreaterThanOrEqual(3);
-      expect(body.items.every((ride) => ride.driverId && ride.driverName && ride.vehicle)).toBe(
+      expect(body.items.every((trip) => trip.driverId && trip.driverName && trip.vehicle)).toBe(
         true,
       );
     }
   });
 
-  it('returns demo ride search results without waiting for OSRM route enrichment', async () => {
+  it('returns demo trip search results without waiting for OSRM route enrichment', async () => {
     const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(
       () =>
         new Promise<Response>((resolve) => {
@@ -92,7 +138,7 @@ describe('rides routes', () => {
 
     const startedAt = performance.now();
     const response = await app.handle(
-      new Request('http://localhost/rides?origin=Buenos%20Aires&destination=Pinamar'),
+      new Request('http://localhost/trips?origin=Buenos%20Aires&destination=Pinamar'),
     );
     const durationMs = performance.now() - startedAt;
 
@@ -116,7 +162,7 @@ describe('rides routes', () => {
     const app = await createApiApp({ bootstrapDatabase: false });
 
     const response = await app.handle(
-      new Request('http://localhost/rides?origin=Buenos%20Aires&destination=Pinamar'),
+      new Request('http://localhost/trips?origin=Buenos%20Aires&destination=Pinamar'),
     );
 
     expect(response.status).toBe(200);
@@ -138,7 +184,7 @@ describe('rides routes', () => {
   it('returns backend duration for every demo search result', async () => {
     const app = await createApiApp({ bootstrapDatabase: false });
 
-    const response = await app.handle(new Request('http://localhost/rides?origin=Buenos%20Aires'));
+    const response = await app.handle(new Request('http://localhost/trips?origin=Buenos%20Aires'));
 
     expect(response.status).toBe(200);
 
@@ -150,21 +196,21 @@ describe('rides routes', () => {
     };
 
     expect(body.items.length).toBeGreaterThan(0);
-    expect(body.items.every((ride) => ride.duration && ride.duration !== '20 min')).toBe(true);
+    expect(body.items.every((trip) => trip.duration && trip.duration !== '20 min')).toBe(true);
   });
 
-  it('does not return fully booked demo rides in route search results', async () => {
-    const pinamarRide = demoRides.find((ride) => ride.id === 'ride-7');
-    const originalAvailableSeats = pinamarRide?.availableSeats;
+  it('does not return fully booked demo trips in route search results', async () => {
+    const pinamarTrip = demoTrips.find((trip) => trip.id === 'trip-7');
+    const originalAvailableSeats = pinamarTrip?.availableSeats;
 
-    expect(pinamarRide).toBeDefined();
-    pinamarRide!.availableSeats = 0;
+    expect(pinamarTrip).toBeDefined();
+    pinamarTrip!.availableSeats = 0;
 
     try {
       const app = await createApiApp({ bootstrapDatabase: false });
 
       const response = await app.handle(
-        new Request('http://localhost/rides?origin=Buenos%20Aires&destination=Pinamar'),
+        new Request('http://localhost/trips?origin=Buenos%20Aires&destination=Pinamar'),
       );
 
       expect(response.status).toBe(200);
@@ -177,16 +223,16 @@ describe('rides routes', () => {
       expect(body.items).toEqual([]);
       expect(body.total).toBe(0);
     } finally {
-      pinamarRide!.availableSeats = originalAvailableSeats ?? 2;
+      pinamarTrip!.availableSeats = originalAvailableSeats ?? 2;
     }
   });
 
-  it('falls back to Buenos Aires demo rides for nearby search when the database is unavailable', async () => {
+  it('falls back to Buenos Aires demo trips for nearby search when the database is unavailable', async () => {
     const app = await createApiApp({ bootstrapDatabase: false });
 
     const response = await app.handle(
       new Request(
-        'http://localhost/rides/nearby?latitude=-34.6037&longitude=-58.3816&radiusMeters=50000&limit=10',
+        'http://localhost/trips/nearby?latitude=-34.6037&longitude=-58.3816&radiusMeters=50000&limit=10',
       ),
     );
 
@@ -217,19 +263,43 @@ describe('rides routes', () => {
     });
   });
 
-  it('does not return fully booked demo rides in nearby discovery results', async () => {
-    const nearbyRide = demoRides.find((ride) => ride.id === 'ride-1');
-    const originalAvailableSeats = nearbyRide?.availableSeats;
+  it('exposes nearby discovery through the trip API', async () => {
+    const app = await createApiApp({ bootstrapDatabase: false });
 
-    expect(nearbyRide).toBeDefined();
-    nearbyRide!.availableSeats = 0;
+    const response = await app.handle(
+      new Request(
+        'http://localhost/trips/nearby?latitude=-34.6037&longitude=-58.3816&radiusMeters=50000&limit=10',
+      ),
+    );
+
+    expect(response.status).toBe(200);
+
+    const body = (await response.json()) as {
+      items: Array<{
+        originCity: string;
+        distanceMeters: number;
+      }>;
+      total: number;
+    };
+
+    expect(body.total).toBeGreaterThan(0);
+    expect(body.items[0]?.originCity).toBe('Buenos Aires');
+    expect(body.items[0]?.distanceMeters).toBeGreaterThanOrEqual(0);
+  });
+
+  it('does not return fully booked demo trips in nearby discovery results', async () => {
+    const nearbyTrip = demoTrips.find((trip) => trip.id === 'trip-1');
+    const originalAvailableSeats = nearbyTrip?.availableSeats;
+
+    expect(nearbyTrip).toBeDefined();
+    nearbyTrip!.availableSeats = 0;
 
     try {
       const app = await createApiApp({ bootstrapDatabase: false });
 
       const response = await app.handle(
         new Request(
-          'http://localhost/rides/nearby?latitude=-34.6037&longitude=-58.3816&radiusMeters=50000&limit=10',
+          'http://localhost/trips/nearby?latitude=-34.6037&longitude=-58.3816&radiusMeters=50000&limit=10',
         ),
       );
 
@@ -239,18 +309,45 @@ describe('rides routes', () => {
         items: Array<{ id: string; availableSeats: number }>;
       };
 
-      expect(body.items.some((ride) => ride.id === nearbyRide!.id)).toBe(false);
-      expect(body.items.every((ride) => ride.availableSeats > 0)).toBe(true);
+      expect(body.items.some((trip) => trip.id === nearbyTrip!.id)).toBe(false);
+      expect(body.items.every((trip) => trip.availableSeats > 0)).toBe(true);
     } finally {
-      nearbyRide!.availableSeats = originalAvailableSeats ?? 1;
+      nearbyTrip!.availableSeats = originalAvailableSeats ?? 1;
     }
   });
 
-  it('requires authentication to publish rides', async () => {
+  it('requires authentication to publish trips through the trip API', async () => {
     const app = await createApiApp({ bootstrapDatabase: false });
 
     const response = await app.handle(
-      new Request('http://localhost/rides', {
+      new Request('http://localhost/trips/offers', {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+        },
+        body: JSON.stringify({
+          originCity: 'Rosario',
+          destinationCity: 'Cordoba',
+          departureAt: new Date().toISOString(),
+          seatPriceArsCents: 15000,
+          availableSeats: 3,
+          luggageCapacity: {
+            small: 1,
+            medium: 1,
+            large: 0,
+          },
+        }),
+      }),
+    );
+
+    expect(response.status).toBe(401);
+  });
+
+  it('keeps POST /trips on the legacy detailed trip payload instead of duck-typing offers', async () => {
+    const app = await createApiApp({ bootstrapDatabase: false });
+
+    const response = await app.handle(
+      new Request('http://localhost/trips', {
         method: 'POST',
         headers: {
           'content-type': 'application/json',
