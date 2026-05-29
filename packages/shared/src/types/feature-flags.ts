@@ -1,11 +1,13 @@
 export type FeatureFlagDefaults = {
   busTrips: boolean;
-  freeDriverRidePosting: boolean;
+  freeDriverTripPosting: boolean;
+  externalReputationImport: boolean;
 };
 
 export const featureFlagDefaults: FeatureFlagDefaults = {
   busTrips: true,
-  freeDriverRidePosting: false,
+  freeDriverTripPosting: false,
+  externalReputationImport: false,
 };
 
 export type FeatureFlagKey = keyof FeatureFlagDefaults;

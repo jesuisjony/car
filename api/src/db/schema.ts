@@ -192,6 +192,19 @@ export const tripReviewModerationStatusEnum = pgEnum('trip_review_moderation_sta
   'removed',
 ]);
 
+export const externalReputationProviderEnum = pgEnum('external_reputation_provider', [
+  'carpoolear',
+  'blablacar',
+]);
+
+export const externalReputationImportStatusEnum = pgEnum('external_reputation_import_status', [
+  'not_started',
+  'imported',
+  'name_mismatch',
+  'provider_error',
+  'disabled',
+]);
+
 // Keep additive provider changes aligned with Postgres enum migration constraints.
 export const verificationProviderEnum = pgEnum('verification_provider', [
   'didit',
@@ -494,6 +507,76 @@ export const userRatingStats = pgTable(
   }),
 );
 
+export const externalReputationImports = pgTable(
+  'external_reputation_imports',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    provider: externalReputationProviderEnum('provider').notNull(),
+    externalUserId: varchar('external_user_id', { length: 120 }).notNull(),
+    externalDisplayName: varchar('external_display_name', { length: 160 }),
+    status: externalReputationImportStatusEnum('status').notNull().default('not_started'),
+    nameMatchScore: doublePrecision('name_match_score'),
+    tripsCount: integer('trips_count').notNull().default(0),
+    ratingsCount: integer('ratings_count').notNull().default(0),
+    commentsCount: integer('comments_count').notNull().default(0),
+    errorCode: varchar('error_code', { length: 80 }),
+    errorMessage: text('error_message'),
+    metadata: jsonb('metadata').notNull().default({}),
+    importedAt: timestamp('imported_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => ({
+    userProviderUnique: uniqueIndex('external_reputation_imports_user_provider_unique').on(
+      table.userId,
+      table.provider,
+    ),
+    providerExternalUserUnique: uniqueIndex(
+      'external_reputation_imports_provider_external_user_unique',
+    ).on(table.provider, table.externalUserId),
+    userStatusIdx: index('external_reputation_imports_user_status_idx').on(
+      table.userId,
+      table.status,
+    ),
+  }),
+);
+
+export const externalUserReviews = pgTable(
+  'external_user_reviews',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    provider: externalReputationProviderEnum('provider').notNull(),
+    externalReviewId: varchar('external_review_id', { length: 160 }).notNull(),
+    externalAuthorId: varchar('external_author_id', { length: 160 }),
+    externalAuthorName: varchar('external_author_name', { length: 160 }).notNull(),
+    subjectRole: tripParticipantRoleEnum('subject_role').notNull().default('driver'),
+    score: integer('score').notNull(),
+    comment: text('comment'),
+    externalTripId: varchar('external_trip_id', { length: 160 }),
+    externalCreatedAt: timestamp('external_created_at', { withTimezone: true }),
+    metadata: jsonb('metadata').notNull().default({}),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => ({
+    providerReviewUnique: uniqueIndex('external_user_reviews_provider_review_unique').on(
+      table.provider,
+      table.externalReviewId,
+    ),
+    userProviderCreatedAtIdx: index('external_user_reviews_user_provider_created_at_idx').on(
+      table.userId,
+      table.provider,
+      table.createdAt,
+    ),
+  }),
+);
+
 export const driverPreferences = pgTable(
   'driver_preferences',
   {
@@ -515,32 +598,11 @@ export const driverPreferences = pgTable(
   }),
 );
 
-export const rides = pgTable('rides', {
-  id: uuid('id').defaultRandom().primaryKey(),
-  driverUserId: uuid('driver_user_id')
-    .notNull()
-    .references(() => users.id),
-  originCity: varchar('origin_city', { length: 80 }).notNull(),
-  destinationCity: varchar('destination_city', { length: 80 }).notNull(),
-  originGeom: geographyPoint('origin_geom').notNull(),
-  destinationGeom: geographyPoint('destination_geom').notNull(),
-  departureAt: timestamp('departure_at', { withTimezone: true }).notNull(),
-  availableSeats: integer('available_seats').notNull().default(1),
-  luggageSmallCount: integer('luggage_small_count').notNull().default(0),
-  luggageMediumCount: integer('luggage_medium_count').notNull().default(0),
-  luggageLargeCount: integer('luggage_large_count').notNull().default(0),
-  smokingAllowed: boolean('smoking_allowed').notNull().default(true),
-  childrenAllowed: boolean('children_allowed').notNull().default(true),
-  petsAllowed: boolean('pets_allowed').notNull().default(true),
-  seatPriceArsCents: integer('seat_price_ars_cents').notNull(),
-  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-});
-
 export const bookings = pgTable('bookings', {
   id: uuid('id').defaultRandom().primaryKey(),
-  rideId: uuid('ride_id')
+  tripId: uuid('trip_id')
     .notNull()
-    .references(() => rides.id),
+    .references(() => trips.id),
   passengerUserId: uuid('passenger_user_id')
     .notNull()
     .references(() => users.id),
