@@ -25,5 +25,7 @@ export * from './ar/chatwoot/webhook';
 export * from './ar/p10';
 export * from './routing/osrm/client';
 export * from './routing/osrm/types';
+export * from './routing/google-routes/client';
+export * from './routing/google-routes/types';
 export * from './geocoding/nominatim/search';
 export * from './geocoding/georef/addresses';
