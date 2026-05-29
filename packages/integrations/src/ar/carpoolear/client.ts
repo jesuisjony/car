@@ -54,6 +54,10 @@ function normalizeComment(value: string | null | undefined): string | null {
   return trimmed && trimmed.length > 0 ? trimmed : null;
 }
 
+function normalizeEmail(value: string): string {
+  return value.trim().toLowerCase();
+}
+
 function normalizeRating(input: CarpoolearRating): NormalizedExternalRating | null {
   const score = normalizeRatingScore(input.rating);
 
@@ -152,12 +156,18 @@ async function resolveCarpoolearUserByEmail(input: {
     );
   }
 
-  const user = parsed.data[0];
+  const requestedEmail = normalizeEmail(input.email);
+  const usersWithEmail = parsed.data.filter((user) => user.email);
+  const user =
+    usersWithEmail.find((candidate) => normalizeEmail(candidate.email ?? '') === requestedEmail) ??
+    (usersWithEmail.length === 0 && parsed.data.length === 1 ? parsed.data[0] : undefined);
 
   if (!user) {
     throw new CarpoolearClientError(
       'CARPOOLEAR_USER_NOT_FOUND',
-      'Carpoolear user not found for email',
+      usersWithEmail.length > 0
+        ? 'Carpoolear user search did not return an exact email match'
+        : 'Carpoolear user search returned multiple ambiguous matches',
     );
   }
 
@@ -197,13 +207,21 @@ export async function fetchCarpoolearReputationSnapshot(
   const ratings = rawRatings
     .map((rating) => normalizeRating(rating))
     .filter((rating): rating is NormalizedExternalRating => Boolean(rating));
+  const distinctRatedTripIds = new Set(
+    ratings
+      .map((rating) => rating.externalTripId)
+      .filter((externalTripId): externalTripId is string => Boolean(externalTripId)),
+  );
 
   return {
     externalUserId: user.id,
     displayName: user.name,
     positiveRatings: user.positive_ratings,
     negativeRatings: user.negative_ratings,
-    tripsCount: user.positive_ratings + user.negative_ratings,
+    tripsCount:
+      distinctRatedTripIds.size > 0
+        ? distinctRatedTripIds.size
+        : user.positive_ratings + user.negative_ratings,
     ratings,
   };
 }

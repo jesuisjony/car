@@ -16,6 +16,7 @@ import {
   resolveDemoUserById,
 } from '../../fixtures/demo-data';
 import { db } from '../../lib/db';
+import { env } from '../../config/env';
 import {
   buildDriverBalanceFromCompletedTrips,
   buildDriverStatsFromTrips,
@@ -33,6 +34,8 @@ type SessionUser = {
   id: string;
   email: string | null;
 };
+
+const externalReputationImportAttempts = new Map<string, number>();
 
 async function resolveSessionUser(request: Request): Promise<SessionUser | null> {
   const session = await auth.api.getSession({ headers: request.headers });
@@ -74,6 +77,47 @@ function isIdentityComplete(input: {
 
 function isVerificationPending(status: string): boolean {
   return status === 'dni_pending' || status === 'in_review' || status === 'resubmitted';
+}
+
+function getExternalReputationImportRateLimitKey(input: {
+  userId: string;
+  provider: string;
+  externalEmail: string;
+}): string {
+  return `${input.userId}:${input.provider}:${input.externalEmail.trim().toLowerCase()}`;
+}
+
+function checkExternalReputationImportRateLimit(input: {
+  userId: string;
+  provider: string;
+  externalEmail: string;
+}): { allowed: true } | { allowed: false; retryAfterSeconds: number } {
+  const cooldownMs = env.EXTERNAL_REPUTATION_IMPORT_COOLDOWN_SECONDS * 1000;
+
+  if (cooldownMs <= 0) {
+    return { allowed: true };
+  }
+
+  const key = getExternalReputationImportRateLimitKey(input);
+  const now = Date.now();
+  const lastAttemptAt = externalReputationImportAttempts.get(key);
+
+  if (lastAttemptAt && now - lastAttemptAt < cooldownMs) {
+    return {
+      allowed: false,
+      retryAfterSeconds: Math.ceil((cooldownMs - (now - lastAttemptAt)) / 1000),
+    };
+  }
+
+  externalReputationImportAttempts.set(key, now);
+
+  for (const [attemptKey, attemptedAt] of externalReputationImportAttempts) {
+    if (now - attemptedAt > cooldownMs) {
+      externalReputationImportAttempts.delete(attemptKey);
+    }
+  }
+
+  return { allowed: true };
 }
 
 function buildLockedBalance(input: {
@@ -245,6 +289,19 @@ export const driverRoutes = new Elysia({ prefix: '/driver' })
     }
 
     const enabled = await getApiBooleanFeatureFlag('externalReputationImport', sessionUser.id);
+    const rateLimit = checkExternalReputationImportRateLimit({
+      userId: sessionUser.id,
+      provider: parsed.data.provider,
+      externalEmail: parsed.data.externalEmail,
+    });
+
+    if (!rateLimit.allowed) {
+      return status(429, {
+        message: 'Please wait before retrying this external reputation import',
+        code: 'EXTERNAL_REPUTATION_RATE_LIMITED',
+        retryAfterSeconds: rateLimit.retryAfterSeconds,
+      });
+    }
 
     try {
       return {

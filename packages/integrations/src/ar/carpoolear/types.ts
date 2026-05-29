@@ -3,6 +3,7 @@ import { z } from 'zod';
 export const carpoolearUserSchema = z.object({
   id: z.union([z.string(), z.number()]).transform(String),
   name: z.string().min(1),
+  email: z.string().email().optional(),
   positive_ratings: z.coerce.number().int().nonnegative().default(0),
   negative_ratings: z.coerce.number().int().nonnegative().default(0),
 });

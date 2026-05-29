@@ -1,4 +1,4 @@
-import { and, desc, eq, sql } from 'drizzle-orm';
+import { and, desc, eq, ne, sql } from 'drizzle-orm';
 import {
   CarpoolearClientError,
   fetchCarpoolearReputationSnapshotByEmail,
@@ -43,6 +43,7 @@ export class ExternalReputationImportError extends Error {
       | 'EXTERNAL_REPUTATION_USER_NOT_FOUND'
       | 'EXTERNAL_REPUTATION_KYC_REQUIRED'
       | 'EXTERNAL_REPUTATION_NAME_MISMATCH'
+      | 'EXTERNAL_REPUTATION_ALREADY_LINKED'
       | 'EXTERNAL_REPUTATION_PROVIDER_ERROR',
     message: string,
   ) {
@@ -99,6 +100,70 @@ function toSummary(row: ExistingImportRow): ExternalReputationImportSummary {
     importedAt: row.importedAt?.toISOString() ?? null,
     nameMatchScore: row.nameMatchScore,
   };
+}
+
+function hasDatabaseErrorCode(error: unknown, code: string, constraintName?: string): boolean {
+  let current: unknown = error;
+
+  while (typeof current === 'object' && current !== null) {
+    const candidate = current as {
+      code?: unknown;
+      constraint?: unknown;
+      constraint_name?: unknown;
+      cause?: unknown;
+    };
+    const matchesCode = candidate.code === code;
+    const matchesConstraint =
+      !constraintName ||
+      candidate.constraint === constraintName ||
+      candidate.constraint_name === constraintName;
+
+    if (matchesCode && matchesConstraint) {
+      return true;
+    }
+
+    current = candidate.cause;
+  }
+
+  return false;
+}
+
+function isExternalProfileUniqueConflict(error: unknown): boolean {
+  return hasDatabaseErrorCode(
+    error,
+    '23505',
+    'external_reputation_imports_provider_external_user_unique',
+  );
+}
+
+function createAlreadyLinkedError(): ExternalReputationImportError {
+  return new ExternalReputationImportError(
+    409,
+    'EXTERNAL_REPUTATION_ALREADY_LINKED',
+    'This external reputation profile is already linked to another account',
+  );
+}
+
+async function ensureExternalProfileAvailable(input: {
+  provider: ExternalReputationProvider;
+  externalUserId: string;
+  userId: string;
+}): Promise<void> {
+  const rows = await db
+    .select({ id: externalReputationImports.id })
+    .from(externalReputationImports)
+    .where(
+      and(
+        eq(externalReputationImports.provider, input.provider),
+        eq(externalReputationImports.externalUserId, input.externalUserId),
+        ne(externalReputationImports.userId, input.userId),
+      ),
+    )
+    .limit(1);
+
+  if (rows.length > 0) {
+    throw createAlreadyLinkedError();
+  }
 }
 
 export async function getExternalReputationImportSummary(
@@ -210,22 +275,12 @@ async function markImportFailure(input: {
   errorCode: string;
   errorMessage: string;
 }): Promise<void> {
-  await db
-    .insert(externalReputationImports)
-    .values({
-      userId: input.userId,
-      provider: input.provider,
-      externalUserId: input.externalUserId,
-      externalDisplayName: input.externalDisplayName ?? null,
-      status: input.status,
-      nameMatchScore: input.nameMatchScore ?? null,
-      errorCode: input.errorCode,
-      errorMessage: input.errorMessage,
-      updatedAt: new Date(),
-    })
-    .onConflictDoUpdate({
-      target: [externalReputationImports.userId, externalReputationImports.provider],
-      set: {
+  try {
+    await db
+      .insert(externalReputationImports)
+      .values({
+        userId: input.userId,
+        provider: input.provider,
         externalUserId: input.externalUserId,
         externalDisplayName: input.externalDisplayName ?? null,
         status: input.status,
@@ -233,8 +288,26 @@ async function markImportFailure(input: {
         errorCode: input.errorCode,
         errorMessage: input.errorMessage,
         updatedAt: new Date(),
-      },
-    });
+      })
+      .onConflictDoUpdate({
+        target: [externalReputationImports.userId, externalReputationImports.provider],
+        set: {
+          externalUserId: input.externalUserId,
+          externalDisplayName: input.externalDisplayName ?? null,
+          status: input.status,
+          nameMatchScore: input.nameMatchScore ?? null,
+          errorCode: input.errorCode,
+          errorMessage: input.errorMessage,
+          updatedAt: new Date(),
+        },
+      });
+  } catch (error) {
+    if (isExternalProfileUniqueConflict(error)) {
+      throw createAlreadyLinkedError();
+    }
+
+    throw error;
+  }
 }
 
 export async function importExternalReputation(input: {
@@ -316,6 +389,12 @@ export async function importExternalReputation(input: {
 
   const nameMatchScore = getNameMatchScore(user.fullName, snapshot.displayName);
 
+  await ensureExternalProfileAvailable({
+    userId: input.userId,
+    provider: input.provider,
+    externalUserId: snapshot.externalUserId,
+  });
+
   if (nameMatchScore < NAME_MATCH_MIN_SCORE) {
     await markImportFailure({
       userId: input.userId,
@@ -337,31 +416,13 @@ export async function importExternalReputation(input: {
   const now = new Date();
   const commentsCount = snapshot.ratings.filter((rating) => rating.comment).length;
 
-  const summary = await db.transaction(async (tx) => {
-    await tx
-      .insert(externalReputationImports)
-      .values({
-        userId: input.userId,
-        provider: input.provider,
-        externalUserId: snapshot.externalUserId,
-        externalDisplayName: snapshot.displayName,
-        status: 'imported',
-        nameMatchScore,
-        tripsCount: snapshot.tripsCount,
-        ratingsCount: snapshot.ratings.length,
-        commentsCount,
-        errorCode: null,
-        errorMessage: null,
-        importedAt: now,
-        updatedAt: now,
-        metadata: {
-          positiveRatings: snapshot.positiveRatings,
-          negativeRatings: snapshot.negativeRatings,
-        },
-      })
-      .onConflictDoUpdate({
-        target: [externalReputationImports.userId, externalReputationImports.provider],
-        set: {
+  const summary = await db
+    .transaction(async (tx) => {
+      await tx
+        .insert(externalReputationImports)
+        .values({
+          userId: input.userId,
+          provider: input.provider,
           externalUserId: snapshot.externalUserId,
           externalDisplayName: snapshot.displayName,
           status: 'imported',
@@ -377,40 +438,66 @@ export async function importExternalReputation(input: {
             positiveRatings: snapshot.positiveRatings,
             negativeRatings: snapshot.negativeRatings,
           },
-        },
+        })
+        .onConflictDoUpdate({
+          target: [externalReputationImports.userId, externalReputationImports.provider],
+          set: {
+            externalUserId: snapshot.externalUserId,
+            externalDisplayName: snapshot.displayName,
+            status: 'imported',
+            nameMatchScore,
+            tripsCount: snapshot.tripsCount,
+            ratingsCount: snapshot.ratings.length,
+            commentsCount,
+            errorCode: null,
+            errorMessage: null,
+            importedAt: now,
+            updatedAt: now,
+            metadata: {
+              positiveRatings: snapshot.positiveRatings,
+              negativeRatings: snapshot.negativeRatings,
+            },
+          },
+        });
+
+      await replaceExternalReviews({
+        executor: tx,
+        userId: input.userId,
+        provider: input.provider,
+        ratings: snapshot.ratings,
       });
 
-    await replaceExternalReviews({
-      executor: tx,
-      userId: input.userId,
-      provider: input.provider,
-      ratings: snapshot.ratings,
+      const rows = await tx
+        .select({
+          provider: externalReputationImports.provider,
+          externalUserId: externalReputationImports.externalUserId,
+          externalDisplayName: externalReputationImports.externalDisplayName,
+          status: externalReputationImports.status,
+          nameMatchScore: externalReputationImports.nameMatchScore,
+          tripsCount: externalReputationImports.tripsCount,
+          ratingsCount: externalReputationImports.ratingsCount,
+          commentsCount: externalReputationImports.commentsCount,
+          importedAt: externalReputationImports.importedAt,
+        })
+        .from(externalReputationImports)
+        .where(
+          and(
+            eq(externalReputationImports.userId, input.userId),
+            eq(externalReputationImports.provider, input.provider),
+          ),
+        )
+        .limit(1);
+
+      const row = rows[0] as ExistingImportRow | undefined;
+      return row ? toSummary(row) : null;
+    })
+    .catch((error) => {
+      if (isExternalProfileUniqueConflict(error)) {
+        throw createAlreadyLinkedError();
+      }
+
+      throw error;
     });
-
-    const rows = await tx
-      .select({
-        provider: externalReputationImports.provider,
-        externalUserId: externalReputationImports.externalUserId,
-        externalDisplayName: externalReputationImports.externalDisplayName,
-        status: externalReputationImports.status,
-        nameMatchScore: externalReputationImports.nameMatchScore,
-        tripsCount: externalReputationImports.tripsCount,
-        ratingsCount: externalReputationImports.ratingsCount,
-        commentsCount: externalReputationImports.commentsCount,
-        importedAt: externalReputationImports.importedAt,
-      })
-      .from(externalReputationImports)
-      .where(
-        and(
-          eq(externalReputationImports.userId, input.userId),
-          eq(externalReputationImports.provider, input.provider),
-        ),
-      )
-      .limit(1);
-
-    const row = rows[0] as ExistingImportRow | undefined;
-    return row ? toSummary(row) : null;
-  });
 
   if (!summary) {
     throw new ExternalReputationImportError(
