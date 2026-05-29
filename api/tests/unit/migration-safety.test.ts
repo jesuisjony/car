@@ -11,6 +11,7 @@ describe('migration safety', () => {
     );
 
     expect(migration).toContain('legacy_bookings_trip_migration_failures');
+    expect(migration).toContain('normalize_legacy_trip_city');
     expect(migration).toMatch(/RAISE EXCEPTION[\s\S]+bookings could not be mapped to trips/i);
     expect(migration).not.toMatch(/DELETE\s+FROM\s+bookings/i);
   });

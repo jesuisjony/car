@@ -4,14 +4,28 @@ ALTER TABLE bookings
 ALTER TABLE bookings
   ADD COLUMN IF NOT EXISTS trip_id uuid;
 
+CREATE OR REPLACE FUNCTION normalize_legacy_trip_city(value text)
+RETURNS text
+LANGUAGE sql
+IMMUTABLE
+AS $$
+  SELECT trim(regexp_replace(lower(coalesce(value, '')), '[^[:alnum:]]+', ' ', 'g'));
+$$;
+
 UPDATE bookings b
 SET trip_id = t.id
 FROM rides r
 INNER JOIN trips t
   ON t.driver_user_id = r.driver_user_id
   AND t.departure_at = r.departure_at
-  AND t.pickup_point_name = r.origin_city
-  AND t.dropoff_point_name = r.destination_city
+  AND (
+    t.pickup_point_name = r.origin_city
+    OR normalize_legacy_trip_city(t.pickup_point_name) = normalize_legacy_trip_city(r.origin_city)
+  )
+  AND (
+    t.dropoff_point_name = r.destination_city
+    OR normalize_legacy_trip_city(t.dropoff_point_name) = normalize_legacy_trip_city(r.destination_city)
+  )
 WHERE b.ride_id = r.id
   AND b.trip_id IS NULL;
 
@@ -56,5 +70,7 @@ ALTER TABLE bookings
 ALTER TABLE bookings
   ADD CONSTRAINT bookings_trip_id_trips_id_fk
   FOREIGN KEY (trip_id) REFERENCES trips(id);
+
+DROP FUNCTION IF EXISTS normalize_legacy_trip_city(text);
 
 DROP TABLE IF EXISTS rides;

@@ -654,6 +654,12 @@ The API startup also runs:
 
 - `CREATE EXTENSION IF NOT EXISTS postgis`
 
+Before running migration `0025_remove_legacy_rides` against shared or production data, run a
+preflight query against `legacy_bookings_trip_migration_failures` in a restored copy of the
+database. The migration intentionally aborts if any legacy booking cannot be mapped to a trip.
+City names are normalized for punctuation/case, but operators should still reconcile spelling,
+accent, or historical pickup/dropoff mismatches before applying it to production.
+
 ## How Uber Repo Structure Was Adapted
 
 The original Uber reference is a single Expo codebase. This repository adapts those ideas into monorepo boundaries:
@@ -673,6 +679,10 @@ The original Uber reference is a single Expo codebase. This repository adapts th
 - Feature-flag style rollout of sensitive modules
 - Trust and identity validation as first-class flow
 - Hybrid payment realities: digital provider + manual transfers
+
+Carpoolear reputation import is gated by the `externalReputationImport` feature flag and server
+cooldown `EXTERNAL_REPUTATION_IMPORT_COOLDOWN_SECONDS`. Trip offer demo overlays are controlled by
+`ENABLE_DEMO_TRIP_OFFERS`; set it explicitly in staging so tests can cover persisted-only behavior.
 
 ### From the broader carpooling ecosystem
 
