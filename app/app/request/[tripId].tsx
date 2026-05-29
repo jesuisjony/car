@@ -1,5 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
-import type { BusAmenity, BusSeatPrice, BusTripDetail, LuggageCapacity } from '@car/shared';
+import type {
+  BusAmenity,
+  BusSeatPrice,
+  BusTripDetail,
+  LuggageCapacity,
+  TripPreferences,
+} from '@car/shared';
 import { Icon, type IconName } from '@car/ui';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
@@ -12,13 +18,25 @@ import { useRequestFormStore } from '../../src/store/requestForm';
 import {
   InfoRow,
   PrimaryButton,
+  RequestBottomSheet,
   RequestHeader,
   RequestScreen,
   SecondaryButton,
   requestColors,
 } from '../../src/components/request/PaperRequestFlow';
-import { tDynamic } from '../../src/i18n';
+import { tDynamic, useTranslation } from '../../src/i18n';
 import { formatPriceCents, getCurrentNumberLocale } from '../../src/lib/i18n/format';
+import {
+  formatRideClockTime,
+  formatRideDurationLabel,
+  getRideArrivalDate,
+  parseRideDurationMinutes,
+} from '../../src/lib/rideTime';
+import {
+  TripPreferenceIcon,
+  TripPreferenceIcons,
+  tripPreferenceItems,
+} from '../../src/components/TripPreferenceIcons';
 
 type RideDetail = {
   id: string;
@@ -30,6 +48,7 @@ type RideDetail = {
   departureAt: string;
   seatPriceArsCents: number;
   luggageCapacity: LuggageCapacity;
+  tripPreferences: TripPreferences;
   driverId?: string;
   driverName?: string;
   driverInitials?: string;
@@ -67,8 +86,64 @@ function isBusTripId(tripId: string | undefined): boolean {
   return tripId?.startsWith('bus-') === true || tripId?.startsWith('p10:') === true;
 }
 
+function calculateDistanceMeters(
+  from: { latitude: number; longitude: number },
+  to: { latitude: number; longitude: number },
+): number {
+  const earthRadiusMeters = 6_371_000;
+  const latitudeDeltaRadians = ((to.latitude - from.latitude) * Math.PI) / 180;
+  const longitudeDeltaRadians = ((to.longitude - from.longitude) * Math.PI) / 180;
+  const fromLatitudeRadians = (from.latitude * Math.PI) / 180;
+  const toLatitudeRadians = (to.latitude * Math.PI) / 180;
+
+  const a =
+    Math.sin(latitudeDeltaRadians / 2) * Math.sin(latitudeDeltaRadians / 2) +
+    Math.cos(fromLatitudeRadians) *
+      Math.cos(toLatitudeRadians) *
+      Math.sin(longitudeDeltaRadians / 2) *
+      Math.sin(longitudeDeltaRadians / 2);
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+
+  return Math.round(earthRadiusMeters * c);
+}
+
+function getRouteDistanceMeters(ride: RideDetail): number {
+  const routeCoordinates = ride.routeCoordinates;
+
+  if (routeCoordinates && routeCoordinates.length > 1) {
+    let totalMeters = 0;
+
+    for (let index = 1; index < routeCoordinates.length; index += 1) {
+      const previousCoordinate = routeCoordinates[index - 1];
+      const coordinate = routeCoordinates[index];
+
+      if (previousCoordinate && coordinate) {
+        totalMeters += calculateDistanceMeters(previousCoordinate, coordinate);
+      }
+    }
+
+    return totalMeters;
+  }
+
+  return calculateDistanceMeters(ride.originCoords, ride.destinationCoords);
+}
+
+function formatDistanceLabel(distanceMeters: number): string {
+  const distanceKm = distanceMeters / 1000;
+  const maximumFractionDigits = distanceKm >= 10 ? 0 : 1;
+
+  return `${new Intl.NumberFormat(getCurrentNumberLocale(), {
+    maximumFractionDigits,
+  }).format(distanceKm)} km`;
+}
+
+function formatUppercaseLabel(label: string): string {
+  return label.toLocaleUpperCase(getCurrentNumberLocale());
+}
+
 export default function RequestTripDetailScreen(): JSX.Element {
   const router = useRouter();
+  const { t } = useTranslation();
   const { tripId } = useLocalSearchParams<{ tripId: string }>();
   const {
     setSelectedTripId,
@@ -79,6 +154,7 @@ export default function RequestTripDetailScreen(): JSX.Element {
   } = useRequestFormStore();
   const baggageNavigationLockedRef = useRef(false);
   const [isOpeningBaggage, setIsOpeningBaggage] = useState(false);
+  const [isPreferencesSheetOpen, setIsPreferencesSheetOpen] = useState(false);
   const isBusTrip = isBusTripId(tripId);
 
   useFocusEffect(
@@ -129,20 +205,15 @@ export default function RequestTripDetailScreen(): JSX.Element {
     );
   }
 
-  const departure = new Date(ride.departureAt);
-  const durationMinutes = Number.parseInt(ride.duration ?? '20', 10) || 20;
+  const durationMinutes = parseRideDurationMinutes(ride.duration);
   const luggageRows = getLuggageCapacityRows(ride.luggageCapacity);
-  const departureTime = departure.toLocaleTimeString(getCurrentNumberLocale(), {
-    hour: '2-digit',
-    minute: '2-digit',
-  });
-  const arrivalTime = new Date(departure.getTime() + durationMinutes * 60000).toLocaleTimeString(
-    getCurrentNumberLocale(),
-    {
-      hour: '2-digit',
-      minute: '2-digit',
-    },
-  );
+  const arrivalDate = durationMinutes
+    ? getRideArrivalDate(ride.departureAt, durationMinutes)
+    : null;
+  const departureTime = formatRideClockTime(ride.departureAt);
+  const arrivalTime = arrivalDate ? formatRideClockTime(arrivalDate) : '--:--';
+  const estimatedDurationLabel = durationMinutes ? formatRideDurationLabel(durationMinutes) : '--';
+  const totalDistanceLabel = formatDistanceLabel(getRouteDistanceMeters(ride));
   const driverProfileRoute = `/profile/public-driver?id=${ride.driverId ?? 'user-cecilia'}`;
 
   const handleRequestTrip = (): void => {
@@ -157,98 +228,168 @@ export default function RequestTripDetailScreen(): JSX.Element {
   };
 
   return (
-    <RequestScreen>
-      <RequestHeader onBackPress={() => router.back()} />
+    <>
+      <RequestScreen>
+        <RequestHeader onBackPress={() => router.back()} />
 
-      <View style={styles.titleGroup}>
-        <Text style={styles.title}>{ride.driverName ?? 'Conductor'} puede llevarte</Text>
-        <Text style={styles.subtitle}>
-          {ride.originCity} a {ride.destinationCity}
-        </Text>
-      </View>
-
-      <View style={styles.mapPreview}>
-        <RouteMap
-          origin={ride.originCoords}
-          destination={ride.destinationCoords}
-          routeCoordinates={ride.routeCoordinates}
-        />
-      </View>
-
-      <View style={styles.timeGrid}>
-        <View style={styles.timeCell}>
-          <Text style={styles.timeLabel}>SALE</Text>
-          <Text style={styles.timeValue}>{departureTime}</Text>
-        </View>
-        <View style={styles.timeDivider} />
-        <View style={styles.timeCell}>
-          <Text style={styles.timeLabel}>LLEGA</Text>
-          <Text style={styles.timeValue}>{arrivalTime}</Text>
-        </View>
-      </View>
-
-      <Pressable
-        accessibilityRole="button"
-        onPress={() => router.push(driverProfileRoute)}
-        style={styles.driverCard}
-      >
-        <View style={styles.avatar}>
-          <Text style={styles.avatarText}>{ride.driverInitials ?? 'CG'}</Text>
-        </View>
-        <View style={styles.driverTextGroup}>
-          <Text style={styles.driverName}>{ride.driverName ?? 'Conductor'}</Text>
-          <Text style={styles.driverMeta}>{ride.driverLocation ?? ride.originCity}</Text>
-          <Text style={styles.driverTrust}>
-            ★ {(ride.driverRating ?? 4.8).toFixed(1)} · {ride.driverTripCount ?? 34} viajes
+        <View style={styles.titleGroup}>
+          <Text style={styles.title}>{ride.driverName ?? 'Conductor'} puede llevarte</Text>
+          <Text style={styles.subtitle}>
+            {ride.originCity} a {ride.destinationCity}
           </Text>
         </View>
-      </Pressable>
 
-      <View style={styles.noticeCard}>
-        <Text style={styles.noticeText}>
-          Los viajes de Car son una actividad no profesional y sin fines lucrativos.
-        </Text>
-      </View>
+        <View style={styles.mapPreview}>
+          <RouteMap
+            origin={ride.originCoords}
+            destination={ride.destinationCoords}
+            routeCoordinates={ride.routeCoordinates}
+          />
+        </View>
 
-      <View style={styles.priceCard}>
-        <InfoRow label="Total por pasajero" value={formatPriceCents(ride.seatPriceArsCents)} />
-        <View style={styles.priceDivider} />
-        <View style={styles.luggageSection}>
-          <Text style={styles.luggageSectionTitle}>Equipaje disponible</Text>
-          <View style={styles.luggageList}>
-            {luggageRows.map((row) => (
-              <View key={row.label} style={styles.luggageRow}>
-                <View style={styles.luggageLabelGroup}>
-                  <View style={styles.luggageIconSlot}>
-                    <Icon
-                      name={row.iconName}
-                      size={17}
-                      color={requestColors.primary}
-                      strokeWidth={2.25}
-                    />
-                  </View>
-                  <Text style={styles.luggageLabel}>{row.label}</Text>
-                </View>
-                <Text style={styles.luggageValue}>× {row.value}</Text>
-              </View>
-            ))}
+        <View style={styles.timeGrid}>
+          <View style={styles.timeRow}>
+            <View style={styles.timeCell}>
+              <Text style={styles.timeLabel}>{formatUppercaseLabel(t('request.departure'))}</Text>
+              <Text style={styles.timeValue}>{departureTime}</Text>
+            </View>
+            <View style={styles.timeDivider} />
+            <View style={styles.timeCell}>
+              <Text style={styles.timeLabel}>{formatUppercaseLabel(t('request.arrival'))}</Text>
+              <Text style={styles.timeValue}>{arrivalTime}</Text>
+            </View>
+          </View>
+          <View style={styles.timeMetricDivider} />
+          <View style={styles.timeMetricRow}>
+            <View style={styles.timeMetricCell}>
+              <Text style={styles.timeMetricLabel}>{t('request.estimatedTripTime')}</Text>
+              <Text style={styles.timeMetricValue}>{estimatedDurationLabel}</Text>
+            </View>
+            <View style={styles.timeMetricVerticalDivider} />
+            <View style={styles.timeMetricCell}>
+              <Text style={styles.timeMetricLabel}>{t('request.totalKilometers')}</Text>
+              <Text style={styles.timeMetricValue}>{totalDistanceLabel}</Text>
+            </View>
           </View>
         </View>
-      </View>
 
-      <View style={styles.actions}>
-        <PrimaryButton
-          onPress={handleRequestTrip}
-          loading={isOpeningBaggage}
-          loadingLabel={tDynamic('common.loading')}
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => router.push(driverProfileRoute)}
+          style={styles.driverCard}
         >
-          Solicitar este viaje
-        </PrimaryButton>
-        <SecondaryButton onPress={() => router.push(driverProfileRoute)}>
-          Ver perfil del conductor
-        </SecondaryButton>
-      </View>
-    </RequestScreen>
+          <View style={styles.avatar}>
+            <Text style={styles.avatarText}>{ride.driverInitials ?? 'CG'}</Text>
+          </View>
+          <View style={styles.driverTextGroup}>
+            <Text style={styles.driverName}>{ride.driverName ?? 'Conductor'}</Text>
+            <Text style={styles.driverMeta}>{ride.driverLocation ?? ride.originCity}</Text>
+            <Text style={styles.driverTrust}>
+              ★ {(ride.driverRating ?? 4.8).toFixed(1)} · {ride.driverTripCount ?? 34} viajes
+            </Text>
+          </View>
+        </Pressable>
+
+        <View style={styles.noticeCard}>
+          <Text style={styles.noticeText}>
+            Los viajes de Car son una actividad no profesional y sin fines lucrativos.
+          </Text>
+        </View>
+
+        <View style={styles.priceCard}>
+          <InfoRow label="Total por pasajero" value={formatPriceCents(ride.seatPriceArsCents)} />
+          <View style={styles.priceDivider} />
+          <View style={styles.luggageSection}>
+            <Text style={styles.luggageSectionTitle}>Equipaje disponible</Text>
+            <View style={styles.luggageList}>
+              {luggageRows.map((row) => (
+                <View key={row.label} style={styles.luggageRow}>
+                  <View style={styles.luggageLabelGroup}>
+                    <View style={styles.luggageIconSlot}>
+                      <Icon
+                        name={row.iconName}
+                        size={17}
+                        color={requestColors.primary}
+                        strokeWidth={2.25}
+                      />
+                    </View>
+                    <Text style={styles.luggageLabel}>{row.label}</Text>
+                  </View>
+                  <Text style={styles.luggageValue}>× {row.value}</Text>
+                </View>
+              ))}
+            </View>
+          </View>
+          <View style={styles.priceDivider} />
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => setIsPreferencesSheetOpen(true)}
+            style={styles.preferenceSummaryRow}
+          >
+            <View style={styles.preferenceSummaryCopy}>
+              <Text style={styles.luggageSectionTitle}>{tDynamic('tripPreferences.title')}</Text>
+              <Text style={styles.preferenceSummaryText}>
+                {tDynamic('request.tripPreferencesTapForDetails')}
+              </Text>
+            </View>
+            <TripPreferenceIcons
+              preferences={ride.tripPreferences}
+              color={requestColors.primary}
+              disabledColor={requestColors.tertiary}
+              backgroundColor={requestColors.muted}
+              borderColor={requestColors.border}
+            />
+            <Icon name="chevronRight" size={18} color={requestColors.tertiary} strokeWidth={2.5} />
+          </Pressable>
+        </View>
+
+        <View style={styles.actions}>
+          <PrimaryButton
+            onPress={handleRequestTrip}
+            loading={isOpeningBaggage}
+            loadingLabel={tDynamic('common.loading')}
+          >
+            Solicitar este viaje
+          </PrimaryButton>
+          <SecondaryButton onPress={() => router.push(driverProfileRoute)}>
+            Ver perfil del conductor
+          </SecondaryButton>
+        </View>
+      </RequestScreen>
+
+      {isPreferencesSheetOpen ? (
+        <RequestBottomSheet
+          title={tDynamic('tripPreferences.title')}
+          onClosePress={() => setIsPreferencesSheetOpen(false)}
+        >
+          <View style={styles.preferencesSheetList}>
+            {tripPreferenceItems.map((item) => {
+              const allowed = ride.tripPreferences[item.key];
+
+              return (
+                <View key={item.key} style={styles.preferenceSheetRow}>
+                  <TripPreferenceIcon
+                    iconName={item.iconName}
+                    allowed={allowed}
+                    color={requestColors.primary}
+                    disabledColor={requestColors.tertiary}
+                    backgroundColor={requestColors.muted}
+                    borderColor={requestColors.border}
+                    size={44}
+                  />
+                  <View style={styles.preferenceSheetCopy}>
+                    <Text style={styles.preferenceSheetTitle}>{tDynamic(item.labelKey)}</Text>
+                    <Text style={styles.preferenceSheetDescription}>
+                      {tDynamic(allowed ? item.allowedKey : item.notAllowedKey)}
+                    </Text>
+                  </View>
+                </View>
+              );
+            })}
+          </View>
+        </RequestBottomSheet>
+      ) : null}
+    </>
   );
 }
 
@@ -345,11 +486,13 @@ function BusTripDetailContent({
             {departure.toLocaleTimeString(getCurrentNumberLocale(), {
               hour: '2-digit',
               minute: '2-digit',
+              hour12: false,
             })}{' '}
             -{' '}
             {arrival.toLocaleTimeString(getCurrentNumberLocale(), {
               hour: '2-digit',
               minute: '2-digit',
+              hour12: false,
             })}
           </Text>
         </View>
@@ -521,13 +664,15 @@ const styles = StyleSheet.create({
     backgroundColor: requestColors.accent,
   },
   timeGrid: {
-    minHeight: 82,
-    flexDirection: 'row',
     overflow: 'hidden',
     borderWidth: 1,
     borderColor: requestColors.border,
     borderRadius: 18,
     backgroundColor: requestColors.surface,
+  },
+  timeRow: {
+    minHeight: 82,
+    flexDirection: 'row',
   },
   timeCell: {
     flex: 1,
@@ -550,6 +695,38 @@ const styles = StyleSheet.create({
     color: requestColors.primary,
     fontSize: 22,
     lineHeight: 27,
+    fontWeight: '900',
+  },
+  timeMetricDivider: {
+    height: 1,
+    backgroundColor: requestColors.border,
+  },
+  timeMetricRow: {
+    minHeight: 58,
+    flexDirection: 'row',
+    backgroundColor: requestColors.subtle,
+  },
+  timeMetricCell: {
+    flex: 1,
+    justifyContent: 'center',
+    gap: 4,
+    paddingHorizontal: 14,
+  },
+  timeMetricVerticalDivider: {
+    width: 1,
+    backgroundColor: requestColors.border,
+  },
+  timeMetricLabel: {
+    color: requestColors.tertiary,
+    fontSize: 11,
+    lineHeight: 13,
+    fontWeight: '900',
+    letterSpacing: 0.5,
+  },
+  timeMetricValue: {
+    color: requestColors.primary,
+    fontSize: 15,
+    lineHeight: 19,
     fontWeight: '900',
   },
   driverCard: {
@@ -687,6 +864,54 @@ const styles = StyleSheet.create({
     lineHeight: 18,
     fontWeight: '900',
     flexShrink: 0,
+  },
+  preferenceSummaryRow: {
+    minHeight: 44,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  preferenceSummaryCopy: {
+    minWidth: 0,
+    flex: 1,
+    gap: 3,
+  },
+  preferenceSummaryText: {
+    color: requestColors.tertiary,
+    fontSize: 12,
+    lineHeight: 16,
+    fontWeight: '700',
+  },
+  preferencesSheetList: {
+    gap: 10,
+  },
+  preferenceSheetRow: {
+    minHeight: 72,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    padding: 12,
+    borderWidth: 1,
+    borderColor: requestColors.border,
+    borderRadius: 18,
+    backgroundColor: requestColors.surface,
+  },
+  preferenceSheetCopy: {
+    flex: 1,
+    minWidth: 0,
+    gap: 3,
+  },
+  preferenceSheetTitle: {
+    color: requestColors.primary,
+    fontSize: 15,
+    lineHeight: 19,
+    fontWeight: '900',
+  },
+  preferenceSheetDescription: {
+    color: requestColors.secondary,
+    fontSize: 13,
+    lineHeight: 18,
+    fontWeight: '700',
   },
   actions: {
     gap: 12,

@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import type { BusTripSummary, VehicleSummary } from '@car/shared';
+import type { BusTripSummary, TripPreferences, VehicleSummary } from '@car/shared';
 import { Icon, getPressedFeedbackStyle, type IconName } from '@car/ui';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
@@ -32,6 +32,7 @@ type RideResult = {
     medium: number;
     large: number;
   };
+  tripPreferences: TripPreferences;
   driverId?: string;
   driverInitials?: string;
   driverName?: string;
