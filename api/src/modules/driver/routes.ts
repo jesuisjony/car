@@ -3,6 +3,7 @@ import { eq } from 'drizzle-orm';
 
 import {
   driverDashboardResponseSchema,
+  externalReputationImportRequestSchema,
   type DriverDashboardNextAction,
   type DriverDashboardResponse,
 } from '@car/shared';
@@ -20,6 +21,13 @@ import {
   buildDriverStatsFromTrips,
   getDriverDashboardSnapshot,
 } from './trip-summary.service';
+import {
+  buildExternalReputationBanner,
+  ExternalReputationImportError,
+  getExternalReputationImportSummary,
+  importExternalReputation,
+} from './external-reputation.service';
+import { getApiBooleanFeatureFlag } from '../../lib/analytics';
 
 type SessionUser = {
   id: string;
@@ -154,9 +162,18 @@ async function buildDriverDashboard(sessionUser: SessionUser): Promise<DriverDas
 
   // Current policy: identity is the only hard verification requirement for publishing trips.
   const canCreateTrips = nextAction === 'none';
+  const externalReputationImportEnabled = await getApiBooleanFeatureFlag(
+    'externalReputationImport',
+    sessionUser.id,
+  );
   const dashboardSnapshot = canCreateTrips
     ? await getDriverDashboardSnapshot(sessionUser.id)
     : { upcoming: [], completed: [] };
+  const externalReputationImport = await buildExternalReputationBanner({
+    userId: sessionUser.id,
+    enabled: externalReputationImportEnabled,
+    canCreateTrips,
+  });
   const balance = canCreateTrips
     ? buildDriverBalanceFromCompletedTrips(dashboardSnapshot.completed)
     : buildLockedBalance({
@@ -181,6 +198,7 @@ async function buildDriverDashboard(sessionUser: SessionUser): Promise<DriverDas
       upcoming: dashboardSnapshot.upcoming,
       completed: dashboardSnapshot.completed,
     },
+    externalReputationImport,
   });
 }
 
@@ -193,6 +211,57 @@ export const driverRoutes = new Elysia({ prefix: '/driver' })
     }
 
     return await buildDriverDashboard(sessionUser);
+  })
+  .get('/external-reputation/:provider', async ({ params, request, status }) => {
+    const sessionUser = await resolveSessionUser(request);
+
+    if (!sessionUser) {
+      return status(401, { message: 'Unauthorized' });
+    }
+
+    const parsed = externalReputationImportRequestSchema
+      .pick({ provider: true })
+      .safeParse({ provider: params.provider });
+
+    if (!parsed.success) {
+      return status(400, { message: 'Unsupported provider' });
+    }
+
+    return {
+      summary: await getExternalReputationImportSummary(sessionUser.id, parsed.data.provider),
+    };
+  })
+  .post('/external-reputation/import', async ({ body, request, status }) => {
+    const sessionUser = await resolveSessionUser(request);
+
+    if (!sessionUser) {
+      return status(401, { message: 'Unauthorized' });
+    }
+
+    const parsed = externalReputationImportRequestSchema.safeParse(body);
+
+    if (!parsed.success) {
+      return status(400, { message: 'Invalid external reputation import request' });
+    }
+
+    const enabled = await getApiBooleanFeatureFlag('externalReputationImport', sessionUser.id);
+
+    try {
+      return {
+        summary: await importExternalReputation({
+          userId: sessionUser.id,
+          provider: parsed.data.provider,
+          externalEmail: parsed.data.externalEmail,
+          enabled,
+        }),
+      };
+    } catch (error) {
+      if (error instanceof ExternalReputationImportError) {
+        return status(error.statusCode, { message: error.message, code: error.code });
+      }
+
+      throw error;
+    }
   })
   .get('/stats', async ({ request, status }) => {
     const sessionUser = await resolveSessionUser(request);

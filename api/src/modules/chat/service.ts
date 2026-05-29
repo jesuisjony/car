@@ -21,7 +21,7 @@ import {
   chatMessages,
   chatMessageAttachments,
   chatThreads,
-  rides,
+  trips,
   users,
   userRoles,
 } from '../../db/schema';
@@ -74,11 +74,11 @@ async function resolveBookingContext(bookingId: string): Promise<BookingContext>
       bookingId: bookings.id,
       bookingStatus: bookings.status,
       bookingCompletedAt: bookings.completedAt,
-      driverUserId: rides.driverUserId,
+      driverUserId: trips.driverUserId,
       passengerUserId: bookings.passengerUserId,
     })
     .from(bookings)
-    .innerJoin(rides, eq(bookings.rideId, rides.id))
+    .innerJoin(trips, eq(bookings.tripId, trips.id))
     .where(eq(bookings.id, bookingId))
     .limit(1);
 
@@ -166,12 +166,12 @@ async function resolveThreadContext(threadId: string): Promise<ThreadContext> {
       bookingId: bookings.id,
       bookingStatus: bookings.status,
       bookingCompletedAt: bookings.completedAt,
-      driverUserId: rides.driverUserId,
+      driverUserId: trips.driverUserId,
       passengerUserId: bookings.passengerUserId,
     })
     .from(chatThreads)
     .innerJoin(bookings, eq(chatThreads.bookingId, bookings.id))
-    .innerJoin(rides, eq(bookings.rideId, rides.id))
+    .innerJoin(trips, eq(bookings.tripId, trips.id))
     .where(eq(chatThreads.id, threadId))
     .limit(1);
 
@@ -349,16 +349,16 @@ export async function listChatThreadsForUser(actorUserId: string): Promise<ChatT
       bookingStatus: bookings.status,
       bookingCompletedAt: bookings.completedAt,
       threadCreatedAt: chatThreads.createdAt,
-      driverUserId: rides.driverUserId,
+      driverUserId: trips.driverUserId,
       passengerUserId: bookings.passengerUserId,
-      originCity: rides.originCity,
-      destinationCity: rides.destinationCity,
-      departureAt: rides.departureAt,
+      originCity: trips.pickupPointName,
+      destinationCity: trips.dropoffPointName,
+      departureAt: trips.departureAt,
     })
     .from(chatThreads)
     .innerJoin(bookings, eq(chatThreads.bookingId, bookings.id))
-    .innerJoin(rides, eq(bookings.rideId, rides.id))
-    .where(or(eq(rides.driverUserId, actorUserId), eq(bookings.passengerUserId, actorUserId)))
+    .innerJoin(trips, eq(bookings.tripId, trips.id))
+    .where(or(eq(trips.driverUserId, actorUserId), eq(bookings.passengerUserId, actorUserId)))
     .orderBy(desc(chatThreads.createdAt));
 
   const activeRows: typeof rows = [];

@@ -274,7 +274,7 @@ export class SupportService {
           source: input.source,
           subject: input.subject ?? null,
           booking_id: input.bookingId ?? null,
-          ride_id: input.rideId ?? null,
+          trip_id: input.tripId ?? null,
           payment_id: input.paymentId ?? null,
           verification_session_id: input.verificationSessionId ?? null,
         },

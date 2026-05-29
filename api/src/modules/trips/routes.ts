@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { defaultTripPreferences, submitTripReviewSchema, tripPreferencesSchema } from '@car/shared';
 
 import { db, sql } from '../../lib/db';
-import { trips } from '../../db/schema';
+import { tripParticipants, trips } from '../../db/schema';
 import { auth } from '../auth/better-auth';
 import { demoUpcomingTrips, demoHistoryTrips, demoActiveTrip } from '../../fixtures/demo-data';
 import {
@@ -19,6 +19,12 @@ import {
   TripReviewsServiceError,
 } from './reviews.service';
 import { computeCanDrive } from '../verification/service';
+import {
+  getTripOfferDetail,
+  listNearbyTripOfferItems,
+  listTripOfferItems,
+  publishTripOffer,
+} from './offers.service';
 
 const createTripSchema = z.object({
   pickupCityId: z.string().uuid().optional(),
@@ -312,6 +318,59 @@ function resolveDemoPendingPassengerReview(trip: DemoProfileTrip): boolean {
 
 export const tripsRoutes = new Elysia({ prefix: '/trips' })
   .get(
+    '/',
+    async ({ query }) => {
+      return listTripOfferItems({
+        origin: query.origin,
+        destination: query.destination,
+      });
+    },
+    {
+      query: t.Object({
+        origin: t.Optional(t.String()),
+        destination: t.Optional(t.String()),
+      }),
+    },
+  )
+  .get(
+    '/nearby',
+    async ({ query, request, status }) => {
+      const latitude = Number(query.latitude);
+      const longitude = Number(query.longitude);
+      const radiusMeters = Number(query.radiusMeters);
+      const limit = query.limit == null ? undefined : Number(query.limit);
+
+      if (
+        Number.isNaN(latitude) ||
+        Number.isNaN(longitude) ||
+        Number.isNaN(radiusMeters) ||
+        radiusMeters <= 0 ||
+        (limit != null && Number.isNaN(limit))
+      ) {
+        return status(400, {
+          message: 'Invalid geospatial query params',
+        });
+      }
+
+      return listNearbyTripOfferItems({
+        latitude,
+        longitude,
+        radiusMeters,
+        limit,
+        request,
+        analyticsRoute: '/trips/nearby',
+      });
+    },
+    {
+      query: t.Object({
+        latitude: t.String(),
+        longitude: t.String(),
+        radiusMeters: t.String(),
+        limit: t.Optional(t.String()),
+      }),
+    },
+  )
+  .get(
     '/dropoff-address/search',
     async ({ query, request, status }) => {
       const userId = await resolveSessionUserId(request);
@@ -354,6 +413,15 @@ export const tripsRoutes = new Elysia({ prefix: '/trips' })
       }),
     },
   )
+  .post('/offers', async ({ body, request, status }) => {
+    const result = await publishTripOffer({ body, request });
+
+    if (result.statusCode) {
+      return status(result.statusCode, result.payload);
+    }
+
+    return result.payload;
+  })
   .post('/', async ({ body, request, status }) => {
     const userId = await resolveSessionUserId(request);
 
@@ -405,60 +473,77 @@ export const tripsRoutes = new Elysia({ prefix: '/trips' })
       }).catch(() => routedTrip);
 
       const routeGeom = routeGeometryFromPolyline(routedTrip.polyline);
-      const [trip] = await db
-        .insert(trips)
-        .values({
-          driverUserId: userId,
-          pickupCityId: payload.pickupCityId,
-          destinationCityId: payload.destinationCityId,
-          pickupPointName: payload.pickupPointName,
-          pickupPointLatitude: payload.pickupPointLatitude,
-          pickupPointLongitude: payload.pickupPointLongitude,
-          pickupPointGeom: {
-            latitude: payload.pickupPointLatitude,
-            longitude: payload.pickupPointLongitude,
-          },
-          dropoffPointName: payload.dropoffPointName,
-          dropoffPointLatitude: payload.dropoffPointLatitude,
-          dropoffPointLongitude: payload.dropoffPointLongitude,
-          dropoffPointGeom: {
-            latitude: payload.dropoffPointLatitude,
-            longitude: payload.dropoffPointLongitude,
-          },
-          routeGeom,
-          routePolyline: routedTrip.polyline,
-          routeDistanceMeters: trafficAwareMetrics.distanceMeters,
-          routeDurationSeconds: trafficAwareMetrics.durationSeconds,
-          departureAt: payload.departureAt,
-          availableSeats: payload.availableSeats,
-          smokingAllowed: payload.tripPreferences.smoking,
-          childrenAllowed: payload.tripPreferences.children,
-          petsAllowed: payload.tripPreferences.pets,
-          seatPriceArsCents: payload.seatPriceArsCents,
-        })
-        .returning({
-          id: trips.id,
-          status: trips.status,
-          driverUserId: trips.driverUserId,
-          pickupCityId: trips.pickupCityId,
-          destinationCityId: trips.destinationCityId,
-          pickupPointName: trips.pickupPointName,
-          pickupPointLatitude: trips.pickupPointLatitude,
-          pickupPointLongitude: trips.pickupPointLongitude,
-          dropoffPointName: trips.dropoffPointName,
-          dropoffPointLatitude: trips.dropoffPointLatitude,
-          dropoffPointLongitude: trips.dropoffPointLongitude,
-          routePolyline: trips.routePolyline,
-          routeDistanceMeters: trips.routeDistanceMeters,
-          routeDurationSeconds: trips.routeDurationSeconds,
-          departureAt: trips.departureAt,
-          availableSeats: trips.availableSeats,
-          smokingAllowed: trips.smokingAllowed,
-          childrenAllowed: trips.childrenAllowed,
-          petsAllowed: trips.petsAllowed,
-          seatPriceArsCents: trips.seatPriceArsCents,
-          createdAt: trips.createdAt,
+      const trip = await db.transaction(async (tx) => {
+        const [tripRow] = await tx
+          .insert(trips)
+          .values({
+            driverUserId: userId,
+            pickupCityId: payload.pickupCityId,
+            destinationCityId: payload.destinationCityId,
+            pickupPointName: payload.pickupPointName,
+            pickupPointLatitude: payload.pickupPointLatitude,
+            pickupPointLongitude: payload.pickupPointLongitude,
+            pickupPointGeom: {
+              latitude: payload.pickupPointLatitude,
+              longitude: payload.pickupPointLongitude,
+            },
+            dropoffPointName: payload.dropoffPointName,
+            dropoffPointLatitude: payload.dropoffPointLatitude,
+            dropoffPointLongitude: payload.dropoffPointLongitude,
+            dropoffPointGeom: {
+              latitude: payload.dropoffPointLatitude,
+              longitude: payload.dropoffPointLongitude,
+            },
+            routeGeom,
+            routePolyline: routedTrip.polyline,
+            routeDistanceMeters: trafficAwareMetrics.distanceMeters,
+            routeDurationSeconds: trafficAwareMetrics.durationSeconds,
+            departureAt: payload.departureAt,
+            availableSeats: payload.availableSeats,
+            smokingAllowed: payload.tripPreferences.smoking,
+            childrenAllowed: payload.tripPreferences.children,
+            petsAllowed: payload.tripPreferences.pets,
+            seatPriceArsCents: payload.seatPriceArsCents,
+          })
+          .returning({
+            id: trips.id,
+            status: trips.status,
+            driverUserId: trips.driverUserId,
+            pickupCityId: trips.pickupCityId,
+            destinationCityId: trips.destinationCityId,
+            pickupPointName: trips.pickupPointName,
+            pickupPointLatitude: trips.pickupPointLatitude,
+            pickupPointLongitude: trips.pickupPointLongitude,
+            dropoffPointName: trips.dropoffPointName,
+            dropoffPointLatitude: trips.dropoffPointLatitude,
+            dropoffPointLongitude: trips.dropoffPointLongitude,
+            routePolyline: trips.routePolyline,
+            routeDistanceMeters: trips.routeDistanceMeters,
+            routeDurationSeconds: trips.routeDurationSeconds,
+            departureAt: trips.departureAt,
+            availableSeats: trips.availableSeats,
+            smokingAllowed: trips.smokingAllowed,
+            childrenAllowed: trips.childrenAllowed,
+            petsAllowed: trips.petsAllowed,
+            seatPriceArsCents: trips.seatPriceArsCents,
+            createdAt: trips.createdAt,
+          });
+
+        if (!tripRow) {
+          throw new Error('Could not persist trip');
+        }
+
+        await tx.insert(tripParticipants).values({
+          tripId: tripRow.id,
+          userId,
+          role: 'driver',
+          status: 'confirmed',
+          seatsReserved: 1,
+          confirmedAt: new Date(),
         });
+
+        return tripRow;
+      });
 
       return { trip };
     } catch (error) {
@@ -852,61 +937,65 @@ export const tripsRoutes = new Elysia({ prefix: '/trips' })
     async ({ params, request, status }) => {
       const userId = await resolveSessionUserId(request);
 
-      if (!userId) {
-        return status(401, { message: 'Unauthorized' });
+      if (userId) {
+        try {
+          const persistedTrips = await sql<ProfileTripRow[]>`
+            SELECT
+              t.id::text AS id,
+              t.status::text AS status,
+              t.pickup_point_name AS "pickupPointName",
+              t.dropoff_point_name AS "dropoffPointName",
+              t.route_duration_seconds AS "routeDurationSeconds",
+              t.departure_at::text AS "departureAt",
+              t.available_seats AS "availableSeats",
+              t.seat_price_ars_cents AS "seatPriceArsCents",
+              t.driver_user_id::text AS "driverUserId",
+              driver.full_name AS "driverName",
+              (
+                EXISTS (
+                  SELECT 1
+                  FROM trip_participants passenger_participant
+                  WHERE passenger_participant.trip_id = t.id
+                    AND passenger_participant.user_id = ${userId}::uuid
+                    AND passenger_participant.role = 'passenger'
+                    AND passenger_participant.status = 'completed'
+                )
+                AND NOT EXISTS (
+                  SELECT 1
+                  FROM trip_reviews review
+                  WHERE review.trip_id = t.id
+                    AND review.author_user_id = ${userId}::uuid
+                    AND review.subject_user_id = t.driver_user_id
+                )
+              ) AS "pendingPassengerReview"
+            FROM trips t
+            INNER JOIN users driver ON driver.id = t.driver_user_id
+            LEFT JOIN trip_participants participant
+              ON participant.trip_id = t.id
+              AND participant.user_id = ${userId}::uuid
+              AND participant.status IN ('confirmed', 'completed')
+            WHERE t.id = ${params.id}::uuid
+              AND (
+                t.driver_user_id = ${userId}::uuid
+                OR participant.id IS NOT NULL
+              )
+            LIMIT 1
+          `;
+
+          const persistedTrip = persistedTrips[0];
+
+          if (persistedTrip) {
+            return { trip: mapProfileTrip(persistedTrip) };
+          }
+        } catch {
+          // Fall back to public trip offers and fixtures when id is not a UUID or DB lookup fails.
+        }
       }
 
-      try {
-        const persistedTrips = await sql<ProfileTripRow[]>`
-          SELECT
-            t.id::text AS id,
-            t.status::text AS status,
-            t.pickup_point_name AS "pickupPointName",
-            t.dropoff_point_name AS "dropoffPointName",
-            t.route_duration_seconds AS "routeDurationSeconds",
-            t.departure_at::text AS "departureAt",
-            t.available_seats AS "availableSeats",
-            t.seat_price_ars_cents AS "seatPriceArsCents",
-            t.driver_user_id::text AS "driverUserId",
-            driver.full_name AS "driverName",
-            (
-              EXISTS (
-                SELECT 1
-                FROM trip_participants passenger_participant
-                WHERE passenger_participant.trip_id = t.id
-                  AND passenger_participant.user_id = ${userId}::uuid
-                  AND passenger_participant.role = 'passenger'
-                  AND passenger_participant.status = 'completed'
-              )
-              AND NOT EXISTS (
-                SELECT 1
-                FROM trip_reviews review
-                WHERE review.trip_id = t.id
-                  AND review.author_user_id = ${userId}::uuid
-                  AND review.subject_user_id = t.driver_user_id
-              )
-            ) AS "pendingPassengerReview"
-          FROM trips t
-          INNER JOIN users driver ON driver.id = t.driver_user_id
-          LEFT JOIN trip_participants participant
-            ON participant.trip_id = t.id
-            AND participant.user_id = ${userId}::uuid
-            AND participant.status IN ('confirmed', 'completed')
-          WHERE t.id = ${params.id}::uuid
-            AND (
-              t.driver_user_id = ${userId}::uuid
-              OR participant.id IS NOT NULL
-            )
-          LIMIT 1
-        `;
+      const tripOffer = await getTripOfferDetail(params.id);
 
-        const persistedTrip = persistedTrips[0];
-
-        if (persistedTrip) {
-          return { trip: mapProfileTrip(persistedTrip) };
-        }
-      } catch {
-        // Fall back to fixtures when id is not a UUID or DB lookup is unavailable.
+      if (tripOffer) {
+        return { trip: tripOffer };
       }
 
       const trip = allTrips.find((t) => t.id === params.id);

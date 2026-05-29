@@ -20,6 +20,7 @@ import {
 import { db } from '../../lib/db';
 import { auth } from '../auth/better-auth';
 import { getLatestUserReviews, getUserRatingSummary } from '../trips/reviews.service';
+import { getExternalDriverTripCount } from '../driver/external-reputation.service';
 
 type SessionUser = {
   id: string;
@@ -225,9 +226,14 @@ async function getCompletedTripRoleCounts(userId: string): Promise<{
     .from(tripParticipants)
     .where(and(eq(tripParticipants.userId, userId), eq(tripParticipants.status, 'completed')));
 
+  const externalDriverTripCount = await getExternalDriverTripCount(userId);
+
+  const internalTripCount = Number(rows[0]?.tripCount ?? 0);
+  const driverTripCount = Number(rows[0]?.driverTripCount ?? 0) + externalDriverTripCount;
+
   return {
-    tripCount: Number(rows[0]?.tripCount ?? 0),
-    driverTripCount: Number(rows[0]?.driverTripCount ?? 0),
+    tripCount: internalTripCount + externalDriverTripCount,
+    driverTripCount,
     passengerTripCount: Number(rows[0]?.passengerTripCount ?? 0),
   };
 }

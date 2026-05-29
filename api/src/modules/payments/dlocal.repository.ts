@@ -5,7 +5,7 @@ import {
   paymentEvents,
   payments,
   payouts,
-  rides,
+  trips,
   userRoles,
   users,
 } from '../../db/schema';
@@ -46,12 +46,12 @@ export async function getPaymentBookingContext(
       passengerEmail: users.email,
       passengerPhone: users.phoneNumber,
       passengerDni: users.dni,
-      driverUserId: rides.driverUserId,
-      originCity: rides.originCity,
-      destinationCity: rides.destinationCity,
+      driverUserId: trips.driverUserId,
+      originCity: trips.pickupPointName,
+      destinationCity: trips.dropoffPointName,
     })
     .from(bookings)
-    .innerJoin(rides, eq(bookings.rideId, rides.id))
+    .innerJoin(trips, eq(bookings.tripId, trips.id))
     .innerJoin(users, eq(bookings.passengerUserId, users.id))
     .where(eq(bookings.id, bookingId))
     .limit(1);

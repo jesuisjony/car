@@ -105,11 +105,11 @@ export function broadcastBookingChatEvent(bookingId: string, payload: unknown): 
 }
 
 export function registerWebSocket(app: WebSocketCapableApp): void {
-  app.ws('/ws/rides', {
+  app.ws('/ws/trips', {
     message(ws: SocketLike, message: unknown) {
       ws.send(
         JSON.stringify({
-          event: 'ride:update',
+          event: 'trip:update',
           echo: message,
           at: new Date().toISOString(),
         }),

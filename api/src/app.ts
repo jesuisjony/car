@@ -11,7 +11,6 @@ import { authRoutes } from './modules/auth/routes';
 import { betterAuthPlugin } from './modules/auth/plugin';
 import { healthRoutes } from './modules/health/routes';
 import { dlocalWebhooksRoutes, paymentsRoutes } from './modules/payments/routes';
-import { ridesRoutes } from './modules/rides/routes';
 import { busRoutes } from './modules/bus/routes';
 import { carCatalogRoutes } from './modules/car-catalog/routes';
 import { verificationRoutes } from './modules/verification/routes';
@@ -188,7 +187,6 @@ export async function createApiApp(options?: CreateApiAppOptions) {
     .use(betterAuthPlugin)
     .use(healthRoutes)
     .use(authRoutes)
-    .use(ridesRoutes)
     .use(busRoutes)
     .use(carCatalogRoutes)
     .use(dlocalWebhooksRoutes)

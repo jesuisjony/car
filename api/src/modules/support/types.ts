@@ -11,7 +11,7 @@ export type OpenSupportConversationInput = {
   initialMessage?: string;
   subject?: string;
   bookingId?: string;
-  rideId?: string;
+  tripId?: string;
   paymentId?: string;
   verificationSessionId?: string;
   requestKey?: string;
