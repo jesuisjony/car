@@ -98,11 +98,13 @@ export function TripResultRow({
   highlighted,
   onPress,
   onDriverPress,
+  testID,
 }: {
   trip: TripResultItem;
   highlighted: boolean;
   onPress: () => void;
   onDriverPress: () => void;
+  testID?: string;
 }): JSX.Element {
   const colors = useAppThemeColors();
   const { t } = useTranslation();
@@ -121,6 +123,7 @@ export function TripResultRow({
 
   return (
     <Pressable
+      testID={testID ?? `trip-item-${trip.id}`}
       onPress={onPress}
       style={({ pressed }) => [styles.resultCardPressable, getPressedFeedbackStyle(pressed)]}
     >
@@ -204,6 +207,7 @@ export function TripResultRow({
           </View>
         ) : null}
         <Pressable
+          testID={`trip-item-${trip.id}-driver`}
           accessibilityRole={trip.driverId ? 'button' : undefined}
           disabled={!trip.driverId}
           onPress={(event) => {

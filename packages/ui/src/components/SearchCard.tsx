@@ -35,6 +35,7 @@ type SearchCardProps = {
   onSeatsPress?: () => void;
   onOriginPress?: () => void;
   onDestinationPress?: () => void;
+  testIDPrefix?: string;
 };
 
 export function SearchCard({
@@ -54,6 +55,7 @@ export function SearchCard({
   onSeatsPress,
   onOriginPress,
   onDestinationPress,
+  testIDPrefix,
 }: SearchCardProps): JSX.Element {
   const [reduceMotion, setReduceMotion] = useState(false);
   const [cornerPillExpandedWidth, setCornerPillExpandedWidth] = useState(
@@ -208,7 +210,10 @@ export function SearchCard({
   );
 
   return (
-    <View className="gap-stack-sm rounded-[20px] border border-gray-200 bg-surface p-card shadow-card dark:border-dark-border dark:bg-dark-surface">
+    <View
+      testID={testIDPrefix ? `${testIDPrefix}-card` : undefined}
+      className="gap-stack-sm rounded-[20px] border border-gray-200 bg-surface p-card shadow-card dark:border-dark-border dark:bg-dark-surface"
+    >
       {cornerPillLabel ? (
         <View className="flex-row justify-end">
           <View
@@ -232,6 +237,7 @@ export function SearchCard({
           <Animated.View style={[styles.cornerPillClip, cornerPillAnimatedStyle]}>
             {onCornerPillPress ? (
               <Pressable
+                testID={testIDPrefix ? `${testIDPrefix}-corner-pill` : undefined}
                 accessibilityRole="button"
                 accessibilityLabel={cornerPillAccessibilityLabel ?? cornerPillLabel}
                 onPress={onCornerPillPress}
@@ -255,7 +261,10 @@ export function SearchCard({
       <View className="flex-row gap-3">
         <RouteIndicator />
         <View className="flex-1 gap-4">
-          <Pressable onPress={onOriginPress}>
+          <Pressable
+            testID={testIDPrefix ? `${testIDPrefix}-origin` : undefined}
+            onPress={onOriginPress}
+          >
             <View className="gap-0.5">
               <Text className="text-[11px] font-bold uppercase text-gray-500 dark:text-dark-tertiary">
                 {originLabel}
@@ -268,7 +277,10 @@ export function SearchCard({
 
           <View className="h-px bg-gray-200 dark:bg-dark-border" />
 
-          <Pressable onPress={onDestinationPress}>
+          <Pressable
+            testID={testIDPrefix ? `${testIDPrefix}-destination` : undefined}
+            onPress={onDestinationPress}
+          >
             <View className="gap-0.5 pt-1.5">
               <Text className="text-[11px] font-bold uppercase text-gray-500 dark:text-dark-tertiary">
                 {destinationLabel}
@@ -290,6 +302,7 @@ export function SearchCard({
       {/* Chips */}
       <View className="flex-row gap-2.5">
         <Pressable
+          testID={testIDPrefix ? `${testIDPrefix}-date` : undefined}
           onPress={onDatePress}
           className="h-10 flex-1 flex-row items-center justify-center gap-1.5 rounded-lg border border-gray-200 bg-accent-50 dark:border-dark-border dark:bg-dark-muted"
         >
@@ -304,6 +317,7 @@ export function SearchCard({
           </Text>
         </Pressable>
         <Pressable
+          testID={testIDPrefix ? `${testIDPrefix}-seats` : undefined}
           onPress={onSeatsPress}
           className="h-10 flex-1 flex-row items-center justify-center rounded-lg border border-gray-200 bg-white dark:border-dark-border dark:bg-dark-muted"
         >
@@ -315,7 +329,12 @@ export function SearchCard({
 
       {/* CTA */}
       <View className="mt-2">
-        <PrimaryButton size="lg" onPress={onSearchPress} disabled={actionDisabled}>
+        <PrimaryButton
+          testID={testIDPrefix ? `${testIDPrefix}-submit` : undefined}
+          size="lg"
+          onPress={onSearchPress}
+          disabled={actionDisabled}
+        >
           {actionLabel}
         </PrimaryButton>
       </View>

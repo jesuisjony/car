@@ -34,16 +34,19 @@ export function BusTripResultRow({
   trip,
   highlighted,
   onPress,
+  testID,
 }: {
   trip: BusTripSummary;
   highlighted: boolean;
   onPress: () => void;
+  testID?: string;
 }): JSX.Element {
   const colors = useAppThemeColors();
   const lowestPriceArsCents = getLowestSeatPriceArsCents(trip);
 
   return (
     <Pressable
+      testID={testID ?? `bus-trip-item-${trip.id}`}
       onPress={onPress}
       style={({ pressed }) => [styles.resultCardPressable, getPressedFeedbackStyle(pressed)]}
     >

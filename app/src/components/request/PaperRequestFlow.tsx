@@ -223,6 +223,7 @@ export function RequestHomeContent({
       />
 
       <SearchCard
+        testIDPrefix="request-search"
         origin={origin}
         destination={destination}
         originLabel={t('request.originCityLabel')}

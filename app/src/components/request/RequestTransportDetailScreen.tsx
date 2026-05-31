@@ -324,6 +324,7 @@ function RequestCarTripDetailContent({ tripId }: { tripId: string }): JSX.Elemen
 
         <View style={styles.actions}>
           <PrimaryButton
+            testID="request-trip-submit-button"
             onPress={handleRequestTrip}
             loading={isOpeningBaggage}
             loadingLabel={tDynamic('common.loading')}
@@ -600,6 +601,7 @@ function BusTripDetailContent({
       </View>
 
       <PrimaryButton
+        testID="bus-trip-choose-seat-button"
         size="lg"
         disabled={!activeSeatType}
         onPress={() => {

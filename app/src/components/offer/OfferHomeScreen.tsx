@@ -304,6 +304,7 @@ export function OfferHomeScreen({
         />
 
         <SearchCard
+          testIDPrefix="offer-search"
           origin={origin || DEFAULT_ORIGIN}
           destination={destination}
           originLabel={tDynamic('offer.originCityLabel')}
