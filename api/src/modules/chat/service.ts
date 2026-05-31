@@ -26,6 +26,7 @@ import {
   userRoles,
 } from '../../db/schema';
 import { db } from '../../lib/db';
+import { ApiError } from '../../lib/http-error';
 import { decryptChatPayload, encryptChatPayload } from './crypto';
 import { buildChatAttachmentUploadTicket } from './storage';
 
@@ -46,13 +47,9 @@ const storedMessagePayloadSchema = z.object({
   attachment: chatAttachmentSchema.nullable(),
 });
 
-export class ChatServiceError extends Error {
-  constructor(
-    readonly statusCode: number,
-    readonly code: string,
-    message: string,
-  ) {
-    super(message);
+export class ChatServiceError extends ApiError {
+  constructor(statusCode: number, code: string, message: string) {
+    super(statusCode, code, message);
   }
 }
 
@@ -79,7 +76,7 @@ async function resolveBookingContext(bookingId: string): Promise<BookingContext>
     })
     .from(bookings)
     .innerJoin(trips, eq(bookings.tripId, trips.id))
-    .where(eq(bookings.id, bookingId))
+    .where(and(eq(bookings.id, bookingId), isNull(bookings.deletedAt), isNull(trips.deletedAt)))
     .limit(1);
 
   if (!row[0]) {
@@ -172,7 +169,7 @@ async function resolveThreadContext(threadId: string): Promise<ThreadContext> {
     .from(chatThreads)
     .innerJoin(bookings, eq(chatThreads.bookingId, bookings.id))
     .innerJoin(trips, eq(bookings.tripId, trips.id))
-    .where(eq(chatThreads.id, threadId))
+    .where(and(eq(chatThreads.id, threadId), isNull(bookings.deletedAt), isNull(trips.deletedAt)))
     .limit(1);
 
   if (!row[0]) {
@@ -358,7 +355,13 @@ export async function listChatThreadsForUser(actorUserId: string): Promise<ChatT
     .from(chatThreads)
     .innerJoin(bookings, eq(chatThreads.bookingId, bookings.id))
     .innerJoin(trips, eq(bookings.tripId, trips.id))
-    .where(or(eq(trips.driverUserId, actorUserId), eq(bookings.passengerUserId, actorUserId)))
+    .where(
+      and(
+        or(eq(trips.driverUserId, actorUserId), eq(bookings.passengerUserId, actorUserId)),
+        isNull(bookings.deletedAt),
+        isNull(trips.deletedAt),
+      ),
+    )
     .orderBy(desc(chatThreads.createdAt));
 
   const activeRows: typeof rows = [];

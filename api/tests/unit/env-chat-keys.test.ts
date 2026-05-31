@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { hasInsecureChatKeyPlaceholder } from '../../src/config/env';
+import { hasInsecureChatKeyPlaceholder, hasInsecurePiiKeyPlaceholder } from '../../src/config/env';
 
 describe('chat key env guard', () => {
   it('detects the insecure all-zero placeholder key', () => {
@@ -17,5 +17,12 @@ describe('chat key env guard', () => {
 
   it('returns false for non-json values', () => {
     expect(hasInsecureChatKeyPlaceholder('not-json')).toBe(false);
+  });
+
+  it('detects insecure PII key placeholders in JSON and direct key formats', () => {
+    expect(
+      hasInsecurePiiKeyPlaceholder('{"1":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="}'),
+    ).toBe(true);
+    expect(hasInsecurePiiKeyPlaceholder('AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=')).toBe(true);
   });
 });

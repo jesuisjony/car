@@ -1,12 +1,18 @@
 import { Elysia } from 'elysia';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type * as Integrations from '@car/integrations';
 
 const handleDlocalWebhook = vi.fn();
 const getSession = vi.fn();
 
-vi.mock('@car/integrations', () => ({
-  verifyMercadoPagoWebhookSignature: vi.fn(() => true),
-}));
+vi.mock('@car/integrations', async (importOriginal) => {
+  const actual = await importOriginal<typeof Integrations>();
+
+  return {
+    ...actual,
+    verifyMercadoPagoWebhookSignature: vi.fn(() => true),
+  };
+});
 
 vi.mock('../../src/lib/analytics', () => ({
   captureApiEvent: vi.fn(),

@@ -1,89 +1,66 @@
-import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
+import { randomBytes } from 'node:crypto';
 
 import { eq } from 'drizzle-orm';
 
 import { env } from '../../config/env';
 import { chatKeyVersions } from '../../db/schema';
 import { db } from '../../lib/db';
-
-type MasterKeyMap = Map<number, Buffer>;
-
-type EncryptedValue = {
-  encrypted: string;
-  iv: string;
-  authTag: string;
-};
+import {
+  decryptAes256Gcm,
+  encryptAes256Gcm,
+  decodeBase64Key,
+  fromLegacyEncryptedValue,
+  toLegacyEncryptedValue,
+} from '../../lib/crypto/aes-gcm';
+import {
+  getVersionedKey,
+  loadVersionedKeysFromJson,
+  type VersionedKeyMap,
+} from '../../lib/crypto/versioned-keys';
 
 type ActiveDataKey = {
   version: number;
   key: Buffer;
 };
 
-const AES_ALGO = 'aes-256-gcm';
-const IV_LENGTH_BYTES = 12;
+const DATA_KEY_CACHE_TTL_MS = 5 * 60 * 1000;
 
-let cachedMasterKeys: MasterKeyMap | null = null;
+let cachedMasterKeys: VersionedKeyMap | null = null;
+const cachedDataKeys = new Map<number, { key: Buffer; expiresAt: number }>();
 
-function decodeBase64Key(value: string, label: string): Buffer {
-  const decoded = Buffer.from(value, 'base64');
-
-  if (decoded.length !== 32) {
-    throw new Error(`${label} must decode to exactly 32 bytes`);
-  }
-
-  return decoded;
-}
-
-function getMasterKeys(): MasterKeyMap {
+function getMasterKeys(): VersionedKeyMap {
   if (cachedMasterKeys) {
     return cachedMasterKeys;
   }
 
-  const parsed = JSON.parse(env.CHAT_MASTER_KEYS_JSON) as Record<string, string>;
-  const map = new Map<number, Buffer>();
+  cachedMasterKeys = loadVersionedKeysFromJson({
+    keysJson: env.CHAT_MASTER_KEYS_JSON,
+    label: 'CHAT_MASTER_KEYS_JSON',
+  });
 
-  for (const [version, key] of Object.entries(parsed)) {
-    const numericVersion = Number(version);
-
-    if (!Number.isInteger(numericVersion) || numericVersion <= 0) {
-      throw new Error('CHAT_MASTER_KEYS_JSON includes an invalid key version');
-    }
-
-    map.set(numericVersion, decodeBase64Key(key, `CHAT_MASTER_KEYS_JSON version ${version}`));
-  }
-
-  if (map.size === 0) {
-    throw new Error('CHAT_MASTER_KEYS_JSON must include at least one key version');
-  }
-
-  cachedMasterKeys = map;
-  return map;
+  return cachedMasterKeys;
 }
 
-function encryptRaw(key: Buffer, plaintext: string): EncryptedValue {
-  const iv = randomBytes(IV_LENGTH_BYTES);
-  const cipher = createCipheriv(AES_ALGO, key, iv);
-  const encrypted = Buffer.concat([cipher.update(plaintext, 'utf8'), cipher.final()]);
-  const authTag = cipher.getAuthTag();
-
-  return {
-    encrypted: encrypted.toString('base64'),
-    iv: iv.toString('base64'),
-    authTag: authTag.toString('base64'),
-  };
+function encryptRaw(key: Buffer, plaintext: string) {
+  return toLegacyEncryptedValue(encryptAes256Gcm(key, plaintext));
 }
 
-function decryptRaw(key: Buffer, input: EncryptedValue): string {
-  const decipher = createDecipheriv(AES_ALGO, key, Buffer.from(input.iv, 'base64'));
-  decipher.setAuthTag(Buffer.from(input.authTag, 'base64'));
-  const decrypted = Buffer.concat([
-    decipher.update(Buffer.from(input.encrypted, 'base64')),
-    decipher.final(),
-  ]);
-  return decrypted.toString('utf8');
+function decryptRaw(
+  key: Buffer,
+  input: { encrypted: string; iv: string; authTag: string },
+): string {
+  return decryptAes256Gcm(key, fromLegacyEncryptedValue(input));
 }
 
 async function ensureDataKeyVersion(version: number): Promise<ActiveDataKey> {
+  const cached = cachedDataKeys.get(version);
+  if (cached && cached.expiresAt > Date.now()) {
+    return {
+      version,
+      key: cached.key,
+    };
+  }
+
   const row = await db
     .select({
       version: chatKeyVersions.version,
@@ -95,11 +72,7 @@ async function ensureDataKeyVersion(version: number): Promise<ActiveDataKey> {
     .where(eq(chatKeyVersions.version, version))
     .limit(1);
 
-  const masterKey = getMasterKeys().get(version);
-
-  if (!masterKey) {
-    throw new Error(`No master key configured for CHAT_ACTIVE_KEY_VERSION=${version}`);
-  }
+  const masterKey = getVersionedKey(getMasterKeys(), version, 'CHAT master key');
 
   if (!row[0]) {
     const dek = randomBytes(32);
@@ -113,6 +86,7 @@ async function ensureDataKeyVersion(version: number): Promise<ActiveDataKey> {
         wrapIv: wrapped.iv,
         wrapAuthTag: wrapped.authTag,
         isActive: true,
+        activatedAt: new Date(),
       })
       .onConflictDoNothing({ target: chatKeyVersions.version });
 
@@ -137,9 +111,12 @@ async function ensureDataKeyVersion(version: number): Promise<ActiveDataKey> {
       authTag: inserted[0].wrapAuthTag,
     });
 
+    const key = decodeBase64Key(unwrapped, `data key version ${version}`);
+    cachedDataKeys.set(version, { key, expiresAt: Date.now() + DATA_KEY_CACHE_TTL_MS });
+
     return {
       version: inserted[0].version,
-      key: decodeBase64Key(unwrapped, `data key version ${version}`),
+      key,
     };
   }
 
@@ -149,9 +126,12 @@ async function ensureDataKeyVersion(version: number): Promise<ActiveDataKey> {
     authTag: row[0].wrapAuthTag,
   });
 
+  const key = decodeBase64Key(unwrapped, `data key version ${version}`);
+  cachedDataKeys.set(version, { key, expiresAt: Date.now() + DATA_KEY_CACHE_TTL_MS });
+
   return {
     version: row[0].version,
-    key: decodeBase64Key(unwrapped, `data key version ${version}`),
+    key,
   };
 }
 

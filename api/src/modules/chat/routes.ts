@@ -7,11 +7,10 @@ import {
   chatUploadTicketRequestSchema,
 } from '@car/shared';
 
-import { captureApiEvent, captureApiException } from '../../lib/analytics';
-import { auth } from '../auth/better-auth';
+import { captureApiEvent } from '../../lib/analytics';
+import { getSessionUserFromRequest } from '../auth/session';
 import { broadcastBookingChatEvent } from '../ws/register';
 import {
-  ChatServiceError,
   createChatMessage,
   createChatMessageInThread,
   decryptMessageForAdmin,
@@ -22,70 +21,34 @@ import {
   listChatThreadsForUser,
 } from './service';
 
-async function resolveSessionUserId(request: Request): Promise<string | null> {
-  const session = await auth.api.getSession({ headers: request.headers });
-  return session?.user.id ?? null;
-}
-
-function toHttpError(status: (code: number, value: unknown) => unknown, error: unknown): unknown {
-  if (error instanceof ChatServiceError) {
-    return status(error.statusCode, {
-      message: error.message,
-      code: error.code,
-    });
-  }
-
-  return status(500, {
-    message: error instanceof Error ? error.message : 'Unexpected chat error',
-    code: 'CHAT_UNKNOWN_ERROR',
-  });
-}
-
 export const chatRoutes = new Elysia({ prefix: '/chat' })
   .get('/threads', async ({ request, status }) => {
-    const userId = await resolveSessionUserId(request);
-
-    if (!userId) {
-      return status(401, { message: 'Unauthorized' });
+    const user = await getSessionUserFromRequest(request);
+    if (!user) {
+      return status(401, { message: 'Unauthorized', code: 'UNAUTHORIZED' });
     }
 
-    try {
-      return await listChatThreadsForUser(userId);
-    } catch (error) {
-      captureApiException(error, userId, {
-        route: '/chat/threads',
-      });
-      return toHttpError(status, error);
-    }
+    return listChatThreadsForUser(user.id);
   })
   .get(
     '/threads/:threadId/messages',
     async ({ params, query, request, status }) => {
-      const userId = await resolveSessionUserId(request);
-
-      if (!userId) {
-        return status(401, { message: 'Unauthorized' });
+      const user = await getSessionUserFromRequest(request);
+      if (!user) {
+        return status(401, { message: 'Unauthorized', code: 'UNAUTHORIZED' });
       }
 
-      try {
-        const parsedQuery = chatHistoryQuerySchema.parse({
-          limit: query.limit ? Number(query.limit) : 30,
-          before: query.before,
-        });
+      const parsedQuery = chatHistoryQuerySchema.parse({
+        limit: query.limit ? Number(query.limit) : 30,
+        before: query.before,
+      });
 
-        return await listChatMessagesForThread({
-          threadId: params.threadId,
-          actorUserId: userId,
-          limit: parsedQuery.limit,
-          before: parsedQuery.before,
-        });
-      } catch (error) {
-        captureApiException(error, userId, {
-          route: '/chat/threads/:threadId/messages',
-          threadId: params.threadId,
-        });
-        return toHttpError(status, error);
-      }
+      return listChatMessagesForThread({
+        threadId: params.threadId,
+        actorUserId: user.id,
+        limit: parsedQuery.limit,
+        before: parsedQuery.before,
+      });
     },
     {
       params: t.Object({
@@ -100,48 +63,39 @@ export const chatRoutes = new Elysia({ prefix: '/chat' })
   .post(
     '/threads/:threadId/messages',
     async ({ body, params, request, status }) => {
-      const userId = await resolveSessionUserId(request);
-
-      if (!userId) {
-        return status(401, { message: 'Unauthorized' });
+      const user = await getSessionUserFromRequest(request);
+      if (!user) {
+        return status(401, { message: 'Unauthorized', code: 'UNAUTHORIZED' });
       }
 
-      try {
-        const payload = chatSendMessageSchema.parse(body);
-        const message = await createChatMessageInThread({
+      const payload = chatSendMessageSchema.parse(body);
+      const message = await createChatMessageInThread({
+        threadId: params.threadId,
+        actorUserId: user.id,
+        payload,
+      });
+
+      broadcastBookingChatEvent(message.bookingId, {
+        event: 'chat:message',
+        item: message,
+      });
+
+      captureApiEvent({
+        distinctId: user.id,
+        event: 'chat message sent',
+        properties: {
+          bookingId: message.bookingId,
+          messageType: message.messageType,
+        },
+      });
+
+      return {
+        item: {
+          ...message,
           threadId: params.threadId,
-          actorUserId: userId,
-          payload,
-        });
-
-        broadcastBookingChatEvent(message.bookingId, {
-          event: 'chat:message',
-          item: message,
-        });
-
-        captureApiEvent({
-          distinctId: userId,
-          event: 'chat message sent',
-          properties: {
-            bookingId: message.bookingId,
-            messageType: message.messageType,
-          },
-        });
-
-        return {
-          item: {
-            ...message,
-            threadId: params.threadId,
-            fromMe: true,
-          },
-        };
-      } catch (error) {
-        captureApiException(error, userId, {
-          route: '/chat/threads/:threadId/messages',
-          threadId: params.threadId,
-        });
-        return toHttpError(status, error);
-      }
+          fromMe: true,
+        },
+      };
     },
     {
       params: t.Object({
@@ -169,44 +123,35 @@ export const chatRoutes = new Elysia({ prefix: '/chat' })
   .post(
     '/bookings/:bookingId/messages',
     async ({ body, params, request, status }) => {
-      const userId = await resolveSessionUserId(request);
-
-      if (!userId) {
-        return status(401, { message: 'Unauthorized' });
+      const user = await getSessionUserFromRequest(request);
+      if (!user) {
+        return status(401, { message: 'Unauthorized', code: 'UNAUTHORIZED' });
       }
 
-      try {
-        const payload = chatSendMessageSchema.parse(body);
-        const message = await createChatMessage({
+      const payload = chatSendMessageSchema.parse(body);
+      const message = await createChatMessage({
+        bookingId: params.bookingId,
+        actorUserId: user.id,
+        payload,
+      });
+
+      broadcastBookingChatEvent(params.bookingId, {
+        event: 'chat:message',
+        item: message,
+      });
+
+      captureApiEvent({
+        distinctId: user.id,
+        event: 'chat message sent',
+        properties: {
           bookingId: params.bookingId,
-          actorUserId: userId,
-          payload,
-        });
+          messageType: message.messageType,
+        },
+      });
 
-        broadcastBookingChatEvent(params.bookingId, {
-          event: 'chat:message',
-          item: message,
-        });
-
-        captureApiEvent({
-          distinctId: userId,
-          event: 'chat message sent',
-          properties: {
-            bookingId: params.bookingId,
-            messageType: message.messageType,
-          },
-        });
-
-        return {
-          item: message,
-        };
-      } catch (error) {
-        captureApiException(error, userId, {
-          route: '/chat/bookings/:bookingId/messages',
-          bookingId: params.bookingId,
-        });
-        return toHttpError(status, error);
-      }
+      return {
+        item: message,
+      };
     },
     {
       params: t.Object({
@@ -234,33 +179,22 @@ export const chatRoutes = new Elysia({ prefix: '/chat' })
   .get(
     '/bookings/:bookingId/messages',
     async ({ params, query, request, status }) => {
-      const userId = await resolveSessionUserId(request);
-
-      if (!userId) {
-        return status(401, { message: 'Unauthorized' });
+      const user = await getSessionUserFromRequest(request);
+      if (!user) {
+        return status(401, { message: 'Unauthorized', code: 'UNAUTHORIZED' });
       }
 
-      try {
-        const parsedQuery = chatHistoryQuerySchema.parse({
-          limit: query.limit ? Number(query.limit) : 30,
-          before: query.before,
-        });
+      const parsedQuery = chatHistoryQuerySchema.parse({
+        limit: query.limit ? Number(query.limit) : 30,
+        before: query.before,
+      });
 
-        const response = await listChatMessages({
-          bookingId: params.bookingId,
-          actorUserId: userId,
-          limit: parsedQuery.limit,
-          before: parsedQuery.before,
-        });
-
-        return response;
-      } catch (error) {
-        captureApiException(error, userId, {
-          route: '/chat/bookings/:bookingId/messages',
-          bookingId: params.bookingId,
-        });
-        return toHttpError(status, error);
-      }
+      return listChatMessages({
+        bookingId: params.bookingId,
+        actorUserId: user.id,
+        limit: parsedQuery.limit,
+        before: parsedQuery.before,
+      });
     },
     {
       params: t.Object({
@@ -275,29 +209,18 @@ export const chatRoutes = new Elysia({ prefix: '/chat' })
   .post(
     '/bookings/:bookingId/attachments/upload-ticket',
     async ({ body, params, request, status }) => {
-      const userId = await resolveSessionUserId(request);
-
-      if (!userId) {
-        return status(401, { message: 'Unauthorized' });
+      const user = await getSessionUserFromRequest(request);
+      if (!user) {
+        return status(401, { message: 'Unauthorized', code: 'UNAUTHORIZED' });
       }
 
-      try {
-        const payload = chatUploadTicketRequestSchema.parse(body);
+      const payload = chatUploadTicketRequestSchema.parse(body);
 
-        const ticket = await issueBookingAttachmentUploadTicket({
-          bookingId: params.bookingId,
-          actorUserId: userId,
-          payload,
-        });
-
-        return ticket;
-      } catch (error) {
-        captureApiException(error, userId, {
-          route: '/chat/bookings/:bookingId/attachments/upload-ticket',
-          bookingId: params.bookingId,
-        });
-        return toHttpError(status, error);
-      }
+      return issueBookingAttachmentUploadTicket({
+        bookingId: params.bookingId,
+        actorUserId: user.id,
+        payload,
+      });
     },
     {
       params: t.Object({
@@ -318,38 +241,29 @@ export const chatRoutes = new Elysia({ prefix: '/chat' })
   .post(
     '/admin/messages/:messageId/decrypt',
     async ({ body, params, request, status }) => {
-      const userId = await resolveSessionUserId(request);
-
-      if (!userId) {
-        return status(401, { message: 'Unauthorized' });
+      const user = await getSessionUserFromRequest(request);
+      if (!user) {
+        return status(401, { message: 'Unauthorized', code: 'UNAUTHORIZED' });
       }
 
-      try {
-        const payload = adminDecryptMessageRequestSchema.parse(body);
-        const item = await decryptMessageForAdmin({
-          actorUserId: userId,
-          messageId: params.messageId,
-          reason: payload.reason,
-        });
+      const payload = adminDecryptMessageRequestSchema.parse(body);
+      const item = await decryptMessageForAdmin({
+        actorUserId: user.id,
+        messageId: params.messageId,
+        reason: payload.reason,
+      });
 
-        captureApiEvent({
-          distinctId: userId,
-          event: 'chat message decrypted by admin',
-          properties: {
-            messageId: params.messageId,
-          },
-        });
-
-        return {
-          item,
-        };
-      } catch (error) {
-        captureApiException(error, userId, {
-          route: '/chat/admin/messages/:messageId/decrypt',
+      captureApiEvent({
+        distinctId: user.id,
+        event: 'chat message decrypted by admin',
+        properties: {
           messageId: params.messageId,
-        });
-        return toHttpError(status, error);
-      }
+        },
+      });
+
+      return {
+        item,
+      };
     },
     {
       params: t.Object({
@@ -363,37 +277,28 @@ export const chatRoutes = new Elysia({ prefix: '/chat' })
   .post(
     '/admin/bookings/:bookingId/export',
     async ({ body, params, request, status }) => {
-      const userId = await resolveSessionUserId(request);
-
-      if (!userId) {
-        return status(401, { message: 'Unauthorized' });
+      const user = await getSessionUserFromRequest(request);
+      if (!user) {
+        return status(401, { message: 'Unauthorized', code: 'UNAUTHORIZED' });
       }
 
-      try {
-        const payload = adminDecryptMessageRequestSchema.parse(body);
-        const exportPayload = await exportBookingChatForLegal({
-          actorUserId: userId,
-          bookingId: params.bookingId,
-          reason: payload.reason,
-        });
+      const payload = adminDecryptMessageRequestSchema.parse(body);
+      const exportPayload = await exportBookingChatForLegal({
+        actorUserId: user.id,
+        bookingId: params.bookingId,
+        reason: payload.reason,
+      });
 
-        captureApiEvent({
-          distinctId: userId,
-          event: 'chat legal export generated',
-          properties: {
-            bookingId: params.bookingId,
-            messageCount: exportPayload.messages.length,
-          },
-        });
-
-        return exportPayload;
-      } catch (error) {
-        captureApiException(error, userId, {
-          route: '/chat/admin/bookings/:bookingId/export',
+      captureApiEvent({
+        distinctId: user.id,
+        event: 'chat legal export generated',
+        properties: {
           bookingId: params.bookingId,
-        });
-        return toHttpError(status, error);
-      }
+          messageCount: exportPayload.messages.length,
+        },
+      });
+
+      return exportPayload;
     },
     {
       params: t.Object({

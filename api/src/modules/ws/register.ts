@@ -1,5 +1,5 @@
 import { captureApiException } from '../../lib/analytics';
-import { auth } from '../auth/better-auth';
+import { getSessionFromRequest } from '../auth/session';
 import { assertUserCanAccessBookingChat } from '../chat/service';
 
 type SocketLike = {
@@ -134,7 +134,7 @@ export function registerWebSocket(app: WebSocketCapableApp): void {
 
       try {
         const headers = extractHeaders(ws.data);
-        const session = await auth.api.getSession({ headers });
+        const session = await getSessionFromRequest(new Request('http://local', { headers }));
 
         if (!session?.user.id) {
           ws.send(

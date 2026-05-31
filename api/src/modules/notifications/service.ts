@@ -4,6 +4,9 @@ import { and, desc, eq, gt, inArray, isNull, lt } from 'drizzle-orm';
 
 import { env } from '../../config/env';
 import { db } from '../../lib/db';
+import { NotificationServiceError } from '../../lib/http-error';
+
+export { NotificationServiceError } from '../../lib/http-error';
 import { emailLogs, notificationPreferences, notifications, users } from '../../db/schema';
 import { loadNotificationCatalog, createEventMap } from './catalog';
 import { DisabledEmailProvider, ResendEmailProvider } from './email-provider';
@@ -22,19 +25,6 @@ import {
   type NotificationRecipient,
   type TriggerNotificationInput,
 } from './types';
-
-export class NotificationServiceError extends Error {
-  constructor(
-    message: string,
-    public readonly code:
-      | 'NOTIFICATION_EVENT_NOT_FOUND'
-      | 'NOTIFICATION_INVALID_PREFERENCE'
-      | 'NOTIFICATION_INVALID_INPUT',
-  ) {
-    super(message);
-    this.name = 'NotificationServiceError';
-  }
-}
 
 type NotificationServiceOptions = {
   dbClient: typeof db;

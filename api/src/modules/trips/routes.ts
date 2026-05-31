@@ -1,64 +1,25 @@
 import { Elysia, t } from 'elysia';
-import { z } from 'zod';
 
-import { defaultTripPreferences, submitTripReviewSchema, tripPreferencesSchema } from '@car/shared';
+import {
+  createTripSchema,
+  searchTripsSchema,
+  submitTripReviewSchema,
+  toTripPublishPayload,
+} from '@car/shared';
 
-import { db, sql } from '../../lib/db';
-import { tripParticipants, trips } from '../../db/schema';
-import { auth } from '../auth/better-auth';
+import { ApiError } from '../../lib/http-error';
+import { sql } from '../../lib/db';
+import { getSessionUserFromRequest } from '../auth/session';
 import { demoUpcomingTrips, demoHistoryTrips, demoActiveTrip } from '../../fixtures/demo-data';
-import {
-  searchTripDropoffAddresses,
-  TripDropoffAddressServiceError,
-} from './dropoff-address.service';
-import { routeGeometryFromPolyline } from './route-geometry';
-import { calculateDetour, getOsrmRoute, getTrafficAwareRouteMetrics } from './routing.service';
-import {
-  getTripReviewEligibility,
-  submitTripReview,
-  TripReviewsServiceError,
-} from './reviews.service';
-import { computeCanDrive } from '../verification/service';
+import { searchTripDropoffAddresses } from './dropoff-address.service';
+import { calculateDetour } from './routing.service';
+import { getTripReviewEligibility, submitTripReview } from './reviews.service';
 import {
   getTripOfferDetail,
   listNearbyTripOfferItems,
   listTripOfferItems,
   publishTripOffer,
 } from './offers.service';
-
-const createTripSchema = z.object({
-  pickupCityId: z.string().uuid().optional(),
-  destinationCityId: z.string().uuid().optional(),
-  pickupPointName: z.string().trim().min(2).max(160),
-  pickupPointLatitude: z.number().finite().min(-90).max(90),
-  pickupPointLongitude: z.number().finite().min(-180).max(180),
-  dropoffPointName: z.string().trim().min(2).max(160),
-  dropoffPointLatitude: z.number().finite().min(-90).max(90),
-  dropoffPointLongitude: z.number().finite().min(-180).max(180),
-  departureAt: z.coerce.date(),
-  availableSeats: z.number().int().min(1).max(8),
-  tripPreferences: tripPreferencesSchema.default(defaultTripPreferences),
-  seatPriceArsCents: z.number().int().positive(),
-});
-
-const searchTripsSchema = z
-  .object({
-    pickupLatitude: z.number().finite().min(-90).max(90),
-    pickupLongitude: z.number().finite().min(-180).max(180),
-    dropoffLatitude: z.number().finite().min(-90).max(90),
-    dropoffLongitude: z.number().finite().min(-180).max(180),
-    seats: z.number().int().min(1).max(8).default(1),
-    exactRadiusMeters: z.number().int().min(250).max(10000).default(3000),
-    corridorRadiusMeters: z.number().int().min(500).max(15000).default(7000),
-    departureWindowStart: z.coerce.date().optional(),
-    departureWindowEnd: z.coerce.date().optional(),
-    limit: z.number().int().min(1).max(50).default(30),
-  })
-  .transform((value) => ({
-    ...value,
-    departureWindowStart: value.departureWindowStart ?? new Date(),
-    departureWindowEnd: value.departureWindowEnd ?? new Date(Date.now() + 1000 * 60 * 60 * 24 * 30),
-  }));
 
 type TripSearchCandidateRow = {
   id: string;
@@ -130,11 +91,6 @@ const PRECISE_RERANK_LIMIT = 10;
 const MAX_DETOUR_DISTANCE_METERS = 20_000;
 const MAX_DETOUR_DURATION_SECONDS = 25 * 60;
 const TRIP_RESPONSE_LOCALE = 'es-AR';
-
-async function resolveSessionUserId(request: Request): Promise<string | null> {
-  const session = await auth.api.getSession({ headers: request.headers });
-  return session?.user.id ?? null;
-}
 
 function getInitials(name: string): string {
   return name
@@ -289,10 +245,12 @@ async function listProfileTrips(
         ON participant.trip_id = t.id
         AND participant.user_id = ${userId}::uuid
         AND participant.status IN ('confirmed', 'completed')
+        AND participant.deleted_at IS NULL
       WHERE (
         t.driver_user_id = ${userId}::uuid
         OR participant.id IS NOT NULL
       )
+      AND t.deleted_at IS NULL
       ${statusFilter}
       ORDER BY t.departure_at ${orderDirection}
       LIMIT 20
@@ -376,36 +334,22 @@ export const tripsRoutes = new Elysia({ prefix: '/trips' })
   .get(
     '/dropoff-address/search',
     async ({ query, request, status }) => {
-      const userId = await resolveSessionUserId(request);
-
-      if (!userId) {
-        return status(401, { message: 'Unauthorized' });
+      const user = await getSessionUserFromRequest(request);
+      if (!user) {
+        return status(401, { message: 'Unauthorized', code: 'UNAUTHORIZED' });
       }
 
-      try {
-        const items = await searchTripDropoffAddresses({
-          destinationCityId: query.destinationCityId,
-          city: query.city,
-          query: query.q,
-          limit: query.limit ? Number(query.limit) : undefined,
-        });
+      const items = await searchTripDropoffAddresses({
+        destinationCityId: query.destinationCityId,
+        city: query.city,
+        query: query.q,
+        limit: query.limit ? Number(query.limit) : undefined,
+      });
 
-        return {
-          items,
-          total: items.length,
-        };
-      } catch (error) {
-        if (error instanceof TripDropoffAddressServiceError) {
-          return status(error.statusCode, {
-            code: error.code,
-            message: error.message,
-          });
-        }
-
-        return status(502, {
-          message: error instanceof Error ? error.message : 'Could not search dropoff addresses',
-        });
-      }
+      return {
+        items,
+        total: items.length,
+      };
     },
     {
       query: t.Object({
@@ -426,134 +370,44 @@ export const tripsRoutes = new Elysia({ prefix: '/trips' })
     return result.payload;
   })
   .post('/', async ({ body, request, status }) => {
-    const userId = await resolveSessionUserId(request);
-
-    if (!userId) {
-      return status(401, { message: 'Unauthorized' });
+    const user = await getSessionUserFromRequest(request);
+    if (!user) {
+      return status(401, { message: 'Unauthorized', code: 'UNAUTHORIZED' });
     }
 
     const parsedBody = createTripSchema.safeParse(body);
 
     if (!parsedBody.success) {
-      return status(400, {
-        message: 'Invalid trip payload',
-        issues: parsedBody.error.flatten(),
-      });
+      throw parsedBody.error;
     }
 
-    const canDrive = await computeCanDrive(userId);
+    const result = await publishTripOffer({
+      body: toTripPublishPayload(parsedBody.data),
+      request,
+    });
 
-    if (!canDrive.canDrive) {
-      return status(403, {
-        message: canDrive.requiredAction ?? 'Driver verification is required to publish a trip',
-        code: canDrive.reasonCode,
-      });
+    if (result.statusCode) {
+      throw new ApiError(
+        result.statusCode,
+        typeof result.payload === 'object' &&
+          result.payload !== null &&
+          'code' in result.payload &&
+          typeof result.payload.code === 'string'
+          ? result.payload.code
+          : 'TRIP_PUBLISH_FAILED',
+        typeof result.payload === 'object' &&
+          result.payload !== null &&
+          'message' in result.payload &&
+          typeof result.payload.message === 'string'
+          ? result.payload.message
+          : 'Could not publish trip',
+        typeof result.payload === 'object' && result.payload !== null && 'issues' in result.payload
+          ? result.payload.issues
+          : undefined,
+      );
     }
 
-    const payload = parsedBody.data;
-
-    try {
-      const routedTrip = await getOsrmRoute([
-        {
-          latitude: payload.pickupPointLatitude,
-          longitude: payload.pickupPointLongitude,
-        },
-        {
-          latitude: payload.dropoffPointLatitude,
-          longitude: payload.dropoffPointLongitude,
-        },
-      ]);
-      const trafficAwareMetrics = await getTrafficAwareRouteMetrics({
-        origin: {
-          latitude: payload.pickupPointLatitude,
-          longitude: payload.pickupPointLongitude,
-        },
-        destination: {
-          latitude: payload.dropoffPointLatitude,
-          longitude: payload.dropoffPointLongitude,
-        },
-        departureAt: payload.departureAt,
-      }).catch(() => routedTrip);
-
-      const routeGeom = routeGeometryFromPolyline(routedTrip.polyline);
-      const trip = await db.transaction(async (tx) => {
-        const [tripRow] = await tx
-          .insert(trips)
-          .values({
-            driverUserId: userId,
-            pickupCityId: payload.pickupCityId,
-            destinationCityId: payload.destinationCityId,
-            pickupPointName: payload.pickupPointName,
-            pickupPointLatitude: payload.pickupPointLatitude,
-            pickupPointLongitude: payload.pickupPointLongitude,
-            pickupPointGeom: {
-              latitude: payload.pickupPointLatitude,
-              longitude: payload.pickupPointLongitude,
-            },
-            dropoffPointName: payload.dropoffPointName,
-            dropoffPointLatitude: payload.dropoffPointLatitude,
-            dropoffPointLongitude: payload.dropoffPointLongitude,
-            dropoffPointGeom: {
-              latitude: payload.dropoffPointLatitude,
-              longitude: payload.dropoffPointLongitude,
-            },
-            routeGeom,
-            routePolyline: routedTrip.polyline,
-            routeDistanceMeters: trafficAwareMetrics.distanceMeters,
-            routeDurationSeconds: trafficAwareMetrics.durationSeconds,
-            departureAt: payload.departureAt,
-            availableSeats: payload.availableSeats,
-            smokingAllowed: payload.tripPreferences.smoking,
-            childrenAllowed: payload.tripPreferences.children,
-            petsAllowed: payload.tripPreferences.pets,
-            seatPriceArsCents: payload.seatPriceArsCents,
-          })
-          .returning({
-            id: trips.id,
-            status: trips.status,
-            driverUserId: trips.driverUserId,
-            pickupCityId: trips.pickupCityId,
-            destinationCityId: trips.destinationCityId,
-            pickupPointName: trips.pickupPointName,
-            pickupPointLatitude: trips.pickupPointLatitude,
-            pickupPointLongitude: trips.pickupPointLongitude,
-            dropoffPointName: trips.dropoffPointName,
-            dropoffPointLatitude: trips.dropoffPointLatitude,
-            dropoffPointLongitude: trips.dropoffPointLongitude,
-            routePolyline: trips.routePolyline,
-            routeDistanceMeters: trips.routeDistanceMeters,
-            routeDurationSeconds: trips.routeDurationSeconds,
-            departureAt: trips.departureAt,
-            availableSeats: trips.availableSeats,
-            smokingAllowed: trips.smokingAllowed,
-            childrenAllowed: trips.childrenAllowed,
-            petsAllowed: trips.petsAllowed,
-            seatPriceArsCents: trips.seatPriceArsCents,
-            createdAt: trips.createdAt,
-          });
-
-        if (!tripRow) {
-          throw new Error('Could not persist trip');
-        }
-
-        await tx.insert(tripParticipants).values({
-          tripId: tripRow.id,
-          userId,
-          role: 'driver',
-          status: 'confirmed',
-          seatsReserved: 1,
-          confirmedAt: new Date(),
-        });
-
-        return tripRow;
-      });
-
-      return { trip };
-    } catch (error) {
-      return status(502, {
-        message: error instanceof Error ? error.message : 'Could not create trip route',
-      });
-    }
+    return result.payload;
   })
   .post(
     '/search',
@@ -635,7 +489,8 @@ export const tripsRoutes = new Elysia({ prefix: '/trips' })
             END AS "approxExtraDurationSeconds"
           FROM trips t
           CROSS JOIN input i
-          WHERE t.status = 'published'
+          WHERE t.deleted_at IS NULL
+            AND t.status = 'published'
             AND t.available_seats >= ${payload.seats}
             AND t.departure_at BETWEEN ${payload.departureWindowStart} AND ${payload.departureWindowEnd}
             AND (
@@ -823,38 +678,33 @@ export const tripsRoutes = new Elysia({ prefix: '/trips' })
     },
   )
   .get('/upcoming', async ({ request, status }) => {
-    const userId = await resolveSessionUserId(request);
-
-    if (!userId) {
-      return status(401, { message: 'Unauthorized' });
+    const user = await getSessionUserFromRequest(request);
+    if (!user) {
+      return status(401, { message: 'Unauthorized', code: 'UNAUTHORIZED' });
     }
 
-    const items = await listProfileTrips(userId, 'upcoming');
-
+    const items = await listProfileTrips(user.id, 'upcoming');
     return { items, total: items.length };
   })
   .get('/history', async ({ request, status }) => {
-    const userId = await resolveSessionUserId(request);
-
-    if (!userId) {
-      return status(401, { message: 'Unauthorized' });
+    const user = await getSessionUserFromRequest(request);
+    if (!user) {
+      return status(401, { message: 'Unauthorized', code: 'UNAUTHORIZED' });
     }
 
-    const items = await listProfileTrips(userId, 'history');
-
+    const items = await listProfileTrips(user.id, 'history');
     return { items, total: items.length };
   })
   .get('/active', async ({ request, status }) => {
-    const userId = await resolveSessionUserId(request);
-
-    if (!userId) {
-      return status(401, { message: 'Unauthorized' });
+    const user = await getSessionUserFromRequest(request);
+    if (!user) {
+      return status(401, { message: 'Unauthorized', code: 'UNAUTHORIZED' });
     }
 
-    const [trip] = await listProfileTrips(userId, 'upcoming');
+    const [trip] = await listProfileTrips(user.id, 'upcoming');
 
     if (!trip) {
-      return status(404, { message: 'Active trip not found' });
+      return status(404, { message: 'Active trip not found', code: 'TRIP_NOT_FOUND' });
     }
 
     return { trip: { ...trip, status: 'active' as const } };
@@ -862,27 +712,12 @@ export const tripsRoutes = new Elysia({ prefix: '/trips' })
   .get(
     '/:id/reviews/eligibility',
     async ({ params, request, status }) => {
-      const actorUserId = await resolveSessionUserId(request);
-
-      if (!actorUserId) {
-        return status(401, { message: 'Unauthorized' });
+      const user = await getSessionUserFromRequest(request);
+      if (!user) {
+        return status(401, { message: 'Unauthorized', code: 'UNAUTHORIZED' });
       }
 
-      try {
-        const eligibility = await getTripReviewEligibility(params.id, actorUserId);
-        return eligibility;
-      } catch (error) {
-        if (error instanceof TripReviewsServiceError) {
-          return status(error.statusCode, {
-            code: error.code,
-            message: error.message,
-          });
-        }
-
-        return status(500, {
-          message: error instanceof Error ? error.message : 'Could not resolve review eligibility',
-        });
-      }
+      return getTripReviewEligibility(params.id, user.id);
     },
     {
       params: t.Object({
@@ -893,36 +728,19 @@ export const tripsRoutes = new Elysia({ prefix: '/trips' })
   .post(
     '/:id/reviews',
     async ({ params, body, request, status }) => {
-      const actorUserId = await resolveSessionUserId(request);
-
-      if (!actorUserId) {
-        return status(401, { message: 'Unauthorized' });
+      const user = await getSessionUserFromRequest(request);
+      if (!user) {
+        return status(401, { message: 'Unauthorized', code: 'UNAUTHORIZED' });
       }
 
       const parsedBody = submitTripReviewSchema.safeParse(body);
 
       if (!parsedBody.success) {
-        return status(400, {
-          message: 'Invalid trip review payload',
-          issues: parsedBody.error.flatten(),
-        });
+        throw parsedBody.error;
       }
 
-      try {
-        const review = await submitTripReview(params.id, actorUserId, parsedBody.data);
-        return { review };
-      } catch (error) {
-        if (error instanceof TripReviewsServiceError) {
-          return status(error.statusCode, {
-            code: error.code,
-            message: error.message,
-          });
-        }
-
-        return status(500, {
-          message: error instanceof Error ? error.message : 'Could not submit trip review',
-        });
-      }
+      const review = await submitTripReview(params.id, user.id, parsedBody.data);
+      return { review };
     },
     {
       params: t.Object({
@@ -938,7 +756,8 @@ export const tripsRoutes = new Elysia({ prefix: '/trips' })
   .get(
     '/:id',
     async ({ params, request, status }) => {
-      const userId = await resolveSessionUserId(request);
+      const sessionUser = await getSessionUserFromRequest(request);
+      const userId = sessionUser?.id ?? null;
 
       if (userId) {
         try {
@@ -977,7 +796,9 @@ export const tripsRoutes = new Elysia({ prefix: '/trips' })
               ON participant.trip_id = t.id
               AND participant.user_id = ${userId}::uuid
               AND participant.status IN ('confirmed', 'completed')
+              AND participant.deleted_at IS NULL
             WHERE t.id = ${params.id}::uuid
+              AND t.deleted_at IS NULL
               AND (
                 t.driver_user_id = ${userId}::uuid
                 OR participant.id IS NOT NULL

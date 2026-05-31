@@ -396,7 +396,7 @@ marketing deployment independent and avoids route conflicts when the app goes li
 
 ### Basic security recommendations
 
-1. Use long random values for `EVOLUTION_API_KEY`, `BETTER_AUTH_SECRET`, and JWT secrets.
+1. Use long random values for `EVOLUTION_API_KEY`, `BETTER_AUTH_SECRET`, JWT secrets, `CHAT_MASTER_KEYS_JSON`, `PII_ENCRYPTION_KEYS_JSON`, and `PII_HASH_KEY`.
 2. Restrict `http://<host>:8085/manager` with firewall allowlist, VPN, or reverse-proxy auth.
 3. Do not commit `.env` and rotate provider secrets if exposed.
 4. Enable regular database backups before running campaigns.
@@ -411,6 +411,7 @@ marketing deployment independent and avoids route conflicts when the app goes li
 - `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `BETTER_AUTH_BASE_PATH`, `BETTER_AUTH_TRUSTED_ORIGINS`
 - `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`
 - `JWT_ACCESS_EXPIRES_IN`, `JWT_REFRESH_EXPIRES_IN`
+- `PII_ENCRYPTION_KEYS_JSON`, `PII_ACTIVE_KEY_VERSION`, `PII_HASH_KEY`
 
 Keep `ADMIN_ENABLED=false` until the admin host, cookie scope, and first backoffice role assignments are configured.
 
@@ -505,6 +506,14 @@ Keep `ADMIN_ENABLED=false` until the admin host, cookie scope, and first backoff
 - `CHAT_STORAGE_BUCKET`
 - `CHAT_STORAGE_PUBLIC_BASE_URL`
 - `CHAT_STORAGE_SIGNED_URL_TTL_SECONDS`
+
+### User PII encryption
+
+- `PII_ENCRYPTION_KEYS_JSON`
+- `PII_ACTIVE_KEY_VERSION`
+- `PII_HASH_KEY`
+
+After applying the PII migration, run `bun run pii:encrypt-users` from `api/` once per environment to encrypt existing DNI and driver license values and populate phone lookup hashes. The script intentionally retains plaintext `phone_number` until the Better Auth phone plugin path is migrated away from that column.
 
 ### Analytics, error tracking, and feature flags (PostHog / BossHawk)
 

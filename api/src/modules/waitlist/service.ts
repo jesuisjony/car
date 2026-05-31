@@ -6,6 +6,9 @@ import { env } from '../../config/env';
 import { waitlistContacts } from '../../db/schema';
 import { normalizePhoneForStorage } from '../../lib/phone';
 import { db } from '../../lib/db';
+import { WaitlistServiceError } from '../../lib/http-error';
+
+export { WaitlistServiceError } from '../../lib/http-error';
 import {
   waitlistSignupInputSchema,
   type WaitlistSignupInput,
@@ -43,17 +46,6 @@ type WaitlistServiceOptions = {
   messageSender?: WaitlistMessageSender;
   welcomeMessageTemplate: string;
 };
-
-export class WaitlistServiceError extends Error {
-  constructor(
-    message: string,
-    public readonly statusCode: number,
-    public readonly code: 'WAITLIST_INVALID_INPUT' | 'WAITLIST_EMAIL_EXISTS',
-  ) {
-    super(message);
-    this.name = 'WaitlistServiceError';
-  }
-}
 
 export class WaitlistService {
   constructor(private readonly options: WaitlistServiceOptions) {}

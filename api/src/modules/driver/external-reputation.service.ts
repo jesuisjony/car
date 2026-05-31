@@ -34,24 +34,9 @@ type ExistingImportRow = {
   importedAt: Date | null;
 };
 
-export class ExternalReputationImportError extends Error {
-  constructor(
-    public readonly statusCode: number,
-    public readonly code:
-      | 'EXTERNAL_REPUTATION_DISABLED'
-      | 'EXTERNAL_REPUTATION_UNSUPPORTED_PROVIDER'
-      | 'EXTERNAL_REPUTATION_USER_NOT_FOUND'
-      | 'EXTERNAL_REPUTATION_KYC_REQUIRED'
-      | 'EXTERNAL_REPUTATION_NAME_MISMATCH'
-      | 'EXTERNAL_REPUTATION_ALREADY_LINKED'
-      | 'EXTERNAL_REPUTATION_PROVIDER_ERROR',
-    message: string,
-  ) {
-    super(message);
-    this.name = 'ExternalReputationImportError';
-  }
-}
+import { ExternalReputationImportError } from '../../lib/http-error';
 
+export { ExternalReputationImportError } from '../../lib/http-error';
 function normalizeName(value: string): string[] {
   return value
     .normalize('NFD')

@@ -89,6 +89,57 @@ export const dlocalPayoutSchema = z
 
 export type DlocalPayout = z.infer<typeof dlocalPayoutSchema>;
 
+const dlocalArgentinaDocumentSchema = z
+  .object({
+    type: z.enum(['DNI', 'CUIT', 'CUIL']),
+    id: z.string().trim().min(7).max(32),
+  })
+  .passthrough();
+
+const dlocalArgentinaBankAccountSchema = z
+  .object({
+    bank_code: z.string().trim().min(1).max(32).optional(),
+    bank_name: z.string().trim().min(2).max(120).optional(),
+    account: z.string().trim().min(4).max(64).optional(),
+    account_type: z.string().trim().min(2).max(64).optional(),
+    branch: z.string().trim().min(1).max(32).optional(),
+    cbu: z.string().trim().length(22).optional(),
+    alias: z.string().trim().min(6).max(40).optional(),
+  })
+  .passthrough()
+  .superRefine((value, context) => {
+    if (!value.cbu && !value.alias && !value.account) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'Provide at least one bank account identifier: cbu, alias, or account',
+        path: ['cbu'],
+      });
+    }
+  });
+
+const dlocalArgentinaPersonSchema = z
+  .object({
+    first_name: z.string().trim().min(1).max(80),
+    last_name: z.string().trim().min(1).max(80),
+    email: z.string().trim().email().max(160).optional(),
+    phone: z.string().trim().min(6).max(32).optional(),
+    document: dlocalArgentinaDocumentSchema,
+  })
+  .passthrough();
+
+export const dlocalArgentinaPayoutBeneficiarySchema = dlocalArgentinaPersonSchema
+  .extend({
+    bank_account: dlocalArgentinaBankAccountSchema.optional(),
+  })
+  .passthrough();
+
+export const dlocalArgentinaPayoutRemitterSchema = dlocalArgentinaPersonSchema.passthrough();
+
+export type DlocalArgentinaPayoutBeneficiary = z.infer<
+  typeof dlocalArgentinaPayoutBeneficiarySchema
+>;
+export type DlocalArgentinaPayoutRemitter = z.infer<typeof dlocalArgentinaPayoutRemitterSchema>;
+
 export type DlocalPayinsCredentials = {
   baseUrl: string;
   xLogin: string;
@@ -156,6 +207,6 @@ export type DlocalPayoutRequest = {
   description?: string;
   on_hold: boolean;
   notification_url?: string;
-  beneficiary: Record<string, unknown>;
-  remitter?: Record<string, unknown>;
+  beneficiary: DlocalArgentinaPayoutBeneficiary;
+  remitter?: DlocalArgentinaPayoutRemitter;
 };

@@ -153,6 +153,7 @@ async function listPendingRequestsByTripId(
     WHERE p.trip_id = ANY(${tripIds}::uuid[])
       AND p.role = 'passenger'
       AND p.status = 'requested'
+      AND p.deleted_at IS NULL
     ORDER BY p.requested_at ASC
   `;
 
@@ -226,10 +227,11 @@ export async function listDriverTrips(
         WHERE p.role = 'passenger' AND p.status = 'requested'
       )::int AS "pendingRequestCount"
     FROM trips t
-    LEFT JOIN trip_participants p ON p.trip_id = t.id
+    LEFT JOIN trip_participants p ON p.trip_id = t.id AND p.deleted_at IS NULL
     LEFT JOIN cities pickup_city ON pickup_city.id = t.pickup_city_id
     LEFT JOIN cities destination_city ON destination_city.id = t.destination_city_id
     WHERE t.driver_user_id = ${userId}::uuid
+      AND t.deleted_at IS NULL
       ${statusFilter}
     GROUP BY t.id, pickup_city.name, destination_city.name
     ORDER BY t.departure_at ${orderDirection}

@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, or } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNull, or } from 'drizzle-orm';
 
 import {
   bookings,
@@ -10,6 +10,7 @@ import {
   users,
 } from '../../db/schema';
 import { db } from '../../lib/db';
+import { decryptPiiSafe } from '../../lib/pii';
 import type {
   PaymentEscrowStatus,
   PaymentStatus,
@@ -45,7 +46,9 @@ export async function getPaymentBookingContext(
       passengerName: users.fullName,
       passengerEmail: users.email,
       passengerPhone: users.phoneNumber,
+      passengerPhoneEncrypted: users.phoneNumberEncrypted,
       passengerDni: users.dni,
+      passengerDniEncrypted: users.dniEncrypted,
       driverUserId: trips.driverUserId,
       originCity: trips.pickupPointName,
       destinationCity: trips.dropoffPointName,
@@ -53,10 +56,22 @@ export async function getPaymentBookingContext(
     .from(bookings)
     .innerJoin(trips, eq(bookings.tripId, trips.id))
     .innerJoin(users, eq(bookings.passengerUserId, users.id))
-    .where(eq(bookings.id, bookingId))
+    .where(and(eq(bookings.id, bookingId), isNull(bookings.deletedAt), isNull(trips.deletedAt)))
     .limit(1);
 
-  return rows[0] ?? null;
+  const row = rows[0];
+
+  if (!row) {
+    return null;
+  }
+
+  const { passengerPhoneEncrypted, passengerDniEncrypted, ...context } = row;
+
+  return {
+    ...context,
+    passengerPhone: context.passengerPhone ?? decryptPiiSafe(passengerPhoneEncrypted),
+    passengerDni: context.passengerDni ?? decryptPiiSafe(passengerDniEncrypted),
+  };
 }
 
 export async function isAdminUser(userId: string): Promise<boolean> {
@@ -280,7 +295,13 @@ export async function updatePaymentFromProvider(input: {
     await db
       .update(bookings)
       .set({ status: 'confirmed', updatedAt: now })
-      .where(and(eq(bookings.id, updated.bookingId), eq(bookings.status, 'pending')));
+      .where(
+        and(
+          eq(bookings.id, updated.bookingId),
+          eq(bookings.status, 'pending'),
+          isNull(bookings.deletedAt),
+        ),
+      );
   }
 
   return updated;

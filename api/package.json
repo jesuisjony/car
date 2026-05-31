@@ -15,6 +15,7 @@
     "test:integration": "RUN_DB_TESTS=1 vitest run --config vitest.config.ts --project integration",
     "clean": "rm -rf dist",
     "catalog:import": "bun src/scripts/import-car-catalog.ts",
+    "pii:encrypt-users": "bun src/scripts/encrypt-user-pii.ts",
     "db:generate": "drizzle-kit generate --config drizzle.config.ts",
     "db:migrate": "bun -e \"import { ensureDatabaseMigrated } from './src/lib/db-migrate.ts'; await ensureDatabaseMigrated();\""
   },

@@ -1,5 +1,6 @@
 export { notificationsRoutes } from './routes';
-export { getNotificationService, NotificationService, NotificationServiceError } from './service';
+export { getNotificationService, NotificationService } from './service';
+export { NotificationServiceError } from '../../lib/http-error';
 export { loadNotificationCatalog } from './catalog';
 export type {
   NotificationChannel,

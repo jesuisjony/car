@@ -19,7 +19,6 @@ import {
 import { env } from '../../config/env';
 import { captureApiEvent, captureApiException } from '../../lib/analytics';
 import { consumeRateLimit } from '../../lib/rate-limit';
-import { auth } from '../auth/better-auth';
 
 const MERCADO_PAGO_START_RATE_LIMIT = 5;
 const MERCADO_PAGO_START_RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000;
@@ -77,10 +76,7 @@ const mercadoPagoCallbackCopy = {
   },
 } as const;
 
-async function resolveSessionUserId(request: Request): Promise<string | null> {
-  const session = await auth.api.getSession({ headers: request.headers });
-  return session?.user.id ?? null;
-}
+import { getSessionUserFromRequest } from '../auth/session';
 
 function getClientIp(request: Request): string {
   const forwardedFor =
@@ -174,7 +170,8 @@ export const verificationRoutes = new Elysia({ prefix: '/verification' })
   .post(
     '/start',
     async ({ body, request, status }) => {
-      const actorUserId = await resolveSessionUserId(request);
+      const actor = await getSessionUserFromRequest(request);
+      const actorUserId = actor?.id ?? null;
 
       if (!actorUserId) {
         return status(401, {
@@ -262,7 +259,8 @@ export const verificationRoutes = new Elysia({ prefix: '/verification' })
   .post(
     '/kyc/sessions',
     async ({ body, request, status }) => {
-      const actorUserId = await resolveSessionUserId(request);
+      const actor = await getSessionUserFromRequest(request);
+      const actorUserId = actor?.id ?? null;
 
       if (!actorUserId) {
         return status(401, {
@@ -340,7 +338,8 @@ export const verificationRoutes = new Elysia({ prefix: '/verification' })
   .get(
     '/kyc/status/:userId',
     async ({ params, request, status }) => {
-      const actorUserId = await resolveSessionUserId(request);
+      const actor = await getSessionUserFromRequest(request);
+      const actorUserId = actor?.id ?? null;
 
       if (!actorUserId) {
         return status(401, {
@@ -387,7 +386,8 @@ export const verificationRoutes = new Elysia({ prefix: '/verification' })
   .post(
     '/driver-background/start',
     async ({ body, request, status }) => {
-      const actorUserId = await resolveSessionUserId(request);
+      const actor = await getSessionUserFromRequest(request);
+      const actorUserId = actor?.id ?? null;
 
       if (!actorUserId) {
         return status(401, {
@@ -467,7 +467,8 @@ export const verificationRoutes = new Elysia({ prefix: '/verification' })
   .post(
     '/driver-license/manual',
     async ({ body, request, status }) => {
-      const actorUserId = await resolveSessionUserId(request);
+      const actor = await getSessionUserFromRequest(request);
+      const actorUserId = actor?.id ?? null;
 
       if (!actorUserId) {
         return status(401, {
@@ -534,7 +535,8 @@ export const verificationRoutes = new Elysia({ prefix: '/verification' })
   .post(
     '/mercadopago/start',
     async ({ body, request, status }) => {
-      const actorUserId = await resolveSessionUserId(request);
+      const actor = await getSessionUserFromRequest(request);
+      const actorUserId = actor?.id ?? null;
 
       if (!actorUserId) {
         return status(401, {
@@ -663,7 +665,8 @@ export const verificationRoutes = new Elysia({ prefix: '/verification' })
   .get(
     '/mercadopago/status/:attemptId',
     async ({ params, request, status }) => {
-      const actorUserId = await resolveSessionUserId(request);
+      const actor = await getSessionUserFromRequest(request);
+      const actorUserId = actor?.id ?? null;
 
       if (!actorUserId) {
         return status(401, {
@@ -694,7 +697,8 @@ export const verificationRoutes = new Elysia({ prefix: '/verification' })
   .post(
     '/kyc-waitlist',
     async ({ body, request, status }) => {
-      const actorUserId = await resolveSessionUserId(request);
+      const actor = await getSessionUserFromRequest(request);
+      const actorUserId = actor?.id ?? null;
 
       if (!actorUserId) {
         return status(401, {
@@ -756,7 +760,8 @@ export const verificationRoutes = new Elysia({ prefix: '/verification' })
   .get(
     '/can-drive/:userId',
     async ({ params, request, status }) => {
-      const actorUserId = await resolveSessionUserId(request);
+      const actor = await getSessionUserFromRequest(request);
+      const actorUserId = actor?.id ?? null;
 
       if (!actorUserId) {
         return status(401, {

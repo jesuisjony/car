@@ -8,6 +8,9 @@ import {
 
 import { env } from '../../config/env';
 import { sql } from '../../lib/db';
+import { TripDropoffAddressServiceError } from '../../lib/http-error';
+
+export { TripDropoffAddressServiceError } from '../../lib/http-error';
 
 type DestinationCityRow = {
   id: string;
@@ -19,17 +22,6 @@ type DestinationCityRow = {
 const ARGENTINA_CITY_MATCH_LOCALE = 'es-AR';
 
 export type DropoffAddressSearchResult = NominatimAddressResult;
-
-export class TripDropoffAddressServiceError extends Error {
-  constructor(
-    readonly statusCode: number,
-    readonly code: string,
-    message: string,
-  ) {
-    super(message);
-    this.name = 'TripDropoffAddressServiceError';
-  }
-}
 
 export function normalizeDropoffAddressQuery(value: string): string {
   return value.trim().replace(/\s+/g, ' ');

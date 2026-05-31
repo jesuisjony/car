@@ -8,7 +8,7 @@ import {
   type DriverDashboardResponse,
 } from '@car/shared';
 
-import { auth } from '../auth/better-auth';
+import { getSessionUserFromRequest, type SessionUser } from '../auth/session';
 import { driverPreferences, users } from '../../db/schema';
 import {
   resolveDemoAuthAccountByEmail,
@@ -30,25 +30,7 @@ import {
 } from './external-reputation.service';
 import { getApiBooleanFeatureFlag } from '../../lib/analytics';
 
-type SessionUser = {
-  id: string;
-  email: string | null;
-};
-
 const externalReputationImportAttempts = new Map<string, number>();
-
-async function resolveSessionUser(request: Request): Promise<SessionUser | null> {
-  const session = await auth.api.getSession({ headers: request.headers });
-
-  if (!session?.user.id) {
-    return null;
-  }
-
-  return {
-    id: session.user.id,
-    email: session.user.email ?? null,
-  };
-}
 
 function resolveDemoDriverProfile(email: string | null | undefined) {
   if (!email) {
@@ -248,7 +230,7 @@ async function buildDriverDashboard(sessionUser: SessionUser): Promise<DriverDas
 
 export const driverRoutes = new Elysia({ prefix: '/driver' })
   .get('/dashboard', async ({ request, status }) => {
-    const sessionUser = await resolveSessionUser(request);
+    const sessionUser = await getSessionUserFromRequest(request);
 
     if (!sessionUser) {
       return status(401, { message: 'Unauthorized' });
@@ -257,7 +239,7 @@ export const driverRoutes = new Elysia({ prefix: '/driver' })
     return await buildDriverDashboard(sessionUser);
   })
   .get('/external-reputation/:provider', async ({ params, request, status }) => {
-    const sessionUser = await resolveSessionUser(request);
+    const sessionUser = await getSessionUserFromRequest(request);
 
     if (!sessionUser) {
       return status(401, { message: 'Unauthorized' });
@@ -276,7 +258,7 @@ export const driverRoutes = new Elysia({ prefix: '/driver' })
     };
   })
   .post('/external-reputation/import', async ({ body, request, status }) => {
-    const sessionUser = await resolveSessionUser(request);
+    const sessionUser = await getSessionUserFromRequest(request);
 
     if (!sessionUser) {
       return status(401, { message: 'Unauthorized' });
@@ -321,7 +303,7 @@ export const driverRoutes = new Elysia({ prefix: '/driver' })
     }
   })
   .get('/stats', async ({ request, status }) => {
-    const sessionUser = await resolveSessionUser(request);
+    const sessionUser = await getSessionUserFromRequest(request);
 
     if (!sessionUser) {
       return status(401, { message: 'Unauthorized' });
@@ -331,7 +313,7 @@ export const driverRoutes = new Elysia({ prefix: '/driver' })
     return { stats: buildDriverStatsFromTrips(snapshot.completed) };
   })
   .get('/upcoming', async ({ request, status }) => {
-    const sessionUser = await resolveSessionUser(request);
+    const sessionUser = await getSessionUserFromRequest(request);
 
     if (!sessionUser) {
       return status(401, { message: 'Unauthorized' });
@@ -341,7 +323,7 @@ export const driverRoutes = new Elysia({ prefix: '/driver' })
     return { items, total: items.length };
   })
   .get('/completed', async ({ request, status }) => {
-    const sessionUser = await resolveSessionUser(request);
+    const sessionUser = await getSessionUserFromRequest(request);
 
     if (!sessionUser) {
       return status(401, { message: 'Unauthorized' });
