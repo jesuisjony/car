@@ -13,6 +13,9 @@ import {
 import { env } from '../../config/env';
 import { users } from '../../db/schema';
 import { db } from '../../lib/db';
+import { SupportServiceError } from '../../lib/http-error';
+
+export { SupportServiceError } from '../../lib/http-error';
 import type {
   ChatwootWebhookProcessingResult,
   OpenSupportConversationInput,
@@ -58,22 +61,6 @@ type ChatwootConversationCreateConfig = {
   apiAccessToken: string;
   inboxId: number;
 };
-
-export class SupportServiceError extends Error {
-  constructor(
-    public readonly statusCode: number,
-    public readonly code:
-      | 'SUPPORT_UNAUTHORIZED'
-      | 'SUPPORT_USER_NOT_FOUND'
-      | 'SUPPORT_UNAVAILABLE'
-      | 'SUPPORT_INVALID_WEBHOOK'
-      | 'SUPPORT_PROVIDER_ERROR',
-    message: string,
-  ) {
-    super(message);
-    this.name = 'SupportServiceError';
-  }
-}
 
 function getConversationConfig(): ChatwootConversationCreateConfig {
   if (

@@ -59,6 +59,7 @@ describe('payments routes', () => {
     await expect(response.json()).resolves.toEqual({
       message:
         'Mercado Pago checkout is deprecated. Use POST /payments/create for dLocal payments.',
+      code: 'PAYMENTS_CHECKOUT_DEPRECATED',
     });
   });
 });

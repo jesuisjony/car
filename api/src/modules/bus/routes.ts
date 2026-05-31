@@ -18,12 +18,12 @@ import {
   getApiAnalyticsContext,
   getApiBooleanFeatureFlag,
 } from '../../lib/analytics';
+import { env } from '../../config/env';
 import { normalizeSearchText } from '../trips/search-text';
 
 const SHORT_DATE_PATTERN = /^(\d{1,2})\/(\d{1,2})\/(\d{2}|\d{4})$/;
 const ISO_DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
 const ARGENTINA_TIME_ZONE = 'America/Argentina/Buenos_Aires';
-const P10_SITE_URL = process.env.P10_SITE_URL ?? 'https://www.plataforma10.com.ar';
 
 const liveBusTripCache = new Map<string, BusTripSummary>();
 
@@ -104,7 +104,7 @@ function getSearchDate(value: string | undefined): string {
 }
 
 function getBusTicketsProviderMode(): BusTicketsProviderMode {
-  return process.env.BUS_TICKETS_PROVIDER === 'p10' ? 'p10' : 'demo';
+  return env.BUS_TICKETS_PROVIDER;
 }
 
 function getProviderCapabilities(provider: BusTicketsProviderMode): BusBookingProviderCapabilities {
@@ -305,7 +305,7 @@ function getP10HandoffUrl(tripId: string): string | null {
     return null;
   }
 
-  const url = new URL('/servicios/Taquilla', P10_SITE_URL);
+  const url = new URL('/servicios/Taquilla', env.P10_SITE_URL);
   url.searchParams.set('claveSolicitud', requestKey);
   url.searchParams.set('indiceServicio', serviceIndex);
   url.searchParams.set('cantidadPasajeros', '1');
@@ -401,9 +401,9 @@ export const busRoutes = new Elysia({ prefix: '/bus' })
         }
 
         const client = createP10Client({
-          baseUrl: process.env.P10_BASE_URL,
-          siteUrl: P10_SITE_URL,
-          clientId: process.env.P10_CLIENT_ID,
+          baseUrl: env.P10_BASE_URL,
+          siteUrl: env.P10_SITE_URL,
+          clientId: env.P10_CLIENT_ID,
         });
         const result = await client
           .searchTrips({
@@ -528,9 +528,9 @@ export const busRoutes = new Elysia({ prefix: '/bus' })
         }
 
         const client = createP10Client({
-          baseUrl: process.env.P10_BASE_URL,
-          siteUrl: P10_SITE_URL,
-          clientId: process.env.P10_CLIENT_ID,
+          baseUrl: env.P10_BASE_URL,
+          siteUrl: env.P10_SITE_URL,
+          clientId: env.P10_CLIENT_ID,
         });
         const result = await client
           .searchTrips({
@@ -738,9 +738,9 @@ export const busRoutes = new Elysia({ prefix: '/bus' })
 
     if (getBusTicketsProviderMode() === 'p10') {
       const client = createP10Client({
-        baseUrl: process.env.P10_BASE_URL,
-        siteUrl: P10_SITE_URL,
-        clientId: process.env.P10_CLIENT_ID,
+        baseUrl: env.P10_BASE_URL,
+        siteUrl: env.P10_SITE_URL,
+        clientId: env.P10_CLIENT_ID,
       });
 
       try {

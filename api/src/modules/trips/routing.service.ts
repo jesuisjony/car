@@ -26,17 +26,9 @@ export type RouteMetrics = {
   provider: 'google_routes' | 'osrm';
 };
 
-export class TripRoutingServiceError extends Error {
-  constructor(
-    readonly statusCode: number,
-    readonly code: string,
-    message: string,
-  ) {
-    super(message);
-    this.name = 'TripRoutingServiceError';
-  }
-}
+import { TripRoutingServiceError } from '../../lib/http-error';
 
+export { TripRoutingServiceError } from '../../lib/http-error';
 function buildOsrmRoutingClient(): OsrmRoutingClient {
   if (!env.ROUTING_BASE_URL) {
     throw new TripRoutingServiceError(

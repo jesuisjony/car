@@ -31,7 +31,7 @@ function resolvePhoneOtpBackend(): PhoneOtpBackend {
     return raw;
   }
 
-  if (!process.env.PHONE_OTP_BACKEND && env.NODE_ENV === 'development') {
+  if (!env.PHONE_OTP_BACKEND_CONFIGURED && env.NODE_ENV === 'development') {
     return 'console';
   }
 

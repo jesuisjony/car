@@ -5,7 +5,7 @@ import { verifyMercadoPagoWebhookSignature } from '@car/integrations';
 import { env } from '../../config/env';
 import { demoPaymentMethods } from '../../fixtures/demo-data';
 import { captureApiEvent } from '../../lib/analytics';
-import { auth } from '../auth/better-auth';
+import { getSessionUserFromRequest } from '../auth/session';
 import {
   calculateDriverBalanceAmount,
   getDriverDashboardSnapshot,
@@ -18,36 +18,16 @@ import {
   listPaymentHistory,
   releaseDriverPayout,
 } from './payment.service';
-import { createPaymentSchema, createPayoutSchema, PaymentServiceError } from './payment.types';
-
-async function resolveSessionUserId(request: Request): Promise<string | null> {
-  const session = await auth.api.getSession({ headers: request.headers });
-  return session?.user.id ?? null;
-}
-
-function toHttpError(
-  status: (code: number, response: unknown) => unknown,
-  error: unknown,
-): unknown {
-  if (error instanceof PaymentServiceError) {
-    return status(error.statusCode, {
-      message: error.message,
-      code: error.code,
-    });
-  }
-
-  throw error;
-}
+import { createPaymentSchema, createPayoutSchema } from './payment.types';
 
 export const paymentsRoutes = new Elysia({ prefix: '/payments' })
   .get('/wallet', async ({ request, status }) => {
-    const actorUserId = await resolveSessionUserId(request);
-
-    if (!actorUserId) {
-      return status(401, { message: 'Unauthorized' });
+    const user = await getSessionUserFromRequest(request);
+    if (!user) {
+      return status(401, { message: 'Unauthorized', code: 'UNAUTHORIZED' });
     }
 
-    const completedTrips = (await getDriverDashboardSnapshot(actorUserId)).completed;
+    const completedTrips = (await getDriverDashboardSnapshot(user.id)).completed;
     const balance = calculateDriverBalanceAmount(completedTrips);
 
     return {
@@ -66,95 +46,68 @@ export const paymentsRoutes = new Elysia({ prefix: '/payments' })
     };
   })
   .get('/methods', async ({ request, status }) => {
-    const actorUserId = await resolveSessionUserId(request);
-
-    if (!actorUserId) {
-      return status(401, { message: 'Unauthorized' });
+    const user = await getSessionUserFromRequest(request);
+    if (!user) {
+      return status(401, { message: 'Unauthorized', code: 'UNAUTHORIZED' });
     }
 
     return { items: demoPaymentMethods, total: demoPaymentMethods.length };
   })
   .post('/create', async ({ body, request, status }) => {
-    const actorUserId = await resolveSessionUserId(request);
-
-    if (!actorUserId) {
-      return status(401, { message: 'Unauthorized' });
+    const user = await getSessionUserFromRequest(request);
+    if (!user) {
+      return status(401, { message: 'Unauthorized', code: 'UNAUTHORIZED' });
     }
 
-    try {
-      return await createTripReservationPayment(actorUserId, createPaymentSchema.parse(body));
-    } catch (error) {
-      return toHttpError(status, error);
-    }
+    return createTripReservationPayment(user.id, createPaymentSchema.parse(body));
   })
   .get('/history', async ({ query, request, status }) => {
-    const actorUserId = await resolveSessionUserId(request);
-
-    if (!actorUserId) {
-      return status(401, { message: 'Unauthorized' });
+    const user = await getSessionUserFromRequest(request);
+    if (!user) {
+      return status(401, { message: 'Unauthorized', code: 'UNAUTHORIZED' });
     }
 
     const limit = Math.min(Math.max(Number(query.limit ?? 25), 1), 100);
-    return { items: await listPaymentHistory(actorUserId, limit) };
+    return { items: await listPaymentHistory(user.id, limit) };
   })
   .get('/:id', async ({ params, request, status }) => {
-    const actorUserId = await resolveSessionUserId(request);
-
-    if (!actorUserId) {
-      return status(401, { message: 'Unauthorized' });
+    const user = await getSessionUserFromRequest(request);
+    if (!user) {
+      return status(401, { message: 'Unauthorized', code: 'UNAUTHORIZED' });
     }
 
-    try {
-      return await getPaymentDetail(actorUserId, params.id);
-    } catch (error) {
-      return toHttpError(status, error);
-    }
+    return getPaymentDetail(user.id, params.id);
   })
   .get('/:id/status', async ({ params, request, status }) => {
-    const actorUserId = await resolveSessionUserId(request);
-
-    if (!actorUserId) {
-      return status(401, { message: 'Unauthorized' });
+    const user = await getSessionUserFromRequest(request);
+    if (!user) {
+      return status(401, { message: 'Unauthorized', code: 'UNAUTHORIZED' });
     }
 
-    try {
-      const payment = await getPaymentDetail(actorUserId, params.id);
-      return {
-        id: payment.id,
-        status: payment.status,
-        escrowStatus: payment.escrowStatus,
-        providerStatus: payment.providerStatus,
-        providerStatusCode: payment.providerStatusCode,
-      };
-    } catch (error) {
-      return toHttpError(status, error);
-    }
+    const payment = await getPaymentDetail(user.id, params.id);
+    return {
+      id: payment.id,
+      status: payment.status,
+      escrowStatus: payment.escrowStatus,
+      providerStatus: payment.providerStatus,
+      providerStatusCode: payment.providerStatusCode,
+    };
   })
   .post('/internal/payouts', async ({ body, request, status }) => {
-    const actorUserId = await resolveSessionUserId(request);
-
-    if (!actorUserId) {
-      return status(401, { message: 'Unauthorized' });
+    const user = await getSessionUserFromRequest(request);
+    if (!user) {
+      return status(401, { message: 'Unauthorized', code: 'UNAUTHORIZED' });
     }
 
-    try {
-      return await createDriverPayout(actorUserId, createPayoutSchema.parse(body));
-    } catch (error) {
-      return toHttpError(status, error);
-    }
+    return createDriverPayout(user.id, createPayoutSchema.parse(body));
   })
   .post('/internal/payouts/:id/release', async ({ params, request, status }) => {
-    const actorUserId = await resolveSessionUserId(request);
-
-    if (!actorUserId) {
-      return status(401, { message: 'Unauthorized' });
+    const user = await getSessionUserFromRequest(request);
+    if (!user) {
+      return status(401, { message: 'Unauthorized', code: 'UNAUTHORIZED' });
     }
 
-    try {
-      return await releaseDriverPayout(actorUserId, params.id);
-    } catch (error) {
-      return toHttpError(status, error);
-    }
+    return releaseDriverPayout(user.id, params.id);
   })
   .post(
     '/checkout',
@@ -162,6 +115,7 @@ export const paymentsRoutes = new Elysia({ prefix: '/payments' })
       return status(410, {
         message:
           'Mercado Pago checkout is deprecated. Use POST /payments/create for dLocal payments.',
+        code: 'PAYMENTS_CHECKOUT_DEPRECATED',
       });
     },
     {

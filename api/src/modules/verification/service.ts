@@ -55,6 +55,10 @@ import {
 
 import { env } from '../../config/env';
 import { db } from '../../lib/db';
+import { DiditCapacityExceededError, MercadoPagoConfigError } from '../../lib/http-error';
+
+export { DiditCapacityExceededError, MercadoPagoConfigError } from '../../lib/http-error';
+import { encryptedPiiUpdate, encryptPii, hashPii } from '../../lib/pii';
 import {
   driverDocuments,
   kycWaitlistEntries,
@@ -389,20 +393,6 @@ function requireInsertedRow<T>(rows: T[], entityName: string): T {
   }
 
   return row;
-}
-
-export class DiditCapacityExceededError extends Error {
-  constructor(public readonly quota: number) {
-    super('Didit monthly verification capacity is full');
-    this.name = 'DiditCapacityExceededError';
-  }
-}
-
-export class MercadoPagoConfigError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = 'MercadoPagoConfigError';
-  }
 }
 
 function buildMercadoPagoOAuthConfig() {
@@ -1195,7 +1185,9 @@ async function upsertDriverDocumentFromDidit(input: {
   const payload = {
     status: input.status,
     issuingCountry: extracted.issuingCountry ?? 'AR',
-    licenseNumber: extracted.licenseNumber,
+    licenseNumber: null,
+    licenseNumberEncrypted: encryptPii(extracted.licenseNumber),
+    licenseNumberHash: hashPii(extracted.licenseNumber),
     licenseCategory: extracted.licenseCategory,
     expiresAt: extracted.expiresAt ? new Date(extracted.expiresAt) : null,
     providerPayload:
@@ -1334,7 +1326,9 @@ export async function submitManualDriverLicense(input: ManualDriverLicenseSubmis
       documentType: 'argentina_driver_license',
       status: manualStatus,
       issuingCountry: validation.normalizedCountry,
-      licenseNumber: payload.licenseNumber,
+      licenseNumber: null,
+      licenseNumberEncrypted: encryptPii(payload.licenseNumber),
+      licenseNumberHash: hashPii(payload.licenseNumber),
       licenseCategory: payload.licenseCategory,
       expiresAt: payload.expiresAt ? new Date(payload.expiresAt) : null,
       frontEvidenceUrl: payload.frontEvidenceUrl,
@@ -1358,11 +1352,11 @@ export async function submitManualDriverLicense(input: ManualDriverLicenseSubmis
       declaredHasArgentineLicense: true,
       countryCode: validation.normalizedCountry,
       driverLicenseIssuerCountry: validation.normalizedCountry,
-      driverLicenseNumber: payload.licenseNumber,
       driverLicenseCategory: payload.licenseCategory ?? null,
       driverLicenseExpiresAt: payload.expiresAt ? new Date(payload.expiresAt) : null,
       driverLicenseVerifiedAt: manualStatus === 'approved' ? new Date() : null,
       updatedAt: new Date(),
+      ...encryptedPiiUpdate({ driverLicenseNumber: payload.licenseNumber }),
     })
     .where(eq(users.id, payload.userId));
 
@@ -1616,15 +1610,9 @@ export async function processDiditWebhook(
       ? 'dni_verified'
       : localStatus;
 
-  const updates: {
+  const updates: Partial<typeof users.$inferInsert> & {
     verificationStatus: LocalKycStatus;
     verificationLevel: VerificationLevel;
-    countryCode?: string;
-    driverLicenseIssuerCountry?: string | null;
-    driverLicenseNumber?: string | null;
-    driverLicenseCategory?: string | null;
-    driverLicenseExpiresAt?: Date | null;
-    driverLicenseVerifiedAt?: Date | null;
     updatedAt: Date;
   } = {
     verificationStatus: legacyStatus,
@@ -1640,10 +1628,10 @@ export async function processDiditWebhook(
     if (isArgentineDriverLicenseDecision(resolvedDecision)) {
       updates.countryCode = 'AR';
       updates.driverLicenseIssuerCountry = 'AR';
-      updates.driverLicenseNumber = extracted.licenseNumber;
       updates.driverLicenseCategory = extracted.licenseCategory;
       updates.driverLicenseExpiresAt = extracted.expiresAt ? new Date(extracted.expiresAt) : null;
       updates.driverLicenseVerifiedAt = new Date();
+      Object.assign(updates, encryptedPiiUpdate({ driverLicenseNumber: extracted.licenseNumber }));
     }
   }
 

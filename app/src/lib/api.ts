@@ -1,5 +1,7 @@
 import Constants from 'expo-constants';
 
+import { parseApiErrorResponse } from '@car/shared';
+
 import {
   captureAnalyticsEvent,
   captureAnalyticsException,
@@ -20,18 +22,24 @@ const API_BASE_URL = resolveApiBaseUrl();
 export class ApiRequestError extends Error {
   readonly statusCode: number;
   readonly code: string | null;
+  readonly requestId: string | null;
+  readonly issues: unknown;
   readonly details: Record<string, unknown> | null;
 
   constructor(input: {
     message: string;
     statusCode: number;
     code?: string | null;
+    requestId?: string | null;
+    issues?: unknown;
     details?: Record<string, unknown> | null;
   }) {
     super(input.message);
     this.name = 'ApiRequestError';
     this.statusCode = input.statusCode;
     this.code = input.code ?? null;
+    this.requestId = input.requestId ?? null;
+    this.issues = input.issues;
     this.details = input.details ?? null;
   }
 }
@@ -71,23 +79,36 @@ export async function apiRequest<T>(path: string, init?: RequestInit): Promise<T
     if (!response.ok) {
       let message = `Request failed with status ${response.status}`;
       let code: string | null = null;
+      let requestId: string | null = response.headers.get('x-request-id');
+      let issues: unknown;
       let details: Record<string, unknown> | null = null;
 
       try {
-        const payload = (await response.json()) as {
-          message?: unknown;
-          error?: unknown;
-          code?: unknown;
-        };
-        details = { ...payload };
-        const responseMessage = payload.message ?? payload.error;
+        const payload = (await response.json()) as unknown;
+        const parsed = parseApiErrorResponse(payload);
 
-        if (typeof responseMessage === 'string' && responseMessage.trim().length > 0) {
-          message = responseMessage;
-        }
+        if (parsed) {
+          message = parsed.message;
+          code = parsed.code;
+          requestId = parsed.requestId ?? requestId;
+          issues = parsed.issues;
+          details = { ...parsed };
+        } else if (payload && typeof payload === 'object') {
+          details = payload as Record<string, unknown>;
+          const responseMessage =
+            'message' in details && typeof details.message === 'string'
+              ? details.message
+              : 'error' in details && typeof details.error === 'string'
+                ? details.error
+                : null;
 
-        if (typeof payload.code === 'string' && payload.code.trim().length > 0) {
-          code = payload.code;
+          if (responseMessage && responseMessage.trim().length > 0) {
+            message = responseMessage;
+          }
+
+          if ('code' in details && typeof details.code === 'string') {
+            code = details.code;
+          }
         }
       } catch {
         try {
@@ -105,12 +126,16 @@ export async function apiRequest<T>(path: string, init?: RequestInit): Promise<T
         path,
         method,
         statusCode: response.status,
+        code: code ?? undefined,
+        requestId: requestId ?? undefined,
       });
 
       throw new ApiRequestError({
         message,
         statusCode: response.status,
         code,
+        requestId,
+        issues,
         details,
       });
     }

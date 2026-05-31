@@ -6,6 +6,7 @@ import { z } from 'zod';
 
 const currentDir = dirname(fileURLToPath(import.meta.url));
 const INSECURE_CHAT_KEY_PLACEHOLDER = 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=';
+const INSECURE_PII_KEY_PLACEHOLDER = 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=';
 
 export function hasInsecureChatKeyPlaceholder(rawValue: string): boolean {
   try {
@@ -19,6 +20,10 @@ export function hasInsecureChatKeyPlaceholder(rawValue: string): boolean {
   } catch {
     return false;
   }
+}
+
+export function hasInsecurePiiKeyPlaceholder(rawValue: string): boolean {
+  return rawValue === INSECURE_PII_KEY_PLACEHOLDER || hasInsecureChatKeyPlaceholder(rawValue);
 }
 
 function stripWrappingQuotes(value: string): string {
@@ -71,6 +76,24 @@ const rawEnv = Object.fromEntries(
   Object.entries(process.env).map(([k, v]) => [k, v === '' ? undefined : v]),
 );
 
+const envBoolean = z.preprocess((value) => {
+  if (typeof value !== 'string') {
+    return value;
+  }
+
+  const normalized = value.trim().toLowerCase();
+
+  if (['true', '1', 'yes', 'on'].includes(normalized)) {
+    return true;
+  }
+
+  if (['false', '0', 'no', 'off'].includes(normalized)) {
+    return false;
+  }
+
+  return value;
+}, z.boolean());
+
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().optional(),
@@ -78,7 +101,7 @@ const envSchema = z.object({
   API_HOST: z.string().default('0.0.0.0'),
   RENDER_EXTERNAL_URL: z.string().url().optional(),
   CORS_ORIGIN: z.string().default('http://localhost:8083,http://localhost:5173'),
-  ADMIN_ENABLED: z.coerce.boolean().default(false),
+  ADMIN_ENABLED: envBoolean.default(false),
   ADMIN_BASE_URL: z.string().url().optional(),
   ADMIN_ROOT_PATH: z.string().default('/admin'),
   ADMIN_ALLOWED_ROLES: z.string().default('superadmin,admin,moderator'),
@@ -88,7 +111,7 @@ const envSchema = z.object({
   BETTER_AUTH_TRUSTED_ORIGINS: z
     .string()
     .default('http://localhost:8083,http://localhost:5173,http://localhost:19006'),
-  BETTER_AUTH_SECURE_COOKIES: z.coerce.boolean().optional(),
+  BETTER_AUTH_SECURE_COOKIES: envBoolean.optional(),
   BETTER_AUTH_COOKIE_DOMAIN: z.string().optional(),
   EXPO_PUBLIC_APP_SCHEME: z.string().default('car'),
   DATABASE_URL: z.string().min(1),
@@ -98,6 +121,10 @@ const envSchema = z.object({
   CHAT_MASTER_KEYS_JSON: z.string().optional(),
   CHAT_MASTER_KEY: z.string().optional(),
   CHAT_ACTIVE_KEY_VERSION: z.coerce.number().int().positive().default(1),
+  PII_ENCRYPTION_KEYS_JSON: z.string().optional(),
+  PII_ENCRYPTION_KEY: z.string().optional(),
+  PII_ACTIVE_KEY_VERSION: z.coerce.number().int().positive().default(1),
+  PII_HASH_KEY: z.string().optional(),
   CHAT_RETENTION_DAYS: z.coerce.number().int().min(1).default(90),
   CHAT_STORAGE_BUCKET: z.string().optional(),
   CHAT_STORAGE_PUBLIC_BASE_URL: z.string().url().optional(),
@@ -105,9 +132,9 @@ const envSchema = z.object({
   POSTHOG_KEY: z.string().optional(),
   POSTHOG_HOST: z.string().url().default('https://us.i.posthog.com'),
   POSTHOG_ENVIRONMENT: z.enum(['development', 'production']).optional(),
-  POSTHOG_DEBUG: z.coerce.boolean().default(false),
-  POSTHOG_DISABLED: z.coerce.boolean().default(false),
-  POSTHOG_ENABLE_EXCEPTION_AUTOCAPTURE: z.coerce.boolean().default(true),
+  POSTHOG_DEBUG: envBoolean.default(false),
+  POSTHOG_DISABLED: envBoolean.default(false),
+  POSTHOG_ENABLE_EXCEPTION_AUTOCAPTURE: envBoolean.default(true),
   POSTHOG_PERSONAL_API_KEY: z.string().optional(),
   NOTIFICATIONS_CONFIG_PATH: z.string().optional(),
   NOTIFICATION_RATE_LIMIT_WINDOW_SECONDS: z.coerce.number().int().min(1).default(120),
@@ -123,7 +150,7 @@ const envSchema = z.object({
   EVOLUTION_API_BASE_URL: z.string().url().default('http://localhost:8085'),
   EVOLUTION_API_KEY: z.string().optional(),
   EVOLUTION_INSTANCE_NAME: z.string().min(1).default('car-waitlist'),
-  EVOLUTION_SEND_ENABLED: z.coerce.boolean().default(false),
+  EVOLUTION_SEND_ENABLED: envBoolean.default(false),
   WAITLIST_WELCOME_MESSAGE: z
     .string()
     .default(
@@ -210,7 +237,7 @@ const envSchema = z.object({
   ROUTING_REQUEST_TIMEOUT_MS: z.coerce.number().int().min(250).max(30000).default(5000),
   API_NINJAS_API_KEY: z.string().optional(),
   API_NINJAS_BASE_URL: z.string().url().default('https://api.api-ninjas.com/v1'),
-  ENABLE_DEMO_TRIP_OFFERS: z.coerce.boolean().optional(),
+  ENABLE_DEMO_TRIP_OFFERS: envBoolean.optional(),
   CARPOOLEAR_API_BASE_URL: z.string().url().default('https://carpoolear.com.ar/api'),
   CARPOOLEAR_API_TOKEN: z.string().optional(),
   EXTERNAL_REPUTATION_IMPORT_COOLDOWN_SECONDS: z.coerce.number().int().min(0).max(3600).default(60),
@@ -228,6 +255,10 @@ const envSchema = z.object({
   DIDIT_API_BASE_URL: z.string().url().default('https://verification.didit.me/v3'),
   DIDIT_CALLBACK_URL: z.string().url().default('http://localhost:8083/verification/complete'),
   DIDIT_MONTHLY_FREE_QUOTA: z.coerce.number().int().min(0).default(100),
+  BUS_TICKETS_PROVIDER: z.enum(['demo', 'p10']).default('demo'),
+  P10_SITE_URL: z.string().url().default('https://www.plataforma10.com.ar'),
+  P10_BASE_URL: z.string().url().optional(),
+  P10_CLIENT_ID: z.string().optional(),
 });
 
 const parsedEnv = envSchema.parse(rawEnv);
@@ -240,12 +271,32 @@ const resolvedChatMasterKeysJson =
       })
     : '{"1":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="}');
 
+const resolvedPiiEncryptionKeysJson =
+  parsedEnv.PII_ENCRYPTION_KEYS_JSON ??
+  (parsedEnv.PII_ENCRYPTION_KEY
+    ? JSON.stringify({
+        [String(parsedEnv.PII_ACTIVE_KEY_VERSION)]: parsedEnv.PII_ENCRYPTION_KEY,
+      })
+    : '{"1":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="}');
+
+const resolvedPiiHashKey = parsedEnv.PII_HASH_KEY ?? INSECURE_PII_KEY_PLACEHOLDER;
+
 if (
   parsedEnv.NODE_ENV === 'production' &&
   hasInsecureChatKeyPlaceholder(resolvedChatMasterKeysJson)
 ) {
   throw new Error(
     'CHAT_MASTER_KEYS_JSON contains the insecure default placeholder key. Set unique 32-byte base64 keys before starting production.',
+  );
+}
+
+if (
+  parsedEnv.NODE_ENV === 'production' &&
+  (hasInsecurePiiKeyPlaceholder(resolvedPiiEncryptionKeysJson) ||
+    hasInsecurePiiKeyPlaceholder(resolvedPiiHashKey))
+) {
+  throw new Error(
+    'PII encryption/hash keys contain insecure defaults. Set PII_ENCRYPTION_KEYS_JSON and PII_HASH_KEY before starting production.',
   );
 }
 
@@ -256,7 +307,10 @@ export const env = {
   BETTER_AUTH_URL:
     parsedEnv.BETTER_AUTH_URL ?? parsedEnv.RENDER_EXTERNAL_URL ?? 'http://localhost:3007',
   CHAT_MASTER_KEYS_JSON: resolvedChatMasterKeysJson,
+  PII_ENCRYPTION_KEYS_JSON: resolvedPiiEncryptionKeysJson,
+  PII_HASH_KEY: resolvedPiiHashKey,
   POSTHOG_ENVIRONMENT:
     parsedEnv.POSTHOG_ENVIRONMENT ??
     (parsedEnv.NODE_ENV === 'production' ? 'production' : 'development'),
+  PHONE_OTP_BACKEND_CONFIGURED: Boolean(rawEnv.PHONE_OTP_BACKEND),
 };

@@ -18,33 +18,9 @@ import {
   users,
 } from '../../db/schema';
 import { db } from '../../lib/db';
-import { auth } from '../auth/better-auth';
+import { getSessionUserFromRequest, type SessionUser } from '../auth/session';
 import { getLatestUserReviews, getUserRatingSummary } from '../trips/reviews.service';
 import { getExternalDriverTripCount } from '../driver/external-reputation.service';
-
-type SessionUser = {
-  id: string;
-  email: string | null;
-  emailVerified: boolean;
-  phoneNumber: string | null;
-  phoneNumberVerified: boolean;
-};
-
-async function resolveSessionUser(request: Request): Promise<SessionUser | null> {
-  const session = await auth.api.getSession({ headers: request.headers });
-
-  if (!session?.user?.id) {
-    return null;
-  }
-
-  return {
-    id: session.user.id,
-    email: session.user.email ?? null,
-    emailVerified: Boolean(session.user.emailVerified),
-    phoneNumber: session.user.phoneNumber ?? null,
-    phoneNumberVerified: Boolean(session.user.phoneNumberVerified),
-  };
-}
 
 const usersById = new Map(demoUsers.map((u) => [u.id, u]));
 const driverPreferencesByUserId = new Map(demoDriverPreferences);
@@ -530,7 +506,7 @@ async function buildUserProfileDetails(
 
 export const usersRoutes = new Elysia({ prefix: '/users' })
   .get('/me', async ({ request, status }) => {
-    const sessionUser = await resolveSessionUser(request);
+    const sessionUser = await getSessionUserFromRequest(request);
 
     if (!sessionUser) {
       return status(401, { message: 'Unauthorized' });
@@ -560,7 +536,7 @@ export const usersRoutes = new Elysia({ prefix: '/users' })
   .patch(
     '/me/driver-preferences',
     async ({ body, request, status }) => {
-      const sessionUser = await resolveSessionUser(request);
+      const sessionUser = await getSessionUserFromRequest(request);
 
       if (!sessionUser) {
         return status(401, { message: 'Unauthorized' });

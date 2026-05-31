@@ -9,6 +9,7 @@ import {
   mapDlocalPayoutStatus,
   redactPaymentPayload,
 } from '../../src/modules/payments/payment.utils';
+import { createPayoutSchema } from '../../src/modules/payments/payment.types';
 
 describe('payment utilities', () => {
   it('converts cents and dLocal decimal amounts consistently', () => {
@@ -61,5 +62,33 @@ describe('payment utilities', () => {
       card: { number: '[REDACTED]', cvv: '[REDACTED]', last4: '1111' },
       beneficiary: { document: '[REDACTED]' },
     });
+  });
+
+  it('validates Argentina dLocal payout beneficiary structure', () => {
+    expect(() =>
+      createPayoutSchema.parse({
+        paymentId: '11111111-2222-3333-8444-555555555555',
+        paymentMethodId: 'BANK_TRANSFER',
+        beneficiary: {
+          first_name: 'Juana',
+          last_name: 'Azurduy',
+          document: { type: 'DNI', id: '12345678' },
+          bank_account: { cbu: '1234567890123456789012' },
+        },
+      }),
+    ).not.toThrow();
+
+    expect(() =>
+      createPayoutSchema.parse({
+        paymentId: '11111111-2222-3333-8444-555555555555',
+        paymentMethodId: 'BANK_TRANSFER',
+        beneficiary: {
+          first_name: 'Juana',
+          last_name: 'Azurduy',
+          document: { id: '12345678' },
+          bank_account: {},
+        },
+      }),
+    ).toThrowError();
   });
 });

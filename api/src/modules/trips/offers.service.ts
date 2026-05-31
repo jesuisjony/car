@@ -11,7 +11,8 @@ import {
 import { captureApiEvent, captureApiException, getApiAnalyticsContext } from '../../lib/analytics';
 import { env } from '../../config/env';
 import { db, sql } from '../../lib/db';
-import { auth } from '../auth/better-auth';
+import { TripOfferPublishError } from '../../lib/http-error';
+import { getSessionUserFromRequest } from '../auth/session';
 import { normalizeSearchText } from './search-text';
 import { computeCanDrive } from '../verification/service';
 import { decodePolyline, encodePolyline, routeGeometryFromPolyline } from './route-geometry';
@@ -39,6 +40,10 @@ const DEMO_COORDINATION_WHATSAPP_PHONE = '5493410000000';
 
 function shouldIncludeDemoTripOffers(): boolean {
   return env.ENABLE_DEMO_TRIP_OFFERS;
+}
+
+function shouldSkipPersistedTripLookup(): boolean {
+  return env.NODE_ENV === 'test' && process.env.RUN_DB_TESTS !== '1';
 }
 
 function getRouteCacheKey(originCity: string, destinationCity: string): string {
@@ -219,20 +224,13 @@ type PublishGeometry = {
   source: 'explicit' | 'city';
 };
 
-class TripOfferPublishError extends Error {
-  constructor(
-    readonly statusCode: 400,
-    readonly code: 'TRIP_COORDINATES_REQUIRED',
-    message: string,
-  ) {
-    super(message);
-    this.name = 'TripOfferPublishError';
-  }
-}
-
 async function resolveSessionUser(request: Request): Promise<SessionUser | null> {
-  const session = await auth.api.getSession({ headers: request.headers });
-  return session?.user ?? null;
+  const user = await getSessionUserFromRequest(request);
+  if (!user) {
+    return null;
+  }
+
+  return user;
 }
 
 function getInitials(name: string): string {
@@ -319,11 +317,7 @@ function hasExplicitPublishCoordinates(input: TripPublishInput): boolean {
   const providedCount = coordinateValues.filter((value) => value != null).length;
 
   if (providedCount > 0 && providedCount < coordinateValues.length) {
-    throw new TripOfferPublishError(
-      400,
-      'TRIP_COORDINATES_REQUIRED',
-      'Origin and destination coordinates must be provided together',
-    );
+    throw new TripOfferPublishError('Origin and destination coordinates must be provided together');
   }
 
   return (
@@ -391,8 +385,6 @@ async function resolvePublishGeometry(payload: TripPublishInput): Promise<Publis
 
   if (!originCoords || !destinationCoords) {
     throw new TripOfferPublishError(
-      400,
-      'TRIP_COORDINATES_REQUIRED',
       'Publish trips with explicit origin and destination coordinates, or use supported city names',
     );
   }
@@ -571,7 +563,8 @@ async function listPersistedTripOffers(input: {
     FROM trips t
     LEFT JOIN users u ON u.id = t.driver_user_id
     LEFT JOIN driver_preferences dp ON dp.user_id = t.driver_user_id
-    WHERE (${originFilter}::text IS NULL OR lower(t.pickup_point_name) LIKE ${originFilter})
+    WHERE t.deleted_at IS NULL
+      AND (${originFilter}::text IS NULL OR lower(t.pickup_point_name) LIKE ${originFilter})
       AND (${destinationFilter}::text IS NULL OR lower(t.dropoff_point_name) LIKE ${destinationFilter})
       AND t.status IN ('published', 'full')
       AND t.available_seats > 0
@@ -614,6 +607,7 @@ async function getPersistedTripOffer(id: string): Promise<TripOfferItem | null> 
     LEFT JOIN users u ON u.id = t.driver_user_id
     LEFT JOIN driver_preferences dp ON dp.user_id = t.driver_user_id
     WHERE t.id = ${id}::uuid
+      AND t.deleted_at IS NULL
     LIMIT 1
   `;
 
@@ -733,10 +727,12 @@ export async function listTripOfferItems(query: {
 }): Promise<{ items: TripOfferItem[]; total: number }> {
   let items: TripOfferItem[];
   try {
-    const persistedItems = await listPersistedTripOffers({
-      origin: query.origin,
-      destination: query.destination,
-    });
+    const persistedItems = shouldSkipPersistedTripLookup()
+      ? []
+      : await listPersistedTripOffers({
+          origin: query.origin,
+          destination: query.destination,
+        });
     items = shouldIncludeDemoTripOffers()
       ? appendDemoTrips({
           persistedItems,
@@ -777,7 +773,7 @@ export async function getTripOfferDetail(tripId: string): Promise<TripOfferItem 
   let trip: TripOfferItem | undefined | null;
 
   try {
-    trip = await getPersistedTripOffer(tripId);
+    trip = shouldSkipPersistedTripLookup() ? null : await getPersistedTripOffer(tripId);
   } catch {
     trip = null;
   }
@@ -829,6 +825,10 @@ export async function listNearbyTripOfferItems(input: {
   };
 
   try {
+    if (shouldSkipPersistedTripLookup()) {
+      return buildDemoFallbackPayload();
+    }
+
     const tripRows = await sql<
       Array<{
         id: string;
@@ -880,7 +880,8 @@ export async function listNearbyTripOfferItems(input: {
       FROM trips t
       LEFT JOIN users u ON u.id = t.driver_user_id
       LEFT JOIN driver_preferences dp ON dp.user_id = t.driver_user_id
-      WHERE ST_DWithin(
+      WHERE t.deleted_at IS NULL
+        AND ST_DWithin(
         t.pickup_point_geom,
         ST_SetSRID(ST_MakePoint(${input.longitude}, ${input.latitude}), 4326)::geography,
         ${input.radiusMeters}
@@ -988,31 +989,30 @@ export async function publishTripOffer(input: {
     };
   }
 
-  const payload = tripPublishSchema.parse(input.body) as TripPublishInput;
+  const parsedPayload = tripPublishSchema.safeParse(input.body);
+
+  if (!parsedPayload.success) {
+    return {
+      statusCode: 400,
+      payload: {
+        message: 'Invalid trip publish payload',
+        code: 'VALIDATION_ERROR',
+        issues: parsedPayload.error.flatten(),
+      },
+    };
+  }
+
+  const payload = parsedPayload.data as TripPublishInput;
   const coordinationPhone = resolveTripCoordinationPhone();
   const driverDisplay = resolveDriverDisplay(actorUser);
   const departureAt = new Date(payload.departureAt);
-  let geometry: PublishGeometry;
-  let publishRoute: PublishRoute;
-
-  try {
-    geometry = await resolvePublishGeometry(payload);
-    publishRoute = await resolvePublishRoute({
-      originCity: payload.originCity,
-      destinationCity: payload.destinationCity,
-      geometry,
-      departureAt,
-    });
-  } catch (error) {
-    if (error instanceof TripOfferPublishError) {
-      return {
-        statusCode: error.statusCode,
-        payload: { message: error.message, code: error.code },
-      };
-    }
-
-    throw error;
-  }
+  const geometry = await resolvePublishGeometry(payload);
+  const publishRoute = await resolvePublishRoute({
+    originCity: payload.originCity,
+    destinationCity: payload.destinationCity,
+    geometry,
+    departureAt,
+  });
 
   const insertedTrip = await db.transaction(async (tx) => {
     const [tripRow] = await tx

@@ -1,5 +1,12 @@
 import { z } from 'zod';
 
+import {
+  dlocalArgentinaPayoutBeneficiarySchema,
+  dlocalArgentinaPayoutRemitterSchema,
+} from '@car/integrations';
+
+import { ApiError } from '../../lib/http-error';
+
 export const createPaymentSchema = z.object({
   bookingId: z.string().uuid(),
   paymentMethodId: z.string().min(2).max(16).default('CARD'),
@@ -19,12 +26,12 @@ export type CreatePaymentInput = z.infer<typeof createPaymentSchema>;
 export const createPayoutSchema = z.object({
   paymentId: z.string().uuid(),
   paymentMethodId: z.enum(['BANK_TRANSFER', 'INSTANT_PAYMENT', 'CARD', 'CASH_PICK_UP']),
-  country: z.string().length(2).default('AR'),
-  currency: z.string().length(3).default('ARS'),
+  country: z.literal('AR').default('AR'),
+  currency: z.literal('ARS').default('ARS'),
   purpose: z.string().min(2).max(80).default('REMITTANCES'),
   flowType: z.enum(['B2C', 'B2B', 'P2P']).default('B2C'),
-  beneficiary: z.record(z.unknown()),
-  remitter: z.record(z.unknown()).optional(),
+  beneficiary: dlocalArgentinaPayoutBeneficiarySchema,
+  remitter: dlocalArgentinaPayoutRemitterSchema.optional(),
 });
 
 export type CreatePayoutInput = z.infer<typeof createPayoutSchema>;
@@ -75,12 +82,8 @@ export type PublicPayment = {
   updatedAt: Date;
 };
 
-export class PaymentServiceError extends Error {
-  constructor(
-    readonly statusCode: number,
-    readonly code: string,
-    message: string,
-  ) {
-    super(message);
+export class PaymentServiceError extends ApiError {
+  constructor(statusCode: number, code: string, message: string) {
+    super(statusCode, code, message);
   }
 }

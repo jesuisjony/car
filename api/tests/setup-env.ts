@@ -2,6 +2,7 @@ process.env.NODE_ENV ??= 'test';
 process.env.API_PORT ??= '3007';
 process.env.API_HOST ??= '127.0.0.1';
 process.env.CORS_ORIGIN ??= 'http://localhost:8083,http://localhost:5173';
+process.env.ADMIN_ENABLED = 'false';
 process.env.BETTER_AUTH_SECRET ??= 'test-better-auth-secret-1234567890-abcdef';
 process.env.BETTER_AUTH_URL ??= 'http://localhost:3007';
 process.env.BETTER_AUTH_BASE_PATH ??= '/api/auth';

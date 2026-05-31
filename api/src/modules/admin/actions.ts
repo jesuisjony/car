@@ -1,18 +1,11 @@
-import {
-  ValidationError,
-  type Action,
-  type CurrentAdmin,
-  type RecordActionResponse,
-  type RecordJSON,
-} from 'adminjs';
-import { and, eq, inArray, ne, sql } from 'drizzle-orm';
+import { ValidationError, type Action, type RecordActionResponse } from 'adminjs';
+import { and, eq, inArray } from 'drizzle-orm';
 
 import {
   adminNotes,
   driverDocuments,
   sessions,
   tripReviews,
-  userRatingStats,
   users,
   userVerifications,
   waitlistContacts,
@@ -21,119 +14,20 @@ import { db } from '../../lib/db';
 import { decryptMessageForAdmin, exportBookingChatForLegal } from '../chat/service';
 import { releaseDriverPayout } from '../payments/payment.service';
 
-type AdminRole = 'superadmin' | 'admin' | 'moderator';
+import { allAdminRoles, hasAnyRole, managerRoles } from './resources/access';
+import {
+  ensureRecord,
+  getStringParam,
+  infoNotice,
+  reloadRecord,
+  refreshUserRatingStats,
+  successNotice,
+  syncUserVerificationState,
+} from './actions/helpers';
+
 export type RecordAdminAction = Omit<Action<RecordActionResponse>, 'name'> & {
   name?: string;
 };
-
-const managerRoles: AdminRole[] = ['superadmin', 'admin'];
-const allAdminRoles: AdminRole[] = ['superadmin', 'admin', 'moderator'];
-
-function hasAnyRole(currentAdmin: CurrentAdmin | undefined, roles: AdminRole[]): boolean {
-  const currentRoles = Array.isArray(currentAdmin?.roles) ? currentAdmin.roles : [];
-  return roles.some((role) => currentRoles.includes(role));
-}
-
-function ensureRecord(context: { record?: { id(): string } }) {
-  if (!context.record) {
-    throw new ValidationError({ baseError: { message: 'Record not found' } });
-  }
-
-  return context.record;
-}
-
-function successNotice(message: string) {
-  return { message, type: 'success' as const };
-}
-
-function infoNotice(message: string) {
-  return { message, type: 'info' as const };
-}
-
-async function reloadRecord(
-  context: {
-    resource: {
-      findOne: (id: string) => Promise<{ toJSON: (admin?: CurrentAdmin) => RecordJSON } | null>;
-    };
-    currentAdmin?: CurrentAdmin;
-  },
-  recordId: string,
-): Promise<RecordJSON> {
-  const record = await context.resource.findOne(recordId);
-
-  if (!record) {
-    throw new ValidationError({ baseError: { message: 'Record not found after update' } });
-  }
-
-  return record.toJSON(context.currentAdmin);
-}
-
-function getStringParam(params: Record<string, unknown>, key: string): string | undefined {
-  const value = params[key];
-  return typeof value === 'string' && value.length > 0 ? value : undefined;
-}
-
-async function refreshUserRatingStats(userId: string, role: 'driver' | 'passenger'): Promise<void> {
-  const aggregateRows = await db
-    .select({
-      averageScore: sql<number>`COALESCE(AVG(${tripReviews.score})::float8, 0)`,
-      ratingsCount: sql<number>`COUNT(*)::int`,
-      commentsCount: sql<number>`COUNT(*) FILTER (
-        WHERE ${tripReviews.comment} IS NOT NULL AND length(trim(${tripReviews.comment})) > 0
-      )::int`,
-    })
-    .from(tripReviews)
-    .where(
-      and(
-        eq(tripReviews.subjectUserId, userId),
-        eq(tripReviews.subjectRole, role),
-        eq(tripReviews.visibilityStatus, 'public'),
-        eq(tripReviews.excludedFromAggregates, false),
-        ne(tripReviews.moderationStatus, 'removed'),
-      ),
-    );
-
-  const aggregate = aggregateRows[0] ?? {
-    averageScore: 0,
-    ratingsCount: 0,
-    commentsCount: 0,
-  };
-
-  await db
-    .insert(userRatingStats)
-    .values({
-      userId,
-      receivedRole: role,
-      averageScore: Number(aggregate.averageScore),
-      ratingsCount: Number(aggregate.ratingsCount),
-      commentsCount: Number(aggregate.commentsCount),
-      updatedAt: new Date(),
-    })
-    .onConflictDoUpdate({
-      target: [userRatingStats.userId, userRatingStats.receivedRole],
-      set: {
-        averageScore: Number(aggregate.averageScore),
-        ratingsCount: Number(aggregate.ratingsCount),
-        commentsCount: Number(aggregate.commentsCount),
-        updatedAt: new Date(),
-      },
-    });
-}
-
-async function syncUserVerificationState(
-  userId: string,
-  level: 'identity_verified' | 'driver_license_verified',
-) {
-  await db
-    .update(users)
-    .set({
-      verificationLevel: level,
-      verificationStatus: 'dni_verified',
-      driverLicenseVerifiedAt: level === 'driver_license_verified' ? new Date() : undefined,
-      updatedAt: new Date(),
-    })
-    .where(eq(users.id, userId));
-}
 
 export const revokeUserSessionsAction: RecordAdminAction = {
   actionType: 'record',

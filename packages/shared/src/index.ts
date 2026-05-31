@@ -1,3 +1,4 @@
+export * from './schemas/api-error';
 export * from './schemas/auth';
 export * from './schemas/phone';
 export * from './schemas/trips';

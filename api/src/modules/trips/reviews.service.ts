@@ -9,6 +9,9 @@ import type {
 } from '@car/shared';
 
 import { db } from '../../lib/db';
+import { TripReviewsServiceError } from '../../lib/http-error';
+
+export { TripReviewsServiceError } from '../../lib/http-error';
 import {
   externalReputationImports,
   externalUserReviews,
@@ -71,21 +74,6 @@ export type UserReviewPreview = {
   source: 'internal' | 'external';
   sourceLabel: string | null;
 };
-
-export class TripReviewsServiceError extends Error {
-  constructor(
-    public readonly statusCode: number,
-    public readonly code:
-      | 'TRIP_REVIEW_UNAUTHORIZED'
-      | 'TRIP_REVIEW_FORBIDDEN'
-      | 'TRIP_REVIEW_INVALID_STATE'
-      | 'TRIP_REVIEW_EDIT_WINDOW_CLOSED',
-    message: string,
-  ) {
-    super(message);
-    this.name = 'TripReviewsServiceError';
-  }
-}
 
 export function normalizeReviewComment(comment: string | undefined): string | null {
   if (!comment) {

@@ -3,9 +3,16 @@ import { swagger } from '@elysiajs/swagger';
 import { Elysia } from 'elysia';
 
 import { env } from './config/env';
-import { captureApiException, getApiAnalyticsContext } from './lib/analytics';
+import {
+  captureApiException,
+  getApiAnalyticsContext,
+  getApiRequestProperties,
+} from './lib/analytics';
 import { ensureDatabaseMigrated } from './lib/db-migrate';
 import { sql } from './lib/db';
+import { logger } from './lib/logger';
+import { toErrorResponse } from './lib/http-error';
+import { getOrCreateRequestId, setRequestIdHeader } from './lib/request-context';
 import { createAdminPlugin } from './modules/admin/plugin';
 import { authRoutes } from './modules/auth/routes';
 import { betterAuthPlugin } from './modules/auth/plugin';
@@ -31,37 +38,7 @@ type CreateApiAppOptions = {
 };
 
 const requestStartTimes = new WeakMap<Request, number>();
-const isRequestLoggingEnabled = env.NODE_ENV === 'development';
-const isColorEnabled = process.stdout.isTTY;
-
-const ansi = {
-  reset: '\u001b[0m',
-  dim: '\u001b[2m',
-  cyan: '\u001b[36m',
-  green: '\u001b[32m',
-  yellow: '\u001b[33m',
-  red: '\u001b[31m',
-} as const;
-
-function colorize(text: string, color: string): string {
-  if (!isColorEnabled) {
-    return text;
-  }
-
-  return `${color}${text}${ansi.reset}`;
-}
-
-function getStatusColor(statusCode: number): string {
-  if (statusCode >= 500) {
-    return ansi.red;
-  }
-
-  if (statusCode >= 400) {
-    return ansi.yellow;
-  }
-
-  return ansi.green;
-}
+const isRequestLoggingEnabled = env.NODE_ENV !== 'test';
 
 function getPath(request: Request): string {
   return new URL(request.url).pathname;
@@ -103,12 +80,15 @@ function logRequestComplete(input: {
   path: string;
   statusCode: number;
   durationMs: number;
+  requestId: string;
 }): void {
-  const methodLabel = colorize(input.request.method, ansi.cyan);
-  const statusLabel = colorize(String(input.statusCode), getStatusColor(input.statusCode));
-  const durationLabel = colorize(`${input.durationMs.toFixed(1)}ms`, ansi.dim);
-
-  console.log(`${methodLabel} ${input.path} ${statusLabel} ${durationLabel}`);
+  logger.info('request complete', {
+    method: input.request.method,
+    path: input.path,
+    statusCode: input.statusCode,
+    durationMs: Number(input.durationMs.toFixed(1)),
+    requestId: input.requestId,
+  });
 }
 
 function logRequestError(input: {
@@ -117,13 +97,17 @@ function logRequestError(input: {
   code: string;
   error: unknown;
   durationMs: number;
+  requestId: string;
 }): void {
   const message = input.error instanceof Error ? input.error.message : String(input.error);
-  const methodLabel = colorize(input.request.method, ansi.cyan);
-  const codeLabel = colorize(input.code, ansi.red);
-  const durationLabel = colorize(`${input.durationMs.toFixed(1)}ms`, ansi.dim);
-
-  console.error(`${methodLabel} ${input.path} ${codeLabel} ${durationLabel} ${message}`);
+  logger.error('request error', {
+    method: input.request.method,
+    path: input.path,
+    code: input.code,
+    durationMs: Number(input.durationMs.toFixed(1)),
+    requestId: input.requestId,
+    error: message,
+  });
 }
 
 export async function createApiApp(options?: CreateApiAppOptions) {
@@ -154,6 +138,9 @@ export async function createApiApp(options?: CreateApiAppOptions) {
       docs: '/docs',
     }))
     .onRequest(({ request }) => {
+      const requestId = getOrCreateRequestId(request);
+      setRequestIdHeader(request.headers, requestId);
+
       if (!isRequestLoggingEnabled) {
         return;
       }
@@ -167,6 +154,9 @@ export async function createApiApp(options?: CreateApiAppOptions) {
       requestStartTimes.set(request, performance.now());
     })
     .onAfterHandle(({ request, set }) => {
+      const requestId = getOrCreateRequestId(request);
+      setRequestIdHeader(set.headers, requestId);
+
       if (!isRequestLoggingEnabled) {
         return;
       }
@@ -182,6 +172,7 @@ export async function createApiApp(options?: CreateApiAppOptions) {
         path,
         statusCode: toStatusCode(set.status),
         durationMs: getRequestDurationMs(request),
+        requestId,
       });
     })
     .use(betterAuthPlugin)
@@ -201,8 +192,10 @@ export async function createApiApp(options?: CreateApiAppOptions) {
     .use(tripsRoutes)
     .use(supportRoutes)
     .use(chatwootWebhooksRoutes)
-    .onError(({ code, error, request }) => {
+    .onError(({ code, error, request, set }) => {
       const path = new URL(request.url).pathname;
+      const requestId = getOrCreateRequestId(request);
+      set.headers['x-request-id'] = requestId;
       const shouldSkipLog = shouldSkipRequestLog(path);
       const durationMs = getRequestDurationMs(request);
 
@@ -213,6 +206,7 @@ export async function createApiApp(options?: CreateApiAppOptions) {
           code: String(code),
           error,
           durationMs,
+          requestId,
         });
       }
 
@@ -225,9 +219,14 @@ export async function createApiApp(options?: CreateApiAppOptions) {
           code,
           method: request.method,
           path,
+          ...getApiRequestProperties(request),
         },
         analyticsContext.sessionId,
       );
+
+      const { statusCode, body } = toErrorResponse(error, requestId);
+      set.status = statusCode;
+      return body;
     });
 
   registerWebSocket(app);

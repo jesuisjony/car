@@ -8,6 +8,7 @@ import {
 } from '../../fixtures/demo-data';
 import { accounts, userRoles, users, userVerifications } from '../../db/schema';
 import { db } from '../../lib/db';
+import { encryptedPiiUpdate } from '../../lib/pii';
 import { auth } from './better-auth';
 
 type SeededAuthUser = {
@@ -133,6 +134,7 @@ async function ensureDemoAuthAccount(account: DemoAuthAccount): Promise<void> {
       fullName: demoUser.name,
       emailVerified: account.emailVerified,
       phoneNumber: account.phoneNumber,
+      ...encryptedPiiUpdate({ phoneNumber: account.phoneNumber }),
       phoneNumberVerified: account.phoneNumberVerified,
       verificationStatus: account.verificationStatus,
       verificationLevel: account.verificationLevel,

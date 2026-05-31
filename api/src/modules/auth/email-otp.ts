@@ -5,7 +5,10 @@ import { and, desc, eq, isNull } from 'drizzle-orm';
 import { env } from '../../config/env';
 import { emailOtpVerifications, users } from '../../db/schema';
 import { db } from '../../lib/db';
+import { EmailOtpError } from '../../lib/http-error';
 import { resolveAuthFromEmail, sendAuthEmail } from './email';
+
+export { EmailOtpError } from '../../lib/http-error';
 
 export type EmailOtpPurpose = 'signup_verification';
 
@@ -65,24 +68,6 @@ const otpEmailCopy: Record<OtpEmailLanguage, OtpEmailCopy> = {
     text: 'Ваш код подтверждения Car: {{code}}. Он действует {{minutes}} минут.',
   },
 };
-
-export class EmailOtpError extends Error {
-  constructor(
-    public readonly code:
-      | 'EMAIL_OTP_COOLDOWN_ACTIVE'
-      | 'EMAIL_OTP_INVALID_CODE'
-      | 'EMAIL_OTP_EXPIRED'
-      | 'EMAIL_OTP_MAX_ATTEMPTS_EXCEEDED'
-      | 'EMAIL_OTP_DELIVERY_FAILED'
-      | 'EMAIL_OTP_EMAIL_MISMATCH'
-      | 'EMAIL_OTP_USER_NOT_FOUND',
-    message: string,
-    public readonly retryAfterSeconds?: number,
-  ) {
-    super(message);
-    this.name = 'EmailOtpError';
-  }
-}
 
 function normalizeEmail(email: string): string {
   return email.trim().toLowerCase();
