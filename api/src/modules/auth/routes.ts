@@ -17,10 +17,11 @@ import { env } from '../../config/env';
 import { users } from '../../db/schema';
 import { captureApiEvent } from '../../lib/analytics';
 import { db } from '../../lib/db';
+import { encryptedPiiUpdate } from '../../lib/pii';
 import { normalizePhoneForStorage } from '../../lib/phone';
 import { consumeRateLimit } from '../../lib/rate-limit';
 import { auth } from './better-auth';
-import { EmailOtpError, sendEmailVerificationOtp, verifyEmailVerificationOtp } from './email-otp';
+import { sendEmailVerificationOtp, verifyEmailVerificationOtp } from './email-otp';
 import {
   confirmSignupEmailOtp,
   sendSignupEmailOtp,
@@ -94,42 +95,6 @@ function buildOtpRateLimitKey(ip: string, phoneNumber: string): string {
 
 function isOtpChannel(value: string): value is OtpChannel {
   return value === 'sms' || value === 'whatsapp';
-}
-
-function toEmailOtpHttpError(status: (code: number, value: unknown) => unknown, error: unknown) {
-  if (error instanceof EmailOtpError) {
-    if (error.code === 'EMAIL_OTP_COOLDOWN_ACTIVE') {
-      return status(429, {
-        message: error.message,
-        code: error.code,
-        retryAfterSeconds: error.retryAfterSeconds,
-      });
-    }
-
-    if (error.code === 'EMAIL_OTP_USER_NOT_FOUND') {
-      return status(404, {
-        message: error.message,
-        code: error.code,
-      });
-    }
-
-    if (error.code === 'EMAIL_OTP_DELIVERY_FAILED') {
-      return status(502, {
-        message: error.message,
-        code: error.code,
-      });
-    }
-
-    return status(400, {
-      message: error.message,
-      code: error.code,
-    });
-  }
-
-  return status(500, {
-    message: error instanceof Error ? error.message : 'Unexpected email OTP error',
-    code: 'EMAIL_OTP_UNKNOWN_ERROR',
-  });
 }
 
 const profileUpdateSchema = z
@@ -246,11 +211,14 @@ export const authRoutes = new Elysia({ prefix: '/auth' })
         .update(users)
         .set({
           fullName: parsed.fullName,
-          dni: parsed.dni,
           phoneNumber: normalizedPhone?.e164 ?? null,
           phoneNumberVerified: false,
           countryCode: normalizedPhone?.country ?? parsed.phoneCountry,
           updatedAt: new Date(),
+          ...encryptedPiiUpdate({
+            dni: parsed.dni,
+            phoneNumber: normalizedPhone?.e164 ?? null,
+          }),
         })
         .where(eq(users.id, signUpResult.user.id));
 
@@ -304,7 +272,7 @@ export const authRoutes = new Elysia({ prefix: '/auth' })
       }
 
       if (parsed.dni !== undefined) {
-        updateData.dni = parsed.dni;
+        Object.assign(updateData, encryptedPiiUpdate({ dni: parsed.dni }));
       }
 
       if (parsed.bio !== undefined) {
@@ -321,6 +289,7 @@ export const authRoutes = new Elysia({ prefix: '/auth' })
         if (!trimmedPhone) {
           updateData.phoneNumber = null;
           updateData.phoneNumberVerified = false;
+          Object.assign(updateData, encryptedPiiUpdate({ phoneNumber: null }));
         } else {
           const normalizedPhone = normalizePhoneForStorage(
             trimmedPhone,
@@ -337,6 +306,7 @@ export const authRoutes = new Elysia({ prefix: '/auth' })
             session.user.phoneNumber === normalizedPhone.e164
               ? Boolean(session.user.phoneNumberVerified)
               : false;
+          Object.assign(updateData, encryptedPiiUpdate({ phoneNumber: normalizedPhone.e164 }));
         }
       } else if (parsed.phoneCountry !== undefined) {
         updateData.countryCode = parsed.phoneCountry;
@@ -540,27 +510,23 @@ export const authRoutes = new Elysia({ prefix: '/auth' })
       };
     }
 
-    try {
-      const result = await sendEmailVerificationOtp({
-        userId: session.user.id,
-        email,
-      });
+    const result = await sendEmailVerificationOtp({
+      userId: session.user.id,
+      email,
+    });
 
-      captureApiEvent({
-        distinctId: session.user.id,
-        event: 'email verification otp sent',
-        properties: {
-          provider: result.provider,
-        },
-      });
+    captureApiEvent({
+      distinctId: session.user.id,
+      event: 'email verification otp sent',
+      properties: {
+        provider: result.provider,
+      },
+    });
 
-      return {
-        success: true,
-        ...result,
-      };
-    } catch (error) {
-      return toEmailOtpHttpError(status, error);
-    }
+    return {
+      success: true,
+      ...result,
+    };
   })
   .post(
     '/email/verify-otp',
@@ -577,28 +543,24 @@ export const authRoutes = new Elysia({ prefix: '/auth' })
         return status(400, { message: 'User account does not have an email address' });
       }
 
-      try {
-        await verifyEmailVerificationOtp({
-          userId: session.user.id,
-          email,
-          code: body.code,
-        });
+      await verifyEmailVerificationOtp({
+        userId: session.user.id,
+        email,
+        code: body.code,
+      });
 
-        captureApiEvent({
-          distinctId: session.user.id,
-          event: 'email verification otp verified',
-          properties: {
-            method: 'email_otp',
-          },
-        });
+      captureApiEvent({
+        distinctId: session.user.id,
+        event: 'email verification otp verified',
+        properties: {
+          method: 'email_otp',
+        },
+      });
 
-        return {
-          success: true,
-          emailVerified: true,
-        };
-      } catch (error) {
-        return toEmailOtpHttpError(status, error);
-      }
+      return {
+        success: true,
+        emailVerified: true,
+      };
     },
     {
       body: t.Object({
@@ -798,6 +760,7 @@ export const authRoutes = new Elysia({ prefix: '/auth' })
           .update(users)
           .set({
             phoneNumber: parsed.phoneNumber,
+            ...encryptedPiiUpdate({ phoneNumber: parsed.phoneNumber }),
             phoneNumberVerified: true,
             verificationStatus: sql`CASE
               WHEN ${users.verificationStatus} IN ('unverified', 'email_verified')

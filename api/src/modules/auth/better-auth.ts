@@ -7,6 +7,7 @@ import { phoneNumber } from 'better-auth/plugins';
 import { env } from '../../config/env';
 import { db } from '../../lib/db';
 import { accounts, sessions, users, verifications, verificationStatusEnum } from '../../db/schema';
+import { encryptedPiiUpdate } from '../../lib/pii';
 import {
   isTwilioVerifyConfigured,
   sendTwilioOtp,
@@ -212,6 +213,7 @@ export const auth = betterAuth({
           .update(users)
           .set({
             phoneNumber: normalizedPhone.e164,
+            ...encryptedPiiUpdate({ phoneNumber: normalizedPhone.e164 }),
             phoneNumberVerified: true,
             countryCode: normalizedPhone.country,
             verificationStatus: PHONE_VERIFIED_STATUS,
