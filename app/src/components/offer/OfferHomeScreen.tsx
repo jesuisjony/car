@@ -12,8 +12,13 @@ import { getFirstName, useCurrentUser } from '../../lib/user';
 import { useAppThemeColors } from '../../lib/themeColors';
 import { useFlowProgressStore } from '../../store/flowProgress';
 import { useOfferFormStore } from '../../store/offerForm';
-import { TopGlassScrollOverlay, topGlassScrollPaddingTop } from '../GlassChrome';
+import {
+  TopGlassScrollOverlay,
+  topGlassScrollPaddingTop,
+  useTopGlassScrollTitle,
+} from '../GlassChrome';
 import { getBottomTabScrollPadding } from '../layout/BottomTabScrollSpacer';
+import { webAppContentFrameStyle } from '../layout/WebAppFrame';
 import {
   RequestBottomNav,
   RequestBottomSheet,
@@ -84,6 +89,9 @@ export function OfferHomeScreen({
     getFirstName(user?.name) ??
     getFirstName(sessionUser?.fullName) ??
     getFirstName(sessionUser?.name);
+  const greetingFallbackName = greetingName ?? tDynamic('request.driver');
+  const homeChromeTitle = `${tDynamic('offer.goodDay')} ${greetingFallbackName}`;
+  const { topGlassTitle, onTopGlassScroll } = useTopGlassScrollTitle(homeChromeTitle);
   const dashboard = dashboardData ?? null;
   const nextAction = dashboard?.profile.nextAction ?? 'create_driver_profile';
   const diditIncomplete = Boolean(sessionUserId && incompleteDiditUserIds.includes(sessionUserId));
@@ -229,22 +237,26 @@ export function OfferHomeScreen({
         style={{ flex: 1 }}
         nestedScrollEnabled
         keyboardShouldPersistTaps="handled"
+        onScroll={onTopGlassScroll}
         scrollEventThrottle={16}
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{
-          paddingTop: topGlassScrollPaddingTop(insets.top),
-          paddingHorizontal: 24,
-          gap: 16,
-          flexGrow: 1,
-          paddingBottom: shouldReserveBottomTabSpace
-            ? getBottomTabScrollPadding(insets.bottom, 12)
-            : Math.max(insets.bottom, 16) + 32,
-        }}
+        contentContainerStyle={[
+          {
+            paddingTop: topGlassScrollPaddingTop(insets.top),
+            paddingHorizontal: 24,
+            gap: 16,
+            flexGrow: 1,
+            paddingBottom: shouldReserveBottomTabSpace
+              ? getBottomTabScrollPadding(insets.bottom, 12)
+              : Math.max(insets.bottom, 16) + 32,
+          },
+          webAppContentFrameStyle,
+        ]}
       >
         <UserGreeting
           initials={user?.initials ?? '—'}
           greeting={tDynamic('offer.goodDay')}
-          name={greetingName ?? 'Conductor'}
+          name={greetingFallbackName}
         />
 
         <View style={[styles.balanceCard, { backgroundColor: colors.action }]}>
@@ -345,7 +357,7 @@ export function OfferHomeScreen({
         ) : null}
       </ScrollView>
 
-      <TopGlassScrollOverlay />
+      <TopGlassScrollOverlay title={topGlassTitle} titleTestID="home-glass-title" />
 
       {showBottomNav ? <RequestBottomNav /> : null}
 

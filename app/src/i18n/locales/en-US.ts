@@ -120,6 +120,7 @@ export default {
     originCityTitle: 'Origin city',
   },
   request: {
+    goodDay: 'Good morning,',
     searchTrips: 'Search trips',
     searchingTrips: 'Searching trips',
     searchingBusTickets: 'Searching tickets',

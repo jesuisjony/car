@@ -115,14 +115,15 @@ Turbo runs:
 
 - `app` (Expo)
 - `api` (Elysia)
-- `web` (Vite)
 
 The Expo task runs in development build mode and is marked interactive in Turbo, so shortcuts such as `i` are forwarded to Expo. If a development build is already installed on the iOS simulator, opening it manually should connect to the running Metro server on port 8083. If no development build is installed yet, run one of the native commands below first.
 
 You can also run each service directly:
 
 ```bash
+bun run app:dev
 bun run dev:app
+bun run dev:app:web
 bun run dev:ios
 bun run dev:ios:simulator
 bun run dev:ios:clean
@@ -131,7 +132,10 @@ bun run dev:android
 bun run dev:android:device
 bun run dev:api
 bun run dev:web
+bun run dev:waitlist
 ```
+
+`bun run app:dev`, `bun run dev:app:web`, and `bun run dev:web` start the actual Expo web app. `bun run dev:waitlist` is the legacy Vite waitlist site.
 
 For a real installed app on a simulator or physical device, use the native run commands above instead of Expo Go. The first run will generate local `ios/` and `android/` folders via Expo prebuild and install a development build on the selected target.
 
@@ -202,6 +206,8 @@ Important notes for the Render path:
 ### `app` (mobile + web user app)
 
 ```bash
+bun run app:dev
+bun run dev:app:web
 bun --cwd app run dev
 bun --cwd app run dev:web
 bun --cwd app run prebuild

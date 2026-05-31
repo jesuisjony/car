@@ -121,6 +121,7 @@ export default {
     originCityTitle: 'Город отправления',
   },
   request: {
+    goodDay: 'Добрый день,',
     searchTrips: 'Поиск поездок',
     searchingTrips: 'Ищем поездки',
     searchingBusTickets: 'Ищем билеты',

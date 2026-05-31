@@ -37,7 +37,6 @@ export function AppHeader({
         style={[
           styles.shell,
           floating ? styles.floatingShell : styles.inlineShell,
-          !floating ? { borderColor: colors.headerHairline } : null,
           { paddingTop: safeAreaTop ? insets.top + 6 : 0 },
         ]}
       >
@@ -70,13 +69,15 @@ export function AppHeader({
             style={[StyleSheet.absoluteFillObject, { backgroundColor: colors.headerAndroidSheen }]}
           />
         ) : null}
-        <View
-          pointerEvents="none"
-          style={[
-            floating ? styles.bottomBorder : styles.inlineBorder,
-            { borderColor: colors.border, backgroundColor: floating ? colors.border : undefined },
-          ]}
-        />
+        {floating ? (
+          <View
+            pointerEvents="none"
+            style={[
+              styles.bottomBorder,
+              { borderColor: colors.border, backgroundColor: colors.border },
+            ]}
+          />
+        ) : null}
         <View style={styles.content}>
           <Pressable
             onPress={onBackPress}
@@ -86,7 +87,6 @@ export function AppHeader({
               !onBackPress ? styles.backButtonDisabled : null,
               getPressedFeedbackStyle(pressed, !onBackPress),
               {
-                borderColor: colors.border,
                 backgroundColor: isDark ? colors.surface : colors.headerButton,
               },
             ]}
@@ -122,7 +122,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
   },
   inlineShell: {
-    borderWidth: StyleSheet.hairlineWidth,
     borderRadius: 22,
   },
   floatingShell: {
@@ -134,11 +133,6 @@ const styles = StyleSheet.create({
     bottom: 0,
     left: 0,
     height: StyleSheet.hairlineWidth,
-  },
-  inlineBorder: {
-    ...StyleSheet.absoluteFillObject,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: 22,
   },
   content: {
     width: '100%',
@@ -152,7 +146,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     flexShrink: 0,
-    borderWidth: 1,
     borderRadius: 20,
   },
   backButtonDisabled: {

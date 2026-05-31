@@ -13,8 +13,13 @@ import { getDiditKycStatus } from '../../lib/verification';
 import { useCarBooleanFeatureFlag } from '../../lib/analytics';
 import { useFlowProgressStore } from '../../store/flowProgress';
 import { useRequestFormStore } from '../../store/requestForm';
-import { TopGlassScrollOverlay, topGlassScrollPaddingTop } from '../GlassChrome';
+import {
+  TopGlassScrollOverlay,
+  topGlassScrollPaddingTop,
+  useTopGlassScrollTitle,
+} from '../GlassChrome';
 import { getBottomTabScrollPadding } from '../layout/BottomTabScrollSpacer';
+import { webAppContentFrameStyle } from '../layout/WebAppFrame';
 import {
   RequestBottomNav,
   RequestBottomSheet,
@@ -79,6 +84,10 @@ export function RequestHomeScreen({
     getFirstName(user?.name) ??
     getFirstName(sessionUser?.fullName) ??
     getFirstName(sessionUser?.name);
+  const homeChromeTitle = `${tDynamic('request.goodDay')} ${
+    greetingName ?? tDynamic('common.traveler')
+  }`;
+  const { topGlassTitle, onTopGlassScroll } = useTopGlassScrollTitle(homeChromeTitle);
   const diditStatus = diditStatusQuery.data?.localStatus ?? null;
   const identityPendingReview =
     isIdentityInReview(accountVerificationStatus) || isIdentityInReview(diditStatus);
@@ -166,14 +175,19 @@ export function RequestHomeScreen({
     <View testID={testID} className="flex-1 bg-cream-50 dark:bg-dark-bg">
       <ScrollView
         style={{ flex: 1 }}
-        contentContainerStyle={{
-          paddingTop: topGlassScrollPaddingTop(insets.top),
-          paddingHorizontal: 24,
-          gap: 16,
-          paddingBottom: shouldReserveBottomTabSpace
-            ? getBottomTabScrollPadding(insets.bottom, 12)
-            : Math.max(insets.bottom, 16) + 32,
-        }}
+        onScroll={onTopGlassScroll}
+        scrollEventThrottle={16}
+        contentContainerStyle={[
+          {
+            paddingTop: topGlassScrollPaddingTop(insets.top),
+            paddingHorizontal: 24,
+            gap: 16,
+            paddingBottom: shouldReserveBottomTabSpace
+              ? getBottomTabScrollPadding(insets.bottom, 12)
+              : Math.max(insets.bottom, 16) + 32,
+          },
+          webAppContentFrameStyle,
+        ]}
       >
         <RequestHomeContent
           origin={origin || DEFAULT_ORIGIN}
@@ -260,7 +274,7 @@ export function RequestHomeScreen({
         />
       </ScrollView>
 
-      <TopGlassScrollOverlay />
+      <TopGlassScrollOverlay title={topGlassTitle} titleTestID="home-glass-title" />
 
       {showBottomNav ? <RequestBottomNav /> : null}
 

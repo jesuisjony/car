@@ -35,6 +35,7 @@ import { AppHeader } from '../AppHeader';
 import { useAuthSession } from '../../lib/auth';
 import { triggerNavItemHaptic, useBottomSheetAppearHaptic } from '../../lib/haptics';
 import { resolveThemeMode, useThemeStore } from '../../store/theme';
+import { webAppContentFrameStyle } from '../layout/WebAppFrame';
 import { FloatingGlassBottomSheetBackground } from '../sheets/FloatingGlassBottomSheetBackground';
 import {
   floatingBottomSheetMetrics,
@@ -757,7 +758,9 @@ export function RequestBottomNav(): JSX.Element {
       pointerEvents="box-none"
       style={[styles.bottomNavShell, { paddingBottom: Math.max(insets.bottom, 14) }]}
     >
-      <View style={[styles.bottomNav, isDark ? styles.bottomNavDark : null]}>
+      <View
+        style={[styles.bottomNav, webAppContentFrameStyle, isDark ? styles.bottomNavDark : null]}
+      >
         {Platform.OS === 'android' ? (
           <View
             pointerEvents="none"
