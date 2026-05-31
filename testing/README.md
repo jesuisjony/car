@@ -103,7 +103,9 @@ bun run dev
 
 ## Web E2E (Playwright)
 
-Playwright uses the Expo web user app and mocks nearby-rides API responses to keep runs deterministic.
+Playwright uses the Expo web user app against the local real API, local Postgres/PostGIS,
+Redis, migrations, and seeded demo accounts. Third-party provider checks live in the
+opt-in sandbox suite.
 
 1. Install browsers once:
 
@@ -123,6 +125,12 @@ bun run test:e2e:web
 bun run test:e2e:web:ui
 ```
 
+4. Optional sandbox provider boundary checks:
+
+```bash
+QA_SANDBOX_PROVIDERS=1 bun run test:e2e:web:sandbox
+```
+
 ## Native E2E (Maestro)
 
 1. Install Maestro CLI:
@@ -135,12 +143,15 @@ curl -Ls "https://get.maestro.mobile.dev" | bash
 
 ```bash
 export MAESTRO_APP_ID=host.exp.Exponent
+export MAESTRO_DEEP_LINK_BASE=car://
 ```
 
 3. Start simulator/emulator and run flows:
 
 ```bash
 bun run test:e2e:native
+bun run test:e2e:native:ios
+bun run test:e2e:native:android
 ```
 
 See `app/maestro/README.md` for flow-level details.
