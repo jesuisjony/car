@@ -3,6 +3,8 @@ import { PostHog } from 'posthog-node';
 import { featureFlagDefaults, type BooleanFeatureFlagKey, type FeatureFlagKey } from '@car/shared';
 
 import { env } from '../config/env';
+import { logger } from './logger';
+import { getRequestId } from './request-context';
 
 type PrimitiveProperty = string | number | boolean | null;
 
@@ -36,7 +38,9 @@ if (posthog && env.POSTHOG_DEBUG) {
 
 if (posthog) {
   posthog.on('error', (error) => {
-    console.error('[posthog-node] capture error', error);
+    logger.error('posthog capture error', {
+      error: error instanceof Error ? error.message : String(error),
+    });
   });
 }
 
@@ -65,6 +69,12 @@ export function getApiAnalyticsContext(
       sanitizeTracingHeaderValue(request.headers.get(POSTHOG_DISTINCT_ID_HEADER)) ??
       fallbackDistinctId,
     sessionId: sanitizeTracingHeaderValue(request.headers.get(POSTHOG_SESSION_ID_HEADER)),
+  };
+}
+
+export function getApiRequestProperties(request: Request): AnalyticsProperties {
+  return {
+    requestId: getRequestId(request),
   };
 }
 

@@ -1,7 +1,4 @@
-import { Redis } from '@upstash/redis';
-import IORedis from 'ioredis';
-
-import { env } from '../config/env';
+import { createRedisKeyValueClient, type RedisKeyValueClient } from './redis-client';
 
 type RateLimitInput = {
   scope: string;
@@ -24,31 +21,7 @@ type MemoryBucket = {
 const RATE_LIMIT_KEY_PREFIX = 'rate-limit';
 const memoryBuckets = new Map<string, MemoryBucket>();
 
-type RateLimitRedisClient = {
-  incr: (key: string) => Promise<number>;
-  pexpire: (key: string, ttlMs: number) => Promise<unknown>;
-  pttl: (key: string) => Promise<number>;
-};
-
-function createRateLimitRedisClient(): RateLimitRedisClient | null {
-  if (env.NODE_ENV === 'test' || !env.REDIS_URL) {
-    return null;
-  }
-
-  if (env.REDIS_TOKEN) {
-    return new Redis({
-      url: env.REDIS_URL!,
-      token: env.REDIS_TOKEN!,
-    });
-  }
-
-  return new IORedis(env.REDIS_URL, {
-    maxRetriesPerRequest: 2,
-    enableReadyCheck: false,
-  });
-}
-
-const redisClient = createRateLimitRedisClient();
+const redisClient: RedisKeyValueClient | null = createRedisKeyValueClient();
 
 function buildRedisKey(input: Pick<RateLimitInput, 'scope' | 'identifier'>): string {
   return `${RATE_LIMIT_KEY_PREFIX}:${input.scope}:${encodeURIComponent(input.identifier)}`;
@@ -89,21 +62,24 @@ function consumeInMemory(input: { key: string; limit: number; windowMs: number }
   };
 }
 
-async function consumeWithRedis(input: {
-  key: string;
-  limit: number;
-  windowMs: number;
-}): Promise<RateLimitResult> {
-  const count = await redisClient!.incr(input.key);
+async function consumeWithRedis(
+  client: RedisKeyValueClient,
+  input: {
+    key: string;
+    limit: number;
+    windowMs: number;
+  },
+): Promise<RateLimitResult> {
+  const count = await client.incr(input.key);
 
   if (count === 1) {
-    await redisClient!.pexpire(input.key, input.windowMs);
+    await client.pexpire(input.key, input.windowMs);
   }
 
-  let ttlMs = await redisClient!.pttl(input.key);
+  let ttlMs = await client.pttl(input.key);
 
   if (!Number.isFinite(ttlMs) || ttlMs <= 0) {
-    await redisClient!.pexpire(input.key, input.windowMs);
+    await client.pexpire(input.key, input.windowMs);
     ttlMs = input.windowMs;
   }
 
@@ -129,7 +105,7 @@ export async function consumeRateLimit(input: RateLimitInput): Promise<RateLimit
   }
 
   try {
-    return await consumeWithRedis({
+    return await consumeWithRedis(redisClient, {
       key,
       limit: input.limit,
       windowMs: input.windowMs,
