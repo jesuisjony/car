@@ -7,6 +7,7 @@ import {
   OfferScreen,
   OfferTitleBlock,
 } from '../../src/components/offer/PaperOfferFlow';
+import { tDynamic } from '../../src/i18n';
 
 export default function OfferVehicleBrandScreen(): JSX.Element {
   const router = useRouter();
@@ -19,17 +20,17 @@ export default function OfferVehicleBrandScreen(): JSX.Element {
           disabled={brand.trim().length < 2}
           onPress={() => router.push('/offer/vehicle-model')}
         >
-          Continuar
+          {tDynamic('common.continue')}
         </OfferButton>
       }
     >
       <OfferHeader onBackPress={() => router.back()} />
-      <OfferTitleBlock title="¿Qué marca es tu vehículo?" compact />
+      <OfferTitleBlock title={tDynamic('offer.vehicleBrandQuestion')} compact />
       <OfferInput
         value={brand}
         onChangeText={setBrand}
         autoCapitalize="words"
-        placeholder="Ej: Toyota, Volkswagen"
+        placeholder={tDynamic('offer.vehicleBrandPlaceholder')}
       />
     </OfferScreen>
   );

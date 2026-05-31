@@ -9,6 +9,7 @@ import {
   OfferScreen,
   OfferTitleBlock,
 } from '../../src/components/offer/PaperOfferFlow';
+import { tDynamic } from '../../src/i18n';
 
 export default function OfferLicensePlateScreen(): JSX.Element {
   const router = useRouter();
@@ -21,21 +22,24 @@ export default function OfferLicensePlateScreen(): JSX.Element {
           disabled={plate.trim().length < 3}
           onPress={() => router.push('/offer/vehicle-brand')}
         >
-          Continuar
+          {tDynamic('common.continue')}
         </OfferButton>
       }
     >
-      <OfferHeader stepText="Paso 3 de 3" onBackPress={() => router.back()} />
+      <OfferHeader
+        stepText={tDynamic('offer.stepOf', { step: 3, total: 3 })}
+        onBackPress={() => router.back()}
+      />
       <OfferProgressBar step={3} total={3} />
       <OfferTitleBlock
-        title="¿Cuál es la patente?"
-        subtitle="La patente debe coincidir con el vehículo que vas a usar."
+        title={tDynamic('offer.licensePlateQuestion')}
+        subtitle={tDynamic('offer.licensePlateSubtitle')}
       />
       <OfferInput
         value={plate}
         onChangeText={setPlate}
         autoCapitalize="characters"
-        placeholder="Ej: ABC 123"
+        placeholder={tDynamic('offer.licensePlatePlaceholder')}
         textAlign="center"
       />
     </OfferScreen>

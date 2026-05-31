@@ -4,6 +4,7 @@ import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppHeader } from '../../src/components/AppHeader';
+import { tDynamic } from '../../src/i18n';
 import { usePlaceholderTextColor } from '../../src/lib/themeColors';
 
 export default function PaymentsBankDetailsScreen(): JSX.Element {
@@ -31,13 +32,13 @@ export default function PaymentsBankDetailsScreen(): JSX.Element {
             className="text-2xl font-black text-primary-600 dark:text-dark-primary"
             style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
           >
-            Datos bancarios
+            {tDynamic('payments.bankDetails')}
           </Text>
           <Text
             className="text-body text-gray-600 dark:text-dark-secondary"
             style={{ fontFamily: 'PlusJakartaSans-Regular', lineHeight: 22 }}
           >
-            Para recibir tus retiros de manera segura.
+            {tDynamic('payments.bankDetailsSecureWithdrawals')}
           </Text>
         </View>
 
@@ -47,12 +48,12 @@ export default function PaymentsBankDetailsScreen(): JSX.Element {
               className="text-sm font-bold text-gray-600 dark:text-dark-secondary"
               style={{ fontFamily: 'PlusJakartaSans-Bold' }}
             >
-              Banco
+              {tDynamic('payments.bank')}
             </Text>
             <TextInput
               value={bank}
               onChangeText={setBank}
-              placeholder="Ej: Santander"
+              placeholder={tDynamic('payments.bankPlaceholder')}
               className="h-[52px] rounded-xl border border-gray-200 dark:border-dark-border bg-white dark:bg-dark-surface px-4 text-base font-bold text-primary-600 dark:text-dark-primary"
               style={{ fontFamily: 'PlusJakartaSans-Bold' }}
               placeholderTextColor={placeholderTextColor}
@@ -63,12 +64,12 @@ export default function PaymentsBankDetailsScreen(): JSX.Element {
               className="text-sm font-bold text-gray-600 dark:text-dark-secondary"
               style={{ fontFamily: 'PlusJakartaSans-Bold' }}
             >
-              CBU / Alias
+              {tDynamic('offer.cbuAlias')}
             </Text>
             <TextInput
               value={account}
               onChangeText={setAccount}
-              placeholder="Ej: 0000000000000000000000"
+              placeholder={tDynamic('payments.cbuPlaceholder')}
               className="h-[52px] rounded-xl border border-gray-200 dark:border-dark-border bg-white dark:bg-dark-surface px-4 text-base font-bold text-primary-600 dark:text-dark-primary"
               style={{ fontFamily: 'PlusJakartaSans-Bold' }}
               placeholderTextColor={placeholderTextColor}
@@ -88,7 +89,7 @@ export default function PaymentsBankDetailsScreen(): JSX.Element {
           className="text-base font-extrabold text-white"
           style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
         >
-          Guardar
+          {tDynamic('common.save')}
         </Text>
       </Pressable>
     </ScrollView>

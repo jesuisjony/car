@@ -7,6 +7,7 @@ import type { KeyboardTypeOptions, TextInputProps } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 
+import { tDynamic } from '../../i18n';
 import { useAppThemeColors } from '../../lib/themeColors';
 import { AppHeader } from '../AppHeader';
 
@@ -228,7 +229,9 @@ export function AuthInput({
           testID={testID ? `${testID}-visibility-toggle` : undefined}
           onPress={handleVisibilityPress}
           accessibilityRole="button"
-          accessibilityLabel={isPasswordVisible ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+          accessibilityLabel={
+            isPasswordVisible ? tDynamic('auth.hidePassword') : tDynamic('auth.showPassword')
+          }
           accessibilityState={{ selected: isPasswordVisible }}
           hitSlop={10}
           style={styles.visibilityButton}

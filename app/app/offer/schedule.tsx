@@ -131,22 +131,22 @@ export default function OfferScheduleScreen(): JSX.Element {
           <OfferProgressBar step={4} total={10} />
           <OfferTitleBlock
             title={tDynamic('offer.whenDoYouLeave')}
-            subtitle="Elegí un horario que puedas cumplir. Los pasajeros lo ven antes de solicitar."
+            subtitle={tDynamic('offer.scheduleSubtitle')}
           />
 
           <View style={styles.scheduleGrid}>
             <ScheduleCard
-              label="FECHA"
+              label={tDynamic('offer.date').toUpperCase()}
               value={date}
-              placeholder="Elegí fecha"
+              placeholder={tDynamic('offer.chooseDate')}
               iconName="calendar"
               selected={Boolean(date)}
               onPress={() => setActiveSheet('date')}
             />
             <ScheduleCard
-              label="HORA"
+              label={tDynamic('offer.time').toUpperCase()}
               value={time}
-              placeholder="Elegí hora"
+              placeholder={tDynamic('offer.chooseTime')}
               iconName="clock"
               selected={Boolean(time)}
               onPress={handleTimePress}
@@ -157,14 +157,17 @@ export default function OfferScheduleScreen(): JSX.Element {
         {!activeSheet ? (
           <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 16) + 16 }]}>
             <PrimaryButton size="lg" onPress={handleContinue}>
-              Continuar
+              {tDynamic('common.continue')}
             </PrimaryButton>
           </View>
         ) : null}
       </View>
 
       {activeSheet === 'date' && (
-        <RequestBottomSheet title="Elegí fecha" onClosePress={() => setActiveSheet(null)}>
+        <RequestBottomSheet
+          title={tDynamic('offer.chooseDate')}
+          onClosePress={() => setActiveSheet(null)}
+        >
           <CalendarSheet
             initialDate={date || undefined}
             outputFormat="short"
@@ -177,7 +180,10 @@ export default function OfferScheduleScreen(): JSX.Element {
       )}
 
       {activeSheet === 'time' && Platform.OS !== 'android' && (
-        <RequestBottomSheet title="Elegí hora" onClosePress={() => setActiveSheet(null)}>
+        <RequestBottomSheet
+          title={tDynamic('offer.chooseTime')}
+          onClosePress={() => setActiveSheet(null)}
+        >
           <View style={styles.timeSheetContent}>
             <Text style={styles.selectedTimeText}>{`${selectedHour} : ${selectedMinute}`}</Text>
             <View style={styles.timePickerFrame}>

@@ -33,7 +33,7 @@ export default function TripsCancelScreen(): JSX.Element {
             className="text-center text-body text-gray-600 dark:text-dark-secondary"
             style={{ fontFamily: 'PlusJakartaSans-Regular', lineHeight: 22 }}
           >
-            ¿Estás seguro? El conductor será notificado.
+            {tDynamic('trips.cancelTripNotice')}
           </Text>
         </View>
       </View>
@@ -47,7 +47,7 @@ export default function TripsCancelScreen(): JSX.Element {
             className="text-base font-extrabold text-white"
             style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
           >
-            Sí, cancelar
+            {tDynamic('trips.confirmCancel')}
           </Text>
         </Pressable>
         <Pressable
@@ -58,7 +58,7 @@ export default function TripsCancelScreen(): JSX.Element {
             className="text-base font-extrabold text-primary-600 dark:text-dark-primary"
             style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
           >
-            Volver
+            {tDynamic('common.back')}
           </Text>
         </Pressable>
       </View>

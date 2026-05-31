@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useAppThemeColors } from '../lib/themeColors';
 import { getCurrentNumberLocale } from '../lib/i18n/format';
+import { tDynamic } from '../i18n';
 
 function formatClockTime(value: string): string {
   const date = new Date(value);
@@ -26,7 +27,7 @@ function getPrimarySeatLabel(trip: BusTripSummary): string {
   const lowestPrice = getLowestSeatPriceArsCents(trip);
   const seatPrice = trip.seatPrices.find((candidate) => candidate.priceArsCents === lowestPrice);
 
-  return seatPrice?.label ?? trip.seatPrices[0]?.label ?? 'Asiento';
+  return seatPrice?.label ?? trip.seatPrices[0]?.label ?? tDynamic('request.seat');
 }
 
 export function BusTripResultRow({
@@ -118,7 +119,9 @@ export function BusTripResultRow({
 
         <View style={styles.metaRow}>
           <View style={[styles.pricePill, { backgroundColor: colors.muted }]}>
-            <Text style={[styles.pricePrefix, { color: colors.secondary }]}>Desde</Text>
+            <Text style={[styles.pricePrefix, { color: colors.secondary }]}>
+              {tDynamic('request.fromPrice')}
+            </Text>
             <Text style={[styles.pricePillText, { color: colors.primary }]}>
               ARS {(lowestPriceArsCents / 100).toLocaleString(getCurrentNumberLocale())}
             </Text>
@@ -132,7 +135,9 @@ export function BusTripResultRow({
                   { backgroundColor: colors.accent, borderColor: colors.accentBorder },
                 ]}
               >
-                <Text style={[styles.badgeText, { color: colors.accentText }]}>Promoción</Text>
+                <Text style={[styles.badgeText, { color: colors.accentText }]}>
+                  {tDynamic('request.promotion')}
+                </Text>
               </View>
             ) : null}
             {trip.lowSeats ? (
@@ -142,7 +147,9 @@ export function BusTripResultRow({
                   { backgroundColor: colors.accent, borderColor: colors.accentBorder },
                 ]}
               >
-                <Text style={[styles.badgeText, { color: colors.accentText }]}>Pocos asientos</Text>
+                <Text style={[styles.badgeText, { color: colors.accentText }]}>
+                  {tDynamic('request.lowSeats')}
+                </Text>
               </View>
             ) : null}
           </View>
@@ -155,7 +162,7 @@ export function BusTripResultRow({
             ]}
           >
             <Text style={[styles.bestPricePillText, { color: colors.accentText }]}>
-              Mejor precio
+              {tDynamic('request.bestPrice')}
             </Text>
           </View>
         ) : null}

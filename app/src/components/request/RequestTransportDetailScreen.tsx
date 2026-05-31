@@ -178,7 +178,7 @@ function RequestCarTripDetailContent({ tripId }: { tripId: string }): JSX.Elemen
   if (isLoading || !trip) {
     return (
       <RequestScreen centered>
-        <Text style={styles.loadingText}>Cargando...</Text>
+        <Text style={styles.loadingText}>{tDynamic('common.loading')}</Text>
       </RequestScreen>
     );
   }
@@ -193,6 +193,7 @@ function RequestCarTripDetailContent({ tripId }: { tripId: string }): JSX.Elemen
   const estimatedDurationLabel = durationMinutes ? formatTripDurationLabel(durationMinutes) : '--';
   const totalDistanceLabel = formatDistanceLabel(getRouteDistanceMeters(trip));
   const driverProfileRoute = `/profile/public-driver?id=${trip.driverId ?? 'user-cecilia'}`;
+  const driverName = trip.driverName ?? t('request.driver');
 
   const handleRequestTrip = (): void => {
     if (baggageNavigationLockedRef.current) {
@@ -211,7 +212,7 @@ function RequestCarTripDetailContent({ tripId }: { tripId: string }): JSX.Elemen
         <RequestHeader onBackPress={() => router.back()} />
 
         <View style={styles.titleGroup}>
-          <Text style={styles.title}>{trip.driverName ?? 'Conductor'} puede llevarte</Text>
+          <Text style={styles.title}>{t('request.driverCanTakeYou', { driver: driverName })}</Text>
           <Text style={styles.subtitle}>
             {trip.originCity} a {trip.destinationCity}
           </Text>
@@ -260,7 +261,7 @@ function RequestCarTripDetailContent({ tripId }: { tripId: string }): JSX.Elemen
             <Text style={styles.avatarText}>{trip.driverInitials ?? 'CG'}</Text>
           </View>
           <View style={styles.driverTextGroup}>
-            <Text style={styles.driverName}>{trip.driverName ?? 'Conductor'}</Text>
+            <Text style={styles.driverName}>{driverName}</Text>
             <Text style={styles.driverMeta}>{trip.driverLocation ?? trip.originCity}</Text>
             <Text style={styles.driverTrust}>
               ★ {(trip.driverRating ?? 4.8).toFixed(1)} · {trip.driverTripCount ?? 34} viajes
@@ -327,10 +328,10 @@ function RequestCarTripDetailContent({ tripId }: { tripId: string }): JSX.Elemen
             loading={isOpeningBaggage}
             loadingLabel={tDynamic('common.loading')}
           >
-            Solicitar este viaje
+            {tDynamic('request.requestThisTrip')}
           </PrimaryButton>
           <SecondaryButton onPress={() => router.push(driverProfileRoute)}>
-            Ver perfil del conductor
+            {tDynamic('request.viewDriverProfile')}
           </SecondaryButton>
         </View>
       </RequestScreen>
@@ -403,11 +404,11 @@ function RequestBusTripDetailContent({ tripId }: { tripId: string }): JSX.Elemen
 
 function getAmenityLabel(amenity: BusAmenity): string {
   const labels: Record<BusAmenity, string> = {
-    ticket: 'Ticket digital',
-    recline: 'Inclinación',
-    air: 'Aire',
-    bathroom: 'Baño',
-    drinks: 'Bebidas',
+    ticket: tDynamic('request.amenityDigitalTicket'),
+    recline: tDynamic('request.amenityRecline'),
+    air: tDynamic('request.amenityAir'),
+    bathroom: tDynamic('request.amenityBathroom'),
+    drinks: tDynamic('request.amenityDrinks'),
   };
 
   return labels[amenity];
@@ -454,7 +455,7 @@ function BusTripDetailContent({
   if (isLoading || !trip) {
     return (
       <RequestScreen centered>
-        <Text style={styles.loadingText}>Cargando pasaje...</Text>
+        <Text style={styles.loadingText}>{tDynamic('request.loadingTicket')}</Text>
       </RequestScreen>
     );
   }
@@ -547,7 +548,7 @@ function BusTripDetailContent({
       </View>
 
       <View style={styles.busSection}>
-        <Text style={styles.sectionTitle}>Amenities disponibles</Text>
+        <Text style={styles.sectionTitle}>{tDynamic('request.availableAmenities')}</Text>
         <View style={styles.amenityGrid}>
           {trip.amenities.map((amenity) => (
             <View key={amenity} style={styles.amenityItem}>
@@ -566,7 +567,7 @@ function BusTripDetailContent({
       </View>
 
       <View style={styles.busSection}>
-        <Text style={styles.sectionTitle}>Términos y condiciones del pasaje</Text>
+        <Text style={styles.sectionTitle}>{tDynamic('request.ticketTerms')}</Text>
         <View style={styles.termsCard}>
           {trip.terms.map((term) => (
             <View key={term} style={styles.termRow}>
@@ -578,15 +579,23 @@ function BusTripDetailContent({
       </View>
 
       <View style={styles.busSection}>
-        <Text style={styles.sectionTitle}>Sobre el autobus</Text>
+        <Text style={styles.sectionTitle}>{tDynamic('request.aboutBus')}</Text>
         <View style={styles.priceCard}>
-          <BusCompanyInfoRow label="Pisos" value={trip.deckCount === 2 ? 'Dos pisos' : 'Un piso'} />
+          <BusCompanyInfoRow
+            label={tDynamic('request.decks')}
+            value={
+              trip.deckCount === 2 ? tDynamic('request.twoDecks') : tDynamic('request.oneDeck')
+            }
+          />
           <View style={styles.priceDivider} />
-          <BusCompanyInfoRow label="Compañía" value={trip.company.name} />
+          <BusCompanyInfoRow label={tDynamic('request.company')} value={trip.company.name} />
           <View style={styles.priceDivider} />
-          <BusCompanyInfoRow label="Nombre empresarial" value={trip.company.legalName} />
+          <BusCompanyInfoRow label={tDynamic('request.legalName')} value={trip.company.legalName} />
           <View style={styles.priceDivider} />
-          <BusCompanyInfoRow label="Dirección fiscal" value={trip.company.fiscalAddress} />
+          <BusCompanyInfoRow
+            label={tDynamic('request.fiscalAddress')}
+            value={trip.company.fiscalAddress}
+          />
         </View>
       </View>
 
@@ -599,7 +608,7 @@ function BusTripDetailContent({
           }
         }}
       >
-        Elegir asiento
+        {tDynamic('request.chooseSeat')}
       </PrimaryButton>
     </RequestScreen>
   );

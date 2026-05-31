@@ -32,7 +32,7 @@ export default function TripsRatePassengerScreen(): JSX.Element {
             className="text-xl font-black text-primary-600 dark:text-dark-primary"
             style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
           >
-            ¿Cómo fue tu experiencia con Marcos?
+            {tDynamic('trips.ratePassengerWithName', { passenger: 'Marcos' })}
           </Text>
         </View>
 

@@ -167,17 +167,21 @@ export default function OfferPriceScreen(): JSX.Element {
         {busTripsEnabled && hasReferenceSearchInput ? (
           <View style={styles.referenceCard}>
             <View style={styles.referenceHeader}>
-              <Text style={styles.referenceEyebrow}>REFERENCIA BUS</Text>
+              <Text style={styles.referenceEyebrow}>
+                {tDynamic('offer.busReference').toUpperCase()}
+              </Text>
               {busPriceReferenceQuery.isLoading ? (
                 <ActivityIndicator size="small" color={offerColors.primary} />
               ) : null}
             </View>
             {busPriceReferenceQuery.isLoading ? (
-              <Text style={styles.referenceSubtitle}>Buscando pasajes para ese día.</Text>
+              <Text style={styles.referenceSubtitle}>{tDynamic('offer.searchingBusTickets')}</Text>
             ) : busPriceReference ? (
               <>
                 <Text style={styles.referenceTitle}>
-                  Bus desde {formatBusReferencePrice(busPriceReference.lowestPriceArsCents)}
+                  {tDynamic('offer.busFromPrice', {
+                    price: formatBusReferencePrice(busPriceReference.lowestPriceArsCents),
+                  })}
                 </Text>
                 <Text style={styles.referenceSubtitle}>
                   {busPriceReference.companyName} · {busPriceReference.seatTypeLabel}
@@ -186,7 +190,7 @@ export default function OfferPriceScreen(): JSX.Element {
               </>
             ) : (
               <Text style={styles.referenceSubtitle}>
-                No hay pasajes de bus publicados para este tramo y fecha.
+                {tDynamic('offer.noBusTicketsForRouteDate')}
               </Text>
             )}
           </View>

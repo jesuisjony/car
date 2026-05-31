@@ -22,12 +22,13 @@ import {
 } from '../../src/lib/auth';
 import { getAuthEntryIntent, getAuthRedirectHref } from '../../src/lib/authRedirect';
 import type { CurrentUserProfileResponse } from '../../src/lib/user';
+import { tDynamic } from '../../src/i18n';
 
 const RESEND_SECONDS = 60;
 
 function maskEmail(email: string | undefined): string {
   if (!email) {
-    return 'tu email';
+    return tDynamic('auth.yourEmail');
   }
 
   const [localPart, domain] = email.split('@');
@@ -129,7 +130,7 @@ export default function SignUpEmailCodeScreen(): JSX.Element {
       await verifyEmailVerificationOtp(code.trim());
       router.replace(redirectHref);
     } catch (error) {
-      setErrorMessage(error instanceof Error ? error.message : 'Código inválido o vencido');
+      setErrorMessage(error instanceof Error ? error.message : tDynamic('auth.codeInvalidExpired'));
     } finally {
       setIsSubmitting(false);
     }
@@ -147,7 +148,7 @@ export default function SignUpEmailCodeScreen(): JSX.Element {
       }
       setResendTimer(RESEND_SECONDS);
     } catch (error) {
-      setErrorMessage(error instanceof Error ? error.message : 'No pudimos reenviar el código');
+      setErrorMessage(error instanceof Error ? error.message : tDynamic('auth.resendCodeError'));
     } finally {
       setIsResending(false);
     }
@@ -163,7 +164,7 @@ export default function SignUpEmailCodeScreen(): JSX.Element {
               void handleVerify();
             }}
           >
-            {isSubmitting ? 'Validando...' : 'Verificar email'}
+            {isSubmitting ? tDynamic('auth.validating') : tDynamic('auth.verifyEmail')}
           </AuthButton>
 
           <Pressable
@@ -175,17 +176,21 @@ export default function SignUpEmailCodeScreen(): JSX.Element {
           >
             <Text style={[styles.resendText, resendTimer > 0 ? styles.resendDisabled : null]}>
               {isResending
-                ? 'Reenviando...'
+                ? tDynamic('auth.resending')
                 : resendTimer > 0
-                  ? `Reenviar código en ${resendTimer}s`
-                  : 'Reenviar código'}
+                  ? tDynamic('auth.resendIn', { seconds: resendTimer })
+                  : tDynamic('auth.resendCode')}
             </Text>
           </Pressable>
         </View>
       }
     >
       <PaperAuthHeader
-        stepText={isProfileEmailUpdate ? 'Email' : isPreSignup ? 'Paso 3 de 6' : 'Paso 6 de 6'}
+        stepText={
+          isProfileEmailUpdate
+            ? tDynamic('auth.email')
+            : tDynamic('auth.stepOf', { step: isPreSignup ? 3 : 6, total: 6 })
+        }
         onBackPress={() => router.back()}
       />
       {isProfileEmailUpdate ? null : <AuthProgressBar step={isPreSignup ? 3 : 6} total={6} />}
@@ -193,13 +198,15 @@ export default function SignUpEmailCodeScreen(): JSX.Element {
       <View style={{ gap: 24 }}>
         <AuthTitleBlock
           compact
-          title={isProfileEmailUpdate ? 'Confirmá tu nuevo correo' : 'Verificá tu email'}
+          title={
+            isProfileEmailUpdate ? tDynamic('auth.confirmNewEmail') : tDynamic('auth.verifyEmail')
+          }
           subtitle={
             isProfileEmailUpdate
-              ? `Ingresá el código que mandamos a ${maskEmail(params.email)}.`
+              ? tDynamic('auth.emailCodeSent', { email: maskEmail(params.email) })
               : intent === 'verification'
-                ? `Ingresá el código que mandamos a ${maskEmail(params.email)} para seguir con KYC.`
-                : `Ingresá el código que mandamos a ${maskEmail(params.email)}.`
+                ? tDynamic('auth.emailCodeSentForVerification', { email: maskEmail(params.email) })
+                : tDynamic('auth.emailCodeSent', { email: maskEmail(params.email) })
           }
         />
 

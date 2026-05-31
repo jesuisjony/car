@@ -30,7 +30,7 @@ export default function TripsActiveTripScreen(): JSX.Element {
           className="text-center text-base font-bold text-gray-500 dark:text-dark-tertiary"
           style={{ fontFamily: 'PlusJakartaSans-Bold' }}
         >
-          Cargando...
+          {tDynamic('common.loading')}
         </Text>
       ) : (
         <>
@@ -43,14 +43,14 @@ export default function TripsActiveTripScreen(): JSX.Element {
                 className="text-sm font-bold text-gray-600 dark:text-dark-secondary"
                 style={{ fontFamily: 'PlusJakartaSans-Bold' }}
               >
-                Estado
+                {tDynamic('request.status')}
               </Text>
               <View className="rounded-full bg-accent-100 dark:bg-dark-muted px-3 py-1 dark:bg-accent-200">
                 <Text
                   className="text-xs font-extrabold text-accent-700 dark:text-dark-inverse"
                   style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
                 >
-                  En curso
+                  {tDynamic('trips.inProgress')}
                 </Text>
               </View>
             </View>
@@ -59,7 +59,7 @@ export default function TripsActiveTripScreen(): JSX.Element {
                 className="text-sm font-bold text-gray-600 dark:text-dark-secondary"
                 style={{ fontFamily: 'PlusJakartaSans-Bold' }}
               >
-                Origen
+                {tDynamic('offer.origin')}
               </Text>
               <Text
                 className="text-base font-extrabold text-primary-600 dark:text-dark-primary"
@@ -73,7 +73,7 @@ export default function TripsActiveTripScreen(): JSX.Element {
                 className="text-sm font-bold text-gray-600 dark:text-dark-secondary"
                 style={{ fontFamily: 'PlusJakartaSans-Bold' }}
               >
-                Destino
+                {tDynamic('offer.destination')}
               </Text>
               <Text
                 className="text-base font-extrabold text-primary-600 dark:text-dark-primary"
@@ -87,7 +87,7 @@ export default function TripsActiveTripScreen(): JSX.Element {
                 className="text-sm font-bold text-gray-600 dark:text-dark-secondary"
                 style={{ fontFamily: 'PlusJakartaSans-Bold' }}
               >
-                Conductor
+                {tDynamic('trips.driver')}
               </Text>
               <Text
                 className="text-base font-extrabold text-primary-600 dark:text-dark-primary"

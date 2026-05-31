@@ -11,6 +11,7 @@ import {
   PaperAuthHeader,
 } from '../../src/components/auth/PaperAuthFlow';
 import { getAuthEntryIntent, getAuthRedirectParam } from '../../src/lib/authRedirect';
+import { tDynamic } from '../../src/i18n';
 
 export default function SignUpNameScreen(): JSX.Element {
   const router = useRouter();
@@ -37,21 +38,24 @@ export default function SignUpNameScreen(): JSX.Element {
             router.push({ pathname: '/(auth)/sign-up-email', params: { fullName, intent, next } });
           }}
         >
-          Continuar
+          {tDynamic('common.continue')}
         </AuthButton>
       }
     >
-      <PaperAuthHeader stepText={`Paso 1 de ${totalSteps}`} onBackPress={() => router.back()} />
+      <PaperAuthHeader
+        stepText={tDynamic('auth.stepOf', { step: 1, total: totalSteps })}
+        onBackPress={() => router.back()}
+      />
       <AuthProgressBar step={1} total={totalSteps} />
 
       <View style={{ gap: 24 }}>
         <AuthTitleBlock
           compact
-          title="¿Cómo te llamás?"
+          title={tDynamic('auth.nameQuestion')}
           subtitle={
             intent === 'verification'
-              ? 'Usá el nombre de tu documento para preparar la verificación.'
-              : 'Usá el nombre de tu documento. Lo vamos a mostrar en tu perfil.'
+              ? tDynamic('auth.nameVerificationSubtitle')
+              : tDynamic('auth.nameProfileSubtitle')
           }
         />
 
@@ -59,7 +63,7 @@ export default function SignUpNameScreen(): JSX.Element {
           value={fullName}
           onChangeText={setFullName}
           autoCapitalize="words"
-          placeholder="Nombre y apellido"
+          placeholder={tDynamic('auth.fullNamePlaceholder')}
         />
       </View>
     </AuthScreen>

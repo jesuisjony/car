@@ -3,6 +3,7 @@ import { ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppHeader } from '../../src/components/AppHeader';
+import { tDynamic } from '../../src/i18n';
 
 import { useUser } from '../../src/lib/user';
 
@@ -23,7 +24,7 @@ export default function ProfilePublicPassengerScreen(): JSX.Element {
           className="text-base font-bold text-gray-500 dark:text-dark-tertiary"
           style={{ fontFamily: 'PlusJakartaSans-Bold' }}
         >
-          Cargando...
+          {tDynamic('common.loading')}
         </Text>
       </View>
     );

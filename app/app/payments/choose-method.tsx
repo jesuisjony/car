@@ -3,6 +3,7 @@ import { Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppHeader } from '../../src/components/AppHeader';
+import { tDynamic } from '../../src/i18n';
 
 export default function PaymentsChooseMethodScreen(): JSX.Element {
   const router = useRouter();
@@ -25,7 +26,7 @@ export default function PaymentsChooseMethodScreen(): JSX.Element {
               lineHeight: 36,
             }}
           >
-            Elegir método
+            {tDynamic('payments.chooseMethod')}
           </Text>
         </View>
 
@@ -50,7 +51,7 @@ export default function PaymentsChooseMethodScreen(): JSX.Element {
               className="text-base font-bold text-primary-600 dark:text-dark-primary"
               style={{ fontFamily: 'PlusJakartaSans-Bold' }}
             >
-              Agregar tarjeta
+              {tDynamic('payments.addCard')}
             </Text>
             <Text className="text-2xl text-gray-600 dark:text-dark-secondary">+</Text>
           </Pressable>
@@ -67,7 +68,7 @@ export default function PaymentsChooseMethodScreen(): JSX.Element {
           className="text-base font-extrabold text-white"
           style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
         >
-          Confirmar
+          {tDynamic('common.confirm')}
         </Text>
       </Pressable>
     </View>

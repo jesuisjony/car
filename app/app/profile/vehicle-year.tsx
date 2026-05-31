@@ -4,6 +4,7 @@ import { Pressable, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppHeader } from '../../src/components/AppHeader';
+import { tDynamic } from '../../src/i18n';
 import { usePlaceholderTextColor } from '../../src/lib/themeColors';
 
 export default function ProfileVehicleYearScreen(): JSX.Element {
@@ -29,7 +30,7 @@ export default function ProfileVehicleYearScreen(): JSX.Element {
               lineHeight: 36,
             }}
           >
-            Año del vehículo
+            {tDynamic('offer.vehicleYear')}
           </Text>
         </View>
 
@@ -38,7 +39,7 @@ export default function ProfileVehicleYearScreen(): JSX.Element {
           onChangeText={setYear}
           keyboardType="number-pad"
           maxLength={4}
-          placeholder="Ej: 2019"
+          placeholder={tDynamic('offer.vehicleYearPlaceholder')}
           className="h-15 rounded-xl border border-primary-600 dark:border-dark-primary bg-white dark:bg-dark-surface px-4 text-lg font-extrabold text-primary-600 dark:text-dark-primary"
           style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
           placeholderTextColor={placeholderTextColor}

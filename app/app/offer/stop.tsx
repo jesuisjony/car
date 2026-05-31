@@ -6,6 +6,7 @@ import {
   OfferInput,
 } from '../../src/components/offer/PaperOfferFlow';
 import { useOfferStep } from '../../src/hooks/useFlowStep';
+import { tDynamic } from '../../src/i18n';
 
 export default function OfferStopScreen(): JSX.Element {
   const router = useRouter();
@@ -13,11 +14,19 @@ export default function OfferStopScreen(): JSX.Element {
 
   return (
     <OfferBottomSheet
-      title="Configura una parada"
-      description="Agregá una parada intermedia para ampliar el alcance del viaje."
-      footer={<OfferButton onPress={() => router.push('/offer/schedule')}>Continuar</OfferButton>}
+      title={tDynamic('offer.configureStop')}
+      description={tDynamic('offer.configureStopDescription')}
+      footer={
+        <OfferButton onPress={() => router.push('/offer/schedule')}>
+          {tDynamic('common.continue')}
+        </OfferButton>
+      }
     >
-      <OfferInput value="" onChangeText={() => undefined} placeholder="Ej: Recoleta" />
+      <OfferInput
+        value=""
+        onChangeText={() => undefined}
+        placeholder={tDynamic('offer.stopPlaceholder')}
+      />
     </OfferBottomSheet>
   );
 }

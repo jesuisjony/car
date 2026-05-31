@@ -13,6 +13,7 @@ import {
 } from '../../src/components/auth/PaperAuthFlow';
 import { sendSignupEmailOtp } from '../../src/lib/auth';
 import { getAuthEntryIntent, getAuthRedirectParam } from '../../src/lib/authRedirect';
+import { tDynamic } from '../../src/i18n';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -52,7 +53,7 @@ export default function SignUpEmailScreen(): JSX.Element {
         },
       });
     } catch (error) {
-      setErrorMessage(error instanceof Error ? error.message : 'No pudimos enviar el código');
+      setErrorMessage(error instanceof Error ? error.message : tDynamic('auth.phoneSendError'));
     } finally {
       setIsSubmitting(false);
     }
@@ -67,12 +68,16 @@ export default function SignUpEmailScreen(): JSX.Element {
             void handleContinue();
           }}
         >
-          {isSubmitting ? 'Enviando código...' : 'Continuar'}
+          {isSubmitting ? tDynamic('auth.sending') : tDynamic('common.continue')}
         </AuthButton>
       }
     >
       <PaperAuthHeader
-        stepText={isProfileEmailUpdate ? 'Email' : 'Paso 2 de 6'}
+        stepText={
+          isProfileEmailUpdate
+            ? tDynamic('auth.email')
+            : tDynamic('auth.stepOf', { step: 2, total: 6 })
+        }
         onBackPress={() => router.back()}
       />
       {isProfileEmailUpdate ? null : <AuthProgressBar step={2} total={6} />}
@@ -80,13 +85,17 @@ export default function SignUpEmailScreen(): JSX.Element {
       <View style={{ gap: 24 }}>
         <AuthTitleBlock
           compact
-          title={isProfileEmailUpdate ? 'Ingresá tu nuevo correo' : '¿Cuál es tu email?'}
+          title={
+            isProfileEmailUpdate
+              ? tDynamic('auth.newEmailQuestion')
+              : tDynamic('auth.emailQuestion')
+          }
           subtitle={
             isProfileEmailUpdate
-              ? 'Te mandamos un código para confirmar el cambio.'
+              ? tDynamic('auth.confirmChangeCodeSubtitle')
               : intent === 'verification'
-                ? 'Lo usamos para guardar tu verificación y avisarte el resultado.'
-                : 'Lo usamos para confirmaciones de reservas y recibos.'
+                ? tDynamic('auth.emailVerificationSubtitle')
+                : tDynamic('auth.emailBookingSubtitle')
           }
         />
 

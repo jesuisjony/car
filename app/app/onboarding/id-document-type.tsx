@@ -4,13 +4,14 @@ import { Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { OnboardingHeader, OnboardingProgressBar } from '../../src/components/onboarding';
+import { tDynamic } from '../../src/i18n';
 
 type DocTypeId = 'dni' | 'other-doc' | 'passport';
 
 interface DocOption {
   id: DocTypeId;
-  label: string;
-  description: string;
+  labelKey: string;
+  descriptionKey: string;
 }
 
 export default function IdDocumentTypeScreen(): JSX.Element {
@@ -19,9 +20,21 @@ export default function IdDocumentTypeScreen(): JSX.Element {
   const [selected, setSelected] = useState<DocTypeId>('dni');
 
   const options: DocOption[] = [
-    { id: 'dni', label: 'DNI argentino', description: 'Frente y dorso requeridos' },
-    { id: 'other-doc', label: 'Documento argentino', description: 'Cédula u otro ID válido' },
-    { id: 'passport', label: 'Pasaporte extranjero', description: 'Página con foto' },
+    {
+      id: 'dni',
+      labelKey: 'onboarding.argentineDni',
+      descriptionKey: 'onboarding.frontBackRequired',
+    },
+    {
+      id: 'other-doc',
+      labelKey: 'onboarding.argentineDocument',
+      descriptionKey: 'onboarding.validIdDescription',
+    },
+    {
+      id: 'passport',
+      labelKey: 'onboarding.foreignPassport',
+      descriptionKey: 'onboarding.photoPage',
+    },
   ];
 
   return (
@@ -30,7 +43,10 @@ export default function IdDocumentTypeScreen(): JSX.Element {
       style={{ paddingTop: insets.top + 10, paddingBottom: Math.max(insets.bottom, 16) + 24 }}
     >
       <View style={{ gap: 24 }}>
-        <OnboardingHeader stepText="Paso 3 de 6" onBackPress={() => router.back()} />
+        <OnboardingHeader
+          stepText={tDynamic('auth.stepOf', { step: 3, total: 6 })}
+          onBackPress={() => router.back()}
+        />
         <OnboardingProgressBar step={3} total={6} />
 
         <View style={{ gap: 8, marginTop: 16 }}>
@@ -42,13 +58,13 @@ export default function IdDocumentTypeScreen(): JSX.Element {
               lineHeight: 36,
             }}
           >
-            ¿Qué documento vas a usar?
+            {tDynamic('onboarding.documentTypeQuestion')}
           </Text>
           <Text
             className="text-body text-gray-600 dark:text-dark-secondary"
             style={{ fontFamily: 'PlusJakartaSans-Regular', lineHeight: 23 }}
           >
-            Podés usar otro documento argentino o un pasaporte de otro país.
+            {tDynamic('onboarding.documentTypeSubtitle')}
           </Text>
         </View>
 
@@ -72,13 +88,13 @@ export default function IdDocumentTypeScreen(): JSX.Element {
                     fontVariationSettings: selected === opt.id ? "'wght' 900" : undefined,
                   }}
                 >
-                  {opt.label}
+                  {tDynamic(opt.labelKey)}
                 </Text>
                 <Text
                   className="text-small text-gray-600 dark:text-dark-secondary"
                   style={{ fontFamily: 'PlusJakartaSans-Regular' }}
                 >
-                  {opt.description}
+                  {tDynamic(opt.descriptionKey)}
                 </Text>
               </View>
               <View
@@ -100,7 +116,7 @@ export default function IdDocumentTypeScreen(): JSX.Element {
           className="text-base font-extrabold text-white"
           style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
         >
-          Continuar
+          {tDynamic('common.continue')}
         </Text>
       </Pressable>
     </View>

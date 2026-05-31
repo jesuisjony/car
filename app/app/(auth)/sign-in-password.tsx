@@ -13,6 +13,7 @@ import {
 import { captureAnalyticsEvent, identifyAnalyticsUser } from '../../src/lib/analytics';
 import { signInWithEmail } from '../../src/lib/auth';
 import { getAuthRedirectHref } from '../../src/lib/authRedirect';
+import { tDynamic } from '../../src/i18n';
 
 export default function SignInPasswordScreen(): JSX.Element {
   const router = useRouter();
@@ -39,7 +40,7 @@ export default function SignInPasswordScreen(): JSX.Element {
       });
       router.replace(redirectHref);
     } catch (error) {
-      setErrorMessage(error instanceof Error ? error.message : 'No pudimos iniciar sesión');
+      setErrorMessage(error instanceof Error ? error.message : tDynamic('auth.signInError'));
     } finally {
       setIsSubmitting(false);
     }
@@ -54,7 +55,7 @@ export default function SignInPasswordScreen(): JSX.Element {
             void handleSubmit();
           }}
         >
-          {isSubmitting ? 'Ingresando...' : 'Continuar'}
+          {isSubmitting ? tDynamic('auth.signingIn') : tDynamic('common.continue')}
         </AuthButton>
       }
     >
@@ -62,15 +63,17 @@ export default function SignInPasswordScreen(): JSX.Element {
 
       <View style={{ gap: 24 }}>
         <AuthTitleBlock
-          title="Ingresá tu contraseña"
-          subtitle={`Cuenta: ${email || 'sin email cargado'}`}
+          title={tDynamic('auth.passwordQuestion')}
+          subtitle={tDynamic('auth.accountEmail', {
+            email: email || tDynamic('auth.missingEmail'),
+          })}
         />
 
         <AuthInput
           value={password}
           onChangeText={setPassword}
           secureTextEntry
-          placeholder="Tu contraseña"
+          placeholder={tDynamic('auth.passwordPlaceholder')}
           testID="sign-in-password-input"
         />
 

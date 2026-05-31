@@ -33,6 +33,7 @@ import {
 
 import { AppHeader } from '../AppHeader';
 import { useAuthSession } from '../../lib/auth';
+import { useTranslation } from '../../i18n';
 import { triggerNavItemHaptic, useBottomSheetAppearHaptic } from '../../lib/haptics';
 import { resolveThemeMode, useThemeStore } from '../../store/theme';
 import { webAppContentFrameStyle } from '../layout/WebAppFrame';
@@ -178,9 +179,9 @@ type RequestHomeContentProps = {
 export function RequestHomeContent({
   origin,
   destination,
-  dateLabel = 'Hoy',
-  seatsLabel = '1 asiento',
-  userName = 'Viajero',
+  dateLabel,
+  seatsLabel,
+  userName,
   userInitials = '—',
   searchCornerPillLabel,
   searchCornerPillAccessibilityLabel,
@@ -195,14 +196,23 @@ export function RequestHomeContent({
   onSearchCornerPillPress,
   onOfferPress,
 }: RequestHomeContentProps): JSX.Element {
+  const { t } = useTranslation();
+  const resolvedDateLabel = dateLabel ?? t('common.today');
+  const resolvedSeatsLabel = seatsLabel ?? t('request.seatsLabelShort', { count: 1 });
+  const resolvedUserName = userName ?? t('common.traveler');
+
   return (
     <View style={styles.homeContent}>
-      <UserGreeting initials={userInitials} greeting="Buen día," name={userName} />
+      <UserGreeting
+        initials={userInitials}
+        greeting={t('request.goodDay')}
+        name={resolvedUserName}
+      />
 
       <SegmentedControl
         options={[
-          { label: 'Buscar', value: 'request' },
-          { label: 'Ofrecer', value: 'offer' },
+          { label: t('request.searchMode'), value: 'request' },
+          { label: t('request.offerMode'), value: 'offer' },
         ]}
         value="request"
         onChange={(value) => {
@@ -215,8 +225,11 @@ export function RequestHomeContent({
       <SearchCard
         origin={origin}
         destination={destination}
-        dateLabel={dateLabel}
-        seatsLabel={seatsLabel}
+        originLabel={t('request.originCityLabel')}
+        destinationLabel={t('request.destinationCityLabel')}
+        dateLabel={resolvedDateLabel}
+        seatsLabel={resolvedSeatsLabel}
+        actionLabel={t('request.searchTrips')}
         cornerPillLabel={searchCornerPillLabel}
         cornerPillAccessibilityLabel={searchCornerPillAccessibilityLabel}
         onOriginPress={onOriginPress}
@@ -565,18 +578,24 @@ type PaymentMethodListProps = {
 };
 
 export function PaymentMethodList({ selectedId, onSelect }: PaymentMethodListProps): JSX.Element {
+  const { t } = useTranslation();
   const methods: PaymentMethod[] = [
     {
       id: 'dlocal',
-      title: 'Transferencia al conductor',
-      subtitle: 'Sin comisión',
+      title: t('request.transferToDriver'),
+      subtitle: t('request.noFee'),
       iconName: 'landmark',
     },
-    { id: 'cash', title: 'Efectivo al conductor', subtitle: 'Sin comisión', iconName: 'banknote' },
+    {
+      id: 'cash',
+      title: t('request.cashToDriver'),
+      subtitle: t('request.noFee'),
+      iconName: 'banknote',
+    },
     {
       id: 'card',
-      title: 'Tarjeta de crédito o débito',
-      subtitle: '12% de comisión por servicio',
+      title: t('request.cardPayment'),
+      subtitle: t('request.serviceFeePercent', { percent: 12 }),
       iconName: 'creditCard',
     },
   ];
@@ -625,22 +644,28 @@ type TripSummaryCardProps = {
 };
 
 export function TripSummaryCard({
-  origin = 'Origen',
-  destination = 'Destino',
-  date = 'Hoy',
+  origin,
+  destination,
+  date,
   time = '—',
-  driverName = 'Conductor',
+  driverName,
   price = '—',
 }: TripSummaryCardProps): JSX.Element {
+  const { t } = useTranslation();
+  const resolvedOrigin = origin ?? t('request.originFallback');
+  const resolvedDestination = destination ?? t('request.destinationFallback');
+  const resolvedDate = date ?? t('common.today');
+  const resolvedDriverName = driverName ?? t('request.driver');
+
   return (
     <View style={styles.summaryCard}>
       <View style={styles.summaryTextGroup}>
-        <Text style={styles.summaryEyebrow}>VIAJE</Text>
+        <Text style={styles.summaryEyebrow}>{t('request.tripDetails')}</Text>
         <Text style={styles.summaryTitle}>
-          {origin} → {destination}
+          {resolvedOrigin} → {resolvedDestination}
         </Text>
         <Text style={styles.summarySubtitle}>
-          {date} · {time} · {driverName}
+          {resolvedDate} · {time} · {resolvedDriverName}
         </Text>
       </View>
       <Text
@@ -706,46 +731,47 @@ export function SelectionChip({
 export function RequestBottomNav(): JSX.Element {
   const router = useRouter();
   const pathname = usePathname();
+  const { t } = useTranslation();
   const { isAuthenticated } = useAuthSession();
   const insets = useSafeAreaInsets();
   const themeMode = useThemeStore((state) => state.mode);
   const systemScheme = useNativeColorScheme();
   const isDark = resolveThemeMode(themeMode, systemScheme) === 'dark';
   const items: Array<{
-    label: string;
+    labelKey: 'tabs.home' | 'tabs.explore' | 'tabs.trips' | 'tabs.messages' | 'tabs.profile';
     iconName: IconName;
     href: string;
     activePrefixes: string[];
     requiresAuth?: boolean;
   }> = [
     {
-      label: 'Inicio',
+      labelKey: 'tabs.home',
       iconName: 'home',
       href: '/request',
       activePrefixes: ['/request', '/offer'],
     },
     {
-      label: 'Explorar',
+      labelKey: 'tabs.explore',
       iconName: 'map',
       href: '/request/results',
       activePrefixes: ['/request/results', '/request/trips'],
     },
     {
-      label: 'Viajes',
+      labelKey: 'tabs.trips',
       iconName: 'car',
       href: '/(root)/(tabs)/trips',
       activePrefixes: ['/trips'],
       requiresAuth: true,
     },
     {
-      label: 'Mensajes',
+      labelKey: 'tabs.messages',
       iconName: 'messageCircle',
       href: '/(root)/(tabs)/messages',
       activePrefixes: ['/messages'],
       requiresAuth: true,
     },
     {
-      label: 'Perfil',
+      labelKey: 'tabs.profile',
       iconName: 'user',
       href: '/(root)/(tabs)/profile',
       activePrefixes: ['/profile'],
@@ -786,6 +812,7 @@ export function RequestBottomNav(): JSX.Element {
           }
         />
         {items.map((item) => {
+          const label = t(item.labelKey);
           const active =
             item.href === '/request'
               ? pathname === '/' ||
@@ -797,7 +824,7 @@ export function RequestBottomNav(): JSX.Element {
 
           return (
             <Pressable
-              key={item.label}
+              key={item.href}
               accessibilityRole="button"
               accessibilityState={active ? { selected: true } : undefined}
               onPressIn={triggerNavItemHaptic}
@@ -838,7 +865,7 @@ export function RequestBottomNav(): JSX.Element {
                     active ? (isDark ? styles.navLabelActiveDark : styles.navLabelActive) : null,
                   ]}
                 >
-                  {item.label}
+                  {label}
                 </Text>
               </View>
             </Pressable>

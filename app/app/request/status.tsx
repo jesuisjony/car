@@ -14,6 +14,7 @@ import {
   SecondaryButton,
   requestColors,
 } from '../../src/components/request/PaperRequestFlow';
+import { tDynamic } from '../../src/i18n';
 import { formatCurrencyAmount, getCurrentNumberLocale } from '../../src/lib/i18n/format';
 
 type SelectedTripSummary = {
@@ -53,38 +54,41 @@ export default function RequestStatusScreen(): JSX.Element {
           <Icon name="circleCheck" size={44} color={requestColors.primary} strokeWidth={2.25} />
         </View>
         <View style={styles.titleGroup}>
-          <Text style={styles.title}>Solicitud enviada</Text>
+          <Text style={styles.title}>{tDynamic('request.requestSent')}</Text>
           <Text style={styles.subtitle}>
-            {trip?.driverName ?? 'El conductor'} recibió tu solicitud. Te avisamos apenas la acepte.
+            {tDynamic('request.requestSentSubtitle', {
+              driver: trip?.driverName ?? tDynamic('request.theDriver'),
+            })}
           </Text>
         </View>
       </View>
 
       <View style={styles.summaryCard}>
         <InfoRow
-          label="Ruta"
+          label={tDynamic('request.route')}
           value={`${trip?.originCity ?? 'Buenos Aires'} → ${trip?.destinationCity ?? 'Pinamar'}`}
         />
         <View style={styles.divider} />
-        <InfoRow label="Salida" value={departureTime} />
+        <InfoRow label={tDynamic('request.departure')} value={departureTime} />
         <View style={styles.divider} />
         <InfoRow
-          label="Precio"
+          label={tDynamic('offer.price')}
           value={formatCurrencyAmount((trip?.seatPriceArsCents ?? 250000) / 100, 'ARS')}
         />
       </View>
 
       <View style={styles.noticeCard}>
-        <Text style={styles.noticeTitle}>Qué sigue</Text>
-        <Text style={styles.noticeText}>
-          El asiento queda reservado cuando el conductor acepta. Si no responde, podés elegir otro
-          viaje sin costo.
-        </Text>
+        <Text style={styles.noticeTitle}>{tDynamic('request.whatNext')}</Text>
+        <Text style={styles.noticeText}>{tDynamic('request.requestWhatNextDescription')}</Text>
       </View>
 
       <View style={styles.actions}>
-        <PrimaryButton onPress={() => router.push('/trips')}>Ver mis viajes</PrimaryButton>
-        <SecondaryButton onPress={() => router.push('/request')}>Cerrar demo</SecondaryButton>
+        <PrimaryButton onPress={() => router.push('/trips')}>
+          {tDynamic('request.viewMyTrips')}
+        </PrimaryButton>
+        <SecondaryButton onPress={() => router.push('/request')}>
+          {tDynamic('request.closeDemo')}
+        </SecondaryButton>
       </View>
     </RequestScreen>
   );

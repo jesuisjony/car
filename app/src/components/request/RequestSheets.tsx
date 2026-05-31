@@ -4,6 +4,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from
 
 import { Icon } from '@car/ui';
 
+import { getCurrentNumberLocale, useTranslation } from '../../i18n';
 import { useCitySearch } from '../../lib/cities';
 import { useAppThemeColors } from '../../lib/themeColors';
 import { LocationRow, SectionLabel, SelectionChip, SheetSearchField } from './PaperRequestFlow';
@@ -47,15 +48,8 @@ export function CitySearchSheet({
   initialQuery,
   placeholder,
   autoFocus = false,
-  idleSectionLabel = 'UBICACIÓN ACTUAL',
-  idleLocations = [
-    {
-      title: CURRENT_CITY,
-      subtitle: CURRENT_CITY_SUBTITLE,
-      meta: 'actual',
-      emphasized: true,
-    },
-  ],
+  idleSectionLabel,
+  idleLocations,
   onSelect,
 }: {
   initialQuery: string;
@@ -65,11 +59,21 @@ export function CitySearchSheet({
   idleLocations?: IdleLocation[];
   onSelect: (value: string) => void;
 }): JSX.Element {
+  const { t } = useTranslation();
   const { colors, styles } = useRequestSheetTheme();
   const [query, setQuery] = useState(initialQuery);
   const { data, isLoading } = useCitySearch(query, { limit: 8 });
   const hasQuery = query.trim().length > 0;
   const results = data?.items ?? [];
+  const resolvedIdleSectionLabel = idleSectionLabel ?? t('request.currentLocation');
+  const resolvedIdleLocations = idleLocations ?? [
+    {
+      title: CURRENT_CITY,
+      subtitle: CURRENT_CITY_SUBTITLE,
+      meta: t('request.current'),
+      emphasized: true,
+    },
+  ];
 
   return (
     <>
@@ -80,11 +84,11 @@ export function CitySearchSheet({
         autoFocus={autoFocus}
       />
 
-      {!hasQuery && idleLocations.length > 0 && (
+      {!hasQuery && resolvedIdleLocations.length > 0 && (
         <>
-          <SectionLabel>{idleSectionLabel}</SectionLabel>
+          <SectionLabel>{resolvedIdleSectionLabel}</SectionLabel>
           <View>
-            {idleLocations.map((location) => (
+            {resolvedIdleLocations.map((location) => (
               <LocationRow
                 key={location.title}
                 title={location.title}
@@ -106,13 +110,13 @@ export function CitySearchSheet({
 
       {hasQuery && !isLoading && results.length === 0 && (
         <View style={styles.emptyRow}>
-          <Text style={styles.emptyText}>No se encontraron ciudades</Text>
+          <Text style={styles.emptyText}>{t('request.noCitiesFound')}</Text>
         </View>
       )}
 
       {hasQuery && !isLoading && results.length > 0 && (
         <>
-          <SectionLabel>RESULTADOS</SectionLabel>
+          <SectionLabel>{t('request.resultsSection')}</SectionLabel>
           <View>
             {results.map((city) => (
               <LocationRow
@@ -136,13 +140,18 @@ export function OriginSheet({ onSelect }: { onSelect: (value: string) => void })
 }
 
 export function DestinationSheet({ onSelect }: { onSelect: (value: string) => void }): JSX.Element {
+  const { t } = useTranslation();
+
   return (
     <CitySearchSheet
       initialQuery=""
-      placeholder="¿A dónde vas?"
+      placeholder={t('home.whereTo')}
       autoFocus
-      idleSectionLabel="RECIENTES"
-      idleLocations={RECENT_DESTINATIONS}
+      idleSectionLabel={t('request.recentSection')}
+      idleLocations={RECENT_DESTINATIONS.map((destination) => ({
+        ...destination,
+        meta: t('request.recent'),
+      }))}
       onSelect={onSelect}
     />
   );
@@ -201,16 +210,21 @@ function formatIsoDate(value: Date): string {
     .padStart(2, '0')}`;
 }
 
-function formatLabelDate(value: Date, today: Date): string {
+function formatLabelDate(
+  value: Date,
+  today: Date,
+  labels: { today: string; tomorrow: string },
+  monthLabels: string[],
+): string {
   if (isSameLocalDay(value, today)) {
-    return 'Hoy';
+    return labels.today;
   }
 
   if (isSameLocalDay(value, addDays(today, 1))) {
-    return 'Mañana';
+    return labels.tomorrow;
   }
 
-  return `${value.getDate()} de ${monthNames[value.getMonth()]}`;
+  return `${value.getDate()} ${monthLabels[value.getMonth()]}`;
 }
 
 function getNextSaturday(today: Date): Date {
@@ -307,8 +321,13 @@ export function CalendarSheet({
   outputFormat?: 'label' | 'short' | 'iso';
   mode?: 'trip' | 'dateOfBirth';
 }): JSX.Element {
+  const { t, i18n } = useTranslation();
   const { colors, calendarStyles } = useRequestSheetTheme();
   const [today] = useState(() => startOfLocalDay(new Date()));
+  const monthLabels = useMemo(() => {
+    const formatter = new Intl.DateTimeFormat(getCurrentNumberLocale(), { month: 'long' });
+    return Array.from({ length: 12 }, (_, month) => formatter.format(new Date(2026, month, 1)));
+  }, [i18n.language]);
   const parsedInitialSelectedDate = parseCalendarDate(initialDate, today);
   const initialSelectedDate =
     mode === 'trip' && isBeforeLocalDay(parsedInitialSelectedDate, today)
@@ -348,7 +367,12 @@ export function CalendarSheet({
       ? formatIsoDate(value)
       : outputFormat === 'short'
         ? formatShortDate(value)
-        : formatLabelDate(value, today);
+        : formatLabelDate(
+            value,
+            today,
+            { today: t('common.today'), tomorrow: t('common.tomorrow') },
+            monthLabels,
+          );
   const handleSelectDate = (
     nextDate: Date,
     value: string,
@@ -374,7 +398,7 @@ export function CalendarSheet({
   };
   const tomorrow = addDays(today, 1);
   const weekend = getNextSaturday(today);
-  const visibleMonthName = monthNames[visibleMonth.getMonth()] ?? '';
+  const visibleMonthName = monthLabels[visibleMonth.getMonth()] ?? '';
   const monthTitle = `${visibleMonthName.replace(/^./, (letter) =>
     letter.toUpperCase(),
   )} ${visibleMonth.getFullYear()}`;
@@ -387,7 +411,7 @@ export function CalendarSheet({
   if (mode === 'dateOfBirth' && birthPickerStep === 'year') {
     return (
       <>
-        <Text style={calendarStyles.stepDescription}>Primero elegí el año de nacimiento.</Text>
+        <Text style={calendarStyles.stepDescription}>{t('request.chooseBirthYearFirst')}</Text>
         <ScrollView
           style={calendarStyles.yearList}
           contentContainerStyle={calendarStyles.yearListContent}
@@ -428,7 +452,7 @@ export function CalendarSheet({
     return (
       <>
         <Text style={calendarStyles.stepDescription}>
-          Año {visibleMonth.getFullYear()} seleccionado. Ahora elegí el mes.
+          {t('request.birthYearSelected', { year: visibleMonth.getFullYear() })}
         </Text>
         <Pressable
           accessibilityRole="button"
@@ -436,7 +460,7 @@ export function CalendarSheet({
           style={calendarStyles.backStepButton}
         >
           <Icon name="chevronLeft" size={16} color={colors.secondary} strokeWidth={2.5} />
-          <Text style={calendarStyles.backStepText}>Cambiar año</Text>
+          <Text style={calendarStyles.backStepText}>{t('request.changeYear')}</Text>
         </Pressable>
         <View style={calendarStyles.monthGrid}>
           {monthNames.map((monthName, month) => {
@@ -476,26 +500,27 @@ export function CalendarSheet({
             selected={quickPick === 'today'}
             onPress={() => handleSelectDate(today, formatDate(today), 'today')}
           >
-            Hoy
+            {t('common.today')}
           </SelectionChip>
           <SelectionChip
             selected={quickPick === 'tomorrow'}
             onPress={() => handleSelectDate(tomorrow, formatDate(tomorrow), 'tomorrow')}
           >
-            Mañana
+            {t('common.tomorrow')}
           </SelectionChip>
           <SelectionChip
             selected={quickPick === 'weekend'}
             onPress={() => handleSelectDate(weekend, formatDate(weekend), 'weekend')}
           >
-            Este finde
+            {t('request.thisWeekend')}
           </SelectionChip>
         </View>
       ) : (
         <View style={calendarStyles.dayStepHeader}>
           <Text style={calendarStyles.stepDescription}>
             {visibleMonth.getFullYear()} ·{' '}
-            {visibleMonthName.replace(/^./, (letter) => letter.toUpperCase())}. Ahora elegí el día.
+            {visibleMonthName.replace(/^./, (letter) => letter.toUpperCase())}.{' '}
+            {t('request.chooseDayNow')}
           </Text>
           <Pressable
             accessibilityRole="button"
@@ -503,7 +528,7 @@ export function CalendarSheet({
             style={calendarStyles.backStepButton}
           >
             <Icon name="chevronLeft" size={16} color={colors.secondary} strokeWidth={2.5} />
-            <Text style={calendarStyles.backStepText}>Cambiar mes</Text>
+            <Text style={calendarStyles.backStepText}>{t('request.changeMonth')}</Text>
           </Pressable>
         </View>
       )}

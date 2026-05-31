@@ -116,10 +116,10 @@ export default function MessagesScreen(): JSX.Element {
             className="text-base font-bold text-gray-500 dark:text-dark-tertiary"
             style={{ fontFamily: 'PlusJakartaSans-Bold' }}
           >
-            Cargando...
+            {tDynamic('common.loading')}
           </Text>
         </View>
-        <TopGlassScrollOverlay title="Mensajes" />
+        <TopGlassScrollOverlay title={tDynamic('tabs.messages')} />
       </View>
     );
   }
@@ -152,7 +152,7 @@ export default function MessagesScreen(): JSX.Element {
             </Text>
           </View>
         </ScrollView>
-        <TopGlassScrollOverlay title="Mensajes" />
+        <TopGlassScrollOverlay title={tDynamic('tabs.messages')} />
       </View>
     );
   }
@@ -180,7 +180,7 @@ export default function MessagesScreen(): JSX.Element {
         </View>
       </ScrollView>
 
-      <TopGlassScrollOverlay title="Mensajes" />
+      <TopGlassScrollOverlay title={tDynamic('tabs.messages')} />
     </View>
   );
 }

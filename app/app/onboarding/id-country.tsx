@@ -4,6 +4,7 @@ import { Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { OnboardingHeader, OnboardingProgressBar } from '../../src/components/onboarding';
+import { tDynamic } from '../../src/i18n';
 
 export default function IdCountryScreen(): JSX.Element {
   const router = useRouter();
@@ -16,7 +17,10 @@ export default function IdCountryScreen(): JSX.Element {
       style={{ paddingTop: insets.top + 10, paddingBottom: Math.max(insets.bottom, 16) + 24 }}
     >
       <View style={{ gap: 24 }}>
-        <OnboardingHeader stepText="Paso 2 de 6" onBackPress={() => router.back()} />
+        <OnboardingHeader
+          stepText={tDynamic('auth.stepOf', { step: 2, total: 6 })}
+          onBackPress={() => router.back()}
+        />
         <OnboardingProgressBar step={2} total={6} />
 
         <View style={{ gap: 8, marginTop: 16 }}>
@@ -28,13 +32,13 @@ export default function IdCountryScreen(): JSX.Element {
               lineHeight: 36,
             }}
           >
-            ¿De qué país es tu documento?
+            {tDynamic('onboarding.documentCountryQuestion')}
           </Text>
           <Text
             className="text-body text-gray-600 dark:text-dark-secondary"
             style={{ fontFamily: 'PlusJakartaSans-Regular', lineHeight: 23 }}
           >
-            Si no tenés licencia argentina, elegí el país que figura en tu documento.
+            {tDynamic('onboarding.documentCountrySubtitle')}
           </Text>
         </View>
 
@@ -55,7 +59,9 @@ export default function IdCountryScreen(): JSX.Element {
               className="text-base font-bold text-primary-600 dark:text-dark-primary"
               style={{ fontFamily: 'PlusJakartaSans-Bold' }}
             >
-              {country === 'AR' ? 'Argentina' : 'Otro país'}
+              {country === 'AR'
+                ? tDynamic('onboarding.argentina')
+                : tDynamic('onboarding.otherCountry')}
             </Text>
           </View>
           <Text
@@ -77,7 +83,7 @@ export default function IdCountryScreen(): JSX.Element {
           className="text-base font-extrabold text-white"
           style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
         >
-          Continuar
+          {tDynamic('common.continue')}
         </Text>
       </Pressable>
     </View>

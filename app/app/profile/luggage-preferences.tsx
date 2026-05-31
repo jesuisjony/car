@@ -118,7 +118,7 @@ export default function ProfileLuggagePreferencesScreen(): JSX.Element {
             className="text-body text-gray-600 dark:text-dark-secondary"
             style={{ fontFamily: 'PlusJakartaSans-Regular', lineHeight: 23 }}
           >
-            Definí cuántas piezas aceptás por viaje. Después podés ajustarlo al publicar.
+            {tDynamic('profile.defaultLuggageSubtitle')}
           </Text>
         </View>
 
@@ -128,7 +128,7 @@ export default function ProfileLuggagePreferencesScreen(): JSX.Element {
         >
           <LuggageCounterRow
             label="Equipaje chico"
-            description="Mochilas o bolsos pequeños"
+            description={tDynamic('offer.backpackDesc')}
             value={small}
             onDecrease={() => changeCount('small', -1)}
             onIncrease={() => changeCount('small', 1)}
@@ -142,7 +142,7 @@ export default function ProfileLuggagePreferencesScreen(): JSX.Element {
           />
           <LuggageCounterRow
             label="Equipaje grande"
-            description="Valijas grandes o baúl"
+            description={tDynamic('offer.largeSuitcaseDesc')}
             value={large}
             onDecrease={() => changeCount('large', -1)}
             onIncrease={() => changeCount('large', 1)}
@@ -240,7 +240,7 @@ export default function ProfileLuggagePreferencesScreen(): JSX.Element {
           className="text-base font-extrabold text-white"
           style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
         >
-          {isSaving ? 'Guardando...' : 'Guardar'}
+          {isSaving ? tDynamic('common.saving') : tDynamic('common.save')}
         </Text>
       </Pressable>
     </View>

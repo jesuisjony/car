@@ -15,6 +15,7 @@ import {
 } from '../../src/components/request/PaperRequestFlow';
 import { apiRequest } from '../../src/lib/api';
 import { formatPriceCents, getCurrentNumberLocale } from '../../src/lib/i18n/format';
+import { tDynamic } from '../../src/i18n';
 import type { BaggageOption } from '../../src/store/requestForm';
 import { useRequestFormStore } from '../../src/store/requestForm';
 
@@ -29,28 +30,28 @@ type SelectedTripSummary = {
 
 type BaggageItem = {
   id: BaggageOption;
-  title: string;
-  subtitle: string;
+  titleKey: string;
+  subtitleKey: string;
   iconName: IconName;
 };
 
 const baggageItems: BaggageItem[] = [
   {
     id: 'backpack',
-    title: 'Solo mochila',
-    subtitle: 'Va con vos o debajo del asiento.',
+    titleKey: 'request.baggageBackpack',
+    subtitleKey: 'request.baggageBackpackSubtitle',
     iconName: 'backpack',
   },
   {
     id: 'carry-on',
-    title: 'Valija de cabina',
-    subtitle: 'Tamaño chico o carry-on estándar.',
+    titleKey: 'request.baggageCarryOn',
+    subtitleKey: 'request.baggageCarryOnSubtitle',
     iconName: 'briefcase',
   },
   {
     id: 'large-suitcase',
-    title: 'Valija grande',
-    subtitle: 'Requiere espacio completo en el baúl.',
+    titleKey: 'request.baggageLargeSuitcase',
+    subtitleKey: 'request.baggageLargeSuitcaseSubtitle',
     iconName: 'luggage',
   },
 ];
@@ -97,26 +98,23 @@ export default function RequestBaggageScreen(): JSX.Element {
       month: 'long',
     }) ??
     date ??
-    'Hoy';
+    tDynamic('common.today');
   const tripTime =
     departureDate?.toLocaleTimeString(getCurrentNumberLocale(), {
       hour: '2-digit',
       minute: '2-digit',
     }) ?? '—';
-  const tripDriverName = trip?.driverName ?? 'Conductor';
+  const tripDriverName = trip?.driverName ?? tDynamic('request.driver');
   const tripPrice = trip != null ? formatPriceCents(trip.seatPriceArsCents) : '—';
 
   return (
     <RequestScreen>
-      <RequestHeader title="Equipaje" onBackPress={backToTripDetail} />
+      <RequestHeader title={tDynamic('request.baggage')} onBackPress={backToTripDetail} />
 
       <View style={styles.titleGroup}>
-        <Text style={styles.eyebrow}>EQUIPAJE</Text>
-        <Text style={styles.title}>¿Qué llevás en este viaje?</Text>
-        <Text style={styles.description}>
-          Elegí el espacio que necesitás antes de pasar al pago. Así evitamos solicitudes que no
-          entren en el auto.
-        </Text>
+        <Text style={styles.eyebrow}>{tDynamic('request.baggage').toLocaleUpperCase()}</Text>
+        <Text style={styles.title}>{tDynamic('request.baggageQuestion')}</Text>
+        <Text style={styles.description}>{tDynamic('request.baggageRequestSubtitle')}</Text>
       </View>
 
       <TripSummaryCard
@@ -129,11 +127,11 @@ export default function RequestBaggageScreen(): JSX.Element {
       />
 
       <View style={styles.sectionHeader}>
-        <SectionLabel>SELECCIONAR EQUIPAJE</SectionLabel>
+        <SectionLabel>{tDynamic('request.selectBaggage')}</SectionLabel>
         <Text style={styles.sectionMeta}>
           {selectedBaggage.length === 0
-            ? 'Podés elegir varias'
-            : `${selectedBaggage.length} seleccionado${selectedBaggage.length === 1 ? '' : 's'}`}
+            ? tDynamic('request.canChooseSeveral')
+            : tDynamic('request.selectedCount', { count: selectedBaggage.length })}
         </Text>
       </View>
 
@@ -156,8 +154,8 @@ export default function RequestBaggageScreen(): JSX.Element {
                 />
               </View>
               <View style={styles.rowTextGroup}>
-                <Text style={styles.rowTitle}>{item.title}</Text>
-                <Text style={styles.rowSubtitle}>{item.subtitle}</Text>
+                <Text style={styles.rowTitle}>{tDynamic(item.titleKey)}</Text>
+                <Text style={styles.rowSubtitle}>{tDynamic(item.subtitleKey)}</Text>
               </View>
               <View style={[styles.selectionMark, selected ? styles.selectionMarkActive : null]}>
                 {selected ? <View style={styles.selectionTick} /> : null}
@@ -170,9 +168,9 @@ export default function RequestBaggageScreen(): JSX.Element {
       <View style={styles.spacer} />
 
       <PrimaryButton size="lg" onPress={continueFlow}>
-        Continuar al pago
+        {tDynamic('request.continueToPayment')}
       </PrimaryButton>
-      <Text style={styles.footerNote}>Todavía no se te cobra.</Text>
+      <Text style={styles.footerNote}>{tDynamic('request.notChargedYet')}</Text>
     </RequestScreen>
   );
 }

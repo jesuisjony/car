@@ -10,6 +10,7 @@ import {
   SelectionChip,
   requestColors,
 } from '../../src/components/request/PaperRequestFlow';
+import { tDynamic } from '../../src/i18n';
 import { useRequestFormStore } from '../../src/store/requestForm';
 
 const days = [
@@ -63,7 +64,7 @@ export default function RequestCalendarScreen(): JSX.Element {
     <RequestBottomSheetState
       origin={origin || 'Buenos Aires'}
       destination={destination || 'Pinamar'}
-      title="Elegí fecha"
+      title={tDynamic('request.dateSheetTitle')}
       onClosePress={() => router.back()}
       onOriginPress={() => router.push('/request/origin')}
       onDestinationPress={() => router.push('/request/destination')}
@@ -75,28 +76,28 @@ export default function RequestCalendarScreen(): JSX.Element {
           selected={quickPick === 'today'}
           onPress={() => {
             setQuickPick('today');
-            setSelectedDate('Hoy, 5 de mayo');
+            setSelectedDate(tDynamic('request.demoTodayDate'));
           }}
         >
-          Hoy
+          {tDynamic('common.today')}
         </SelectionChip>
         <SelectionChip
           selected={quickPick === 'tomorrow'}
           onPress={() => {
             setQuickPick('tomorrow');
-            setSelectedDate('Mañana, 6 de mayo');
+            setSelectedDate(tDynamic('request.demoTomorrowDate'));
           }}
         >
-          Mañana
+          {tDynamic('common.tomorrow')}
         </SelectionChip>
         <SelectionChip
           selected={quickPick === 'weekend'}
           onPress={() => {
             setQuickPick('weekend');
-            setSelectedDate('Sábado, 9 de mayo');
+            setSelectedDate(tDynamic('request.demoWeekendDate'));
           }}
         >
-          Este finde
+          {tDynamic('request.thisWeekend')}
         </SelectionChip>
       </View>
 

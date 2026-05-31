@@ -27,7 +27,7 @@ export default function TripDetailScreen(): JSX.Element {
           className="text-base font-bold text-gray-500 dark:text-dark-tertiary"
           style={{ fontFamily: 'PlusJakartaSans-Bold' }}
         >
-          Cargando...
+          {tDynamic('common.loading')}
         </Text>
       </View>
     );
@@ -96,8 +96,16 @@ export default function TripDetailScreen(): JSX.Element {
           style={{ gap: 16 }}
         >
           <View className="flex-row" style={{ gap: 12 }}>
-            <FactBlock label={trip.driverName ? 'Total' : 'Ganancia'} value={price} />
-            <FactBlock label={trip.driverName ? 'Asiento' : 'Estado'} value={seatsLabel} />
+            <FactBlock
+              label={
+                trip.driverName ? tDynamic('payments.totalToPay') : tDynamic('offer.lastCharge')
+              }
+              value={price}
+            />
+            <FactBlock
+              label={trip.driverName ? tDynamic('request.seat') : tDynamic('request.status')}
+              value={seatsLabel}
+            />
           </View>
           <View className="h-px bg-gray-200 dark:bg-dark-border" />
           <View style={{ gap: 12 }}>
@@ -105,18 +113,21 @@ export default function TripDetailScreen(): JSX.Element {
               {trip.driverName ? tDynamic('trips.driverInfo') : tDynamic('trips.passengers')}
             </Text>
             <DetailLine
-              title={trip.driverName ?? 'Pasajero confirmado'}
+              title={trip.driverName ?? tDynamic('trips.confirmedPassenger')}
               value={
                 trip.driverRating
-                  ? `${trip.driverRating.toFixed(1).replace('.', ',')} · Pagó`
-                  : 'Pagó'
+                  ? `${trip.driverRating.toFixed(1).replace('.', ',')} · ${tDynamic('payments.paid')}`
+                  : tDynamic('payments.paid')
               }
             />
             <DetailLine
-              title={trip.baggage ?? 'Equipaje confirmado'}
+              title={trip.baggage ?? tDynamic('trips.confirmedLuggage')}
               value={trip.conditions[0] ?? 'Ok'}
             />
-            <DetailLine title="Pago confirmado" value="Tarjeta terminada 4242" />
+            <DetailLine
+              title={tDynamic('payments.paymentConfirmed')}
+              value={tDynamic('payments.cardEnding', { last4: '4242' })}
+            />
           </View>
         </View>
 
@@ -125,28 +136,29 @@ export default function TripDetailScreen(): JSX.Element {
           style={{ gap: 8 }}
         >
           <Text className="text-xs font-black uppercase tracking-widest text-gray-500 dark:text-dark-tertiary">
-            {trip.driverName ? 'Subida' : 'Punto de encuentro'}
+            {trip.driverName ? tDynamic('trips.pickup') : tDynamic('offer.meetingPointTitle')}
           </Text>
           <Text className="text-base font-black text-primary-600 dark:text-dark-primary">
-            {trip.meetingPoint ?? 'Av. Santa Fe 3253, puerta del café'}
+            {trip.meetingPoint ?? tDynamic('trips.demoMeetingPoint')}
           </Text>
           <Text
             className="text-sm font-semibold text-gray-600 dark:text-dark-secondary"
             style={{ lineHeight: 20 }}
           >
-            {trip.driverName ?? 'El conductor'} te espera sobre la mano derecha. Llegá 5 minutos
-            antes.
+            {tDynamic('trips.meetingInstructions', {
+              driver: trip.driverName ?? tDynamic('request.theDriver'),
+            })}
           </Text>
         </View>
       </ScrollView>
 
-      <TopGlassScrollOverlay title="Viaje" />
+      <TopGlassScrollOverlay title={tDynamic('trips.trip')} />
       <View
         className="absolute bottom-0 left-0 right-0 flex-row border-t border-gray-200 dark:border-dark-border bg-cream-50 px-5 pt-3 dark:border-dark-border dark:bg-dark-bg"
         style={{ paddingBottom: Math.max(insets.bottom, 16), gap: 12 }}
       >
         <SecondaryButton
-          label={trip.driverName ? 'Ver recibo' : 'Cancelar'}
+          label={trip.driverName ? tDynamic('payments.receipt') : tDynamic('common.cancel')}
           size="lg"
           className="w-[120px]"
           onPress={() => router.push('/trips/receipts')}

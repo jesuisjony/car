@@ -3,6 +3,7 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppHeader } from '../../src/components/AppHeader';
+import { tDynamic } from '../../src/i18n';
 
 import { usePaymentMethods } from '../../src/lib/payments';
 import { useRequestFormStore } from '../../src/store/requestForm';
@@ -31,13 +32,13 @@ export default function PaymentsPayTripSheetScreen(): JSX.Element {
           className="text-2xl font-black text-primary-600 dark:text-dark-primary"
           style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
         >
-          Pagar viaje
+          {tDynamic('payments.payTrip')}
         </Text>
         <Text
           className="text-body text-gray-600 dark:text-dark-secondary"
           style={{ fontFamily: 'PlusJakartaSans-Regular', lineHeight: 22 }}
         >
-          {origin || 'Origen'} → {destination || 'Destino'}
+          {origin || tDynamic('offer.origin')} → {destination || tDynamic('offer.destination')}
         </Text>
       </View>
 
@@ -75,7 +76,7 @@ export default function PaymentsPayTripSheetScreen(): JSX.Element {
           className="text-base font-extrabold text-primary-600 dark:text-dark-primary"
           style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
         >
-          + Agregar método
+          {tDynamic('payments.addMethod')}
         </Text>
       </Pressable>
 
@@ -89,7 +90,7 @@ export default function PaymentsPayTripSheetScreen(): JSX.Element {
           className="text-base font-extrabold text-white"
           style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
         >
-          Confirmar pago
+          {tDynamic('payments.confirmPayment')}
         </Text>
       </Pressable>
     </ScrollView>

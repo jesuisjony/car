@@ -2,6 +2,8 @@ import { useRouter } from 'expo-router';
 import { Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { tDynamic } from '../../src/i18n';
+
 export default function MessagesEmptyScreen(): JSX.Element {
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -15,7 +17,7 @@ export default function MessagesEmptyScreen(): JSX.Element {
         className="text-2xl font-black text-primary-600 dark:text-dark-primary"
         style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
       >
-        Mensajes
+        {tDynamic('tabs.messages')}
       </Text>
 
       <View className="flex-1 items-center justify-center" style={{ gap: 16 }}>
@@ -23,13 +25,13 @@ export default function MessagesEmptyScreen(): JSX.Element {
           className="text-center text-lg font-extrabold text-gray-500 dark:text-dark-tertiary"
           style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
         >
-          No tenés mensajes aún
+          {tDynamic('messages.noMessagesYet')}
         </Text>
         <Text
           className="text-center text-body text-gray-600 dark:text-dark-secondary"
           style={{ fontFamily: 'PlusJakartaSans-Regular', lineHeight: 22 }}
         >
-          Cuando confirmes un viaje vas a poder chatear con el conductor o pasajero.
+          {tDynamic('messages.startChattingAfterTrip')}
         </Text>
       </View>
 
@@ -41,7 +43,7 @@ export default function MessagesEmptyScreen(): JSX.Element {
           className="text-base font-extrabold text-white"
           style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
         >
-          Explorar viajes
+          {tDynamic('messages.exploreTrips')}
         </Text>
       </Pressable>
     </View>

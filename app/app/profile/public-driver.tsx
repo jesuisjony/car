@@ -10,6 +10,7 @@ import {
   useUser,
   useUserVerifications,
 } from '../../src/lib/user';
+import { tDynamic } from '../../src/i18n';
 
 export default function ProfilePublicDriverScreen(): JSX.Element {
   const router = useRouter();
@@ -30,7 +31,7 @@ export default function ProfilePublicDriverScreen(): JSX.Element {
           className="text-base font-bold text-gray-500 dark:text-dark-tertiary"
           style={{ fontFamily: 'PlusJakartaSans-Bold' }}
         >
-          Cargando...
+          {tDynamic('common.loading')}
         </Text>
       </View>
     );
@@ -68,7 +69,7 @@ export default function ProfilePublicDriverScreen(): JSX.Element {
             className="text-sm text-gray-600 dark:text-dark-secondary"
             style={{ fontFamily: 'PlusJakartaSans-Regular' }}
           >
-            Conductor · {user.rating} · {user.tripCount} viajes
+            {tDynamic('profile.driverStats', { rating: user.rating, count: user.tripCount })}
           </Text>
         </View>
       </View>
@@ -118,7 +119,7 @@ export default function ProfilePublicDriverScreen(): JSX.Element {
             className="text-sm font-black tracking-widest text-gray-500 dark:text-dark-tertiary"
             style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
           >
-            VEHÍCULO
+            {tDynamic('verification.vehicle').toUpperCase()}
           </Text>
           <View className="flex-row items-center justify-between">
             <Text

@@ -17,6 +17,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useAppThemeColors, usePlaceholderTextColor } from '../../src/lib/themeColors';
 import { useCurrentUser } from '../../src/lib/user';
 import { updateAuthenticatedProfile } from '../../src/lib/auth';
+import { tDynamic } from '../../src/i18n';
 
 export default function ProfileEditScreen(): JSX.Element {
   const router = useRouter();
@@ -114,7 +115,7 @@ export default function ProfileEditScreen(): JSX.Element {
               style={{ fontFamily: 'PlusJakartaSans-Bold' }}
             />
             <Text className="text-xs font-medium text-gray-500 dark:text-dark-tertiary">
-              Cambiar el email requiere verificación. Hacelo desde el perfil.
+              {tDynamic('profile.changeEmailRequiresVerification')}
             </Text>
           </View>
 
@@ -131,7 +132,7 @@ export default function ProfileEditScreen(): JSX.Element {
               multiline
               numberOfLines={4}
               textAlignVertical="top"
-              placeholder="Contá cómo coordinás tus viajes..."
+              placeholder={tDynamic('profile.bioPlaceholder')}
               placeholderTextColor={placeholderTextColor}
               className="min-h-[100px] rounded-xl border border-gray-200 dark:border-dark-border bg-white dark:bg-dark-surface px-4 py-3 text-base font-bold text-primary-600 dark:text-dark-primary"
               style={{ fontFamily: 'PlusJakartaSans-Bold', lineHeight: 22 }}
@@ -154,7 +155,7 @@ export default function ProfileEditScreen(): JSX.Element {
             className="text-base font-extrabold text-white"
             style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
           >
-            Guardar cambios
+            {tDynamic('common.saveChanges')}
           </Text>
         )}
       </Pressable>

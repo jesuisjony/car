@@ -30,7 +30,7 @@ function formatBaggageSummary(baggage: LuggageCapacity): string {
     baggage.large > 0 ? `${baggage.large} grande${baggage.large === 1 ? '' : 's'}` : null,
   ].filter((part): part is string => part != null);
 
-  return parts.length > 0 ? parts.join(' · ') : 'Sin equipaje';
+  return parts.length > 0 ? parts.join(' · ') : tDynamic('luggage.none');
 }
 
 function formatTripPreferencesSummary(preferences: TripPreferences): string {
@@ -182,24 +182,25 @@ export default function OfferPickupReviewScreen(): JSX.Element {
         <OfferHeader stepText={tDynamic('offer.reviewStep')} onBackPress={() => router.back()} />
         <OfferProgressBar step={10} total={10} />
         <OfferTitleBlock
-          title="Revisá tu viaje"
-          subtitle="Esto es lo que ven los pasajeros antes de pedir un asiento."
+          title={tDynamic('offer.reviewTripQuestion')}
+          subtitle={tDynamic('offer.reviewTripSubtitle')}
         />
 
         <OfferCard style={styles.tripCard}>
           <View style={styles.routeHeader}>
             <View style={styles.routeCopy}>
-              <Text style={styles.cardEyebrow}>VIAJE</Text>
+              <Text style={styles.cardEyebrow}>{tDynamic('trips.trip').toUpperCase()}</Text>
               <Text style={styles.routeTitle} numberOfLines={2}>
-                {origin || 'Origen'} → {destination || 'Destino'}
+                {origin || tDynamic('offer.origin')} →{' '}
+                {destination || tDynamic('offer.destination')}
               </Text>
             </View>
             <View style={styles.priceBadge}>
-              <Text style={styles.priceLabel}>POR PASAJERO</Text>
+              <Text style={styles.priceLabel}>{tDynamic('offer.perPassenger').toUpperCase()}</Text>
               <View style={styles.priceValueRow}>
                 <Text style={styles.priceValue}>{formatLocalizedCurrencyAmount('ARS', price)}</Text>
                 <View style={styles.freePill}>
-                  <Text style={styles.freePillText}>Free</Text>
+                  <Text style={styles.freePillText}>{tDynamic('common.free')}</Text>
                 </View>
               </View>
             </View>
@@ -209,14 +210,14 @@ export default function OfferPickupReviewScreen(): JSX.Element {
 
           <ReviewDetailRow
             iconName="calendar"
-            label="Salida"
-            value={`${date || 'Fecha'} · ${time || 'Hora'}`}
+            label={tDynamic('offer.departure')}
+            value={`${date || tDynamic('offer.date')} · ${time || tDynamic('offer.time')}`}
             onPress={() => router.push('/offer/schedule')}
           />
           <ReviewDetailRow
             iconName="user"
-            label="Cupos y equipaje"
-            value={`${seats} asiento${seats !== 1 ? 's' : ''} · ${formatBaggageSummary(baggage)}`}
+            label={tDynamic('offer.seatsAndLuggage')}
+            value={`${seats} ${tDynamic(seats === 1 ? 'offer.seatLower' : 'offer.seatsLower')} · ${formatBaggageSummary(baggage)}`}
             onPress={() => router.push('/offer/seats')}
           />
           <ReviewDetailRow
@@ -236,8 +237,8 @@ export default function OfferPickupReviewScreen(): JSX.Element {
           />
           <ReviewDetailRow
             iconName="mapPin"
-            label="Punto de encuentro"
-            value={meetingPoint || 'A definir'}
+            label={tDynamic('offer.meetingPointTitle')}
+            value={meetingPoint || tDynamic('offer.toBeDefined')}
             onPress={() => router.push('/offer/meeting-point')}
           />
         </OfferCard>
@@ -246,8 +247,8 @@ export default function OfferPickupReviewScreen(): JSX.Element {
           verified={!hasMissingRequirements}
           text={
             hasMissingRequirements
-              ? 'Al publicar vamos a validar tu identidad. Licencia, vehículo y antecedentes se pueden completar después.'
-              : 'Tu identidad está verificada, así que este viaje puede publicarse.'
+              ? tDynamic('offer.publishVerificationNotice')
+              : tDynamic('offer.publishVerifiedNotice')
           }
         />
       </ScrollView>

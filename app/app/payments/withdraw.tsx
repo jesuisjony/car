@@ -45,7 +45,7 @@ export default function PaymentsWithdrawScreen(): JSX.Element {
             className="text-body text-gray-600 dark:text-dark-secondary"
             style={{ fontFamily: 'PlusJakartaSans-Regular', lineHeight: 22 }}
           >
-            Saldo disponible:{' '}
+            {tDynamic('payments.availableBalance')}:{' '}
             {isBalanceLocked
               ? (balance?.displayValue ?? 'ARS ****')
               : `${wallet?.currency} ${wallet?.balance.toLocaleString(getCurrentNumberLocale())}`}
@@ -55,7 +55,7 @@ export default function PaymentsWithdrawScreen(): JSX.Element {
               className="text-sm font-semibold text-gray-500 dark:text-dark-tertiary"
               style={{ fontFamily: 'PlusJakartaSans-SemiBold', lineHeight: 20 }}
             >
-              {balance?.subtitle ?? 'Verificá tu perfil como conductor para habilitar balance.'}
+              {balance?.subtitle ?? tDynamic('offer.verifyProfileForBalance')}
             </Text>
           ) : null}
         </View>
@@ -65,7 +65,7 @@ export default function PaymentsWithdrawScreen(): JSX.Element {
           onChangeText={setAmount}
           editable={!isBalanceLocked}
           keyboardType="number-pad"
-          placeholder="Monto a retirar"
+          placeholder={tDynamic('payments.withdrawAmount')}
           className="h-15 rounded-xl border border-primary-600 dark:border-dark-primary bg-white dark:bg-dark-surface px-4 text-lg font-extrabold text-primary-600 dark:text-dark-primary"
           style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
           placeholderTextColor={placeholderTextColor}
@@ -83,7 +83,7 @@ export default function PaymentsWithdrawScreen(): JSX.Element {
           className="text-base font-extrabold text-white"
           style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
         >
-          Confirmar retiro
+          {tDynamic('payments.confirmWithdrawal')}
         </Text>
       </Pressable>
     </View>

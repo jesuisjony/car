@@ -182,10 +182,10 @@ export default function ProfileTab(): JSX.Element {
                 className="text-xl font-black text-primary-600 dark:text-dark-primary"
                 style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
               >
-                {displayName ?? 'Tu perfil'}
+                {displayName ?? tDynamic('profile.yourProfile')}
               </Text>
               <Text className="text-sm text-gray-600 dark:text-dark-secondary">
-                {user?.location ?? 'Ubicación no configurada'}
+                {user?.location ?? tDynamic('profile.locationNotSet')}
               </Text>
             </View>
           </View>
@@ -195,11 +195,11 @@ export default function ProfileTab(): JSX.Element {
               className="flex-1 text-base text-gray-700 dark:text-dark-secondary"
               style={{ lineHeight: 23 }}
             >
-              {user?.bio ?? 'Agregá una bio para contar cómo coordinás tus viajes.'}
+              {user?.bio ?? tDynamic('profile.bioPlaceholder')}
             </Text>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Editar bio"
+              accessibilityLabel={tDynamic('profile.editBio')}
               onPress={() => router.push('/profile/edit')}
               className="size-9 items-center justify-center rounded-2xl bg-gray-50 dark:bg-dark-muted"
             >
@@ -210,25 +210,28 @@ export default function ProfileTab(): JSX.Element {
 
         <View className="flex-row" style={{ gap: 10 }}>
           <RatingTile
-            label="Como pasajero"
+            label={tDynamic('profile.asPassenger')}
             value={passengerRating?.averageScore ?? 0}
-            helper={`${passengerRating?.ratingsCount ?? 0} calificaciones`}
+            helper={tDynamic('profile.ratingCount', { count: passengerRating?.ratingsCount ?? 0 })}
           />
           {driver ? (
             <RatingTile
-              label="Como conductor"
+              label={tDynamic('profile.asDriver')}
               value={driverRating?.averageScore ?? 0}
-              helper={`${driverRating?.ratingsCount ?? 0} calificaciones`}
+              helper={tDynamic('profile.ratingCount', { count: driverRating?.ratingsCount ?? 0 })}
             />
           ) : null}
         </View>
 
-        <ProfileBlock title="Datos de cuenta">
-          <StaticInfoRow label="Nombre" value={displayName ?? 'Sin nombre'} />
+        <ProfileBlock title={tDynamic('profile.accountData')}>
+          <StaticInfoRow
+            label={tDynamic('auth.name')}
+            value={displayName ?? tDynamic('profile.noName')}
+          />
           <ActionRow
             label="Email"
-            value={displayEmail ?? 'Sin email'}
-            helper="Cambiar requiere código por email"
+            value={displayEmail ?? tDynamic('profile.noEmail')}
+            helper={tDynamic('profile.changeRequiresEmailCode')}
             iconName="shieldCheck"
             verified={displayEmailVerified}
             onPress={() =>
@@ -242,9 +245,9 @@ export default function ProfileTab(): JSX.Element {
             }
           />
           <ActionRow
-            label="Teléfono"
-            value={displayPhone ?? 'Sin teléfono'}
-            helper="Cambiar requiere código por SMS o WhatsApp"
+            label={tDynamic('auth.phone')}
+            value={displayPhone ?? tDynamic('profile.noPhone')}
+            helper={tDynamic('profile.changeRequiresSmsCode')}
             iconName="phone"
             verified={displayPhoneVerified}
             onPress={() =>
@@ -258,25 +261,25 @@ export default function ProfileTab(): JSX.Element {
             }
           />
           <ActionRow
-            label="Equipaje por defecto"
+            label={tDynamic('profile.defaultLuggage')}
             value={formatLuggagePreference(user?.driverPreferences)}
-            helper="Para viajes como conductor"
+            helper={tDynamic('profile.forDriverTrips')}
             iconName="luggage"
             onPress={() => router.push('/profile/luggage-preferences')}
           />
           <ActionRow
-            label="Preferencias de viaje"
+            label={tDynamic('profile.tripPreferences')}
             value={formatTripPreferenceSummary(user?.driverPreferences)}
-            helper="Fumar, niños y mascotas"
+            helper={tDynamic('profile.tripPreferencesShort')}
             iconName="settings"
             onPress={() => router.push('/profile/luggage-preferences')}
           />
         </ProfileBlock>
 
-        <ProfileBlock title="Documentos verificados">
+        <ProfileBlock title={tDynamic('profile.verifiedDocuments')}>
           <ActionRow
             label="DNI"
-            helper="Seleccionar y subir con Didit"
+            helper={tDynamic('profile.selectAndUploadWithDidit')}
             iconName="idCard"
             verified={verificationState.dni}
             onPress={() => {
@@ -284,8 +287,8 @@ export default function ProfileTab(): JSX.Element {
             }}
           />
           <ActionRow
-            label="Licencia"
-            helper="Seleccionar y subir con Didit"
+            label={tDynamic('profile.license')}
+            helper={tDynamic('profile.selectAndUploadWithDidit')}
             iconName="idCard"
             verified={verificationState.license}
             onPress={() => {
@@ -293,15 +296,15 @@ export default function ProfileTab(): JSX.Element {
             }}
           />
           <ActionRow
-            label="Antecedentes"
-            helper="Revisión explícita para conductores"
+            label={tDynamic('profile.backgroundCheck')}
+            helper={tDynamic('profile.explicitDriverReview')}
             iconName="shieldCheck"
             verified={verificationState.background}
             onPress={() => router.push('/offer/background-check')}
           />
           <ActionRow
-            label="Vehículo"
-            helper="Datos y evidencia del vehículo"
+            label={tDynamic('profile.vehicle')}
+            helper={tDynamic('profile.vehicleEvidence')}
             iconName="shieldCheck"
             verified={verificationState.vehicle}
             onPress={() => router.push('/profile/vehicle-summary')}
@@ -310,55 +313,54 @@ export default function ProfileTab(): JSX.Element {
 
         <ProfileBlock
           title="Reviews"
-          actionLabel="Ver más"
-          onActionPress={() =>
-            Alert.alert(
-              'Reviews',
-              'La lista completa de reviews se conecta cuando esté el endpoint.',
-            )
-          }
+          actionLabel={tDynamic('profile.seeMore')}
+          onActionPress={() => Alert.alert('Reviews', tDynamic('profile.reviewsEndpointPending'))}
         >
           {latestReviews.length === 0 ? (
-            <EmptyStateText>Todavía no hay reviews públicas.</EmptyStateText>
+            <EmptyStateText>{tDynamic('profile.noPublicReviewsYet')}</EmptyStateText>
           ) : null}
           {latestReviews.map((review) => (
             <ReviewRow key={review.id} review={review} />
           ))}
         </ProfileBlock>
 
-        <ProfileBlock title="Más">
+        <ProfileBlock title={tDynamic('profile.more')}>
           <View testID="profile-theme-control" style={{ gap: 8 }}>
             <Text className="text-xs font-bold uppercase tracking-widest text-gray-500 dark:text-dark-tertiary">
-              Tema
+              {tDynamic('profile.theme')}
             </Text>
             <SegmentedControl
               options={[
-                { label: 'Sistema', value: 'system' },
-                { label: 'Claro', value: 'light' },
-                { label: 'Oscuro', value: 'dark' },
+                { label: tDynamic('profile.themeSystem'), value: 'system' },
+                { label: tDynamic('profile.themeLight'), value: 'light' },
+                { label: tDynamic('profile.themeDark'), value: 'dark' },
               ]}
               value={themeMode}
               onChange={(value) => setThemeMode(value as ThemeMode)}
             />
           </View>
           <ActionRow
-            label="Notificaciones"
-            helper="Alertas de viajes, mensajes y pagos"
+            label={tDynamic('profile.notifications')}
+            helper={tDynamic('profile.notificationsHelper')}
             iconName="bell"
-            onPress={() => Alert.alert('Notificaciones', 'Esta sección se agregará en ajustes.')}
+            onPress={() =>
+              Alert.alert(tDynamic('profile.notifications'), tDynamic('profile.settingsComingSoon'))
+            }
           />
           <ActionRow
-            label="Ayuda"
-            helper="Soporte y preguntas frecuentes"
-            iconName="chevronRight"
-            onPress={() => Alert.alert('Ayuda', 'El centro de ayuda se conectará al soporte.')}
-          />
-          <ActionRow
-            label="Términos"
-            helper="Condiciones y privacidad"
+            label={tDynamic('profile.help')}
+            helper={tDynamic('profile.helpHelper')}
             iconName="chevronRight"
             onPress={() =>
-              Alert.alert('Términos', 'Los términos legales estarán disponibles aquí.')
+              Alert.alert(tDynamic('profile.help'), tDynamic('profile.helpComingSoon'))
+            }
+          />
+          <ActionRow
+            label={tDynamic('profile.terms')}
+            helper={tDynamic('profile.termsHelper')}
+            iconName="chevronRight"
+            onPress={() =>
+              Alert.alert(tDynamic('profile.terms'), tDynamic('profile.termsComingSoon'))
             }
           />
         </ProfileBlock>
@@ -371,12 +373,12 @@ export default function ProfileTab(): JSX.Element {
           }}
         >
           <Text className="text-center font-extrabold text-white dark:text-dark-inverse">
-            Cerrar sesión
+            {tDynamic('profile.signOut')}
           </Text>
         </Pressable>
       </ScrollView>
 
-      <TopGlassScrollOverlay title="Perfil" titleTestID="profile-screen-title" />
+      <TopGlassScrollOverlay title={tDynamic('tabs.profile')} titleTestID="profile-screen-title" />
     </View>
   );
 }

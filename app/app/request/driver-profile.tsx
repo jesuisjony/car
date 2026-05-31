@@ -13,6 +13,7 @@ import {
   SectionLabel,
   requestColors,
 } from '../../src/components/request/PaperRequestFlow';
+import { tDynamic } from '../../src/i18n';
 
 export default function RequestDriverProfileScreen(): JSX.Element {
   const router = useRouter();
@@ -31,25 +32,24 @@ export default function RequestDriverProfileScreen(): JSX.Element {
           <Text style={styles.avatarText}>{user?.initials ?? 'CG'}</Text>
         </View>
         <View style={styles.nameGroup}>
-          <Text style={styles.name}>{user?.name ?? 'Conductor'}</Text>
+          <Text style={styles.name}>{user?.name ?? tDynamic('request.driver')}</Text>
           <Text style={styles.meta}>
             {user?.location ?? 'Buenos Aires'} · {user?.rating ?? '4.8'} · {user?.tripCount ?? 34}{' '}
-            viajes
+            {tDynamic('request.tripsLower')}
           </Text>
         </View>
       </View>
 
       <View style={styles.bioCard}>
-        <Text style={styles.bioText}>
-          {user?.bio ??
-            'Viajo seguido por trabajo y coordino puntos de encuentro simples para que el trayecto sea claro desde el inicio.'}
-        </Text>
+        <Text style={styles.bioText}>{user?.bio ?? tDynamic('request.driverBioFallback')}</Text>
       </View>
 
       <View style={styles.sectionHeader}>
-        <SectionLabel>VERIFICACIONES</SectionLabel>
+        <SectionLabel>{tDynamic('verification.verifications').toLocaleUpperCase()}</SectionLabel>
         <Text style={styles.sectionMeta}>
-          {verifications.filter((item) => item.done).length} listas
+          {tDynamic('request.verificationsReady', {
+            count: verifications.filter((item) => item.done).length,
+          })}
         </Text>
       </View>
 
@@ -67,7 +67,7 @@ export default function RequestDriverProfileScreen(): JSX.Element {
           </View>
         ))}
         {verifications.length === 0 ? (
-          <Text style={styles.emptyText}>Todavía no hay verificaciones visibles.</Text>
+          <Text style={styles.emptyText}>{tDynamic('request.noVisibleVerifications')}</Text>
         ) : null}
       </View>
     </RequestScreen>

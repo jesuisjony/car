@@ -22,18 +22,19 @@ import {
 import { captureAnalyticsEvent, identifyAnalyticsUser } from '../../src/lib/analytics';
 import { signUpWithEmail } from '../../src/lib/auth';
 import { getAuthEntryIntent, getAuthRedirectHref } from '../../src/lib/authRedirect';
+import { tDynamic } from '../../src/i18n';
 
-const strengthLabelByCopy: Record<PasswordStrength['label'], string> = {
-  'Too weak': 'Muy débil',
-  Weak: 'Débil',
-  Good: 'Buena',
-  Strong: 'Fuerte',
+const strengthKeyByCopy: Record<PasswordStrength['label'], string> = {
+  'Too weak': 'auth.passwordStrength.tooWeak',
+  Weak: 'auth.passwordStrength.weak',
+  Good: 'auth.passwordStrength.good',
+  Strong: 'auth.passwordStrength.strong',
 };
 
-const requirementCopyById: Record<PasswordStrength['requirements'][number]['id'], string> = {
-  length: 'Al menos 8 caracteres',
-  letter: 'Una letra',
-  number: 'Un número',
+const requirementKeyById: Record<PasswordStrength['requirements'][number]['id'], string> = {
+  length: 'auth.passwordRequirement.length',
+  letter: 'auth.passwordRequirement.letter',
+  number: 'auth.passwordRequirement.number',
 };
 
 export default function SignUpPasswordScreen(): JSX.Element {
@@ -57,14 +58,14 @@ export default function SignUpPasswordScreen(): JSX.Element {
   const handleSubmit = async (): Promise<void> => {
     setErrorMessage(null);
     if (!passwordStrength.isValid) {
-      setErrorMessage('La contraseña debe tener 8 caracteres, una letra y un número.');
+      setErrorMessage(tDynamic('auth.passwordRequirementError'));
       return;
     }
 
     setIsSubmitting(true);
     try {
       const response = await signUpWithEmail({
-        fullName: params.fullName ?? 'Nuevo usuario',
+        fullName: params.fullName ?? 'New user',
         email: params.email ?? `usuario${Date.now()}@example.com`,
         password,
         dni: '00000000',
@@ -91,7 +92,7 @@ export default function SignUpPasswordScreen(): JSX.Element {
         router.replace(redirectHref);
       }
     } catch (error) {
-      setErrorMessage(error instanceof Error ? error.message : 'No pudimos crear la cuenta');
+      setErrorMessage(error instanceof Error ? error.message : tDynamic('auth.createAccountError'));
     } finally {
       setIsSubmitting(false);
     }
@@ -107,21 +108,24 @@ export default function SignUpPasswordScreen(): JSX.Element {
           }}
           testID="sign-up-submit-button"
         >
-          {isSubmitting ? 'Creando cuenta...' : 'Crear cuenta'}
+          {isSubmitting ? tDynamic('auth.creatingAccount') : tDynamic('auth.createAccount')}
         </AuthButton>
       }
     >
-      <PaperAuthHeader stepText="Paso 6 de 6" onBackPress={() => router.back()} />
+      <PaperAuthHeader
+        stepText={tDynamic('auth.stepOf', { step: 6, total: 6 })}
+        onBackPress={() => router.back()}
+      />
       <AuthProgressBar step={6} total={6} />
 
       <View style={{ gap: 24 }}>
         <AuthTitleBlock
           compact
-          title="Creá una contraseña"
+          title={tDynamic('auth.createPasswordTitle')}
           subtitle={
             intent === 'verification'
-              ? 'Protegé tu cuenta antes de pasar a la verificación.'
-              : 'Usá al menos 8 caracteres para proteger tu cuenta.'
+              ? tDynamic('auth.createPasswordVerificationSubtitle')
+              : tDynamic('auth.createPasswordSubtitle')
           }
         />
 
@@ -131,7 +135,7 @@ export default function SignUpPasswordScreen(): JSX.Element {
             onChangeText={setPassword}
             secureTextEntry
             autoCapitalize="none"
-            placeholder="Contraseña"
+            placeholder={tDynamic('auth.password')}
             testID="sign-up-password-input"
           />
 
@@ -149,7 +153,9 @@ export default function SignUpPasswordScreen(): JSX.Element {
             ))}
           </View>
           <Text style={styles.strengthText}>
-            Seguridad {strengthLabelByCopy[passwordStrength.label]}
+            {tDynamic('auth.passwordSecurity', {
+              strength: tDynamic(strengthKeyByCopy[passwordStrength.label]),
+            })}
           </Text>
 
           <View style={styles.requirementsList}>
@@ -167,7 +173,7 @@ export default function SignUpPasswordScreen(): JSX.Element {
                     requirement.isMet ? styles.requirementTextMet : null,
                   ]}
                 >
-                  {requirementCopyById[requirement.id]}
+                  {tDynamic(requirementKeyById[requirement.id])}
                 </Text>
               </View>
             ))}

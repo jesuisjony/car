@@ -16,7 +16,7 @@ export default function ProfileSettingsScreen(): JSX.Element {
 
   const items = [
     {
-      label: `${tDynamic('profile.language')} · ${currentLang?.nativeLabel ?? 'Español (Argentina)'}`,
+      label: `${tDynamic('profile.language')} · ${currentLang?.nativeLabel ?? tDynamic('profile.defaultLanguageLabel')}`,
       onPress: () => router.push('/profile/language'),
     },
     { label: tDynamic('profile.editProfile'), onPress: () => router.push('/profile/edit') },

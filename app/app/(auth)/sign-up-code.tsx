@@ -25,6 +25,7 @@ import {
   getAuthRedirectHref,
   getAuthRedirectParam,
 } from '../../src/lib/authRedirect';
+import { tDynamic } from '../../src/i18n';
 
 const RESEND_SECONDS = 30;
 
@@ -71,7 +72,7 @@ export default function SignUpCodeScreen(): JSX.Element {
     const normalizedPhone = normalizePhoneNumberForCountry(params.phoneNumber ?? '', country);
 
     if (!normalizedPhone && !__DEV__) {
-      setErrorMessage('Número inválido para validar el código');
+      setErrorMessage(tDynamic('auth.phoneInvalidForCode'));
       setIsSubmitting(false);
       return;
     }
@@ -81,7 +82,9 @@ export default function SignUpCodeScreen(): JSX.Element {
         await verifyPhoneOtp(normalizedPhone, code);
       } catch (error) {
         if (!__DEV__) {
-          setErrorMessage(error instanceof Error ? error.message : 'Código inválido o vencido');
+          setErrorMessage(
+            error instanceof Error ? error.message : tDynamic('auth.codeInvalidExpired'),
+          );
           setIsSubmitting(false);
           return;
         }
@@ -130,7 +133,7 @@ export default function SignUpCodeScreen(): JSX.Element {
               void handleContinue();
             }}
           >
-            {isSubmitting ? 'Validando...' : 'Verificar'}
+            {isSubmitting ? tDynamic('auth.validating') : tDynamic('auth.verify')}
           </AuthButton>
 
           <Pressable
@@ -141,14 +144,20 @@ export default function SignUpCodeScreen(): JSX.Element {
             accessibilityRole="button"
           >
             <Text style={[styles.resendText, resendTimer > 0 ? styles.resendDisabled : null]}>
-              {resendTimer > 0 ? `Reenviar código en ${resendTimer}s` : 'Reenviar código'}
+              {resendTimer > 0
+                ? tDynamic('auth.resendIn', { seconds: resendTimer })
+                : tDynamic('auth.resendCode')}
             </Text>
           </Pressable>
         </View>
       }
     >
       <PaperAuthHeader
-        stepText={isProfilePhoneUpdate ? 'Teléfono' : `Paso ${currentStep} de ${totalSteps}`}
+        stepText={
+          isProfilePhoneUpdate
+            ? tDynamic('auth.phone')
+            : tDynamic('auth.stepOf', { step: currentStep, total: totalSteps })
+        }
         onBackPress={() => router.back()}
       />
       {isProfilePhoneUpdate ? null : <AuthProgressBar step={currentStep} total={totalSteps} />}
@@ -156,13 +165,15 @@ export default function SignUpCodeScreen(): JSX.Element {
       <View style={{ gap: 24 }}>
         <AuthTitleBlock
           compact
-          title="Ingresá el código"
+          title={tDynamic('auth.enterCodeTitle')}
           subtitle={
             isProfilePhoneUpdate
-              ? `Enviamos un código a +54 9 ${maskedPhone || 'tu teléfono'}.`
+              ? tDynamic('auth.smsCodeSent', { phone: maskedPhone || tDynamic('auth.yourPhone') })
               : intent === 'verification'
-                ? `Confirmá el SMS a +54 9 ${maskedPhone || 'tu teléfono'} para seguir con KYC.`
-                : `Enviamos un SMS a +54 9 ${maskedPhone || 'tu teléfono'}.`
+                ? tDynamic('auth.smsCodeSentForVerification', {
+                    phone: maskedPhone || tDynamic('auth.yourPhone'),
+                  })
+                : tDynamic('auth.smsCodeSent', { phone: maskedPhone || tDynamic('auth.yourPhone') })
           }
         />
 

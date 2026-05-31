@@ -49,13 +49,13 @@ export default function TripsHistoryScreen(): JSX.Element {
               className="text-[30px] font-black text-primary-600 dark:text-dark-primary"
               style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
             >
-              Historial
+              {tDynamic('trips.history')}
             </Text>
             <Text
               className="text-sm font-semibold text-gray-600 dark:text-dark-secondary"
               style={{ fontFamily: 'PlusJakartaSans-SemiBold', lineHeight: 21 }}
             >
-              Tus viajes, pagos y reseñas en un solo lugar.
+              {tDynamic('trips.historySubtitle')}
             </Text>
           </View>
           <View className="size-11 items-center justify-center rounded-full bg-white dark:bg-dark-surface">
@@ -64,26 +64,28 @@ export default function TripsHistoryScreen(): JSX.Element {
         </View>
 
         <View className="flex-row" style={{ gap: 10 }}>
-          {['Todos', 'Conductor', 'Pasajero'].map((filter, index) => (
-            <View
-              key={filter}
-              className={`h-10 items-center justify-center rounded-full px-4 ${
-                index === 0
-                  ? 'bg-primary-600 dark:bg-dark-action'
-                  : 'border border-gray-200 dark:border-dark-border bg-white dark:border-dark-border dark:bg-dark-surface'
-              }`}
-            >
-              <Text
-                className={`text-xs font-extrabold ${
+          {[tDynamic('trips.all'), tDynamic('trips.driver'), tDynamic('trips.passenger')].map(
+            (filter, index) => (
+              <View
+                key={filter}
+                className={`h-10 items-center justify-center rounded-full px-4 ${
                   index === 0
-                    ? 'text-white dark:text-dark-inverse'
-                    : 'text-gray-700 dark:text-dark-secondary'
+                    ? 'bg-primary-600 dark:bg-dark-action'
+                    : 'border border-gray-200 dark:border-dark-border bg-white dark:border-dark-border dark:bg-dark-surface'
                 }`}
               >
-                {filter}
-              </Text>
-            </View>
-          ))}
+                <Text
+                  className={`text-xs font-extrabold ${
+                    index === 0
+                      ? 'text-white dark:text-dark-inverse'
+                      : 'text-gray-700 dark:text-dark-secondary'
+                  }`}
+                >
+                  {filter}
+                </Text>
+              </View>
+            ),
+          )}
         </View>
 
         <View
@@ -92,14 +94,16 @@ export default function TripsHistoryScreen(): JSX.Element {
         >
           <View style={{ gap: 3, flex: 1 }}>
             <Text className="text-xs font-black uppercase tracking-widest text-gray-500 dark:text-dark-inverse">
-              Mayo
+              {tDynamic('dates.may')}
             </Text>
             <Text className="text-base font-black text-primary-600 dark:text-dark-inverse">
-              {trips.length || 0} viajes completados
+              {tDynamic('trips.completedCount', { count: trips.length || 0 })}
             </Text>
           </View>
           <View className="items-end" style={{ gap: 3 }}>
-            <Text className="text-xs font-black text-gray-500 dark:text-dark-inverse">Balance</Text>
+            <Text className="text-xs font-black text-gray-500 dark:text-dark-inverse">
+              {tDynamic('payments.balance')}
+            </Text>
             <Text className="text-lg font-black text-primary-600 dark:text-dark-inverse">
               ARS {monthBalance.toLocaleString(getCurrentNumberLocale())}
             </Text>
@@ -111,7 +115,7 @@ export default function TripsHistoryScreen(): JSX.Element {
             className="text-center text-base font-bold text-gray-500 dark:text-dark-tertiary"
             style={{ fontFamily: 'PlusJakartaSans-Bold' }}
           >
-            Cargando...
+            {tDynamic('common.loading')}
           </Text>
         ) : null}
 
@@ -120,7 +124,7 @@ export default function TripsHistoryScreen(): JSX.Element {
             <>
               <View className="flex-row items-center justify-between">
                 <Text className="text-xs font-black uppercase tracking-widest text-gray-500 dark:text-dark-tertiary">
-                  Hoy
+                  {tDynamic('common.today')}
                 </Text>
                 <Text className="text-xs font-black text-success dark:text-accent-200">
                   {signedTripAmountDynamic(todayTrip)}
@@ -134,7 +138,7 @@ export default function TripsHistoryScreen(): JSX.Element {
             <>
               <View className="flex-row items-center justify-between">
                 <Text className="text-xs font-black uppercase tracking-widest text-gray-500 dark:text-dark-tertiary">
-                  Ayer
+                  {tDynamic('dates.yesterday')}
                 </Text>
                 <Text className="text-xs font-black text-success dark:text-accent-200">
                   + ARS {sumTrips(olderTrips).toLocaleString(getCurrentNumberLocale())}
@@ -156,7 +160,7 @@ export default function TripsHistoryScreen(): JSX.Element {
           {trips.length === 0 && !isLoading ? (
             <View className="rounded-[22px] border border-gray-200 dark:border-dark-border bg-white dark:bg-dark-surface p-5 dark:border-dark-border dark:bg-dark-surface">
               <Text className="text-center text-base font-bold text-gray-500 dark:text-dark-tertiary">
-                Todavía no tenés viajes en el historial.
+                {tDynamic('trips.noHistory')}
               </Text>
             </View>
           ) : null}
@@ -200,7 +204,8 @@ function HistoryRow({
           {formatTripRouteCities(trip)}
         </Text>
         <Text className="text-sm font-semibold text-gray-500 dark:text-dark-tertiary">
-          {trip.departureTime} · {trip.duration} · {trip.driverName ? 'Pasajero' : 'Conductor'}
+          {trip.departureTime} · {trip.duration} ·{' '}
+          {trip.driverName ? tDynamic('trips.passenger') : tDynamic('trips.driver')}
         </Text>
       </View>
       <View className="items-end" style={{ gap: 3 }}>

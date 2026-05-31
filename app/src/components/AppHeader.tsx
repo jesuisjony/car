@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon, getPressedFeedbackStyle } from '@car/ui';
 
+import { useTranslation } from '../i18n';
 import { useAppThemeColors, useResolvedAppTheme } from '../lib/themeColors';
 
 const isAndroid = Platform.OS === 'android';
@@ -27,6 +28,7 @@ export function AppHeader({
   floating = false,
   style,
 }: AppHeaderProps): JSX.Element {
+  const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const colors = useAppThemeColors();
   const isDark = useResolvedAppTheme() === 'dark';
@@ -90,7 +92,7 @@ export function AppHeader({
                 backgroundColor: isDark ? colors.surface : colors.headerButton,
               },
             ]}
-            accessibilityLabel="Volver"
+            accessibilityLabel={t('common.back')}
             accessibilityRole="button"
             hitSlop={10}
           >

@@ -20,37 +20,47 @@ import { formatPriceCents, getCurrentNumberLocale } from '../../src/lib/i18n/for
 
 const paymentMethods: Array<{
   id: BusPaymentMethod;
-  title: string;
-  subtitle: string;
+  titleKey: string;
+  subtitleKey: string;
   iconName: IconName;
 }> = [
-  { id: 'card', title: 'Tarjeta', subtitle: 'Crédito o débito', iconName: 'creditCard' },
+  {
+    id: 'card',
+    titleKey: 'request.busPayCard',
+    subtitleKey: 'request.busPayCardSubtitle',
+    iconName: 'creditCard',
+  },
   {
     id: 'mercado_pago',
-    title: 'Mercado Pago',
-    subtitle: 'Checkout legacy disponible',
+    titleKey: 'request.busPayMercadoPago',
+    subtitleKey: 'request.busPayMercadoPagoSubtitle',
     iconName: 'wallet',
   },
-  { id: 'modo', title: 'Modo', subtitle: 'Pago desde bancos argentinos', iconName: 'phone' },
+  {
+    id: 'modo',
+    titleKey: 'request.busPayModo',
+    subtitleKey: 'request.busPayModoSubtitle',
+    iconName: 'phone',
+  },
   {
     id: 'transfer',
-    title: 'Transferencia',
-    subtitle: 'CBU/CVU informado al confirmar',
+    titleKey: 'request.busPayTransfer',
+    subtitleKey: 'request.busPayTransferSubtitle',
     iconName: 'landmark',
   },
 ];
 
 const passengerTypeLabels: Record<string, string> = {
-  adult: 'Adulto',
-  kid: 'Menor',
-  older: 'Mayor',
+  adult: 'request.passengerAdult',
+  kid: 'request.passengerKid',
+  older: 'request.passengerOlder',
 };
 
 const passengerGenderLabels: Record<string, string> = {
-  female: 'Femenino',
-  male: 'Masculino',
-  non_binary: 'No binario',
-  prefer_not_to_say: 'Prefiere no decir',
+  female: 'request.genderFemale',
+  male: 'request.genderMale',
+  non_binary: 'request.genderNonBinary',
+  prefer_not_to_say: 'request.genderPreferNot',
 };
 
 type PassengerSeatSummary = {
@@ -101,7 +111,7 @@ export default function BusCheckoutScreen(): JSX.Element {
       selectedBusSeatNumbers.length === 0 ||
       checkoutPassengers.length !== selectedBusSeatNumbers.length
     ) {
-      Alert.alert('Faltan datos', 'Volvé y elegí asientos y pasajeros para continuar.');
+      Alert.alert(tDynamic('request.missingData'), tDynamic('request.missingBusCheckoutData'));
       return;
     }
 
@@ -117,14 +127,21 @@ export default function BusCheckoutScreen(): JSX.Element {
       const issuedSeats = selectedBusSeatNumbers.join(', ');
       showPaymentResult({
         status: 'success',
-        title: selectedBusSeatNumbers.length === 1 ? 'Pasaje confirmado' : 'Pasajes confirmados',
-        message: `Emitimos ${selectedBusSeatNumbers.length} pasaje(s) ${trip.company.name} para los asientos ${issuedSeats}.`,
+        title:
+          selectedBusSeatNumbers.length === 1
+            ? tDynamic('request.busTicketConfirmed')
+            : tDynamic('request.busTicketsConfirmed'),
+        message: tDynamic('request.busTicketsIssuedMessage', {
+          count: selectedBusSeatNumbers.length,
+          company: trip.company.name,
+          seats: issuedSeats,
+        }),
       });
       router.push('/request');
     } catch (error) {
       Alert.alert(
-        'No pudimos confirmar el pasaje',
-        error instanceof Error ? error.message : 'Intentá de nuevo en unos minutos.',
+        tDynamic('request.busTicketConfirmError'),
+        error instanceof Error ? error.message : tDynamic('offer.verificationErrorBody'),
       );
     } finally {
       setSubmitting(false);
@@ -143,7 +160,7 @@ export default function BusCheckoutScreen(): JSX.Element {
             weekday: 'long',
             day: 'numeric',
             month: 'long',
-          }) ?? 'Hoy'
+          }) ?? tDynamic('common.today')
         }
         time={
           departure?.toLocaleTimeString(getCurrentNumberLocale(), {
@@ -151,44 +168,57 @@ export default function BusCheckoutScreen(): JSX.Element {
             minute: '2-digit',
           }) ?? '—'
         }
-        driverName={trip?.company.name ?? 'Empresa'}
+        driverName={trip?.company.name ?? tDynamic('request.busCompany')}
         price={price}
       />
 
       <View style={styles.summaryCard}>
-        <InfoRow label="Pasajeros" value={`${selectedBusSeatNumbers.length || 0} pasajero(s)`} />
+        <InfoRow
+          label={tDynamic('request.passengers')}
+          value={tDynamic('request.passengerCount', { count: selectedBusSeatNumbers.length || 0 })}
+        />
         <View style={styles.divider} />
         <InfoRow
-          label="Asientos"
+          label={tDynamic('request.seats')}
           value={`${selectedSeatType?.label ?? '—'} · ${selectedBusSeatNumbers.join(', ') || '—'}`}
         />
         {passengerSeatDetails.map(({ seatNumber, passenger }, index) => (
           <View key={seatNumber} style={styles.passengerSummary}>
             <View style={styles.divider} />
-            <InfoRow label={`Pasajero ${index + 1}`} value={passenger?.name || '—'} />
+            <InfoRow
+              label={tDynamic('request.passengerNumber', { number: index + 1 })}
+              value={passenger?.name || '—'}
+            />
             <View style={styles.divider} />
             <InfoRow
-              label="Tipo"
+              label={tDynamic('request.type')}
               value={
                 passenger
-                  ? (passengerTypeLabels[passenger.passengerType] ?? passenger.passengerType)
+                  ? tDynamic(
+                      passengerTypeLabels[passenger.passengerType] ?? passenger.passengerType,
+                    )
                   : '—'
               }
             />
             <View style={styles.divider} />
-            <InfoRow label="Nacimiento" value={passenger?.dateOfBirth || '—'} />
-            <View style={styles.divider} />
-            <InfoRow label="Nacionalidad" value={passenger?.nationality || '—'} />
+            <InfoRow label={tDynamic('request.birth')} value={passenger?.dateOfBirth || '—'} />
             <View style={styles.divider} />
             <InfoRow
-              label="Género"
+              label={tDynamic('request.nationality')}
+              value={passenger?.nationality || '—'}
+            />
+            <View style={styles.divider} />
+            <InfoRow
+              label={tDynamic('request.gender')}
               value={
-                passenger ? (passengerGenderLabels[passenger.gender] ?? passenger.gender) : '—'
+                passenger
+                  ? tDynamic(passengerGenderLabels[passenger.gender] ?? passenger.gender)
+                  : '—'
               }
             />
             <View style={styles.divider} />
             <InfoRow
-              label="Documento"
+              label={tDynamic('request.document')}
               value={
                 passenger
                   ? `${passenger.document.type.toUpperCase()} ${passenger.document.number || '—'}`
@@ -196,13 +226,13 @@ export default function BusCheckoutScreen(): JSX.Element {
               }
             />
             <View style={styles.divider} />
-            <InfoRow label="Asiento" value={seatNumber} />
+            <InfoRow label={tDynamic('request.seat')} value={seatNumber} />
           </View>
         ))}
       </View>
 
       <View style={styles.section}>
-        <Text style={styles.sectionLabel}>PAGAR CON</Text>
+        <Text style={styles.sectionLabel}>{tDynamic('request.payWith')}</Text>
         <View style={styles.paymentList}>
           {paymentMethods.map((method) => {
             const selected = method.id === selectedPaymentMethod;
@@ -217,8 +247,8 @@ export default function BusCheckoutScreen(): JSX.Element {
                   <Icon name={method.iconName} size={20} color={requestColors.primary} />
                 </View>
                 <View style={styles.paymentTextGroup}>
-                  <Text style={styles.paymentTitle}>{method.title}</Text>
-                  <Text style={styles.paymentSubtitle}>{method.subtitle}</Text>
+                  <Text style={styles.paymentTitle}>{tDynamic(method.titleKey)}</Text>
+                  <Text style={styles.paymentSubtitle}>{tDynamic(method.subtitleKey)}</Text>
                 </View>
                 {selected ? (
                   <Icon name="circleCheck" size={20} color={requestColors.primary} />
@@ -232,10 +262,8 @@ export default function BusCheckoutScreen(): JSX.Element {
       </View>
 
       <View style={styles.futureCard}>
-        <Text style={styles.futureTitle}>Próximamente</Text>
-        <Text style={styles.futureText}>
-          Promociones y códigos de descuento van a aparecer acá cuando el proveedor esté conectado.
-        </Text>
+        <Text style={styles.futureTitle}>{tDynamic('common.comingSoon')}</Text>
+        <Text style={styles.futureText}>{tDynamic('request.busPromosComingSoon')}</Text>
       </View>
 
       <PrimaryButton
@@ -244,7 +272,7 @@ export default function BusCheckoutScreen(): JSX.Element {
         loadingLabel={tDynamic('common.loading')}
         onPress={() => void confirmCheckout()}
       >
-        Confirmar pasaje
+        {tDynamic('request.confirmBusTicket')}
       </PrimaryButton>
     </RequestScreen>
   );

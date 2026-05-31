@@ -2,7 +2,7 @@ import type { LuggageCapacity, TripPreferences, VehicleSummary } from '@car/shar
 import { Icon, getPressedFeedbackStyle, type IconName } from '@car/ui';
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
-import { useTranslation } from '../i18n';
+import { tDynamic, useTranslation } from '../i18n';
 import { useAppThemeColors } from '../lib/themeColors';
 import { getCurrentNumberLocale } from '../lib/i18n/format';
 import {
@@ -43,18 +43,32 @@ function getLuggageCapacityRows(luggageCapacity: LuggageCapacity): LuggageCapaci
   const rows: LuggageCapacityRow[] = [];
 
   if (luggageCapacity.small > 0) {
-    rows.push({ iconName: 'backpack', label: 'Chico', value: `${luggageCapacity.small}` });
+    rows.push({
+      iconName: 'backpack',
+      label: tDynamic('luggage.small'),
+      value: `${luggageCapacity.small}`,
+    });
   }
 
   if (luggageCapacity.medium > 0) {
-    rows.push({ iconName: 'briefcase', label: 'Mediano', value: `${luggageCapacity.medium}` });
+    rows.push({
+      iconName: 'briefcase',
+      label: tDynamic('luggage.medium'),
+      value: `${luggageCapacity.medium}`,
+    });
   }
 
   if (luggageCapacity.large > 0) {
-    rows.push({ iconName: 'luggage', label: 'Grande', value: `${luggageCapacity.large}` });
+    rows.push({
+      iconName: 'luggage',
+      label: tDynamic('luggage.large'),
+      value: `${luggageCapacity.large}`,
+    });
   }
 
-  return rows.length > 0 ? rows : [{ iconName: 'backpack', label: 'Sin equipaje', value: '0' }];
+  return rows.length > 0
+    ? rows
+    : [{ iconName: 'backpack', label: tDynamic('luggage.none'), value: '0' }];
 }
 
 function formatLuggageCapacitySummary(rows: LuggageCapacityRow[]): string {
@@ -65,10 +79,10 @@ function formatLuggageCapacitySummary(rows: LuggageCapacityRow[]): string {
   return rows.map((row) => `${row.label} × ${row.value}`).join(' · ');
 }
 
-function getDriverFirstName(driverName: string | undefined): string {
+function getDriverFirstName(driverName: string | undefined, fallback: string): string {
   const firstName = driverName?.trim().split(/\s+/)[0];
 
-  return firstName && firstName.length > 0 ? firstName : 'Conductor';
+  return firstName && firstName.length > 0 ? firstName : fallback;
 }
 
 function formatVehicleSummary(vehicle: VehicleSummary | undefined): string | null {
@@ -210,7 +224,7 @@ export function TripResultRow({
           </View>
           <View style={styles.driverIdentity}>
             <Text style={[styles.driverName, { color: colors.primary }]} numberOfLines={1}>
-              {getDriverFirstName(trip.driverName)}
+              {getDriverFirstName(trip.driverName, t('request.driver'))}
             </Text>
             {vehicleSummary ? (
               <Text style={[styles.vehicleSummary, { color: colors.secondary }]} numberOfLines={1}>

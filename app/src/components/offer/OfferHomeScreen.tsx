@@ -210,7 +210,7 @@ export function OfferHomeScreen({
       return (
         <VerificationPromptBanner
           disabled={isStartingVerification}
-          title={dashboard?.profile.statusLabel ?? 'Verificación pendiente'}
+          title={dashboard?.profile.statusLabel ?? tDynamic('verification.pending')}
           description={dashboard?.profile.statusDescription ?? tDynamic('auth.uploadDocsForSafety')}
           onPress={() => {
             void handleDriverAction();

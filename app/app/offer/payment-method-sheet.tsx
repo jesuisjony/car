@@ -32,10 +32,10 @@ export default function OfferPaymentMethodSheetScreen(): JSX.Element {
     return (
       <OfferBottomSheet
         title={tDynamic('offer.publishTrip')}
-        description="No necesitás agregar métodos de pago para publicar este viaje."
+        description={tDynamic('offer.noPaymentMethodNeeded')}
         footer={
           <OfferButton onPress={() => router.replace('/offer/pickup-review')}>
-            Continuar
+            {tDynamic('common.continue')}
           </OfferButton>
         }
       >
@@ -48,8 +48,7 @@ export default function OfferPaymentMethodSheetScreen(): JSX.Element {
               lineHeight: 18,
             }}
           >
-            En el futuro, cobrar la tarifa de servicio nos va a ayudar a mantener la app
-            funcionando.
+            {tDynamic('offer.futureServiceFeeNotice')}
           </Text>
         </OfferCard>
       </OfferBottomSheet>
@@ -59,7 +58,7 @@ export default function OfferPaymentMethodSheetScreen(): JSX.Element {
   return (
     <OfferBottomSheet
       title={tDynamic('offer.paymentMethodTitle')}
-      description="Elegí tarjeta o cuenta bancaria para continuar."
+      description={tDynamic('offer.paymentMethodDescription')}
       footer={
         <OfferButton onPress={() => router.push('/offer/pickup-review')}>
           {tDynamic('common.continue')}
@@ -90,7 +89,7 @@ export default function OfferPaymentMethodSheetScreen(): JSX.Element {
             lineHeight: 18,
           }}
         >
-          También podés volver y agregar saldo desde el flujo de precio.
+          {tDynamic('offer.addBalanceFromPriceFlow')}
         </Text>
       </OfferCard>
     </OfferBottomSheet>

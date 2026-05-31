@@ -33,7 +33,7 @@ export default function PaymentsMethodsScreen(): JSX.Element {
           className="text-center text-base font-bold text-gray-500 dark:text-dark-tertiary"
           style={{ fontFamily: 'PlusJakartaSans-Bold' }}
         >
-          Cargando...
+          {tDynamic('common.loading')}
         </Text>
       ) : null}
 
@@ -55,7 +55,7 @@ export default function PaymentsMethodsScreen(): JSX.Element {
                   className="text-xs font-extrabold text-success"
                   style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
                 >
-                  Predeterminado
+                  {tDynamic('payments.default')}
                 </Text>
               </View>
             ) : null}
@@ -71,7 +71,7 @@ export default function PaymentsMethodsScreen(): JSX.Element {
           className="text-base font-extrabold text-primary-600 dark:text-dark-primary"
           style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
         >
-          + Agregar método
+          {tDynamic('payments.addMethod')}
         </Text>
       </Pressable>
     </ScrollView>
