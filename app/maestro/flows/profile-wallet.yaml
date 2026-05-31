@@ -1,0 +1,13 @@
+appId: ${MAESTRO_APP_ID}
+---
+- runFlow: auth-sign-in.yaml
+- tapOn:
+    id: tab-profile-button
+- assertVisible:
+    id: profile-screen
+- openLink: ${MAESTRO_DEEP_LINK_BASE}/profile/language
+- assertVisible:
+    id: profile-language-screen
+- openLink: ${MAESTRO_DEEP_LINK_BASE}/payments/wallet
+- assertVisible:
+    id: wallet-screen

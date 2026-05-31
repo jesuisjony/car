@@ -1,0 +1,5 @@
+appId: ${MAESTRO_APP_ID}
+---
+- runFlow: auth-sign-in.yaml
+- openLink: ${MAESTRO_DEEP_LINK_BASE}/verification/license-choice?entryPoint=qa
+- assertVisible: 'Didit'

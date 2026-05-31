@@ -1,0 +1,14 @@
+appId: ${MAESTRO_APP_ID}
+---
+- runFlow: auth-sign-in.yaml
+- openLink: ${MAESTRO_DEEP_LINK_BASE}/request
+- assertVisible:
+    id: request-search-card
+- tapOn:
+    id: request-search-submit
+- assertVisible:
+    id: request-results-screen
+- tapOn:
+    id: request-results-filter-bus
+- assertVisible:
+    id: request-results-screen

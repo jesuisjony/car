@@ -7,3 +7,11 @@ appId: ${MAESTRO_APP_ID}
     id: trips-discovery-screen-title
 - assertVisible:
     id: trips-discovery-screen
+- tapOn:
+    id: tab-trips-button
+- assertVisible:
+    id: tab-trips-button
+- tapOn:
+    id: tab-messages-button
+- assertVisible:
+    id: messages-screen
