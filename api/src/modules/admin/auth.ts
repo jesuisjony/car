@@ -2,6 +2,7 @@ import { and, eq, inArray } from 'drizzle-orm';
 
 import { userRoles } from '../../db/schema';
 import { db } from '../../lib/db';
+import { AdminAccessError } from '../../lib/http-error';
 import { auth } from '../auth/better-auth';
 
 const supportedAdminRoles = ['superadmin', 'admin', 'moderator'] as const;
@@ -15,15 +16,7 @@ export type AdminUser = {
   roles: AdminRole[];
 };
 
-export class AdminAccessError extends Error {
-  constructor(
-    readonly statusCode: number,
-    message: string,
-  ) {
-    super(message);
-  }
-}
-
+export { AdminAccessError } from '../../lib/http-error';
 function normalizeAdminRootPath(pathname: string): string {
   if (!pathname.startsWith('/')) {
     return `/${pathname}`;
