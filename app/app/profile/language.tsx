@@ -29,6 +29,7 @@ export default function LanguageScreen(): JSX.Element {
 
   return (
     <ScrollView
+      testID="profile-language-screen"
       className="flex-1 bg-cream-50 dark:bg-dark-bg"
       contentContainerStyle={{
         paddingTop: insets.top + 24,
@@ -44,6 +45,7 @@ export default function LanguageScreen(): JSX.Element {
           const isActive = lang.code === currentCode;
           return (
             <Pressable
+              testID={`profile-language-option-${lang.code}`}
               key={lang.code}
               onPress={() => void handleSelect(lang.code)}
               className={`h-14 flex-row items-center justify-between px-4 ${

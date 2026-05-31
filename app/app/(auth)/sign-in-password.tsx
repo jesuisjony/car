@@ -50,6 +50,7 @@ export default function SignInPasswordScreen(): JSX.Element {
     <AuthScreen
       footer={
         <AuthButton
+          testID="sign-in-submit-button"
           disabled={!email || password.length < 8 || isSubmitting}
           onPress={() => {
             void handleSubmit();

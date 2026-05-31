@@ -76,6 +76,7 @@ export default function SignInScreen(): JSX.Element {
 
       <View style={styles.buttonStack}>
         <AuthButton
+          testID="sign-in-apple-button"
           onPress={() => {
             void handleSocialStart('apple');
           }}
@@ -88,6 +89,7 @@ export default function SignInScreen(): JSX.Element {
         </AuthButton>
 
         <AuthButton
+          testID="sign-in-google-button"
           variant="secondary"
           onPress={() => {
             void handleSocialStart('google');
@@ -104,6 +106,7 @@ export default function SignInScreen(): JSX.Element {
       <AuthDivider />
 
       <AuthButton
+        testID="sign-in-email-button"
         variant="secondary"
         leading={<AuthMiniMark label="@" />}
         onPress={() => {

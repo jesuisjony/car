@@ -22,6 +22,7 @@ export default function PaymentsWalletScreen(): JSX.Element {
 
   return (
     <ScrollView
+      testID="wallet-screen"
       className="flex-1 bg-cream-50 dark:bg-dark-bg"
       contentContainerStyle={{
         paddingTop: insets.top + 24,
@@ -119,6 +120,7 @@ export default function PaymentsWalletScreen(): JSX.Element {
       </View>
 
       <Pressable
+        testID="wallet-withdraw-button"
         disabled={isBalanceLocked}
         onPress={() => router.push('/payments/withdraw')}
         className="h-[54px] items-center justify-center rounded-2xl bg-primary-600 disabled:opacity-40 dark:bg-dark-action"

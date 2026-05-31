@@ -23,6 +23,7 @@ export default function SignInEmailScreen(): JSX.Element {
     <AuthScreen
       footer={
         <AuthButton
+          testID="sign-in-email-continue-button"
           disabled={!email.includes('@')}
           onPress={() => {
             router.push({ pathname: '/(auth)/sign-in-password', params: { email, intent, next } });
@@ -45,6 +46,7 @@ export default function SignInEmailScreen(): JSX.Element {
         />
 
         <AuthInput
+          testID="sign-in-email-input"
           value={email}
           onChangeText={setEmail}
           autoCapitalize="none"

@@ -83,6 +83,7 @@ export default function BusSeatPickerScreen(): JSX.Element {
       />
 
       <PrimaryButton
+        testID="bus-seats-continue-button"
         size="lg"
         disabled={selectedSeatCount === 0}
         onPress={() => router.push('/request/bus-passenger')}

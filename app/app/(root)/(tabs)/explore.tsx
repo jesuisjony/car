@@ -230,6 +230,7 @@ export function ExploreScreen({ showBottomNav = false }: ExploreScreenProps): JS
               {sortedCarTrips.map((trip, index) => (
                 <View key={trip.id} style={{ marginBottom: 14 }}>
                   <TripResultRow
+                    testID={`explore-trip-item-${trip.id}`}
                     trip={trip}
                     highlighted={index === 0}
                     onPress={() => {
