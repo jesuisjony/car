@@ -1,5 +1,6 @@
 import {
   boolean,
+  check,
   customType,
   doublePrecision,
   index,
@@ -254,8 +255,12 @@ export const users = pgTable('users', {
   emailVerified: boolean('email_verified').notNull().default(false),
   image: text('image'),
   phoneNumber: varchar('phone_number', { length: 32 }).unique(),
+  phoneNumberEncrypted: text('phone_number_encrypted'),
+  phoneNumberHash: varchar('phone_number_hash', { length: 64 }),
   phoneNumberVerified: boolean('phone_number_verified').notNull().default(false),
   dni: varchar('dni', { length: 32 }),
+  dniEncrypted: text('dni_encrypted'),
+  dniHash: varchar('dni_hash', { length: 64 }),
   trustScore: integer('trust_score').notNull().default(0),
   verificationStatus: verificationStatusEnum('verification_status').notNull().default('unverified'),
   verificationLevel: verificationLevelEnum('verification_level').notNull().default('unverified'),
@@ -263,6 +268,8 @@ export const users = pgTable('users', {
   declaredHasArgentineLicense: boolean('declared_has_argentine_license').notNull().default(false),
   driverLicenseIssuerCountry: varchar('driver_license_issuer_country', { length: 2 }),
   driverLicenseNumber: varchar('driver_license_number', { length: 64 }),
+  driverLicenseNumberEncrypted: text('driver_license_number_encrypted'),
+  driverLicenseNumberHash: varchar('driver_license_number_hash', { length: 64 }),
   driverLicenseCategory: varchar('driver_license_category', { length: 32 }),
   driverLicenseExpiresAt: timestamp('driver_license_expires_at', { withTimezone: true }),
   driverLicenseVerifiedAt: timestamp('driver_license_verified_at', { withTimezone: true }),
@@ -395,6 +402,7 @@ export const trips = pgTable(
     childrenAllowed: boolean('children_allowed').notNull().default(true),
     petsAllowed: boolean('pets_allowed').notNull().default(true),
     seatPriceArsCents: integer('seat_price_ars_cents').notNull(),
+    deletedAt: timestamp('deleted_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
@@ -408,6 +416,22 @@ export const trips = pgTable(
     pickupPointIdx: index('trips_pickup_point_idx').using('gist', table.pickupPointGeom),
     dropoffPointIdx: index('trips_dropoff_point_idx').using('gist', table.dropoffPointGeom),
     routeIdx: index('trips_route_idx').using('gist', table.routeGeom),
+    routeDistanceNonNegative: check(
+      'trips_route_distance_meters_non_negative',
+      sql`${table.routeDistanceMeters} >= 0`,
+    ),
+    routeDurationNonNegative: check(
+      'trips_route_duration_seconds_non_negative',
+      sql`${table.routeDurationSeconds} >= 0`,
+    ),
+    availableSeatsPositive: check(
+      'trips_available_seats_positive',
+      sql`${table.availableSeats} > 0`,
+    ),
+    seatPricePositive: check(
+      'trips_seat_price_ars_cents_positive',
+      sql`${table.seatPriceArsCents} > 0`,
+    ),
   }),
 );
 
@@ -428,6 +452,7 @@ export const tripParticipants = pgTable(
     confirmedAt: timestamp('confirmed_at', { withTimezone: true }),
     completedAt: timestamp('completed_at', { withTimezone: true }),
     cancelledAt: timestamp('cancelled_at', { withTimezone: true }),
+    deletedAt: timestamp('deleted_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
@@ -438,6 +463,10 @@ export const tripParticipants = pgTable(
     ),
     tripRoleIdx: index('trip_participants_trip_role_idx').on(table.tripId, table.role),
     userStatusIdx: index('trip_participants_user_status_idx').on(table.userId, table.status),
+    seatsReservedPositive: check(
+      'trip_participants_seats_reserved_positive',
+      sql`${table.seatsReserved} > 0`,
+    ),
   }),
 );
 
@@ -482,6 +511,11 @@ export const tripReviews = pgTable(
       table.createdAt,
     ),
     tripCreatedAtIdx: index('trip_reviews_trip_created_at_idx').on(table.tripId, table.createdAt),
+    scoreRange: check('trip_reviews_score_range', sql`${table.score} BETWEEN 1 AND 5`),
+    noSelfReview: check(
+      'trip_reviews_no_self_review',
+      sql`${table.authorUserId} <> ${table.subjectUserId}`,
+    ),
   }),
 );
 
@@ -504,6 +538,18 @@ export const userRatingStats = pgTable(
       table.receivedRole,
     ),
     userIdx: index('user_rating_stats_user_idx').on(table.userId),
+    averageScoreRange: check(
+      'user_rating_stats_average_score_range',
+      sql`${table.averageScore} >= 0 AND ${table.averageScore} <= 5`,
+    ),
+    ratingsCountNonNegative: check(
+      'user_rating_stats_ratings_count_non_negative',
+      sql`${table.ratingsCount} >= 0`,
+    ),
+    commentsCountNonNegative: check(
+      'user_rating_stats_comments_count_non_negative',
+      sql`${table.commentsCount} >= 0`,
+    ),
   }),
 );
 
@@ -574,6 +620,7 @@ export const externalUserReviews = pgTable(
       table.provider,
       table.createdAt,
     ),
+    scoreRange: check('external_user_reviews_score_range', sql`${table.score} BETWEEN 1 AND 5`),
   }),
 );
 
@@ -611,6 +658,7 @@ export const bookings = pgTable('bookings', {
   totalPriceArsCents: integer('total_price_ars_cents').notNull(),
   completedAt: timestamp('completed_at', { withTimezone: true }),
   cancelledAt: timestamp('cancelled_at', { withTimezone: true }),
+  deletedAt: timestamp('deleted_at', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 });
@@ -638,6 +686,12 @@ export const chatKeyVersions = pgTable(
     wrapIv: varchar('wrap_iv', { length: 64 }).notNull(),
     wrapAuthTag: varchar('wrap_auth_tag', { length: 64 }).notNull(),
     isActive: boolean('is_active').notNull().default(false),
+    createdByUserId: uuid('created_by_user_id').references(() => users.id, {
+      onDelete: 'set null',
+    }),
+    rotatedFromVersion: integer('rotated_from_version'),
+    activatedAt: timestamp('activated_at', { withTimezone: true }),
+    retiredAt: timestamp('retired_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => ({
@@ -1283,6 +1337,8 @@ export const driverDocuments = pgTable(
     status: driverDocumentStatusEnum('status').notNull().default('pending'),
     issuingCountry: varchar('issuing_country', { length: 2 }).notNull(),
     licenseNumber: varchar('license_number', { length: 64 }),
+    licenseNumberEncrypted: text('license_number_encrypted'),
+    licenseNumberHash: varchar('license_number_hash', { length: 64 }),
     licenseCategory: varchar('license_category', { length: 32 }),
     expiresAt: timestamp('expires_at', { withTimezone: true }),
     frontEvidenceUrl: text('front_evidence_url'),
@@ -1302,6 +1358,9 @@ export const driverDocuments = pgTable(
       table.createdAt,
     ),
     userStatusIdx: index('driver_documents_user_id_status_idx').on(table.userId, table.status),
+    licenseNumberHashIdx: index('driver_documents_license_number_hash_idx')
+      .on(table.licenseNumberHash)
+      .where(sql`${table.licenseNumberHash} IS NOT NULL`),
   }),
 );
 

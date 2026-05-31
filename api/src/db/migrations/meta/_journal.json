@@ -190,6 +190,27 @@
       "when": 1700000000026,
       "tag": "0026_external_reputation_imports",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1700000000027,
+      "tag": "0027_api_hardening",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1700000000028,
+      "tag": "0028_encrypt_user_pii",
+      "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1700000000029,
+      "tag": "0029_trip_check_constraints",
+      "breakpoints": true
     }
   ]
 }
