@@ -1,0 +1,101 @@
+name: qa-automation
+
+on:
+  # Kept manual until the E2E suite is stable enough to gate every pull request.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: qa-automation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  web-e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+
+    services:
+      postgres:
+        image: postgis/postgis:16-3.4
+        env:
+          POSTGRES_USER: car
+          POSTGRES_PASSWORD: car
+          POSTGRES_DB: car_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U car -d car_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+      redis:
+        image: redis:7
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+
+    env:
+      NODE_ENV: development
+      DATABASE_URL: postgres://car:car@127.0.0.1:5432/car_test
+      TEST_DATABASE_URL: postgres://car:car@127.0.0.1:5432/car_test
+      REDIS_URL: redis://127.0.0.1:6379/1
+      REDIS_TOKEN: ''
+      EMAIL_OTP_PROVIDER: console
+      PHONE_OTP_BACKEND: console
+      BUS_TICKETS_PROVIDER: demo
+      ENABLE_DEMO_TRIP_OFFERS: 'true'
+      POSTHOG_DISABLED: 'true'
+      QA_RESET_DB: '1'
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.2.15
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Install Playwright browser
+        run: bun run test:e2e:web:install
+        working-directory: app
+
+      - name: Lint
+        run: bun run lint
+
+      - name: Typecheck
+        run: bun run typecheck
+
+      - name: App unit tests
+        run: bun run test:app
+
+      - name: API integration tests
+        run: bun run test:api:integration
+
+      - name: Playwright web E2E
+        run: bun run test:e2e:web
+
+      - name: Upload Playwright report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: app/playwright-report
+          if-no-files-found: ignore
+
+      - name: Upload Playwright test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-test-results
+          path: app/test-results
+          if-no-files-found: ignore

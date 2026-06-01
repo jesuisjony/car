@@ -25,7 +25,13 @@ From repository root:
 - `bun run test:prod-like:stack`
 - `bun run test:e2e:web`
 - `bun run test:e2e:web:ui`
+- `bun run test:e2e:web:sandbox`
+- `bun run test:e2e:reset-db`
 - `bun run test:e2e:native`
+- `bun run test:e2e:native:ios`
+- `bun run test:e2e:native:android`
+- `bun run test:e2e:native:sandbox`
+- `bun run test:qa`
 
 ## Stack readiness checks
 
@@ -119,17 +125,47 @@ bun --cwd app run test:e2e:web:install
 bun run test:e2e:web
 ```
 
-3. Optional interactive mode:
+3. Optional deterministic database reset before a local E2E run:
+
+```bash
+QA_RESET_DB=1 bun run test:e2e:web
+```
+
+You can also run only the reset:
+
+```bash
+bun run test:e2e:reset-db
+```
+
+The reset script refuses non-local/non-test database URLs and rebuilds the schema with
+PostGIS, migrations, and demo auth/trip seed data.
+
+4. Optional interactive mode:
 
 ```bash
 bun run test:e2e:web:ui
 ```
 
-4. Optional sandbox provider boundary checks:
+5. Optional sandbox provider boundary checks:
 
 ```bash
 QA_SANDBOX_PROVIDERS=1 bun run test:e2e:web:sandbox
 ```
+
+## CI QA automation
+
+The manual `qa-automation` GitHub Actions workflow runs the default production-like
+web QA path with PostGIS and Redis service containers:
+
+- lint
+- typecheck
+- app unit tests
+- API integration tests
+- Playwright web E2E with `QA_RESET_DB=1`
+- Playwright report and failure artifacts upload
+
+Native Maestro flows remain explicit because they need simulator/emulator capacity and
+app build selection per runner.
 
 ## Native E2E (Maestro)
 

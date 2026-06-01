@@ -8,11 +8,13 @@ import { captureAnalyticsEvent } from '../../src/lib/analytics';
 import { useAuthSession } from '../../src/lib/auth';
 import { getKycEntryPoint, joinKycWaitlist } from '../../src/lib/verification';
 import { useTranslation } from '../../src/i18n';
+import { useAppThemeColors } from '../../src/lib/themeColors';
 
 export default function KycWaitlistScreen(): JSX.Element {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { t } = useTranslation();
+  const colors = useAppThemeColors();
   const { user } = useAuthSession();
   const params = useLocalSearchParams<{ entryPoint?: string }>();
   const [joined, setJoined] = useState(false);
@@ -53,7 +55,7 @@ export default function KycWaitlistScreen(): JSX.Element {
     >
       <View style={{ gap: 24 }}>
         <OnboardingHeader stepText={t('verification.title')} onBackPress={() => router.back()} />
-        <OnboardingProgressBar step={joined ? 3 : 2} total={3} fillColor="#111111" />
+        <OnboardingProgressBar step={joined ? 3 : 2} total={3} fillColor={colors.action} />
         <View style={{ gap: 10, marginTop: 24 }}>
           <Text
             className="text-3xl font-black text-primary-600 dark:text-dark-primary"

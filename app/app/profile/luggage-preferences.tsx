@@ -15,6 +15,7 @@ import {
   type TripPreferenceKey,
 } from '../../src/components/TripPreferenceIcons';
 import { tDynamic } from '../../src/i18n';
+import { useAppThemeColors } from '../../src/lib/themeColors';
 
 type LuggageSize = 'small' | 'medium' | 'large';
 
@@ -27,6 +28,7 @@ const defaultTripPreferences: TripPreferences = {
 export default function ProfileLuggagePreferencesScreen(): JSX.Element {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const colors = useAppThemeColors();
   const queryClient = useQueryClient();
   const { data: userData } = useCurrentUser();
   const user = userData?.user;
@@ -183,10 +185,10 @@ export default function ProfileLuggagePreferencesScreen(): JSX.Element {
                 <TripPreferenceIcon
                   iconName={item.iconName}
                   allowed={allowed}
-                  color="#193126"
-                  disabledColor="#8A8A8A"
-                  backgroundColor="#F4EFE4"
-                  borderColor="#E8DDCB"
+                  color={colors.primary}
+                  disabledColor={colors.tertiary}
+                  backgroundColor={colors.muted}
+                  borderColor={colors.border}
                   size={42}
                 />
                 <View style={{ flex: 1, gap: 3 }}>

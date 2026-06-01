@@ -1,3 +1,4 @@
+import { createConnection } from 'node:net';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -17,6 +18,7 @@ const databaseUrl =
 const redisUrl = process.env.REDIS_URL ?? 'redis://127.0.0.1:6379/1';
 const apiBaseUrl = `http://127.0.0.1:${apiPort}`;
 const appBaseUrl = `http://127.0.0.1:${appPort}`;
+const startupTimeoutMs = Number(process.env.QA_STARTUP_TIMEOUT_MS ?? 120_000);
 
 const commonEnv = {
   ...process.env,
@@ -40,11 +42,55 @@ const commonEnv = {
   POSTHOG_DISABLED: process.env.POSTHOG_DISABLED ?? 'true',
 };
 
+async function resetDatabaseIfRequested(): Promise<void> {
+  if (process.env.QA_RESET_DB !== '1') {
+    return;
+  }
+
+  const reset = Bun.spawn(['bun', 'run', './scripts/reset-qa-test-db.ts'], {
+    cwd: repoRoot,
+    env: commonEnv,
+    stdout: 'inherit',
+    stderr: 'inherit',
+  });
+  const code = await reset.exited;
+
+  if (code !== 0) {
+    throw new Error(`QA database reset failed with exit code ${code}`);
+  }
+}
+
 const appEnvBase = { ...commonEnv };
 delete appEnvBase.PORT;
 delete appEnvBase.API_PORT;
 
 const children = new Set<ChildProcess>();
+const exitedChildren = new Map<number, number>();
+
+function isPortOpen(port: string): Promise<boolean> {
+  return new Promise((resolvePortCheck) => {
+    const socket = createConnection(Number(port), '127.0.0.1');
+
+    socket.once('connect', () => {
+      socket.destroy();
+      resolvePortCheck(true);
+    });
+    socket.once('error', () => {
+      socket.destroy();
+      resolvePortCheck(false);
+    });
+    socket.setTimeout(1_000, () => {
+      socket.destroy();
+      resolvePortCheck(false);
+    });
+  });
+}
+
+async function assertPortAvailable(name: string, port: string): Promise<void> {
+  if (await isPortOpen(port)) {
+    throw new Error(`${name} port ${port} is already in use`);
+  }
+}
 
 function spawnChild(name: string, command: string[], options: Parameters<typeof Bun.spawn>[1]) {
   const child = Bun.spawn(command, {
@@ -55,28 +101,45 @@ function spawnChild(name: string, command: string[], options: Parameters<typeof 
 
   children.add(child);
   console.log(`[qa:e2e] started ${name} pid=${child.pid}`);
-  void child.exited.finally(() => {
-    children.delete(child);
-  });
+  void child.exited
+    .then((code) => {
+      exitedChildren.set(child.pid, code);
+    })
+    .finally(() => {
+      children.delete(child);
+    });
 
   return child;
 }
 
-const api = spawnChild('api', ['bun', 'src/index.ts'], {
-  cwd: apiDir,
-  env: commonEnv,
-});
+async function waitForHttpOk(name: string, url: string): Promise<void> {
+  const deadline = Date.now() + startupTimeoutMs;
+  let lastError = 'not ready';
 
-const app = spawnChild('expo-web', ['bun', 'run', 'dev:web'], {
-  cwd: appDir,
-  env: {
-    ...appEnvBase,
-    CI: '1',
-    PORT: appPort,
-    EXPO_PUBLIC_API_URL: apiBaseUrl,
-    EXPO_PUBLIC_BETTER_AUTH_URL: `${apiBaseUrl}/api/auth`,
-  },
-});
+  while (Date.now() < deadline) {
+    if (exitedChildren.size > 0) {
+      const [pid, code] = Array.from(exitedChildren.entries())[0] ?? ['unknown', -1];
+      throw new Error(`${name} startup aborted because child pid=${pid} exited with ${code}`);
+    }
+
+    try {
+      const response = await fetch(url, { signal: AbortSignal.timeout(2_000) });
+
+      if (response.ok) {
+        console.log(`[qa:e2e] ${name} ready at ${url}`);
+        return;
+      }
+
+      lastError = `HTTP ${response.status}`;
+    } catch (error) {
+      lastError = error instanceof Error ? error.message : String(error);
+    }
+
+    await Bun.sleep(1_000);
+  }
+
+  throw new Error(`${name} did not become ready at ${url}: ${lastError}`);
+}
 
 async function shutdown() {
   const pending = Array.from(children);
@@ -98,6 +161,36 @@ function handleSignal(signal: NodeJS.Signals) {
 process.on('SIGINT', handleSignal);
 process.on('SIGTERM', handleSignal);
 
-const exitCode = await Promise.race([api.exited, app.exited]);
-await shutdown();
-process.exit(exitCode);
+try {
+  await resetDatabaseIfRequested();
+  await assertPortAvailable('API', apiPort);
+  await assertPortAvailable('Expo web', appPort);
+
+  const api = spawnChild('api', ['bun', 'src/index.ts'], {
+    cwd: apiDir,
+    env: commonEnv,
+  });
+
+  await waitForHttpOk('api', `${apiBaseUrl}/health`);
+
+  const app = spawnChild('expo-web', ['bun', 'run', 'dev:web'], {
+    cwd: appDir,
+    env: {
+      ...appEnvBase,
+      CI: '1',
+      PORT: appPort,
+      EXPO_PUBLIC_API_URL: apiBaseUrl,
+      EXPO_PUBLIC_BETTER_AUTH_URL: `${apiBaseUrl}/api/auth`,
+    },
+  });
+
+  await waitForHttpOk('expo-web', appBaseUrl);
+
+  const exitCode = await Promise.race([api.exited, app.exited]);
+  await shutdown();
+  process.exit(exitCode);
+} catch (error) {
+  console.error(error instanceof Error ? error.message : error);
+  await shutdown();
+  process.exit(1);
+}
