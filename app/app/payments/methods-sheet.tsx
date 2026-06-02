@@ -3,6 +3,7 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppHeader } from '../../src/components/AppHeader';
+import { tDynamic } from '../../src/i18n';
 
 import { usePaymentMethods } from '../../src/lib/payments';
 
@@ -29,13 +30,13 @@ export default function PaymentsMethodsSheetScreen(): JSX.Element {
           className="text-2xl font-black text-primary-600 dark:text-dark-primary"
           style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
         >
-          Métodos de pago
+          {tDynamic('payments.paymentMethods')}
         </Text>
         <Text
           className="text-body text-gray-600 dark:text-dark-secondary"
           style={{ fontFamily: 'PlusJakartaSans-Regular', lineHeight: 22 }}
         >
-          Administrá tus tarjetas y cuentas.
+          {tDynamic('payments.manageCardsAndAccounts')}
         </Text>
       </View>
 
@@ -44,7 +45,7 @@ export default function PaymentsMethodsSheetScreen(): JSX.Element {
           className="text-center text-base font-bold text-gray-500 dark:text-dark-tertiary"
           style={{ fontFamily: 'PlusJakartaSans-Bold' }}
         >
-          Cargando...
+          {tDynamic('common.loading')}
         </Text>
       ) : null}
 
@@ -66,7 +67,7 @@ export default function PaymentsMethodsSheetScreen(): JSX.Element {
                   className="text-xs font-extrabold text-success"
                   style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
                 >
-                  Predeterminado
+                  {tDynamic('payments.default')}
                 </Text>
               </View>
             ) : null}
@@ -82,7 +83,7 @@ export default function PaymentsMethodsSheetScreen(): JSX.Element {
           className="text-base font-extrabold text-primary-600 dark:text-dark-primary"
           style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
         >
-          + Agregar tarjeta
+          {tDynamic('payments.addCardWithPlus')}
         </Text>
       </Pressable>
     </ScrollView>

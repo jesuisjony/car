@@ -201,7 +201,7 @@ export default function RequestResultsScreen(): JSX.Element {
   }
 
   return (
-    <View style={styles.screenFrame}>
+    <View testID="request-results-screen" style={styles.screenFrame}>
       <RequestScreen>
         <View style={{ height: contentTopSpacer }} />
 
@@ -226,6 +226,7 @@ export default function RequestResultsScreen(): JSX.Element {
 
         <View style={styles.modeFilters}>
           <ResultsPill
+            testID="request-results-filter-all"
             iconName="route"
             selected={resultsMode === 'all'}
             onPress={() => setResultsMode('all')}
@@ -233,6 +234,7 @@ export default function RequestResultsScreen(): JSX.Element {
             {t('request.allResults')}
           </ResultsPill>
           <ResultsPill
+            testID="request-results-filter-car"
             iconName="car"
             selected={resultsMode === 'car'}
             onPress={() => setResultsMode('car')}
@@ -240,6 +242,7 @@ export default function RequestResultsScreen(): JSX.Element {
             {t('request.cars')}
           </ResultsPill>
           <ResultsPill
+            testID="request-results-filter-bus"
             iconName="bus"
             selected={resultsMode === 'bus'}
             onPress={() => setResultsMode('bus')}
@@ -250,6 +253,7 @@ export default function RequestResultsScreen(): JSX.Element {
 
         <View style={styles.filters}>
           <ResultsPill
+            testID="request-results-sort-price"
             iconName="circleDollarSign"
             selected={selectedFilter === 'price'}
             onPress={() => setSelectedFilter('price')}
@@ -257,6 +261,7 @@ export default function RequestResultsScreen(): JSX.Element {
             {t('request.filterCheapest')}
           </ResultsPill>
           <ResultsPill
+            testID="request-results-sort-departure"
             iconName="clock"
             selected={selectedFilter === 'departure'}
             onPress={() => setSelectedFilter('departure')}
@@ -303,6 +308,7 @@ export default function RequestResultsScreen(): JSX.Element {
             ? sortedBusTrips.map((trip, index) => (
                 <View key={trip.id} style={styles.resultListItem}>
                   <BusTripResultRow
+                    testID={`request-result-bus-${trip.id}`}
                     trip={trip}
                     highlighted={index === 0}
                     onPress={() => {
@@ -318,6 +324,7 @@ export default function RequestResultsScreen(): JSX.Element {
               ? sortedCarTrips.map((trip, index) => (
                   <View key={trip.id} style={styles.resultListItem}>
                     <TripResultRow
+                      testID={`request-result-car-${trip.id}`}
                       trip={trip}
                       highlighted={index === 0}
                       onPress={() => {
@@ -334,6 +341,7 @@ export default function RequestResultsScreen(): JSX.Element {
                   result.type === 'bus' ? (
                     <View key={result.item.id} style={styles.resultListItem}>
                       <BusTripResultRow
+                        testID={`request-result-bus-${result.item.id}`}
                         trip={result.item}
                         highlighted={index === 0}
                         onPress={() => {
@@ -347,6 +355,7 @@ export default function RequestResultsScreen(): JSX.Element {
                   ) : (
                     <View key={result.item.id} style={styles.resultListItem}>
                       <TripResultRow
+                        testID={`request-result-car-${result.item.id}`}
                         trip={result.item}
                         highlighted={index === 0}
                         onPress={() => {
@@ -378,11 +387,13 @@ function ResultsTranslucentHeader({
 }
 
 function ResultsPill({
+  testID,
   iconName,
   selected,
   onPress,
   children,
 }: {
+  testID?: string;
   iconName: IconName;
   selected: boolean;
   onPress: () => void;
@@ -390,6 +401,7 @@ function ResultsPill({
 }): JSX.Element {
   return (
     <Pressable
+      testID={testID}
       onPress={onPress}
       style={styles.resultPillHitArea}
       accessibilityRole="button"

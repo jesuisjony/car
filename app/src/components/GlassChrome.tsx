@@ -1,6 +1,15 @@
 import { BlurView } from 'expo-blur';
-import type { PropsWithChildren } from 'react';
-import { Platform, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { useCallback, useState, type PropsWithChildren } from 'react';
+import {
+  Platform,
+  StyleSheet,
+  Text,
+  View,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useResolvedAppTheme } from '../lib/themeColors';
@@ -66,6 +75,31 @@ export const topGlassChromeHeight = 44;
 
 export function topGlassScrollPaddingTop(insetsTop: number): number {
   return insetsTop + topGlassChromeHeight + 12;
+}
+
+export function useTopGlassScrollTitle(
+  title: string | undefined,
+  threshold = 24,
+): {
+  topGlassTitle: string | undefined;
+  onTopGlassScroll: (event: NativeSyntheticEvent<NativeScrollEvent>) => void;
+} {
+  const [isTitleVisible, setIsTitleVisible] = useState(false);
+
+  const onTopGlassScroll = useCallback(
+    (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+      const nextIsTitleVisible = event.nativeEvent.contentOffset.y > threshold;
+      setIsTitleVisible((current) =>
+        current === nextIsTitleVisible ? current : nextIsTitleVisible,
+      );
+    },
+    [threshold],
+  );
+
+  return {
+    topGlassTitle: isTitleVisible ? title : undefined,
+    onTopGlassScroll,
+  };
 }
 
 export function TopGlassScrollOverlay({

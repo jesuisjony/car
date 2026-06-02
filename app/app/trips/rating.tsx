@@ -26,7 +26,7 @@ export default function TripsRatingScreen(): JSX.Element {
           className="text-base font-bold text-gray-500 dark:text-dark-tertiary"
           style={{ fontFamily: 'PlusJakartaSans-Bold' }}
         >
-          Cargando...
+          {tDynamic('common.loading')}
         </Text>
       </View>
     );
@@ -53,7 +53,9 @@ export default function TripsRatingScreen(): JSX.Element {
             className="text-xl font-black text-primary-600 dark:text-dark-primary"
             style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
           >
-            ¿Cómo fue tu viaje con {trip.driverName?.split(' ')[0]}?
+            {tDynamic('trips.rateTripWithDriver', {
+              driver: trip.driverName?.split(' ')[0] ?? tDynamic('request.theDriver'),
+            })}
           </Text>
         </View>
 

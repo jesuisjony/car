@@ -7,6 +7,7 @@ import {
   OfferTitleBlock,
   offerColors,
 } from '../../src/components/offer/PaperOfferFlow';
+import { tDynamic } from '../../src/i18n';
 
 export default function OfferBackgroundCheckScreen(): JSX.Element {
   const router = useRouter();
@@ -15,7 +16,9 @@ export default function OfferBackgroundCheckScreen(): JSX.Element {
     <OfferScreen
       centered
       footer={
-        <OfferButton onPress={() => router.push('/offer/review-pending')}>Entendido</OfferButton>
+        <OfferButton onPress={() => router.push('/offer/review-pending')}>
+          {tDynamic('common.understood')}
+        </OfferButton>
       }
     >
       <View style={{ alignItems: 'center', gap: 24 }}>
@@ -44,8 +47,8 @@ export default function OfferBackgroundCheckScreen(): JSX.Element {
         </View>
 
         <OfferTitleBlock
-          title="Verificación de antecedentes"
-          subtitle="Revisamos antecedentes penales para mantener la comunidad segura. Este proceso puede tardar hasta 48 horas."
+          title={tDynamic('verification.background')}
+          subtitle={tDynamic('offer.backgroundCheckSubtitle')}
           compact
         />
       </View>

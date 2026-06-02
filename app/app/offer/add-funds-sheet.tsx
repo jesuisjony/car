@@ -7,6 +7,7 @@ import {
   OfferCard,
   offerColors,
 } from '../../src/components/offer/PaperOfferFlow';
+import { tDynamic } from '../../src/i18n';
 import { useCarBooleanFeatureFlag } from '../../src/lib/analytics';
 
 const serviceFeeLabel = 'ARS 1.200';
@@ -17,11 +18,13 @@ export default function OfferAddFundsSheetScreen(): JSX.Element {
 
   return (
     <OfferBottomSheet
-      title={freeDriverTripPosting ? 'Publicación gratis' : 'Agregá saldo'}
+      title={
+        freeDriverTripPosting ? tDynamic('offer.freePublishing') : tDynamic('payments.addFunds')
+      }
       description={
         freeDriverTripPosting
-          ? 'Podés publicar este viaje sin pagar la tarifa de servicio.'
-          : 'Para publicar este viaje necesitás cubrir una tarifa de servicio con tarjeta.'
+          ? tDynamic('offer.freePublishingDescription')
+          : tDynamic('offer.serviceFeeRequiredDescription')
       }
       footer={
         <OfferButton
@@ -29,26 +32,26 @@ export default function OfferAddFundsSheetScreen(): JSX.Element {
             freeDriverTripPosting ? router.replace('/offer/pickup-review') : router.back()
           }
         >
-          {freeDriverTripPosting ? 'Continuar' : 'Pagar con saldo'}
+          {freeDriverTripPosting
+            ? tDynamic('common.continue')
+            : tDynamic('payments.payWithBalance')}
         </OfferButton>
       }
     >
       <OfferCard style={styles.card}>
-        <Text style={styles.label}>TARIFA DE SERVICIO</Text>
+        <Text style={styles.label}>{tDynamic('offer.serviceFee').toUpperCase()}</Text>
         <View style={styles.feeRow}>
           <Text style={[styles.amount, freeDriverTripPosting ? styles.freeAmount : null]}>
             {serviceFeeLabel}
           </Text>
           {freeDriverTripPosting ? (
             <View style={styles.freePill}>
-              <Text style={styles.freePillText}>Gratis</Text>
+              <Text style={styles.freePillText}>{tDynamic('common.free')}</Text>
             </View>
           ) : null}
         </View>
         {freeDriverTripPosting ? (
-          <Text style={styles.helperText}>
-            En el futuro, cobrar esta tarifa nos va a ayudar a mantener la app funcionando.
-          </Text>
+          <Text style={styles.helperText}>{tDynamic('offer.futureServiceFeeNotice')}</Text>
         ) : null}
       </OfferCard>
     </OfferBottomSheet>

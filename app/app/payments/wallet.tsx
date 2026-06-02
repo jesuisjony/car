@@ -22,6 +22,7 @@ export default function PaymentsWalletScreen(): JSX.Element {
 
   return (
     <ScrollView
+      testID="wallet-screen"
       className="flex-1 bg-cream-50 dark:bg-dark-bg"
       contentContainerStyle={{
         paddingTop: insets.top + 24,
@@ -53,13 +54,15 @@ export default function PaymentsWalletScreen(): JSX.Element {
           className="text-3xl font-black text-white dark:text-dark-inverse"
           style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
         >
-          {isDashboardLoading || isLoading ? 'Cargando...' : (balance?.displayValue ?? 'ARS ****')}
+          {isDashboardLoading || isLoading
+            ? tDynamic('common.loading')
+            : (balance?.displayValue ?? 'ARS ****')}
         </Text>
         <Text
           className="text-sm font-semibold text-gray-300 dark:text-dark-inverse"
           style={{ fontFamily: 'PlusJakartaSans-SemiBold', lineHeight: 20 }}
         >
-          {balance?.subtitle ?? 'Verificá tu perfil como conductor para habilitar balance.'}
+          {balance?.subtitle ?? tDynamic('offer.verifyProfileForBalance')}
         </Text>
       </View>
 
@@ -68,7 +71,7 @@ export default function PaymentsWalletScreen(): JSX.Element {
           className="text-lg font-black text-primary-600 dark:text-dark-primary"
           style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
         >
-          Movimientos
+          {tDynamic('payments.transactions')}
         </Text>
         {transactions.map((tx) => (
           <View
@@ -109,14 +112,15 @@ export default function PaymentsWalletScreen(): JSX.Element {
               style={{ fontFamily: 'PlusJakartaSans-Bold', lineHeight: 20 }}
             >
               {isBalanceLocked
-                ? 'Los movimientos se habilitan cuando tu perfil de conductor esté verificado.'
-                : 'Todavía no tenés movimientos.'}
+                ? tDynamic('payments.transactionsLocked')
+                : tDynamic('payments.noTransactions')}
             </Text>
           </View>
         ) : null}
       </View>
 
       <Pressable
+        testID="wallet-withdraw-button"
         disabled={isBalanceLocked}
         onPress={() => router.push('/payments/withdraw')}
         className="h-[54px] items-center justify-center rounded-2xl bg-primary-600 disabled:opacity-40 dark:bg-dark-action"
@@ -125,7 +129,7 @@ export default function PaymentsWalletScreen(): JSX.Element {
           className="text-base font-extrabold text-white dark:text-dark-inverse"
           style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
         >
-          Retirar dinero
+          {tDynamic('payments.withdrawMoney')}
         </Text>
       </Pressable>
     </ScrollView>

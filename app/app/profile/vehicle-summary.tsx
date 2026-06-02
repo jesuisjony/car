@@ -3,6 +3,7 @@ import { Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppHeader } from '../../src/components/AppHeader';
+import { tDynamic } from '../../src/i18n';
 
 export default function ProfileVehicleSummaryScreen(): JSX.Element {
   const router = useRouter();
@@ -25,7 +26,7 @@ export default function ProfileVehicleSummaryScreen(): JSX.Element {
               lineHeight: 36,
             }}
           >
-            Resumen del vehículo
+            {tDynamic('offer.vehicleSummaryTitle')}
           </Text>
         </View>
 
@@ -38,7 +39,7 @@ export default function ProfileVehicleSummaryScreen(): JSX.Element {
               className="text-sm font-bold text-gray-600 dark:text-dark-secondary"
               style={{ fontFamily: 'PlusJakartaSans-Bold' }}
             >
-              Marca
+              {tDynamic('offer.vehicleBrand')}
             </Text>
             <Text
               className="text-base font-extrabold text-primary-600 dark:text-dark-primary"
@@ -52,7 +53,7 @@ export default function ProfileVehicleSummaryScreen(): JSX.Element {
               className="text-sm font-bold text-gray-600 dark:text-dark-secondary"
               style={{ fontFamily: 'PlusJakartaSans-Bold' }}
             >
-              Modelo
+              {tDynamic('offer.vehicleModel')}
             </Text>
             <Text
               className="text-base font-extrabold text-primary-600 dark:text-dark-primary"
@@ -66,7 +67,7 @@ export default function ProfileVehicleSummaryScreen(): JSX.Element {
               className="text-sm font-bold text-gray-600 dark:text-dark-secondary"
               style={{ fontFamily: 'PlusJakartaSans-Bold' }}
             >
-              Año
+              {tDynamic('offer.vehicleYear')}
             </Text>
             <Text
               className="text-base font-extrabold text-primary-600 dark:text-dark-primary"
@@ -88,7 +89,7 @@ export default function ProfileVehicleSummaryScreen(): JSX.Element {
           className="text-base font-extrabold text-white"
           style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
         >
-          Guardar
+          {tDynamic('common.save')}
         </Text>
       </Pressable>
     </View>

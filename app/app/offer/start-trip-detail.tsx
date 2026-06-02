@@ -8,6 +8,7 @@ import {
   OfferScreen,
   offerColors,
 } from '../../src/components/offer/PaperOfferFlow';
+import { tDynamic } from '../../src/i18n';
 import { useDriverUpcoming } from '../../src/lib/driver';
 
 export default function OfferStartTripDetailScreen(): JSX.Element {
@@ -20,14 +21,16 @@ export default function OfferStartTripDetailScreen(): JSX.Element {
       scroll
       footer={
         <View style={{ gap: 12 }}>
-          <OfferButton onPress={() => router.push('/offer/rating')}>Finalizar viaje</OfferButton>
+          <OfferButton onPress={() => router.push('/offer/rating')}>
+            {tDynamic('trips.finishTrip')}
+          </OfferButton>
           <OfferButton variant="secondary" onPress={() => router.back()}>
-            Reportar problema
+            {tDynamic('trips.reportProblem')}
           </OfferButton>
         </View>
       }
     >
-      <OfferHeader onBackPress={() => router.back()} stepText="Viaje en curso" />
+      <OfferHeader onBackPress={() => router.back()} stepText={tDynamic('trips.inProgress')} />
 
       <OfferCard style={{ gap: 12 }}>
         <View
@@ -41,14 +44,15 @@ export default function OfferStartTripDetailScreen(): JSX.Element {
               lineHeight: 23,
             }}
           >
-            {trip?.origin ?? 'Origen'} → {trip?.destination ?? 'Destino'}
+            {trip?.origin ?? tDynamic('offer.origin')} →{' '}
+            {trip?.destination ?? tDynamic('offer.destination')}
           </Text>
         </View>
         <View style={{ height: 1, backgroundColor: offerColors.border }} />
         <View style={{ gap: 4 }}>
           {[
-            `Salida: ${trip?.departureTime ?? '-'} · Llegada estimada: ${trip?.arrivalTime ?? '-'}`,
-            `Pasajeros: ${trip?.availableSeats ?? 0} confirmados`,
+            `${tDynamic('offer.departure')}: ${trip?.departureTime ?? '-'} · ${tDynamic('trips.estimatedArrival')}: ${trip?.arrivalTime ?? '-'}`,
+            `${tDynamic('trips.passengers')}: ${trip?.availableSeats ?? 0} ${tDynamic('request.confirmed').toLowerCase()}`,
           ].map((line) => (
             <Text
               key={line}

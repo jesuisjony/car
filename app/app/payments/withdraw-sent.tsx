@@ -2,6 +2,8 @@ import { useRouter } from 'expo-router';
 import { Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { tDynamic } from '../../src/i18n';
+
 export default function PaymentsWithdrawSentScreen(): JSX.Element {
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -26,13 +28,13 @@ export default function PaymentsWithdrawSentScreen(): JSX.Element {
             className="text-center text-3xl font-black text-primary-600 dark:text-dark-primary"
             style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
           >
-            Retiro solicitado
+            {tDynamic('payments.withdrawRequested')}
           </Text>
           <Text
             className="text-center text-body text-gray-600 dark:text-dark-secondary"
             style={{ fontFamily: 'PlusJakartaSans-Regular', lineHeight: 22 }}
           >
-            El dinero será transferido en 1-2 días hábiles.
+            {tDynamic('payments.withdrawTransferTiming')}
           </Text>
         </View>
       </View>
@@ -45,7 +47,7 @@ export default function PaymentsWithdrawSentScreen(): JSX.Element {
           className="text-base font-extrabold text-white"
           style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
         >
-          Volver al inicio
+          {tDynamic('common.backHome')}
         </Text>
       </Pressable>
     </View>

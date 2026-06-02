@@ -4,6 +4,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PrimaryButton } from '@car/ui';
 
+import { tDynamic } from '../../src/i18n';
+
 export default function PaymentsWalletEmptyDriverScreen(): JSX.Element {
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -26,18 +28,18 @@ export default function PaymentsWalletEmptyDriverScreen(): JSX.Element {
             className="text-center text-3xl font-black text-primary-600 dark:text-dark-primary"
             style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
           >
-            Billetera vacía
+            {tDynamic('payments.emptyWallet')}
           </Text>
           <Text
             className="text-center text-body text-gray-600 dark:text-dark-secondary"
             style={{ fontFamily: 'PlusJakartaSans-Regular', lineHeight: 22 }}
           >
-            Cuando completes viajes como conductor, tus ganancias aparecerán acá.
+            {tDynamic('payments.driverEarningsWillAppear')}
           </Text>
         </View>
       </View>
 
-      <PrimaryButton label="Ofrecer un viaje" onPress={() => router.push('/offer')} />
+      <PrimaryButton label={tDynamic('offer.offerTrip')} onPress={() => router.push('/offer')} />
     </View>
   );
 }

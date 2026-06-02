@@ -8,4 +8,4 @@ appId: ${MAESTRO_APP_ID}
 - tapOn:
     id: profile-sign-out-button
 - assertVisible:
-    id: sign-in-submit-button
+    id: verification-prompt-sign-up

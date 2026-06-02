@@ -16,30 +16,51 @@ export default function ProfileSettingsScreen(): JSX.Element {
 
   const items = [
     {
-      label: `${tDynamic('profile.language')} · ${currentLang?.nativeLabel ?? 'Español (Argentina)'}`,
+      key: 'language',
+      label: `${tDynamic('profile.language')} · ${currentLang?.nativeLabel ?? tDynamic('profile.defaultLanguageLabel')}`,
       onPress: () => router.push('/profile/language'),
     },
-    { label: tDynamic('profile.editProfile'), onPress: () => router.push('/profile/edit') },
     {
+      key: 'edit-profile',
+      label: tDynamic('profile.editProfile'),
+      onPress: () => router.push('/profile/edit'),
+    },
+    {
+      key: 'verifications',
       label: tDynamic('profile.verifications'),
       onPress: () => router.push('/profile/verifications'),
     },
-    { label: tDynamic('profile.vehicle'), onPress: () => router.push('/profile/vehicle-brand') },
     {
+      key: 'vehicle',
+      label: tDynamic('profile.vehicle'),
+      onPress: () => router.push('/profile/vehicle-brand'),
+    },
+    {
+      key: 'luggage-preferences',
       label: tDynamic('profile.luggagePreferences'),
       onPress: () => router.push('/profile/luggage-preferences'),
     },
     {
+      key: 'trip-preferences',
       label: tDynamic('profile.tripPreferences'),
-      onPress: () => router.push('/profile/luggage-preferences'),
+      onPress: () => router.push('/profile/trip-preferences'),
     },
-    { label: tDynamic('profile.paymentMethods'), onPress: () => router.push('/payments/methods') },
-    { label: tDynamic('profile.wallet'), onPress: () => router.push('/payments/wallet') },
-    { label: tDynamic('profile.signOut'), onPress: () => void signOut() },
+    {
+      key: 'payment-methods',
+      label: tDynamic('profile.paymentMethods'),
+      onPress: () => router.push('/payments/methods'),
+    },
+    {
+      key: 'wallet',
+      label: tDynamic('profile.wallet'),
+      onPress: () => router.push('/payments/wallet'),
+    },
+    { key: 'sign-out', label: tDynamic('profile.signOut'), onPress: () => void signOut() },
   ];
 
   return (
     <ScrollView
+      testID="profile-settings-screen"
       className="flex-1 bg-cream-50 dark:bg-dark-bg"
       contentContainerStyle={{
         paddingTop: insets.top + 24,
@@ -53,7 +74,8 @@ export default function ProfileSettingsScreen(): JSX.Element {
       <View className="rounded-2xl border border-gray-200 dark:border-dark-border bg-white dark:bg-dark-surface overflow-hidden">
         {items.map((item, i) => (
           <Pressable
-            key={i}
+            testID={`profile-settings-row-${item.key}`}
+            key={item.key}
             onPress={item.onPress}
             className={`h-14 flex-row items-center justify-between px-4 ${
               i < items.length - 1 ? 'border-b border-gray-200 dark:border-dark-border' : ''

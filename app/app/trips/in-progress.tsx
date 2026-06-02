@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PrimaryButton, SecondaryButton } from '@car/ui';
 
 import { AppHeader } from '../../src/components/AppHeader';
+import { tDynamic } from '../../src/i18n';
 import { formatTripRouteCities, useActiveTrip } from '../../src/lib/trips';
 
 export default function TripInProgressScreen(): JSX.Element {
@@ -35,27 +36,27 @@ export default function TripInProgressScreen(): JSX.Element {
             className="text-center text-3xl font-black text-primary-600 dark:text-dark-primary"
             style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
           >
-            Viaje en curso
+            {tDynamic('trips.inProgress')}
           </Text>
           <Text
             className="text-center text-body text-gray-600 dark:text-dark-secondary"
             style={{ fontFamily: 'PlusJakartaSans-Regular', lineHeight: 22 }}
           >
             {isLoading
-              ? 'Cargando...'
-              : `${trip ? formatTripRouteCities(trip) : '—'} · Llegada estimada: ${trip?.arrivalTime ?? '—'}`}
+              ? tDynamic('common.loading')
+              : `${trip ? formatTripRouteCities(trip) : '—'} · ${tDynamic('trips.estimatedArrival')}: ${trip?.arrivalTime ?? '—'}`}
           </Text>
         </View>
       </View>
 
       <View style={{ gap: 12 }}>
         <PrimaryButton
-          label="Ver detalle"
+          label={tDynamic('trips.viewDetails')}
           disabled={!trip?.id}
           onPress={() => trip?.id && router.push(`/trips/${trip.id}`)}
         />
         <SecondaryButton
-          label="Contactar conductor"
+          label={tDynamic('messages.contactDriver')}
           disabled={!trip?.driverId}
           onPress={() => trip?.driverId && router.push(`/messages/${trip.driverId}`)}
         />

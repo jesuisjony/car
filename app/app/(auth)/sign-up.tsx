@@ -17,6 +17,7 @@ import {
 import { captureAnalyticsEvent } from '../../src/lib/analytics';
 import { startSocialSignIn } from '../../src/lib/auth';
 import { getAuthEntryIntent, getAuthRedirectParam } from '../../src/lib/authRedirect';
+import { tDynamic } from '../../src/i18n';
 
 export default function SignUpScreen(): JSX.Element {
   const router = useRouter();
@@ -48,7 +49,7 @@ export default function SignUpScreen(): JSX.Element {
         params: { intent, mode: 'social', next },
       });
     } catch (error) {
-      setErrorMessage(error instanceof Error ? error.message : 'No pudimos iniciar este proveedor');
+      setErrorMessage(error instanceof Error ? error.message : tDynamic('auth.providerStartError'));
     } finally {
       setProviderSubmitting(null);
     }
@@ -64,7 +65,7 @@ export default function SignUpScreen(): JSX.Element {
               router.replace({ pathname: '/(auth)/sign-in', params: authParams });
             }}
           >
-            ¿Ya tenés cuenta? Iniciar sesión
+            {tDynamic('auth.alreadyHaveAccount')} {tDynamic('auth.signIn')}
           </Text>
         </View>
       }
@@ -72,11 +73,15 @@ export default function SignUpScreen(): JSX.Element {
       <PaperAuthHeader onBackPress={() => router.back()} />
 
       <AuthTitleBlock
-        title={intent === 'verification' ? 'Creá tu cuenta para verificarte' : 'Creá tu cuenta'}
+        title={
+          intent === 'verification'
+            ? tDynamic('auth.createAccountToVerify')
+            : tDynamic('auth.createAccount')
+        }
         subtitle={
           intent === 'verification'
-            ? 'Después de crearla, continuamos con la verificación de identidad.'
-            : 'Elegí cómo querés empezar. Después vamos paso a paso con tus datos.'
+            ? tDynamic('auth.createAccountVerificationSubtitle')
+            : tDynamic('auth.createAccountSubtitle')
         }
       />
 
@@ -88,7 +93,9 @@ export default function SignUpScreen(): JSX.Element {
           disabled={providerSubmitting !== null}
           leading={<AuthAppleIcon inverted />}
         >
-          {providerSubmitting === 'apple' ? 'Abriendo Apple...' : 'Crear con Apple'}
+          {providerSubmitting === 'apple'
+            ? tDynamic('auth.openingProvider', { provider: 'Apple' })
+            : tDynamic('auth.createWithProvider', { provider: 'Apple' })}
         </AuthButton>
 
         <AuthButton
@@ -99,7 +106,9 @@ export default function SignUpScreen(): JSX.Element {
           disabled={providerSubmitting !== null}
           leading={<AuthGoogleIcon />}
         >
-          {providerSubmitting === 'google' ? 'Abriendo Google...' : 'Crear con Google'}
+          {providerSubmitting === 'google'
+            ? tDynamic('auth.openingProvider', { provider: 'Google' })
+            : tDynamic('auth.createWithProvider', { provider: 'Google' })}
         </AuthButton>
       </View>
 
@@ -112,7 +121,7 @@ export default function SignUpScreen(): JSX.Element {
           router.push({ pathname: '/(auth)/sign-up-name', params: authParams });
         }}
       >
-        Crear con email
+        {tDynamic('auth.createWithEmail')}
       </AuthButton>
 
       {errorMessage ? <AuthErrorMessage>{errorMessage}</AuthErrorMessage> : null}

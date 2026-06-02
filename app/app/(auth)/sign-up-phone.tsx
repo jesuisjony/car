@@ -15,6 +15,7 @@ import {
 } from '../../src/components/auth/PaperAuthFlow';
 import { sendPhoneOtp } from '../../src/lib/auth';
 import { getAuthEntryIntent, getAuthRedirectParam } from '../../src/lib/authRedirect';
+import { tDynamic } from '../../src/i18n';
 
 export default function SignUpPhoneScreen(): JSX.Element {
   const router = useRouter();
@@ -44,7 +45,7 @@ export default function SignUpPhoneScreen(): JSX.Element {
       await sendPhoneOtp(phoneNumber, 'sms', phoneCountry);
     } catch (error) {
       if (!__DEV__) {
-        setErrorMessage(error instanceof Error ? error.message : 'No pudimos enviar el código');
+        setErrorMessage(error instanceof Error ? error.message : tDynamic('auth.phoneSendError'));
         setIsSubmitting(false);
         return;
       }
@@ -74,12 +75,16 @@ export default function SignUpPhoneScreen(): JSX.Element {
             void handleContinue();
           }}
         >
-          {isSubmitting ? 'Enviando código...' : 'Enviar código'}
+          {isSubmitting ? tDynamic('auth.sending') : tDynamic('auth.sendCode')}
         </AuthButton>
       }
     >
       <PaperAuthHeader
-        stepText={isProfilePhoneUpdate ? 'Teléfono' : `Paso ${currentStep} de ${totalSteps}`}
+        stepText={
+          isProfilePhoneUpdate
+            ? tDynamic('auth.phone')
+            : tDynamic('auth.stepOf', { step: currentStep, total: totalSteps })
+        }
         onBackPress={() => router.back()}
       />
       {isProfilePhoneUpdate ? null : <AuthProgressBar step={currentStep} total={totalSteps} />}
@@ -87,13 +92,17 @@ export default function SignUpPhoneScreen(): JSX.Element {
       <View style={{ gap: 24 }}>
         <AuthTitleBlock
           compact
-          title={isProfilePhoneUpdate ? 'Ingresá tu nuevo número' : '¿Cuál es tu teléfono?'}
+          title={
+            isProfilePhoneUpdate
+              ? tDynamic('auth.newPhoneQuestion')
+              : tDynamic('auth.phoneQuestion')
+          }
           subtitle={
             isProfilePhoneUpdate
-              ? 'Te mandamos un código para confirmar el cambio.'
+              ? tDynamic('auth.confirmChangeCodeSubtitle')
               : intent === 'verification'
-                ? 'Te mandamos un código antes de abrir la verificación de identidad.'
-                : 'Te mandamos un código para verificar que sos vos.'
+                ? tDynamic('auth.phoneVerificationBeforeIdentitySubtitle')
+                : tDynamic('auth.phoneOwnershipSubtitle')
           }
         />
 

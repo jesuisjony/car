@@ -15,6 +15,7 @@ import {
   isDiditCapacityExceededError,
 } from '../../src/lib/verification';
 import { useTranslation } from '../../src/i18n';
+import { useAppThemeColors } from '../../src/lib/themeColors';
 import { useFlowProgressStore } from '../../src/store/flowProgress';
 
 const CONSENT_VERSION = 'identity-mercadopago-fallback-2026-05';
@@ -23,6 +24,7 @@ export default function MercadoPagoFailedScreen(): JSX.Element {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { t } = useTranslation();
+  const colors = useAppThemeColors();
   const { user } = useAuthSession();
   const params = useLocalSearchParams<{
     attemptId?: string;
@@ -128,7 +130,7 @@ export default function MercadoPagoFailedScreen(): JSX.Element {
     >
       <View style={{ gap: 24 }}>
         <OnboardingHeader stepText={t('verification.title')} onBackPress={() => router.back()} />
-        <OnboardingProgressBar step={2} total={3} fillColor="#111111" />
+        <OnboardingProgressBar step={2} total={3} fillColor={colors.action} />
         <View style={{ gap: 10, marginTop: 24 }}>
           <Text
             className="text-3xl font-black text-primary-600 dark:text-dark-primary"

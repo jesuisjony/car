@@ -3,6 +3,7 @@ import { Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { OnboardingHeader, OnboardingProgressBar } from '../../src/components/onboarding';
+import { tDynamic } from '../../src/i18n';
 
 export default function IdBackScreen(): JSX.Element {
   const router = useRouter();
@@ -14,7 +15,10 @@ export default function IdBackScreen(): JSX.Element {
       style={{ paddingTop: insets.top + 10, paddingBottom: Math.max(insets.bottom, 16) + 24 }}
     >
       <View style={{ gap: 24 }}>
-        <OnboardingHeader stepText="Paso 5 de 6" onBackPress={() => router.back()} />
+        <OnboardingHeader
+          stepText={tDynamic('auth.stepOf', { step: 5, total: 6 })}
+          onBackPress={() => router.back()}
+        />
         <OnboardingProgressBar step={5} total={6} />
 
         <View style={{ gap: 8, marginTop: 16 }}>
@@ -26,13 +30,13 @@ export default function IdBackScreen(): JSX.Element {
               lineHeight: 37,
             }}
           >
-            Subí el dorso del documento
+            {tDynamic('onboarding.documentBackTitle')}
           </Text>
           <Text
             className="text-body text-gray-600 dark:text-dark-secondary"
             style={{ fontFamily: 'PlusJakartaSans-Regular', lineHeight: 23 }}
           >
-            Necesitamos el dorso para validar los datos y la fecha de vencimiento.
+            {tDynamic('onboarding.documentBackSubtitle')}
           </Text>
         </View>
       </View>
@@ -47,7 +51,7 @@ export default function IdBackScreen(): JSX.Element {
               className="text-sm font-extrabold text-primary-600 dark:text-dark-primary"
               style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
             >
-              Dorso del documento
+              {tDynamic('onboarding.documentBack')}
             </Text>
             <View className="flex size-[38px] items-center justify-center rounded-full border border-accent-200 bg-accent-100 dark:bg-dark-muted">
               <Text
@@ -64,7 +68,7 @@ export default function IdBackScreen(): JSX.Element {
               className="text-body font-extrabold text-primary-600 dark:text-dark-primary"
               style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
             >
-              Alineá el dorso acá
+              {tDynamic('onboarding.alignBackHere')}
             </Text>
           </View>
         </View>
@@ -75,7 +79,7 @@ export default function IdBackScreen(): JSX.Element {
               className="text-sm font-extrabold text-primary-600 dark:text-dark-primary"
               style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
             >
-              Subir imagen
+              {tDynamic('onboarding.uploadImage')}
             </Text>
           </View>
         </View>
@@ -89,7 +93,7 @@ export default function IdBackScreen(): JSX.Element {
           className="text-base font-extrabold text-white"
           style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
         >
-          Continuar
+          {tDynamic('common.continue')}
         </Text>
       </Pressable>
     </View>

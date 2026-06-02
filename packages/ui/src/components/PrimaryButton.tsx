@@ -14,6 +14,7 @@ type PrimaryButtonProps = PropsWithChildren<{
   size?: PrimaryButtonSize;
   className?: string;
   textClassName?: string;
+  testID?: string;
 }>;
 
 const SIZE_CLASS_NAMES: Record<PrimaryButtonSize, string> = {
@@ -54,11 +55,13 @@ export function PrimaryButton({
   size = 'md',
   className,
   textClassName,
+  testID,
 }: PrimaryButtonProps): JSX.Element {
   const isDisabled = disabled || loading;
 
   return (
     <Pressable
+      testID={testID}
       style={({ pressed }) => [
         styles.buttonBase,
         buttonSizeStyles[size],

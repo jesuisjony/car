@@ -35,6 +35,7 @@ function formatThreadTime(value: string | null): string {
 function MessageThreadRow({ thread, isLast, onPress }: MessageThreadRowProps): JSX.Element {
   return (
     <Pressable
+      testID={`message-thread-${thread.id}`}
       onPress={onPress}
       className={`rounded-2xl border border-gray-200 dark:border-dark-border bg-white dark:bg-dark-surface p-4 dark:border-dark-border dark:bg-dark-surface ${isLast ? '' : 'mb-3'}`}
     >
@@ -107,7 +108,7 @@ export default function MessagesScreen(): JSX.Element {
 
   if (isLoading) {
     return (
-      <View className="flex-1 bg-cream-50 dark:bg-dark-bg">
+      <View testID="messages-screen" className="flex-1 bg-cream-50 dark:bg-dark-bg">
         <View
           className="flex-1 items-center justify-center"
           style={{ paddingTop: topGlassScrollPaddingTop(insets.top) }}
@@ -116,17 +117,17 @@ export default function MessagesScreen(): JSX.Element {
             className="text-base font-bold text-gray-500 dark:text-dark-tertiary"
             style={{ fontFamily: 'PlusJakartaSans-Bold' }}
           >
-            Cargando...
+            {tDynamic('common.loading')}
           </Text>
         </View>
-        <TopGlassScrollOverlay title="Mensajes" />
+        <TopGlassScrollOverlay title={tDynamic('tabs.messages')} />
       </View>
     );
   }
 
   if (threads.length === 0) {
     return (
-      <View className="flex-1 bg-cream-50 dark:bg-dark-bg">
+      <View testID="messages-screen" className="flex-1 bg-cream-50 dark:bg-dark-bg">
         <ScrollView
           style={{ flex: 1 }}
           contentContainerStyle={{
@@ -152,13 +153,13 @@ export default function MessagesScreen(): JSX.Element {
             </Text>
           </View>
         </ScrollView>
-        <TopGlassScrollOverlay title="Mensajes" />
+        <TopGlassScrollOverlay title={tDynamic('tabs.messages')} />
       </View>
     );
   }
 
   return (
-    <View className="flex-1 bg-cream-50 dark:bg-dark-bg">
+    <View testID="messages-screen" className="flex-1 bg-cream-50 dark:bg-dark-bg">
       <ScrollView
         style={{ flex: 1 }}
         contentContainerStyle={{
@@ -180,7 +181,7 @@ export default function MessagesScreen(): JSX.Element {
         </View>
       </ScrollView>
 
-      <TopGlassScrollOverlay title="Mensajes" />
+      <TopGlassScrollOverlay title={tDynamic('tabs.messages')} />
     </View>
   );
 }

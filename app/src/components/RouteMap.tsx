@@ -4,6 +4,7 @@ import Constants from 'expo-constants';
 import { useEffect, useMemo, useRef } from 'react';
 import { NativeModules, Platform, StyleSheet, Text, UIManager, View } from 'react-native';
 
+import { useTranslation } from '../i18n';
 import { useAppThemeColors } from '../lib/themeColors';
 
 type MapHandle = {
@@ -247,6 +248,7 @@ function StaticRoutePreview({ coordinates }: { coordinates: LatLng[] }): JSX.Ele
 }
 
 export function RouteMap({ origin, destination, routeCoordinates }: RouteMapProps): JSX.Element {
+  const { t } = useTranslation();
   const colors = useAppThemeColors();
   const styles = useMemo(() => createRouteMapStyles(colors), [colors]);
   const mapRef = useRef<MapHandle | null>(null);
@@ -287,7 +289,7 @@ export function RouteMap({ origin, destination, routeCoordinates }: RouteMapProp
   if (coordinates.length < 2 || !hasCoordinates(origin) || !hasCoordinates(destination)) {
     return (
       <View style={styles.fallback}>
-        <Text style={styles.fallbackText}>No pudimos preparar el mapa de esta ruta.</Text>
+        <Text style={styles.fallbackText}>{t('map.routeMapError')}</Text>
       </View>
     );
   }

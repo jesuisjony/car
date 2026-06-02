@@ -17,6 +17,7 @@ import { useAppOverlay } from '../../src/providers/AppOverlayProvider';
 import { useAuthSession } from '../../src/lib/auth';
 import { isIdentityInReview, isIdentityVerified } from '../../src/lib/identityVerification';
 import { getDiditKycStatus } from '../../src/lib/verification';
+import { tDynamic } from '../../src/i18n';
 import type { PaymentMethod } from '../../src/store/requestForm';
 import { useRequestFormStore } from '../../src/store/requestForm';
 
@@ -111,15 +112,15 @@ export default function RequestPaymentMethodScreen(): JSX.Element {
     setPaymentMethod(selectedMethod);
     showPaymentResult({
       status: 'success',
-      title: 'Pago procesado',
-      message: 'Ya podés continuar. Le avisamos al conductor que solicitaste un asiento.',
+      title: tDynamic('request.paymentProcessed'),
+      message: tDynamic('request.paymentProcessedMessage'),
     });
     router.push('/request/status');
   };
 
   return (
     <RequestScreen>
-      <RequestHeader title="Elegir método" onBackPress={() => router.back()} />
+      <RequestHeader title={tDynamic('request.chooseMethod')} onBackPress={() => router.back()} />
 
       <TripSummaryCard
         origin={trip?.originCity ?? origin}
@@ -132,12 +133,12 @@ export default function RequestPaymentMethodScreen(): JSX.Element {
           }) ?? date
         }
         time={tripTime}
-        driverName={trip?.driverName ?? 'Conductor'}
+        driverName={trip?.driverName ?? tDynamic('request.driver')}
         price={tripPrice}
       />
 
       <View style={styles.section}>
-        <Text style={styles.sectionLabel}>PAGAR CON</Text>
+        <Text style={styles.sectionLabel}>{tDynamic('request.payWith')}</Text>
         <PaymentMethodList
           selectedId={selectedMethod}
           onSelect={(id) => setSelectedMethod(id as PaymentMethod)}
@@ -146,10 +147,10 @@ export default function RequestPaymentMethodScreen(): JSX.Element {
 
       <PrimaryButton size="lg" onPress={confirmPayment}>
         {isStartingVerification
-          ? 'Abriendo verificación...'
+          ? tDynamic('request.openingVerification')
           : isAuthenticated
-            ? 'Confirmar pago'
-            : 'Crear cuenta para confirmar'}
+            ? tDynamic('request.confirmPayment')
+            : tDynamic('request.createAccountToConfirm')}
       </PrimaryButton>
     </RequestScreen>
   );

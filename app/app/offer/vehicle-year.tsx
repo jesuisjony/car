@@ -7,6 +7,7 @@ import {
   OfferScreen,
   OfferTitleBlock,
 } from '../../src/components/offer/PaperOfferFlow';
+import { tDynamic } from '../../src/i18n';
 
 export default function OfferVehicleYearScreen(): JSX.Element {
   const router = useRouter();
@@ -19,17 +20,17 @@ export default function OfferVehicleYearScreen(): JSX.Element {
           disabled={year.length !== 4}
           onPress={() => router.push('/offer/vehicle-summary')}
         >
-          Continuar
+          {tDynamic('common.continue')}
         </OfferButton>
       }
     >
       <OfferHeader onBackPress={() => router.back()} />
-      <OfferTitleBlock title="¿De qué año es?" compact />
+      <OfferTitleBlock title={tDynamic('offer.vehicleYearQuestion')} compact />
       <OfferInput
         value={year}
         onChangeText={setYear}
         keyboardType="number-pad"
-        placeholder="Ej: 2019"
+        placeholder={tDynamic('offer.vehicleYearPlaceholder')}
         maxLength={4}
         textAlign="center"
       />

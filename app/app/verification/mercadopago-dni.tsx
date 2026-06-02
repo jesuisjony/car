@@ -18,6 +18,7 @@ import {
   startMercadoPagoIdentityValidation,
 } from '../../src/lib/verification';
 import { useTranslation } from '../../src/i18n';
+import { useAppThemeColors } from '../../src/lib/themeColors';
 
 const MERCADO_PAGO_STATUS_TIMEOUT_MS = 120000;
 const MERCADO_PAGO_STATUS_INTERVAL_MS = 1500;
@@ -32,6 +33,7 @@ export default function MercadoPagoDniScreen(): JSX.Element {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { t } = useTranslation();
+  const colors = useAppThemeColors();
   const { user } = useAuthSession();
   const params = useLocalSearchParams<{ entryPoint?: string; next?: string }>();
   const [dni, setDni] = useState('');
@@ -80,10 +82,10 @@ export default function MercadoPagoDniScreen(): JSX.Element {
       });
 
       await WebBrowser.openBrowserAsync(started.authorizationUrl, {
-        controlsColor: '#111111',
+        controlsColor: colors.action,
         dismissButtonStyle: 'close',
         presentationStyle: WebBrowser.WebBrowserPresentationStyle.FULL_SCREEN,
-        toolbarColor: '#ffffff',
+        toolbarColor: colors.surface,
       });
 
       setIsCheckingStatus(true);
@@ -151,7 +153,7 @@ export default function MercadoPagoDniScreen(): JSX.Element {
     >
       <View style={{ gap: 24 }}>
         <OnboardingHeader stepText={t('verification.title')} onBackPress={() => router.back()} />
-        <OnboardingProgressBar step={1.5} total={3} fillColor="#111111" />
+        <OnboardingProgressBar step={1.5} total={3} fillColor={colors.action} />
         <View style={{ gap: 10, marginTop: 12 }}>
           <Text
             className="text-3xl font-black text-primary-600 dark:text-dark-primary"

@@ -10,6 +10,7 @@ import {
   OfferTitleBlock,
   offerColors,
 } from '../../src/components/offer/PaperOfferFlow';
+import { tDynamic } from '../../src/i18n';
 
 export default function OfferLicenseFrontScreen(): JSX.Element {
   const router = useRouter();
@@ -17,10 +18,15 @@ export default function OfferLicenseFrontScreen(): JSX.Element {
   return (
     <OfferScreen
       footer={
-        <OfferButton onPress={() => router.push('/offer/license-back')}>Continuar</OfferButton>
+        <OfferButton onPress={() => router.push('/offer/license-back')}>
+          {tDynamic('common.continue')}
+        </OfferButton>
       }
     >
-      <OfferHeader stepText="Paso 1 de 3" onBackPress={() => router.back()} />
+      <OfferHeader
+        stepText={tDynamic('offer.stepOf', { step: 1, total: 3 })}
+        onBackPress={() => router.back()}
+      />
       <OfferProgressBar step={1} total={3} />
       <Text
         style={{
@@ -36,11 +42,11 @@ export default function OfferLicenseFrontScreen(): JSX.Element {
           backgroundColor: offerColors.accent,
         }}
       >
-        LICENCIA DE CONDUCIR
+        {tDynamic('verification.driverLicense').toUpperCase()}
       </Text>
       <OfferTitleBlock
-        title="Subí el frente de tu licencia"
-        subtitle="Foto clara del frente. Asegurate de que se vean todos los datos."
+        title={tDynamic('offer.licenseFrontTitle')}
+        subtitle={tDynamic('offer.licenseFrontSubtitle')}
         compact
       />
 
@@ -56,7 +62,7 @@ export default function OfferLicenseFrontScreen(): JSX.Element {
               lineHeight: 18,
             }}
           >
-            Frente de la licencia
+            {tDynamic('offer.licenseFront')}
           </Text>
           <Text
             style={{
@@ -88,7 +94,7 @@ export default function OfferLicenseFrontScreen(): JSX.Element {
               lineHeight: 20,
             }}
           >
-            Alineá la licencia acá
+            {tDynamic('offer.alignLicenseHere')}
           </Text>
         </View>
       </OfferCard>

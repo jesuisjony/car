@@ -19,6 +19,7 @@ import {
   startDiditVerificationSession,
 } from '../../src/lib/verification';
 import { useTranslation } from '../../src/i18n';
+import { useAppThemeColors } from '../../src/lib/themeColors';
 import { useFlowProgressStore } from '../../src/store/flowProgress';
 
 type VerificationMethod = 'mercado_pago' | 'didit';
@@ -30,6 +31,7 @@ export default function VerificationMethodChoiceScreen(): JSX.Element {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { t } = useTranslation();
+  const colors = useAppThemeColors();
   const { isAuthenticated, isPending, user } = useAuthSession();
   const params = useLocalSearchParams<{ next?: string; entryPoint?: string; purpose?: string }>();
   const [isStarting, setIsStarting] = useState(false);
@@ -191,7 +193,7 @@ export default function VerificationMethodChoiceScreen(): JSX.Element {
     >
       <View style={{ gap: 24 }}>
         <OnboardingHeader stepText={t('verification.title')} onBackPress={() => router.back()} />
-        <OnboardingProgressBar step={1} total={3} fillColor="#111111" />
+        <OnboardingProgressBar step={1} total={3} fillColor={colors.action} />
 
         <View style={{ gap: 10, marginTop: 12 }}>
           <Text

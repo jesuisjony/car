@@ -4,6 +4,7 @@ import { Pressable, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppHeader } from '../../src/components/AppHeader';
+import { tDynamic } from '../../src/i18n';
 import { usePlaceholderTextColor } from '../../src/lib/themeColors';
 
 export default function ProfileVehicleBrandScreen(): JSX.Element {
@@ -29,7 +30,7 @@ export default function ProfileVehicleBrandScreen(): JSX.Element {
               lineHeight: 36,
             }}
           >
-            Marca del vehículo
+            {tDynamic('offer.vehicleBrand')}
           </Text>
         </View>
 
@@ -37,7 +38,7 @@ export default function ProfileVehicleBrandScreen(): JSX.Element {
           value={brand}
           onChangeText={setBrand}
           autoCapitalize="words"
-          placeholder="Ej: Toyota"
+          placeholder={tDynamic('offer.vehicleBrandPlaceholder')}
           className="h-15 rounded-xl border border-primary-600 dark:border-dark-primary bg-white dark:bg-dark-surface px-4 text-lg font-extrabold text-primary-600 dark:text-dark-primary"
           style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
           placeholderTextColor={placeholderTextColor}

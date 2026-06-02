@@ -176,6 +176,7 @@ export const verificationRoutes = new Elysia({ prefix: '/verification' })
       if (!actorUserId) {
         return status(401, {
           message: 'Unauthorized',
+          code: 'UNAUTHORIZED',
         });
       }
 

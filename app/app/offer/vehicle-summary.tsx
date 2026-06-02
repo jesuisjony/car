@@ -9,6 +9,7 @@ import {
   OfferTitleBlock,
   offerColors,
 } from '../../src/components/offer/PaperOfferFlow';
+import { tDynamic } from '../../src/i18n';
 
 export default function OfferVehicleSummaryScreen(): JSX.Element {
   const router = useRouter();
@@ -17,23 +18,23 @@ export default function OfferVehicleSummaryScreen(): JSX.Element {
     <OfferScreen
       footer={
         <OfferButton onPress={() => router.push('/offer/background-check')}>
-          Confirmar vehículo
+          {tDynamic('offer.confirmVehicle')}
         </OfferButton>
       }
     >
       <OfferHeader onBackPress={() => router.back()} />
       <OfferTitleBlock
-        title="Resumen del vehículo"
-        subtitle="Verificá que los datos sean correctos."
+        title={tDynamic('offer.vehicleSummaryTitle')}
+        subtitle={tDynamic('offer.vehicleSummarySubtitle')}
         compact
       />
 
       <OfferCard style={{ gap: 12 }}>
         {[
-          { label: 'Marca', value: 'Toyota' },
-          { label: 'Modelo', value: 'Corolla' },
-          { label: 'Año', value: '2019' },
-          { label: 'Patente', value: 'ABC 123' },
+          { label: tDynamic('offer.vehicleBrand'), value: 'Toyota' },
+          { label: tDynamic('offer.vehicleModel'), value: 'Corolla' },
+          { label: tDynamic('offer.vehicleYear'), value: '2019' },
+          { label: tDynamic('offer.licensePlate'), value: 'ABC 123' },
         ].map((item) => (
           <View key={item.label} style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
             <Text

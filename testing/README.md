@@ -25,7 +25,13 @@ From repository root:
 - `bun run test:prod-like:stack`
 - `bun run test:e2e:web`
 - `bun run test:e2e:web:ui`
+- `bun run test:e2e:web:sandbox`
+- `bun run test:e2e:reset-db`
 - `bun run test:e2e:native`
+- `bun run test:e2e:native:ios`
+- `bun run test:e2e:native:android`
+- `bun run test:e2e:native:sandbox`
+- `bun run test:qa`
 
 ## Stack readiness checks
 
@@ -103,7 +109,9 @@ bun run dev
 
 ## Web E2E (Playwright)
 
-Playwright uses the Expo web user app and mocks nearby-rides API responses to keep runs deterministic.
+Playwright uses the Expo web user app against the local real API, local Postgres/PostGIS,
+Redis, migrations, and seeded demo accounts. Third-party provider checks live in the
+opt-in sandbox suite.
 
 1. Install browsers once:
 
@@ -117,11 +125,56 @@ bun --cwd app run test:e2e:web:install
 bun run test:e2e:web
 ```
 
-3. Optional interactive mode:
+3. Optional deterministic database reset before a local E2E run:
+
+```bash
+QA_RESET_DB=1 bun run test:e2e:web
+```
+
+You can also run only the reset:
+
+```bash
+bun run test:e2e:reset-db
+```
+
+The reset script refuses non-local/non-test database URLs and rebuilds the schema with
+PostGIS, migrations, and demo auth/trip seed data.
+
+4. Optional interactive mode:
 
 ```bash
 bun run test:e2e:web:ui
 ```
+
+5. Optional sandbox provider boundary checks:
+
+```bash
+QA_SANDBOX_PROVIDERS=1 bun run test:e2e:web:sandbox
+```
+
+## CI QA automation
+
+The manual `qa-automation` GitHub Actions workflow runs the default production-like
+web QA path with PostGIS and Redis service containers:
+
+- lint
+- typecheck
+- app unit tests
+- API integration tests
+- Playwright web E2E with `QA_RESET_DB=1`
+- Playwright report and failure artifacts upload
+
+When dispatching the workflow, enable `include_sandbox` to run the credential-gated
+provider boundary suite. Configure these repository secrets for the relevant checks:
+
+- `DIDIT_API_KEY`
+- `MERCADO_PAGO_OAUTH_CLIENT_ID`
+- `TWILIO_ACCOUNT_SID`
+- `TWILIO_AUTH_TOKEN`
+- `TWILIO_VERIFY_SERVICE_SID`
+
+Native Maestro flows remain explicit because they need simulator/emulator capacity and
+app build selection per runner.
 
 ## Native E2E (Maestro)
 
@@ -135,12 +188,15 @@ curl -Ls "https://get.maestro.mobile.dev" | bash
 
 ```bash
 export MAESTRO_APP_ID=host.exp.Exponent
+export MAESTRO_DEEP_LINK_BASE=car://
 ```
 
 3. Start simulator/emulator and run flows:
 
 ```bash
 bun run test:e2e:native
+bun run test:e2e:native:ios
+bun run test:e2e:native:android
 ```
 
 See `app/maestro/README.md` for flow-level details.

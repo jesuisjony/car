@@ -10,6 +10,7 @@ import {
   OfferTitleBlock,
   offerColors,
 } from '../../src/components/offer/PaperOfferFlow';
+import { tDynamic } from '../../src/i18n';
 
 export default function OfferLicenseBackScreen(): JSX.Element {
   const router = useRouter();
@@ -17,10 +18,15 @@ export default function OfferLicenseBackScreen(): JSX.Element {
   return (
     <OfferScreen
       footer={
-        <OfferButton onPress={() => router.push('/offer/license-plate')}>Continuar</OfferButton>
+        <OfferButton onPress={() => router.push('/offer/license-plate')}>
+          {tDynamic('common.continue')}
+        </OfferButton>
       }
     >
-      <OfferHeader stepText="Paso 2 de 3" onBackPress={() => router.back()} />
+      <OfferHeader
+        stepText={tDynamic('offer.stepOf', { step: 2, total: 3 })}
+        onBackPress={() => router.back()}
+      />
       <OfferProgressBar step={2} total={3} />
       <Text
         style={{
@@ -36,11 +42,11 @@ export default function OfferLicenseBackScreen(): JSX.Element {
           backgroundColor: offerColors.accent,
         }}
       >
-        LICENCIA DE CONDUCIR
+        {tDynamic('verification.driverLicense').toUpperCase()}
       </Text>
       <OfferTitleBlock
-        title="Subí el dorso de tu licencia"
-        subtitle="Necesitamos el dorso para validar la fecha de vencimiento."
+        title={tDynamic('offer.licenseBackTitle')}
+        subtitle={tDynamic('offer.licenseBackSubtitle')}
         compact
       />
 
@@ -56,7 +62,7 @@ export default function OfferLicenseBackScreen(): JSX.Element {
               lineHeight: 18,
             }}
           >
-            Dorso de la licencia
+            {tDynamic('offer.licenseBack')}
           </Text>
           <Text
             style={{
@@ -88,7 +94,7 @@ export default function OfferLicenseBackScreen(): JSX.Element {
               lineHeight: 20,
             }}
           >
-            Alineá el dorso acá
+            {tDynamic('offer.alignBackHere')}
           </Text>
         </View>
       </OfferCard>

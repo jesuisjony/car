@@ -4,6 +4,7 @@ import { Pressable, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppHeader } from '../../src/components/AppHeader';
+import { tDynamic } from '../../src/i18n';
 import { usePlaceholderTextColor } from '../../src/lib/themeColors';
 
 export default function PaymentsAddCardScreen(): JSX.Element {
@@ -29,13 +30,13 @@ export default function PaymentsAddCardScreen(): JSX.Element {
               lineHeight: 36,
             }}
           >
-            Agregar tarjeta
+            {tDynamic('payments.addCard')}
           </Text>
           <Text
             className="text-body text-gray-600 dark:text-dark-secondary"
             style={{ fontFamily: 'PlusJakartaSans-Regular', lineHeight: 23 }}
           >
-            Guardamos métodos para futuros pagos y reservas.
+            {tDynamic('payments.saveMethodsForFuture')}
           </Text>
         </View>
 
@@ -62,7 +63,7 @@ export default function PaymentsAddCardScreen(): JSX.Element {
           className="text-base font-extrabold text-white"
           style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
         >
-          Guardar tarjeta
+          {tDynamic('payments.saveCard')}
         </Text>
       </Pressable>
     </View>

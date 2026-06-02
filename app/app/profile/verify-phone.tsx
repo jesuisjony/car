@@ -4,6 +4,7 @@ import { Pressable, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppHeader } from '../../src/components/AppHeader';
+import { tDynamic } from '../../src/i18n';
 import { usePlaceholderTextColor } from '../../src/lib/themeColors';
 
 export default function ProfileVerifyPhoneScreen(): JSX.Element {
@@ -29,13 +30,13 @@ export default function ProfileVerifyPhoneScreen(): JSX.Element {
               lineHeight: 36,
             }}
           >
-            Verificar teléfono
+            {tDynamic('profile.verifyPhone')}
           </Text>
           <Text
             className="text-body text-gray-600 dark:text-dark-secondary"
             style={{ fontFamily: 'PlusJakartaSans-Regular', lineHeight: 22 }}
           >
-            Te enviamos un código SMS a +54 11 1234 5678
+            {tDynamic('profile.smsCodeSent', { phone: '+54 11 1234 5678' })}
           </Text>
         </View>
 
@@ -44,7 +45,7 @@ export default function ProfileVerifyPhoneScreen(): JSX.Element {
           onChangeText={setCode}
           keyboardType="number-pad"
           maxLength={6}
-          placeholder="Código de 6 dígitos"
+          placeholder={tDynamic('profile.sixDigitCode')}
           className="h-15 rounded-xl border border-primary-600 dark:border-dark-primary bg-white dark:bg-dark-surface px-4 text-center text-2xl font-extrabold text-primary-600 dark:text-dark-primary"
           style={{ fontFamily: 'PlusJakartaSans-ExtraBold', letterSpacing: 8 }}
           placeholderTextColor={placeholderTextColor}
@@ -62,7 +63,7 @@ export default function ProfileVerifyPhoneScreen(): JSX.Element {
           className="text-base font-extrabold text-white"
           style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
         >
-          Verificar
+          {tDynamic('verification.verify')}
         </Text>
       </Pressable>
     </View>

@@ -3,6 +3,7 @@ import { Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { OnboardingHeader, OnboardingProgressBar } from '../../src/components/onboarding';
+import { tDynamic } from '../../src/i18n';
 
 export default function IdSelfieScreen(): JSX.Element {
   const router = useRouter();
@@ -14,7 +15,10 @@ export default function IdSelfieScreen(): JSX.Element {
       style={{ paddingTop: insets.top + 10, paddingBottom: Math.max(insets.bottom, 16) + 24 }}
     >
       <View style={{ gap: 24 }}>
-        <OnboardingHeader stepText="Paso 6 de 6" onBackPress={() => router.back()} />
+        <OnboardingHeader
+          stepText={tDynamic('auth.stepOf', { step: 6, total: 6 })}
+          onBackPress={() => router.back()}
+        />
         <OnboardingProgressBar step={6} total={6} />
 
         <View style={{ gap: 8, marginTop: 16 }}>
@@ -26,13 +30,13 @@ export default function IdSelfieScreen(): JSX.Element {
               lineHeight: 37,
             }}
           >
-            Sacate una selfie rápida
+            {tDynamic('onboarding.selfieTitle')}
           </Text>
           <Text
             className="text-body text-gray-600 dark:text-dark-secondary"
             style={{ fontFamily: 'PlusJakartaSans-Regular', lineHeight: 23 }}
           >
-            Mirá a cámara con buena luz. Esto confirma que sos la misma persona del documento.
+            {tDynamic('onboarding.selfieSubtitle')}
           </Text>
         </View>
       </View>
@@ -44,7 +48,7 @@ export default function IdSelfieScreen(): JSX.Element {
               className="text-body font-extrabold text-primary-600 dark:text-dark-primary"
               style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
             >
-              Guía de rostro
+              {tDynamic('onboarding.faceGuide')}
             </Text>
           </View>
         </View>
@@ -55,7 +59,7 @@ export default function IdSelfieScreen(): JSX.Element {
           className="text-sm font-semibold text-gray-600 dark:text-dark-secondary"
           style={{ fontFamily: 'PlusJakartaSans-SemiBold', lineHeight: 21 }}
         >
-          Sin anteojos de sol, gorra ni fotos grupales.
+          {tDynamic('onboarding.selfieTip')}
         </Text>
       </View>
 
@@ -67,7 +71,7 @@ export default function IdSelfieScreen(): JSX.Element {
           className="text-base font-extrabold text-white"
           style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
         >
-          Abrir cámara
+          {tDynamic('onboarding.openCamera')}
         </Text>
       </Pressable>
     </View>

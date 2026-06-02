@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PrimaryButton } from '@car/ui';
 
 import { AppHeader } from '../../src/components/AppHeader';
+import { tDynamic } from '../../src/i18n';
 import { useActiveTrip } from '../../src/lib/trips';
 
 export default function TripCompletedScreen(): JSX.Element {
@@ -37,19 +38,19 @@ export default function TripCompletedScreen(): JSX.Element {
             className="text-center text-3xl font-black text-primary-600 dark:text-dark-primary"
             style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
           >
-            Viaje completado
+            {tDynamic('trips.tripCompleted')}
           </Text>
           <Text
             className="text-center text-body text-gray-600 dark:text-dark-secondary"
             style={{ fontFamily: 'PlusJakartaSans-Regular', lineHeight: 22 }}
           >
-            ¡Gracias por viajar con Car! Esperamos verte pronto.
+            {tDynamic('trips.tripCompletedThanks')}
           </Text>
         </View>
       </View>
 
       <PrimaryButton
-        label="Calificar"
+        label={tDynamic('trips.rateTrip')}
         disabled={!resolvedTripId}
         onPress={() => resolvedTripId && router.push(`/request/rating?tripId=${resolvedTripId}`)}
       />

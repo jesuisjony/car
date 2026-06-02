@@ -15,6 +15,7 @@ import {
 } from '../../src/components/offer/PaperOfferFlow';
 import { RequestBottomSheet } from '../../src/components/request/PaperRequestFlow';
 import { CitySearchSheet } from '../../src/components/request/RequestSheets';
+import { tDynamic } from '../../src/i18n';
 import { useOfferFormStore } from '../../src/store/offerForm';
 
 export default function OfferStopsScreen(): JSX.Element {
@@ -43,22 +44,27 @@ export default function OfferStopsScreen(): JSX.Element {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          <OfferHeader stepText="Paso 3 de 9" onBackPress={() => router.back()} />
+          <OfferHeader
+            stepText={tDynamic('offer.stepOf', { step: 3, total: 10 })}
+            onBackPress={() => router.back()}
+          />
           <OfferProgressBar step={3} total={10} />
           <OfferTitleBlock
-            title="¿Hacés paradas?"
-            subtitle="Agregá paradas intermedias para que más pasajeros encuentren tu viaje."
+            title={tDynamic('offer.stopsQuestion')}
+            subtitle={tDynamic('offer.stopsSubtitle')}
           />
 
           <View style={styles.stopsSection}>
             {stops.map((stop, index) => (
               <OfferCard key={`${stop}-${index}`} style={styles.stopCard}>
                 <View style={styles.stopCopy}>
-                  <Text style={styles.stopLabel}>PARADA {index + 1}</Text>
+                  <Text style={styles.stopLabel}>
+                    {tDynamic('offer.stopNumber', { number: index + 1 })}
+                  </Text>
                   <Text style={styles.stopTitle}>{stop}</Text>
                 </View>
                 <Pressable
-                  accessibilityLabel={`Eliminar parada ${stop}`}
+                  accessibilityLabel={tDynamic('offer.removeStopAccessibility', { stop })}
                   accessibilityRole="button"
                   onPress={() => removeStop(index)}
                   style={styles.removeButton}
@@ -69,8 +75,8 @@ export default function OfferStopsScreen(): JSX.Element {
             ))}
 
             <OfferField
-              label="Ciudad de parada"
-              placeholder="Agregar parada"
+              label={tDynamic('offer.stopCity')}
+              placeholder={tDynamic('offer.addStop')}
               iconName="search"
               onPress={() => setIsCitySheetOpen(true)}
             />
@@ -82,37 +88,40 @@ export default function OfferStopsScreen(): JSX.Element {
           pointerEvents="box-none"
         >
           <PrimaryButton size="lg" onPress={handleContinue}>
-            Continuar
+            {tDynamic('common.continue')}
           </PrimaryButton>
           {stops.length === 0 ? (
-            <Text style={styles.footerHint}>Las paradas son opcionales</Text>
+            <Text style={styles.footerHint}>{tDynamic('offer.stopsOptional')}</Text>
           ) : null}
         </View>
       </View>
 
       {isCitySheetOpen ? (
-        <RequestBottomSheet title="Ciudad de parada" onClosePress={() => setIsCitySheetOpen(false)}>
+        <RequestBottomSheet
+          title={tDynamic('offer.stopCity')}
+          onClosePress={() => setIsCitySheetOpen(false)}
+        >
           <CitySearchSheet
             initialQuery=""
-            placeholder="Buscar ciudad"
+            placeholder={tDynamic('request.searchCity')}
             autoFocus
-            idleSectionLabel="SUGERIDAS"
+            idleSectionLabel={tDynamic('request.suggested')}
             idleLocations={[
               {
                 title: 'La Plata',
                 subtitle: 'Buenos Aires, AR',
-                meta: 'ruta demo',
+                meta: tDynamic('request.demoRoute'),
                 emphasized: true,
               },
               {
                 title: 'Rosario',
                 subtitle: 'Santa Fe, AR',
-                meta: 'popular',
+                meta: tDynamic('request.popular'),
               },
               {
                 title: 'Mar del Plata',
                 subtitle: 'Buenos Aires, AR',
-                meta: 'popular',
+                meta: tDynamic('request.popular'),
               },
             ]}
             onSelect={handleSelectStop}

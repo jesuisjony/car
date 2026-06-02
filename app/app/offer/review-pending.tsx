@@ -10,6 +10,7 @@ import {
   OfferTitleBlock,
   offerColors,
 } from '../../src/components/offer/PaperOfferFlow';
+import { tDynamic } from '../../src/i18n';
 
 export default function OfferReviewPendingScreen(): JSX.Element {
   const router = useRouter();
@@ -19,18 +20,20 @@ export default function OfferReviewPendingScreen(): JSX.Element {
   return (
     <OfferScreen
       footer={
-        <OfferButton onPress={() => router.replace('/(root)/(tabs)')}>Volver al inicio</OfferButton>
+        <OfferButton onPress={() => router.replace('/(root)/(tabs)')}>
+          {tDynamic('common.backHome')}
+        </OfferButton>
       }
     >
       <View style={styles.content}>
         {isTripCreated ? <AnimatedCheckMark /> : <PendingBadge />}
 
         <OfferTitleBlock
-          title={isTripCreated ? 'Viaje creado' : 'En revisión'}
+          title={isTripCreated ? tDynamic('offer.tripCreated') : tDynamic('verification.inReview')}
           subtitle={
             isTripCreated
-              ? 'Tu viaje ya está publicado. Los pasajeros pueden verlo y pedir un asiento.'
-              : 'Estamos verificando tus documentos. Te avisamos por email cuando todo esté listo para que empieces a ofrecer viajes.'
+              ? tDynamic('offer.tripCreatedSubtitle')
+              : tDynamic('offer.reviewPendingSubtitle')
           }
           compact
         />
@@ -38,7 +41,7 @@ export default function OfferReviewPendingScreen(): JSX.Element {
         {isTripCreated ? (
           <View style={styles.nextStepPill}>
             <Icon name="badgeCheck" size={16} color={offerColors.primary} strokeWidth={2.5} />
-            <Text style={styles.nextStepText}>Listo para recibir solicitudes</Text>
+            <Text style={styles.nextStepText}>{tDynamic('offer.readyForRequests')}</Text>
           </View>
         ) : null}
       </View>
@@ -87,7 +90,7 @@ function AnimatedCheckMark(): JSX.Element {
     <Animated.View
       style={[styles.successRing, { opacity, transform: [{ scale: ringScale }] }]}
       accessibilityRole="image"
-      accessibilityLabel="Viaje creado correctamente"
+      accessibilityLabel={tDynamic('offer.tripCreatedAccessibility')}
     >
       <Animated.View style={[styles.successCircle, { transform: [{ scale }] }]}>
         <Icon name="check" size={48} color={offerColors.primary} strokeWidth={3.2} />

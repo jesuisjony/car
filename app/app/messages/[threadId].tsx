@@ -55,13 +55,13 @@ export default function MessageThreadScreen(): JSX.Element {
             className="text-body font-black text-primary-600 dark:text-dark-primary"
             style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
           >
-            {isLoading ? 'Cargando...' : 'Conversación'}
+            {isLoading ? tDynamic('common.loading') : tDynamic('messages.conversation')}
           </Text>
           <Text
             className="text-xs font-semibold text-gray-500 dark:text-dark-tertiary"
             style={{ fontFamily: 'PlusJakartaSans-SemiBold' }}
           >
-            En línea
+            {tDynamic('messages.online')}
           </Text>
         </View>
         <View className="flex-row items-center gap-3">
@@ -70,7 +70,7 @@ export default function MessageThreadScreen(): JSX.Element {
               className="text-sm font-extrabold text-primary-600 dark:text-dark-primary"
               style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
             >
-              Viaje
+              {tDynamic('messages.trip')}
             </Text>
           </Pressable>
           <Pressable
@@ -85,7 +85,7 @@ export default function MessageThreadScreen(): JSX.Element {
               className="text-sm font-extrabold text-gray-600 dark:text-dark-secondary"
               style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
             >
-              Más
+              {tDynamic('messages.more')}
             </Text>
           </Pressable>
         </View>
@@ -109,7 +109,7 @@ export default function MessageThreadScreen(): JSX.Element {
                 }`}
                 style={{ fontFamily: 'PlusJakartaSans-Regular' }}
               >
-                {m.text ?? 'Imagen adjunta'}
+                {m.text ?? tDynamic('messages.imageAttachment')}
               </Text>
             </View>
             <Text

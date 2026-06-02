@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { getPressedFeedbackStyle, Icon } from '@car/ui';
 
 import { useAppThemeColors } from '../../lib/themeColors';
+import { tDynamic } from '../../i18n';
 import { getCurrentNumberLocale } from '../../lib/i18n/format';
 import type { TripItem } from '../../lib/trips';
 
@@ -117,13 +118,13 @@ export function RequestUpcomingTripBanner({ trip, onPress }: RequestTripBannerPr
     <BannerPressable
       trip={trip}
       onPress={onPress}
-      accessibilityLabel={`Abrir próximo viaje a ${destinationCity}`}
+      accessibilityLabel={tDynamic('request.openUpcomingTripTo', { destination: destinationCity })}
       style={[styles.upcomingCard, { backgroundColor: colors.bannerStrong }]}
     >
       <View style={styles.upcomingStatusRow}>
         <View style={[styles.upcomingDot, { backgroundColor: colors.accent }]} />
         <BannerText numberOfLines={1} style={[styles.upcomingStatus, { color: colors.accent }]}>
-          Próximo viaje
+          {tDynamic('request.upcomingTrip')}
         </BannerText>
       </View>
 
@@ -139,7 +140,7 @@ export function RequestUpcomingTripBanner({ trip, onPress }: RequestTripBannerPr
           numberOfLines={2}
           style={[styles.upcomingTitle, { color: colors.bannerStrongText }]}
         >
-          Viaje a {destinationCity}
+          {tDynamic('request.tripToDestination', { destination: destinationCity })}
         </BannerText>
         <BannerText
           numberOfLines={1}
@@ -169,7 +170,7 @@ export function RequestLatestTripBanner({ trip, onPress }: RequestTripBannerProp
     <BannerPressable
       trip={trip}
       onPress={onPress}
-      accessibilityLabel={`Abrir último viaje del ${trip.date}`}
+      accessibilityLabel={tDynamic('request.openLatestTripFrom', { date: trip.date })}
       style={[
         styles.latestCard,
         { backgroundColor: colors.bannerSoft, borderColor: colors.border },
@@ -199,7 +200,7 @@ export function RequestCompletedTripBanner({ trip, onPress }: RequestTripBannerP
     <BannerPressable
       trip={trip}
       onPress={onPress}
-      accessibilityLabel={`Calificar viaje completado a ${destinationCity}`}
+      accessibilityLabel={tDynamic('request.rateCompletedTripTo', { destination: destinationCity })}
       style={[
         styles.completedCard,
         { backgroundColor: colors.accent, borderColor: colors.accentBorder },
@@ -210,10 +211,10 @@ export function RequestCompletedTripBanner({ trip, onPress }: RequestTripBannerP
           numberOfLines={1}
           style={[styles.completedStatus, { color: colors.accentText }]}
         >
-          Completo
+          {tDynamic('trips.completed')}
         </BannerText>
         <BannerText numberOfLines={2} style={[styles.completedTitle, { color: colors.accentText }]}>
-          Viaje a {destinationCity}
+          {tDynamic('request.tripToDestination', { destination: destinationCity })}
         </BannerText>
         <BannerText
           numberOfLines={1}
@@ -230,7 +231,7 @@ export function RequestCompletedTripBanner({ trip, onPress }: RequestTripBannerP
           numberOfLines={1}
           style={[styles.completedActionText, { color: colors.accent }]}
         >
-          Calificar
+          {tDynamic('trips.rateTrip')}
         </BannerText>
       </View>
     </BannerPressable>

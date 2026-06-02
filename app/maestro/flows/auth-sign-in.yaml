@@ -1,13 +1,17 @@
 appId: ${MAESTRO_APP_ID}
 ---
+- clearState
 - launchApp
+- openLink: ${MAESTRO_DEEP_LINK_BASE}/sign-in-email
 - tapOn:
     id: sign-in-email-input
-- inputText: e2e-native@example.com
+- inputText: passenger.cecilia@demo.car.test
+- tapOn:
+    id: sign-in-email-continue-button
 - tapOn:
     id: sign-in-password-input
-- inputText: password123
+- inputText: DemoCecilia2026!
 - tapOn:
     id: sign-in-submit-button
 - assertVisible:
-    id: home-screen-title
+    id: home-screen

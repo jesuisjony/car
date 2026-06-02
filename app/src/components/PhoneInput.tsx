@@ -22,6 +22,7 @@ import {
 } from '@car/shared';
 import { Icon } from '@car/ui';
 
+import { useTranslation } from '../i18n';
 import { useAppThemeColors } from '../lib/themeColors';
 
 type PhoneInputProps = {
@@ -53,13 +54,14 @@ export function PhoneInput({
   onBlur,
   onCountryChange,
   allowedCountries,
-  label = 'Teléfono',
+  label,
   placeholder,
   error,
   disabled,
   testIDPrefix = 'phone-input',
   variant = 'default',
 }: PhoneInputProps): JSX.Element {
+  const { t } = useTranslation();
   const colors = useAppThemeColors();
   const styles = useMemo(() => createPhoneInputStyles(colors), [colors]);
   const countryTriggerRef = useRef<View>(null);
@@ -95,7 +97,8 @@ export function PhoneInput({
   const example = getPhoneExample(selectedCountry.code);
   const isAuthCard = variant === 'authCard';
 
-  const inputPlaceholder = placeholder ?? `Ej: ${example}`;
+  const inputPlaceholder = placeholder ?? t('phone.example', { example });
+  const resolvedLabel = label ?? t('auth.phone');
   const countryMenuWidth = isAuthCard ? 330 : 320;
   const countryMenuLeft = Math.min(
     Math.max(countryMenuAnchor?.x ?? 16, 12),
@@ -141,8 +144,8 @@ export function PhoneInput({
 
   return (
     <View>
-      {label ? (
-        <Text style={[styles.label, isAuthCard ? styles.labelCard : null]}>{label}</Text>
+      {resolvedLabel ? (
+        <Text style={[styles.label, isAuthCard ? styles.labelCard : null]}>{resolvedLabel}</Text>
       ) : null}
 
       <View style={[styles.row, isAuthCard ? styles.rowCard : null]}>
@@ -174,7 +177,9 @@ export function PhoneInput({
             placeholderTextColor={colors.tertiary}
             style={[styles.input, isAuthCard ? styles.inputCard : null]}
           />
-          {isAuthCard ? null : <Text style={styles.helperText}>Formato: {example}</Text>}
+          {isAuthCard ? null : (
+            <Text style={styles.helperText}>{t('phone.format', { example })}</Text>
+          )}
         </View>
       </View>
 
@@ -186,7 +191,7 @@ export function PhoneInput({
       >
         <View style={styles.countryModalRoot}>
           <Pressable
-            accessibilityLabel="Cerrar selector de país"
+            accessibilityLabel={t('phone.closeCountrySelector')}
             style={StyleSheet.absoluteFill}
             onPress={closeCountrySelector}
           />
@@ -205,7 +210,7 @@ export function PhoneInput({
               testID={`${testIDPrefix}-country-search`}
               value={countrySearch}
               onChangeText={setCountrySearch}
-              placeholder="Buscar país o código"
+              placeholder={t('phone.countrySearchPlaceholder')}
               autoCapitalize="none"
               autoCorrect={false}
               placeholderTextColor={colors.tertiary}
@@ -231,7 +236,7 @@ export function PhoneInput({
                 />
               ))}
               {filteredCountryOptions.length === 0 ? (
-                <Text style={styles.countryEmptyText}>No encontramos países</Text>
+                <Text style={styles.countryEmptyText}>{t('phone.noCountriesFound')}</Text>
               ) : null}
             </ScrollView>
           </View>

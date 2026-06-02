@@ -5,7 +5,7 @@ import { Alert, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAuthSession } from '../../lib/auth';
-import { tDynamic } from '../../i18n';
+import { tDynamic, useTranslation } from '../../i18n';
 import { isIdentityInReview, isIdentityVerified } from '../../lib/identityVerification';
 import { useTripsHistory, useTripsUpcoming } from '../../lib/trips';
 import { getFirstName, useCurrentUser } from '../../lib/user';
@@ -13,8 +13,13 @@ import { getDiditKycStatus } from '../../lib/verification';
 import { useCarBooleanFeatureFlag } from '../../lib/analytics';
 import { useFlowProgressStore } from '../../store/flowProgress';
 import { useRequestFormStore } from '../../store/requestForm';
-import { TopGlassScrollOverlay, topGlassScrollPaddingTop } from '../GlassChrome';
+import {
+  TopGlassScrollOverlay,
+  topGlassScrollPaddingTop,
+  useTopGlassScrollTitle,
+} from '../GlassChrome';
 import { getBottomTabScrollPadding } from '../layout/BottomTabScrollSpacer';
+import { webAppContentFrameStyle } from '../layout/WebAppFrame';
 import {
   RequestBottomNav,
   RequestBottomSheet,
@@ -47,7 +52,7 @@ export function RequestHomeScreen({
   const shouldReserveBottomTabSpace = reserveBottomTabSpace ?? showBottomNav;
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  // Using tDynamic during extraction
+  const { t } = useTranslation();
   const { isAuthenticated, isPending, user: sessionUser } = useAuthSession();
   const { data: userData } = useCurrentUser({ enabled: isAuthenticated });
   const { data: upcomingData } = useTripsUpcoming({ enabled: isAuthenticated });
@@ -79,6 +84,10 @@ export function RequestHomeScreen({
     getFirstName(user?.name) ??
     getFirstName(sessionUser?.fullName) ??
     getFirstName(sessionUser?.name);
+  const homeChromeTitle = `${tDynamic('request.goodDay')} ${
+    greetingName ?? tDynamic('common.traveler')
+  }`;
+  const { topGlassTitle, onTopGlassScroll } = useTopGlassScrollTitle(homeChromeTitle);
   const diditStatus = diditStatusQuery.data?.localStatus ?? null;
   const identityPendingReview =
     isIdentityInReview(accountVerificationStatus) || isIdentityInReview(diditStatus);
@@ -154,8 +163,8 @@ export function RequestHomeScreen({
       await diditStatusQuery.refetch();
     } catch (error) {
       Alert.alert(
-        'No pudimos abrir la verificación',
-        error instanceof Error ? error.message : 'Intentá de nuevo en unos minutos.',
+        t('offer.verificationErrorTitle'),
+        error instanceof Error ? error.message : t('offer.verificationErrorBody'),
       );
     } finally {
       setIsStartingVerification(false);
@@ -166,14 +175,19 @@ export function RequestHomeScreen({
     <View testID={testID} className="flex-1 bg-cream-50 dark:bg-dark-bg">
       <ScrollView
         style={{ flex: 1 }}
-        contentContainerStyle={{
-          paddingTop: topGlassScrollPaddingTop(insets.top),
-          paddingHorizontal: 24,
-          gap: 16,
-          paddingBottom: shouldReserveBottomTabSpace
-            ? getBottomTabScrollPadding(insets.bottom, 12)
-            : Math.max(insets.bottom, 16) + 32,
-        }}
+        onScroll={onTopGlassScroll}
+        scrollEventThrottle={16}
+        contentContainerStyle={[
+          {
+            paddingTop: topGlassScrollPaddingTop(insets.top),
+            paddingHorizontal: 24,
+            gap: 16,
+            paddingBottom: shouldReserveBottomTabSpace
+              ? getBottomTabScrollPadding(insets.bottom, 12)
+              : Math.max(insets.bottom, 16) + 32,
+          },
+          webAppContentFrameStyle,
+        ]}
       >
         <RequestHomeContent
           origin={origin || DEFAULT_ORIGIN}
@@ -214,13 +228,16 @@ export function RequestHomeScreen({
                 <VerificationPromptBanner
                   iconName="clock"
                   testID="verification-pending-review-banner"
-                  title="Verificación en revisión"
-                  description="Estamos revisando tus documentos. Te avisamos cuando tu cuenta esté lista para viajar."
+                  title={t('request.identityReviewTitle')}
+                  description={t('request.identityReviewDescription')}
                 />
               ) : null}
 
               {upcomingTrips.length > 0 ? (
-                <RequestTripSection title="Próximos viajes" meta="Confirmados">
+                <RequestTripSection
+                  title={t('request.upcomingTrips')}
+                  meta={t('request.confirmed')}
+                >
                   {upcomingTrips.map((trip) => (
                     <RequestUpcomingTripBanner
                       key={trip.id}
@@ -232,7 +249,7 @@ export function RequestHomeScreen({
               ) : null}
 
               {latestTrips.length > 0 ? (
-                <RequestTripSection title="Últimos viajes" meta="Recientes">
+                <RequestTripSection title={t('request.recentTrips')} meta={t('request.recent')}>
                   {latestTrips.map((trip) =>
                     trip.status === 'completed' && trip.pendingPassengerReview ? (
                       <RequestCompletedTripBanner
@@ -260,12 +277,12 @@ export function RequestHomeScreen({
         />
       </ScrollView>
 
-      <TopGlassScrollOverlay />
+      <TopGlassScrollOverlay title={topGlassTitle} titleTestID="home-glass-title" />
 
       {showBottomNav ? <RequestBottomNav /> : null}
 
       {activeSheet === 'origin' && (
-        <RequestBottomSheet title="Ciudad de origen" onClosePress={handleCloseSheet}>
+        <RequestBottomSheet title={t('request.originSheetTitle')} onClosePress={handleCloseSheet}>
           <OriginSheet
             onSelect={(value) => {
               setOrigin(value);
@@ -276,13 +293,16 @@ export function RequestHomeScreen({
       )}
 
       {activeSheet === 'destination' && (
-        <RequestBottomSheet title="Ciudad de destino" onClosePress={handleCloseSheet}>
+        <RequestBottomSheet
+          title={t('request.destinationSheetTitle')}
+          onClosePress={handleCloseSheet}
+        >
           <DestinationSheet onSelect={handleDestinationSelect} />
         </RequestBottomSheet>
       )}
 
       {activeSheet === 'date' && (
-        <RequestBottomSheet title="Elegí fecha" onClosePress={handleCloseSheet}>
+        <RequestBottomSheet title={t('request.dateSheetTitle')} onClosePress={handleCloseSheet}>
           <CalendarSheet
             initialDate={date ?? undefined}
             onApply={(selectedDate) => {

@@ -32,24 +32,25 @@ import {
   requestColors,
 } from '../../src/components/request/PaperRequestFlow';
 import { CalendarSheet } from '../../src/components/request/RequestSheets';
+import { tDynamic } from '../../src/i18n';
 
-const documentTypes: Array<{ id: BusDocumentType; label: string }> = [
-  { id: 'dni', label: 'DNI' },
-  { id: 'passport', label: 'Pasaporte' },
-  { id: 'foreign_id', label: 'Documento extranjero' },
+const documentTypes: Array<{ id: BusDocumentType; labelKey: string }> = [
+  { id: 'dni', labelKey: 'request.documentDni' },
+  { id: 'passport', labelKey: 'request.documentPassport' },
+  { id: 'foreign_id', labelKey: 'request.documentForeignId' },
 ];
 
-const passengerTypes: Array<{ id: BusPassengerType; label: string }> = [
-  { id: 'adult', label: 'Adulto' },
-  { id: 'kid', label: 'Menor' },
-  { id: 'older', label: 'Mayor' },
+const passengerTypes: Array<{ id: BusPassengerType; labelKey: string }> = [
+  { id: 'adult', labelKey: 'request.passengerAdult' },
+  { id: 'kid', labelKey: 'request.passengerKid' },
+  { id: 'older', labelKey: 'request.passengerOlder' },
 ];
 
-const genderOptions: Array<{ id: BusPassengerGender; label: string }> = [
-  { id: 'female', label: 'Femenino' },
-  { id: 'male', label: 'Masculino' },
-  { id: 'non_binary', label: 'No binario' },
-  { id: 'prefer_not_to_say', label: 'Prefiero no decir' },
+const genderOptions: Array<{ id: BusPassengerGender; labelKey: string }> = [
+  { id: 'female', labelKey: 'request.genderFemale' },
+  { id: 'male', labelKey: 'request.genderMale' },
+  { id: 'non_binary', labelKey: 'request.genderNonBinary' },
+  { id: 'prefer_not_to_say', labelKey: 'request.genderPreferNot' },
 ];
 
 export default function BusPassengerDetailsScreen(): JSX.Element {
@@ -105,14 +106,12 @@ export default function BusPassengerDetailsScreen(): JSX.Element {
   return (
     <View style={styles.screenRoot}>
       <RequestScreen>
-        <RequestHeader title="Pasajero" onBackPress={() => router.back()} />
+        <RequestHeader title={tDynamic('request.passenger')} onBackPress={() => router.back()} />
 
         <View style={styles.titleGroup}>
-          <Text style={styles.eyebrow}>DATOS DE PASAJEROS</Text>
-          <Text style={styles.title}>¿Quiénes viajan?</Text>
-          <Text style={styles.description}>
-            Cargá los datos de cada pasajero para emitir hasta cinco pasajes en la misma compra.
-          </Text>
+          <Text style={styles.eyebrow}>{tDynamic('request.passengerData')}</Text>
+          <Text style={styles.title}>{tDynamic('request.whoTravels')}</Text>
+          <Text style={styles.description}>{tDynamic('request.passengerDataDescription')}</Text>
         </View>
 
         <View style={styles.passengerTabs}>
@@ -132,7 +131,7 @@ export default function BusPassengerDetailsScreen(): JSX.Element {
                     selected ? styles.passengerTabTitleSelected : null,
                   ]}
                 >
-                  Pasajero {index + 1}
+                  {tDynamic('request.passengerNumber', { number: index + 1 })}
                 </Text>
                 <Text
                   style={[
@@ -140,7 +139,12 @@ export default function BusPassengerDetailsScreen(): JSX.Element {
                     selected ? styles.passengerTabMetaSelected : null,
                   ]}
                 >
-                  Asiento {seatNumber} · {passengerComplete ? 'Listo' : 'Pendiente'}
+                  {tDynamic('request.seatNumberStatus', {
+                    seat: seatNumber,
+                    status: passengerComplete
+                      ? tDynamic('request.ready')
+                      : tDynamic('request.pending'),
+                  })}
                 </Text>
               </Pressable>
             );
@@ -148,30 +152,35 @@ export default function BusPassengerDetailsScreen(): JSX.Element {
         </View>
 
         <View style={styles.formCard}>
-          <Text style={styles.formSeatTitle}>Asiento {activeSeatNumber ?? '—'}</Text>
+          <Text style={styles.formSeatTitle}>
+            {tDynamic('request.seatNumber', { seat: activeSeatNumber ?? '—' })}
+          </Text>
           <View style={styles.documentTypeSection}>
-            <Text style={styles.fieldLabel}>Tipo de pasajero</Text>
+            <Text style={styles.fieldLabel}>{tDynamic('request.passengerType')}</Text>
             <View style={styles.documentTypePills}>
               {passengerTypes.map((type) => (
                 <SelectionChip
                   key={type.id}
+                  testID={`bus-passenger-type-${type.id}`}
                   selected={activePassenger.passengerType === type.id}
                   onPress={() => updateActivePassenger({ passengerType: type.id })}
                 >
-                  {type.label}
+                  {tDynamic(type.labelKey)}
                 </SelectionChip>
               ))}
             </View>
           </View>
 
           <PassengerField
-            label="Nombre"
+            label={tDynamic('auth.name')}
+            testID="bus-passenger-name-input"
             value={activePassenger.name}
             onChangeText={(name) => updateActivePassenger({ name })}
             placeholder="Cecilia Greirson"
           />
           <PassengerField
             label="Email"
+            testID="bus-passenger-email-input"
             value={activePassenger.email}
             onChangeText={(email) => updateActivePassenger({ email })}
             placeholder="cecilia@example.com"
@@ -179,39 +188,42 @@ export default function BusPassengerDetailsScreen(): JSX.Element {
             autoCapitalize="none"
           />
           <PassengerField
-            label="Teléfono"
+            label={tDynamic('auth.phone')}
+            testID="bus-passenger-phone-input"
             value={activePassenger.phone}
             onChangeText={(phone) => updateActivePassenger({ phone })}
             placeholder="+54 9 11 2345-6789"
             keyboardType="phone-pad"
           />
           <PassengerDateField
-            label="Fecha de nacimiento"
+            label={tDynamic('request.dateOfBirth')}
+            testID="bus-passenger-date-of-birth-trigger"
             value={activePassenger.dateOfBirth}
-            placeholder="Elegí año, mes y día"
+            placeholder={tDynamic('request.dateOfBirthPlaceholder')}
             onPress={() => setIsDateOfBirthSheetOpen(true)}
           />
           <PassengerCountryField
-            label="Nacionalidad"
+            label={tDynamic('request.nationality')}
             value={activeNationality}
             onChange={(nationality) => updateActivePassenger({ nationality })}
           />
           <View style={styles.documentTypeSection}>
-            <Text style={styles.fieldLabel}>Género</Text>
+            <Text style={styles.fieldLabel}>{tDynamic('request.gender')}</Text>
             <View style={styles.documentTypePills}>
               {genderOptions.map((option) => (
                 <SelectionChip
                   key={option.id}
+                  testID={`bus-passenger-gender-${option.id}`}
                   selected={activePassenger.gender === option.id}
                   onPress={() => updateActivePassenger({ gender: option.id })}
                 >
-                  {option.label}
+                  {tDynamic(option.labelKey)}
                 </SelectionChip>
               ))}
             </View>
           </View>
           <PassengerCountryField
-            label="País de emisión"
+            label={tDynamic('request.issuanceCountry')}
             value={activeIssuanceCountry}
             onChange={(issuanceCountry) =>
               updateActivePassenger({
@@ -221,11 +233,12 @@ export default function BusPassengerDetailsScreen(): JSX.Element {
           />
 
           <View style={styles.documentTypeSection}>
-            <Text style={styles.fieldLabel}>Tipo de documento</Text>
+            <Text style={styles.fieldLabel}>{tDynamic('request.documentType')}</Text>
             <View style={styles.documentTypePills}>
               {documentTypes.map((type) => (
                 <SelectionChip
                   key={type.id}
+                  testID={`bus-passenger-document-type-${type.id}`}
                   selected={activePassenger.document.type === type.id}
                   onPress={() =>
                     updateActivePassenger({
@@ -233,14 +246,15 @@ export default function BusPassengerDetailsScreen(): JSX.Element {
                     })
                   }
                 >
-                  {type.label}
+                  {tDynamic(type.labelKey)}
                 </SelectionChip>
               ))}
             </View>
           </View>
 
           <PassengerField
-            label="Número de documento"
+            label={tDynamic('request.documentNumber')}
+            testID="bus-passenger-document-number-input"
             value={activePassenger.document.number}
             onChangeText={(number) =>
               updateActivePassenger({
@@ -251,14 +265,19 @@ export default function BusPassengerDetailsScreen(): JSX.Element {
           />
         </View>
 
-        <PrimaryButton size="lg" disabled={!canContinue} onPress={continueFlow}>
-          Continuar al pago
+        <PrimaryButton
+          testID="bus-passenger-continue-button"
+          size="lg"
+          disabled={!canContinue}
+          onPress={continueFlow}
+        >
+          {tDynamic('request.continueToPayment')}
         </PrimaryButton>
       </RequestScreen>
 
       {isDateOfBirthSheetOpen ? (
         <RequestBottomSheet
-          title="Fecha de nacimiento"
+          title={tDynamic('request.dateOfBirth')}
           onClosePress={() => setIsDateOfBirthSheetOpen(false)}
         >
           <CalendarSheet
@@ -394,7 +413,7 @@ function PassengerCountryField({
       >
         <View style={styles.countryModalRoot}>
           <Pressable
-            accessibilityLabel="Cerrar selector de país"
+            accessibilityLabel={tDynamic('phone.closeCountrySelector')}
             style={StyleSheet.absoluteFill}
             onPress={closeCountrySelector}
           />
@@ -411,7 +430,7 @@ function PassengerCountryField({
             <TextInput
               value={countrySearch}
               onChangeText={setCountrySearch}
-              placeholder="Buscar país"
+              placeholder={tDynamic('phone.countrySearchPlaceholder')}
               autoCapitalize="none"
               autoCorrect={false}
               placeholderTextColor={requestColors.tertiary}
@@ -443,7 +462,7 @@ function PassengerCountryField({
                 </Pressable>
               ))}
               {filteredCountries.length === 0 ? (
-                <Text style={styles.countryEmptyText}>No encontramos países</Text>
+                <Text style={styles.countryEmptyText}>{tDynamic('phone.noCountriesFound')}</Text>
               ) : null}
             </ScrollView>
           </View>
@@ -459,6 +478,7 @@ function isSupportedPassengerCountry(country: string): country is SupportedPhone
 
 function PassengerField({
   label,
+  testID,
   value,
   onChangeText,
   placeholder,
@@ -466,6 +486,7 @@ function PassengerField({
   autoCapitalize,
 }: {
   label: string;
+  testID?: string;
   value: string;
   onChangeText: (value: string) => void;
   placeholder: string;
@@ -476,6 +497,7 @@ function PassengerField({
     <View style={styles.fieldGroup}>
       <Text style={styles.fieldLabel}>{label}</Text>
       <TextInput
+        testID={testID}
         value={value}
         onChangeText={onChangeText}
         placeholder={placeholder}
@@ -491,11 +513,13 @@ function PassengerField({
 
 function PassengerDateField({
   label,
+  testID,
   value,
   placeholder,
   onPress,
 }: {
   label: string;
+  testID?: string;
   value: string;
   placeholder: string;
   onPress: () => void;
@@ -503,7 +527,7 @@ function PassengerDateField({
   return (
     <View style={styles.fieldGroup}>
       <Text style={styles.fieldLabel}>{label}</Text>
-      <Pressable onPress={onPress} style={styles.dateTrigger}>
+      <Pressable testID={testID} onPress={onPress} style={styles.dateTrigger}>
         <Text style={[styles.dateTriggerText, value ? null : styles.dateTriggerPlaceholder]}>
           {value || placeholder}
         </Text>

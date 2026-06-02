@@ -8,9 +8,15 @@ import {
   RequestScreen,
   requestColors,
 } from '../../src/components/request/PaperRequestFlow';
+import { tDynamic } from '../../src/i18n';
 import { useTrip } from '../../src/lib/trips';
 
-const highlightOptions = ['Puntual', 'Manejo seguro', 'Auto limpio', 'Buena charla'];
+const highlightOptions = [
+  'request.ratingPunctual',
+  'request.ratingSafeDriving',
+  'request.ratingCleanCar',
+  'request.ratingGoodChat',
+];
 
 export default function RequestRatingScreen(): JSX.Element {
   const router = useRouter();
@@ -28,20 +34,22 @@ export default function RequestRatingScreen(): JSX.Element {
     );
   };
 
-  const driverFirstName = trip?.driverName?.split(' ')[0] ?? 'el conductor';
+  const driverFirstName = trip?.driverName?.split(' ')[0] ?? tDynamic('request.theDriver');
   const driverInitials = trip?.driverInitials ?? '—';
   const routeLabel = trip ? `${trip.origin} → ${trip.destination}` : '';
 
   return (
     <RequestScreen>
-      <RequestHeader title="Calificar viaje" onBackPress={() => router.back()} />
+      <RequestHeader title={tDynamic('request.rateTrip')} onBackPress={() => router.back()} />
 
       <View style={styles.profileCard}>
         <View style={styles.avatar}>
           <Text style={styles.avatarText}>{driverInitials}</Text>
         </View>
         <View style={styles.profileTextGroup}>
-          <Text style={styles.name}>¿Cómo fue tu viaje con {driverFirstName}?</Text>
+          <Text style={styles.name}>
+            {tDynamic('request.rateTripQuestion', { driver: driverFirstName })}
+          </Text>
           {routeLabel ? <Text style={styles.subtitle}>{routeLabel}</Text> : null}
         </View>
         <View style={styles.stars}>
@@ -55,20 +63,20 @@ export default function RequestRatingScreen(): JSX.Element {
           <Text style={styles.ratingCopy}>
             {rating.toFixed(1).replace('.', ',')} ·{' '}
             {rating >= 5
-              ? 'Excelente'
+              ? tDynamic('request.ratingExcellent')
               : rating >= 4
-                ? 'Muy buen viaje'
+                ? tDynamic('request.ratingVeryGood')
                 : rating >= 3
-                  ? 'Buen viaje'
+                  ? tDynamic('request.ratingGood')
                   : rating >= 2
-                    ? 'Regular'
-                    : 'Necesita mejorar'}
+                    ? tDynamic('request.ratingRegular')
+                    : tDynamic('request.ratingNeedsImprovement')}
           </Text>
         ) : null}
       </View>
 
       <View style={styles.card}>
-        <Text style={styles.cardTitle}>¿Qué querés destacar?</Text>
+        <Text style={styles.cardTitle}>{tDynamic('request.ratingHighlightsTitle')}</Text>
         <View style={styles.tagWrap}>
           {highlightOptions.map((tag) => {
             const selected = selectedTags.includes(tag);
@@ -78,7 +86,7 @@ export default function RequestRatingScreen(): JSX.Element {
                 onPress={() => toggleTag(tag)}
                 style={[styles.tag, selected ? styles.tagSelected : null]}
               >
-                <Text style={styles.tagText}>{tag}</Text>
+                <Text style={styles.tagText}>{tDynamic(tag)}</Text>
               </Pressable>
             );
           })}
@@ -86,32 +94,33 @@ export default function RequestRatingScreen(): JSX.Element {
       </View>
 
       <View style={styles.card}>
-        <Text style={styles.cardTitle}>Comentario</Text>
+        <Text style={styles.cardTitle}>{tDynamic('request.comment')}</Text>
         <Pressable
           style={styles.commentBox}
           onPress={() => {
             /* noop — in a real app this would focus a TextInput */
           }}
         >
-          <Text style={styles.commentText}>{comment || 'Contanos cómo fue tu experiencia...'}</Text>
+          <Text style={styles.commentText}>
+            {comment || tDynamic('request.commentPlaceholder')}
+          </Text>
         </Pressable>
       </View>
 
       <View style={styles.publicNote}>
-        <Text style={styles.publicTitle}>Reseña pública</Text>
+        <Text style={styles.publicTitle}>{tDynamic('request.publicReview')}</Text>
         <Text style={styles.publicText}>
-          Tu nombre, calificación y comentario pueden aparecer en el perfil público de{' '}
-          {driverFirstName}.
+          {tDynamic('request.publicReviewDescription', { driver: driverFirstName })}
         </Text>
       </View>
 
       <View style={styles.spacer} />
 
       <PrimaryButton size="lg" disabled={rating === 0} onPress={() => router.push('/request')}>
-        Enviar reseña
+        {tDynamic('request.sendReview')}
       </PrimaryButton>
       <Pressable onPress={() => router.push('/request')} accessibilityRole="button">
-        <Text style={styles.skipText}>Omitir por ahora</Text>
+        <Text style={styles.skipText}>{tDynamic('request.skipForNow')}</Text>
       </Pressable>
     </RequestScreen>
   );

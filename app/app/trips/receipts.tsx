@@ -6,6 +6,7 @@ import { AppHeader } from '../../src/components/AppHeader';
 
 import { useTrip } from '../../src/lib/trips';
 import { getCurrentNumberLocale } from '../../src/lib/i18n/format';
+import { tDynamic } from '../../src/i18n';
 
 export default function TripsReceiptsScreen(): JSX.Element {
   const router = useRouter();
@@ -24,7 +25,7 @@ export default function TripsReceiptsScreen(): JSX.Element {
           className="text-base font-bold text-gray-500 dark:text-dark-tertiary"
           style={{ fontFamily: 'PlusJakartaSans-Bold' }}
         >
-          Cargando...
+          {tDynamic('common.loading')}
         </Text>
       </View>
     );
@@ -66,7 +67,7 @@ export default function TripsReceiptsScreen(): JSX.Element {
             className="text-sm font-bold text-gray-600 dark:text-dark-secondary"
             style={{ fontFamily: 'PlusJakartaSans-Bold' }}
           >
-            Viaje
+            {tDynamic('trips.trip')}
           </Text>
           <Text
             className="text-base font-extrabold text-primary-600 dark:text-dark-primary"
@@ -80,7 +81,7 @@ export default function TripsReceiptsScreen(): JSX.Element {
             className="text-sm font-bold text-gray-600 dark:text-dark-secondary"
             style={{ fontFamily: 'PlusJakartaSans-Bold' }}
           >
-            Conductor
+            {tDynamic('trips.driver')}
           </Text>
           <Text
             className="text-base font-extrabold text-primary-600 dark:text-dark-primary"
@@ -94,13 +95,13 @@ export default function TripsReceiptsScreen(): JSX.Element {
             className="text-sm font-bold text-gray-600 dark:text-dark-secondary"
             style={{ fontFamily: 'PlusJakartaSans-Bold' }}
           >
-            Método de pago
+            {tDynamic('payments.paymentMethod')}
           </Text>
           <Text
             className="text-base font-extrabold text-primary-600 dark:text-dark-primary"
             style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
           >
-            Tarjeta **** 4242
+            {tDynamic('payments.cardMasked', { last4: '4242' })}
           </Text>
         </View>
         <View className="flex-row items-center justify-between border-t border-gray-200 dark:border-dark-border pt-3">

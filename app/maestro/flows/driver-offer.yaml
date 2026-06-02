@@ -1,0 +1,22 @@
+appId: ${MAESTRO_APP_ID}
+---
+- clearState
+- launchApp
+- openLink: ${MAESTRO_DEEP_LINK_BASE}/sign-in-email
+- tapOn:
+    id: sign-in-email-input
+- inputText: driver.verified@demo.car.test
+- tapOn:
+    id: sign-in-email-continue-button
+- tapOn:
+    id: sign-in-password-input
+- inputText: DemoDriver2026!
+- tapOn:
+    id: sign-in-submit-button
+- assertVisible:
+    id: home-screen
+- openLink: ${MAESTRO_DEEP_LINK_BASE}/offer
+- assertVisible:
+    id: offer-search-card
+- tapOn:
+    id: offer-search-submit

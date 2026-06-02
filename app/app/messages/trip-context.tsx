@@ -3,6 +3,7 @@ import { ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppHeader } from '../../src/components/AppHeader';
+import { tDynamic } from '../../src/i18n';
 
 import { useThreads } from '../../src/lib/chat';
 import { getCurrentNumberLocale } from '../../src/lib/i18n/format';
@@ -49,13 +50,13 @@ export default function MessagesTripContextScreen(): JSX.Element {
           className="text-2xl font-black text-primary-600 dark:text-dark-primary"
           style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
         >
-          Detalle del viaje
+          {tDynamic('trips.tripDetails')}
         </Text>
         <Text
           className="text-body text-gray-600 dark:text-dark-secondary"
           style={{ fontFamily: 'PlusJakartaSans-Regular', lineHeight: 22 }}
         >
-          Información sobre el viaje asociado a esta conversación.
+          {tDynamic('messages.tripContextDescription')}
         </Text>
       </View>
 
@@ -68,7 +69,7 @@ export default function MessagesTripContextScreen(): JSX.Element {
             className="text-sm font-bold text-gray-600 dark:text-dark-secondary"
             style={{ fontFamily: 'PlusJakartaSans-Bold' }}
           >
-            Origen
+            {tDynamic('offer.origin')}
           </Text>
           <Text
             className="text-base font-extrabold text-primary-600 dark:text-dark-primary"
@@ -82,7 +83,7 @@ export default function MessagesTripContextScreen(): JSX.Element {
             className="text-sm font-bold text-gray-600 dark:text-dark-secondary"
             style={{ fontFamily: 'PlusJakartaSans-Bold' }}
           >
-            Destino
+            {tDynamic('offer.destination')}
           </Text>
           <Text
             className="text-base font-extrabold text-primary-600 dark:text-dark-primary"
@@ -96,7 +97,7 @@ export default function MessagesTripContextScreen(): JSX.Element {
             className="text-sm font-bold text-gray-600 dark:text-dark-secondary"
             style={{ fontFamily: 'PlusJakartaSans-Bold' }}
           >
-            Fecha
+            {tDynamic('offer.date')}
           </Text>
           <Text
             className="text-base font-extrabold text-primary-600 dark:text-dark-primary"
@@ -110,7 +111,7 @@ export default function MessagesTripContextScreen(): JSX.Element {
             className="text-sm font-bold text-gray-600 dark:text-dark-secondary"
             style={{ fontFamily: 'PlusJakartaSans-Bold' }}
           >
-            Conversación
+            {tDynamic('messages.conversation')}
           </Text>
           <Text
             className="text-base font-extrabold text-primary-600 dark:text-dark-primary"

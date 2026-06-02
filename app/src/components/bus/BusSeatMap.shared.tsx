@@ -117,6 +117,7 @@ export function BusSeatMap({
 
                 return (
                   <Pressable
+                    testID={`bus-seat-${seat.number}`}
                     key={seat.number}
                     accessibilityRole="button"
                     accessibilityState={{ disabled, selected }}

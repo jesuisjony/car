@@ -10,6 +10,7 @@ import {
   PaperAuthHeader,
 } from '../../src/components/auth/PaperAuthFlow';
 import { getAuthEntryIntent, getAuthRedirectParam } from '../../src/lib/authRedirect';
+import { tDynamic } from '../../src/i18n';
 
 export default function SignInEmailScreen(): JSX.Element {
   const router = useRouter();
@@ -22,12 +23,13 @@ export default function SignInEmailScreen(): JSX.Element {
     <AuthScreen
       footer={
         <AuthButton
+          testID="sign-in-email-continue-button"
           disabled={!email.includes('@')}
           onPress={() => {
             router.push({ pathname: '/(auth)/sign-in-password', params: { email, intent, next } });
           }}
         >
-          Continuar
+          {tDynamic('common.continue')}
         </AuthButton>
       }
     >
@@ -35,15 +37,16 @@ export default function SignInEmailScreen(): JSX.Element {
 
       <View style={{ gap: 24 }}>
         <AuthTitleBlock
-          title="¿Cuál es tu email?"
+          title={tDynamic('auth.emailQuestion')}
           subtitle={
             intent === 'verification'
-              ? 'Lo usamos para encontrar tu cuenta antes de continuar la verificación.'
-              : 'Lo usamos para ubicar tu cuenta antes de pedir la clave.'
+              ? tDynamic('auth.emailSignInVerificationSubtitle')
+              : tDynamic('auth.emailSignInSubtitle')
           }
         />
 
         <AuthInput
+          testID="sign-in-email-input"
           value={email}
           onChangeText={setEmail}
           autoCapitalize="none"

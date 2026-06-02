@@ -5,18 +5,29 @@ import {
   OfferButton,
   OfferInput,
 } from '../../src/components/offer/PaperOfferFlow';
+import { tDynamic } from '../../src/i18n';
 
 export default function OfferAddCardSheetScreen(): JSX.Element {
   const router = useRouter();
 
   return (
     <OfferBottomSheet
-      title="Agregar tarjeta"
-      description="Guardá una tarjeta para cubrir la tarifa de servicio."
-      footer={<OfferButton onPress={() => router.back()}>Guardar y volver</OfferButton>}
+      title={tDynamic('payments.addCard')}
+      description={tDynamic('offer.addCardDescription')}
+      footer={
+        <OfferButton onPress={() => router.back()}>{tDynamic('common.saveAndBack')}</OfferButton>
+      }
     >
-      <OfferInput value="" onChangeText={() => undefined} placeholder="Número de tarjeta" />
-      <OfferInput value="" onChangeText={() => undefined} placeholder="MM/AA" />
+      <OfferInput
+        value=""
+        onChangeText={() => undefined}
+        placeholder={tDynamic('payments.cardNumber')}
+      />
+      <OfferInput
+        value=""
+        onChangeText={() => undefined}
+        placeholder={tDynamic('payments.expiryShort')}
+      />
     </OfferBottomSheet>
   );
 }

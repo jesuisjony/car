@@ -10,6 +10,7 @@ import {
   RequestScreen,
   requestColors,
 } from '../../src/components/request/PaperRequestFlow';
+import { tDynamic } from '../../src/i18n';
 
 export default function BusSeatPickerScreen(): JSX.Element {
   const router = useRouter();
@@ -40,33 +41,36 @@ export default function BusSeatPickerScreen(): JSX.Element {
   if (isLoading || !trip) {
     return (
       <RequestScreen centered>
-        <Text style={styles.loadingText}>Cargando asientos...</Text>
+        <Text style={styles.loadingText}>{tDynamic('request.loadingSeats')}</Text>
       </RequestScreen>
     );
   }
 
   return (
     <RequestScreen>
-      <RequestHeader title="Elegir asiento" onBackPress={() => router.back()} />
+      <RequestHeader title={tDynamic('request.chooseSeat')} onBackPress={() => router.back()} />
 
       <View style={styles.titleGroup}>
-        <Text style={styles.eyebrow}>ASIENTOS</Text>
-        <Text style={styles.title}>Elegí piso y asiento</Text>
+        <Text style={styles.eyebrow}>{tDynamic('request.seats').toLocaleUpperCase()}</Text>
+        <Text style={styles.title}>{tDynamic('request.chooseDeckAndSeat')}</Text>
         <Text style={styles.description}>
-          Estás viendo butacas {selectedSeatType?.label.toLowerCase() ?? 'disponibles'}. Los
-          asientos ocupados o de otra categoría aparecen bloqueados. Podés elegir hasta{' '}
-          {MAX_BUS_PASSENGERS} pasajeros.
+          {tDynamic('request.seatPickerDescription', {
+            type: selectedSeatType?.label.toLowerCase() ?? tDynamic('request.availableSeats'),
+            count: MAX_BUS_PASSENGERS,
+          })}
         </Text>
       </View>
 
       <View style={styles.selectionSummary}>
         <Text style={styles.selectionSummaryTitle}>
           {selectedSeatCount === 1
-            ? '1 asiento seleccionado'
-            : `${selectedSeatCount} asientos seleccionados`}
+            ? tDynamic('request.oneSeatSelected')
+            : tDynamic('request.seatsSelected', { count: selectedSeatCount })}
         </Text>
         <Text style={styles.selectionSummaryText}>
-          {selectedSeatCount > 0 ? selectedBusSeatNumbers.join(', ') : 'Elegí al menos un asiento'}
+          {selectedSeatCount > 0
+            ? selectedBusSeatNumbers.join(', ')
+            : tDynamic('request.chooseAtLeastOneSeat')}
         </Text>
       </View>
 
@@ -79,11 +83,12 @@ export default function BusSeatPickerScreen(): JSX.Element {
       />
 
       <PrimaryButton
+        testID="bus-seats-continue-button"
         size="lg"
         disabled={selectedSeatCount === 0}
         onPress={() => router.push('/request/bus-passenger')}
       >
-        Continuar con pasajeros
+        {tDynamic('request.continueWithPassengers')}
       </PrimaryButton>
     </RequestScreen>
   );

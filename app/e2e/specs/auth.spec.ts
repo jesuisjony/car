@@ -1,26 +1,41 @@
 import { expect, test } from '@playwright/test';
 
-import { signInThroughUi } from '../helpers/auth';
+import { apiUrl } from '../helpers/api';
+import { qaPersonas } from '../helpers/personas';
+import { signInThroughUi, signOutThroughUi } from '../helpers/auth';
 
 test.describe('auth journeys', () => {
-  test('sign in redirects to protected tabs', async ({ page }) => {
-    await signInThroughUi(page);
+  test('signs in and signs out with a seeded demo persona', async ({ page }) => {
+    await signInThroughUi(page, 'passenger');
+    await expect(page.getByText(qaPersonas.passenger.displayName)).toBeVisible();
+    await expect(await page.request.get(apiUrl('/users/me'))).toBeOK();
 
-    await expect(page.getByTestId('home-screen')).toBeVisible();
+    await signOutThroughUi(page);
+    const signedOutResponse = await page.request.get(apiUrl('/users/me'));
+    expect(signedOutResponse.status()).toBe(401);
   });
 
-  test('sign up submits and redirects to sign in', async ({ page }) => {
-    await page.goto('/sign-up');
+  test('rejects invalid demo credentials', async ({ page }) => {
+    await page.goto('/sign-in-email');
+    await page.getByTestId('sign-in-email-input').fill(qaPersonas.passenger.email);
+    await page.getByTestId('sign-in-email-continue-button').click();
+    await page.getByTestId('sign-in-password-input').fill('WrongPassword2026!');
+    await page.getByTestId('sign-in-submit-button').click();
 
-    await expect(page.getByText('Create account')).toBeVisible();
+    await expect(page.getByText(/invalid|could not|incorrect|inválid|no pudimos/i)).toBeVisible();
+  });
 
-    await page.getByTestId('sign-up-full-name-input').fill('E2E Driver');
-    await page.getByTestId('sign-up-email-input').fill('e2e-driver@example.com');
-    await page.getByTestId('sign-up-dni-input').fill('30123456');
-    await page.getByTestId('sign-up-password-input').fill('password123');
+  test('keeps protected tabs behind the request experience when signed out', async ({ page }) => {
+    await page.goto('/profile');
 
-    await page.getByTestId('sign-up-submit-button').click();
+    await expect(page.getByTestId('verification-prompt-sign-up')).toBeVisible();
+    await expect(page.getByTestId('request-search-card')).toBeVisible();
+  });
 
-    await expect(page.getByText('Welcome back')).toBeVisible();
+  test('opens the signup entry from the unauthenticated request screen', async ({ page }) => {
+    await page.goto('/request');
+    await page.getByTestId('verification-prompt-sign-up').click();
+
+    await expect(page.getByText(/crear|create/i).first()).toBeVisible();
   });
 });

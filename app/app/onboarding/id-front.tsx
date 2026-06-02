@@ -3,6 +3,7 @@ import { Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { OnboardingHeader, OnboardingProgressBar } from '../../src/components/onboarding';
+import { tDynamic } from '../../src/i18n';
 
 export default function IdFrontScreen(): JSX.Element {
   const router = useRouter();
@@ -14,7 +15,10 @@ export default function IdFrontScreen(): JSX.Element {
       style={{ paddingTop: insets.top + 10, paddingBottom: Math.max(insets.bottom, 16) + 24 }}
     >
       <View style={{ gap: 24 }}>
-        <OnboardingHeader stepText="Paso 4 de 6" onBackPress={() => router.back()} />
+        <OnboardingHeader
+          stepText={tDynamic('auth.stepOf', { step: 4, total: 6 })}
+          onBackPress={() => router.back()}
+        />
         <OnboardingProgressBar step={4} total={6} />
 
         <View className="self-start rounded-full bg-accent-100 dark:bg-dark-muted px-3 py-1.5">
@@ -22,7 +26,7 @@ export default function IdFrontScreen(): JSX.Element {
             className="text-xs font-semibold tracking-widest text-accent-700 dark:text-dark-primary"
             style={{ fontFamily: 'PlusJakartaSans-SemiBold' }}
           >
-            VERIFICACIÓN DE IDENTIDAD
+            {tDynamic('verification.identity').toUpperCase()}
           </Text>
         </View>
 
@@ -31,13 +35,13 @@ export default function IdFrontScreen(): JSX.Element {
             className="text-[26px] font-bold text-primary-600 dark:text-dark-primary"
             style={{ fontFamily: 'PlusJakartaSans-Bold', lineHeight: 32 }}
           >
-            Subí el frente del documento
+            {tDynamic('onboarding.documentFrontTitle')}
           </Text>
           <Text
             className="text-body text-gray-600 dark:text-dark-secondary"
             style={{ fontFamily: 'PlusJakartaSans-Regular', lineHeight: 23 }}
           >
-            Usá una foto clara, sin reflejos y con todos los bordes visibles.
+            {tDynamic('onboarding.documentFrontSubtitle')}
           </Text>
         </View>
       </View>
@@ -52,7 +56,7 @@ export default function IdFrontScreen(): JSX.Element {
               className="text-sm font-extrabold text-primary-600 dark:text-dark-primary"
               style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
             >
-              Frente del documento
+              {tDynamic('onboarding.documentFront')}
             </Text>
             <View className="flex size-[38px] items-center justify-center rounded-full border border-accent-200 bg-accent-100 dark:bg-dark-muted">
               <Text
@@ -69,7 +73,7 @@ export default function IdFrontScreen(): JSX.Element {
               className="text-body font-extrabold text-primary-600 dark:text-dark-primary"
               style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
             >
-              Alineá el frente acá
+              {tDynamic('onboarding.alignFrontHere')}
             </Text>
           </View>
         </View>
@@ -80,7 +84,7 @@ export default function IdFrontScreen(): JSX.Element {
               className="text-sm font-extrabold text-primary-600 dark:text-dark-primary"
               style={{ fontFamily: 'PlusJakartaSans-ExtraBold' }}
             >
-              Subir imagen
+              {tDynamic('onboarding.uploadImage')}
             </Text>
           </View>
         </View>
@@ -94,7 +98,7 @@ export default function IdFrontScreen(): JSX.Element {
           className="text-base font-semibold text-white"
           style={{ fontFamily: 'PlusJakartaSans-SemiBold' }}
         >
-          Continuar
+          {tDynamic('common.continue')}
         </Text>
       </Pressable>
     </View>

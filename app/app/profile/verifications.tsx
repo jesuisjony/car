@@ -41,7 +41,7 @@ export default function ProfileVerificationsScreen(): JSX.Element {
           className="text-center text-base font-bold text-gray-500 dark:text-dark-tertiary"
           style={{ fontFamily: 'PlusJakartaSans-Bold' }}
         >
-          Cargando...
+          {tDynamic('common.loading')}
         </Text>
       ) : null}
 

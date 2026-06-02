@@ -175,23 +175,6 @@ export async function createApiApp(options?: CreateApiAppOptions) {
         requestId,
       });
     })
-    .use(betterAuthPlugin)
-    .use(healthRoutes)
-    .use(authRoutes)
-    .use(busRoutes)
-    .use(carCatalogRoutes)
-    .use(dlocalWebhooksRoutes)
-    .use(paymentsRoutes)
-    .use(verificationRoutes)
-    .use(chatRoutes)
-    .use(notificationsRoutes)
-    .use(waitlistRoutes)
-    .use(usersRoutes)
-    .use(driverRoutes)
-    .use(citiesRoutes)
-    .use(tripsRoutes)
-    .use(supportRoutes)
-    .use(chatwootWebhooksRoutes)
     .onError(({ code, error, request, set }) => {
       const path = new URL(request.url).pathname;
       const requestId = getOrCreateRequestId(request);
@@ -227,7 +210,24 @@ export async function createApiApp(options?: CreateApiAppOptions) {
       const { statusCode, body } = toErrorResponse(error, requestId);
       set.status = statusCode;
       return body;
-    });
+    })
+    .use(betterAuthPlugin)
+    .use(healthRoutes)
+    .use(authRoutes)
+    .use(busRoutes)
+    .use(carCatalogRoutes)
+    .use(dlocalWebhooksRoutes)
+    .use(paymentsRoutes)
+    .use(verificationRoutes)
+    .use(chatRoutes)
+    .use(notificationsRoutes)
+    .use(waitlistRoutes)
+    .use(usersRoutes)
+    .use(driverRoutes)
+    .use(citiesRoutes)
+    .use(tripsRoutes)
+    .use(supportRoutes)
+    .use(chatwootWebhooksRoutes);
 
   registerWebSocket(app);
 
