@@ -3,6 +3,12 @@ name: qa-automation
 on:
   # Kept manual until the E2E suite is stable enough to gate every pull request.
   workflow_dispatch:
+    inputs:
+      include_sandbox:
+        description: Run credential-gated sandbox provider E2E tests
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -97,5 +103,99 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: playwright-test-results
+          path: app/test-results
+          if-no-files-found: ignore
+
+  sandbox-providers:
+    if: ${{ inputs.include_sandbox == true }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    services:
+      postgres:
+        image: postgis/postgis:16-3.4
+        env:
+          POSTGRES_USER: car
+          POSTGRES_PASSWORD: car
+          POSTGRES_DB: car_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U car -d car_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+      redis:
+        image: redis:7
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+
+    env:
+      NODE_ENV: development
+      DATABASE_URL: postgres://car:car@127.0.0.1:5432/car_test
+      TEST_DATABASE_URL: postgres://car:car@127.0.0.1:5432/car_test
+      REDIS_URL: redis://127.0.0.1:6379/1
+      REDIS_TOKEN: ''
+      EMAIL_OTP_PROVIDER: console
+      PHONE_OTP_BACKEND: console
+      BUS_TICKETS_PROVIDER: demo
+      ENABLE_DEMO_TRIP_OFFERS: 'true'
+      POSTHOG_DISABLED: 'true'
+      QA_RESET_DB: '1'
+      QA_SANDBOX_PROVIDERS: '1'
+      DIDIT_API_KEY: ${{ secrets.DIDIT_API_KEY }}
+      MERCADO_PAGO_OAUTH_CLIENT_ID: ${{ secrets.MERCADO_PAGO_OAUTH_CLIENT_ID }}
+      TWILIO_ACCOUNT_SID: ${{ secrets.TWILIO_ACCOUNT_SID }}
+      TWILIO_AUTH_TOKEN: ${{ secrets.TWILIO_AUTH_TOKEN }}
+      TWILIO_VERIFY_SERVICE_SID: ${{ secrets.TWILIO_VERIFY_SERVICE_SID }}
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.2.15
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Validate sandbox provider configuration
+        run: |
+          if [ -z "$DIDIT_API_KEY" ] && [ -z "$MERCADO_PAGO_OAUTH_CLIENT_ID" ] && { [ -z "$TWILIO_ACCOUNT_SID" ] || [ -z "$TWILIO_AUTH_TOKEN" ] || [ -z "$TWILIO_VERIFY_SERVICE_SID" ]; }; then
+            echo "include_sandbox was enabled, but no complete sandbox provider credentials are configured."
+            exit 1
+          fi
+
+          if [ -n "$TWILIO_ACCOUNT_SID" ] && [ -n "$TWILIO_AUTH_TOKEN" ] && [ -n "$TWILIO_VERIFY_SERVICE_SID" ]; then
+            echo "PHONE_OTP_BACKEND=twilio_verify" >> "$GITHUB_ENV"
+          fi
+
+      - name: Install Playwright browser
+        run: bun run test:e2e:web:install
+        working-directory: app
+
+      - name: Playwright sandbox provider E2E
+        run: bun run test:e2e:web:sandbox
+
+      - name: Upload sandbox Playwright report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sandbox-playwright-report
+          path: app/playwright-report
+          if-no-files-found: ignore
+
+      - name: Upload sandbox Playwright test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sandbox-playwright-test-results
           path: app/test-results
           if-no-files-found: ignore

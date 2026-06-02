@@ -164,6 +164,15 @@ web QA path with PostGIS and Redis service containers:
 - Playwright web E2E with `QA_RESET_DB=1`
 - Playwright report and failure artifacts upload
 
+When dispatching the workflow, enable `include_sandbox` to run the credential-gated
+provider boundary suite. Configure these repository secrets for the relevant checks:
+
+- `DIDIT_API_KEY`
+- `MERCADO_PAGO_OAUTH_CLIENT_ID`
+- `TWILIO_ACCOUNT_SID`
+- `TWILIO_AUTH_TOKEN`
+- `TWILIO_VERIFY_SERVICE_SID`
+
 Native Maestro flows remain explicit because they need simulator/emulator capacity and
 app build selection per runner.
 
