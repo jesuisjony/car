@@ -161,6 +161,7 @@ export default function BusPassengerDetailsScreen(): JSX.Element {
               {passengerTypes.map((type) => (
                 <SelectionChip
                   key={type.id}
+                  testID={`bus-passenger-type-${type.id}`}
                   selected={activePassenger.passengerType === type.id}
                   onPress={() => updateActivePassenger({ passengerType: type.id })}
                 >
@@ -172,12 +173,14 @@ export default function BusPassengerDetailsScreen(): JSX.Element {
 
           <PassengerField
             label={tDynamic('auth.name')}
+            testID="bus-passenger-name-input"
             value={activePassenger.name}
             onChangeText={(name) => updateActivePassenger({ name })}
             placeholder="Cecilia Greirson"
           />
           <PassengerField
             label="Email"
+            testID="bus-passenger-email-input"
             value={activePassenger.email}
             onChangeText={(email) => updateActivePassenger({ email })}
             placeholder="cecilia@example.com"
@@ -186,6 +189,7 @@ export default function BusPassengerDetailsScreen(): JSX.Element {
           />
           <PassengerField
             label={tDynamic('auth.phone')}
+            testID="bus-passenger-phone-input"
             value={activePassenger.phone}
             onChangeText={(phone) => updateActivePassenger({ phone })}
             placeholder="+54 9 11 2345-6789"
@@ -193,6 +197,7 @@ export default function BusPassengerDetailsScreen(): JSX.Element {
           />
           <PassengerDateField
             label={tDynamic('request.dateOfBirth')}
+            testID="bus-passenger-date-of-birth-trigger"
             value={activePassenger.dateOfBirth}
             placeholder={tDynamic('request.dateOfBirthPlaceholder')}
             onPress={() => setIsDateOfBirthSheetOpen(true)}
@@ -208,6 +213,7 @@ export default function BusPassengerDetailsScreen(): JSX.Element {
               {genderOptions.map((option) => (
                 <SelectionChip
                   key={option.id}
+                  testID={`bus-passenger-gender-${option.id}`}
                   selected={activePassenger.gender === option.id}
                   onPress={() => updateActivePassenger({ gender: option.id })}
                 >
@@ -232,6 +238,7 @@ export default function BusPassengerDetailsScreen(): JSX.Element {
               {documentTypes.map((type) => (
                 <SelectionChip
                   key={type.id}
+                  testID={`bus-passenger-document-type-${type.id}`}
                   selected={activePassenger.document.type === type.id}
                   onPress={() =>
                     updateActivePassenger({
@@ -247,6 +254,7 @@ export default function BusPassengerDetailsScreen(): JSX.Element {
 
           <PassengerField
             label={tDynamic('request.documentNumber')}
+            testID="bus-passenger-document-number-input"
             value={activePassenger.document.number}
             onChangeText={(number) =>
               updateActivePassenger({
@@ -257,7 +265,12 @@ export default function BusPassengerDetailsScreen(): JSX.Element {
           />
         </View>
 
-        <PrimaryButton size="lg" disabled={!canContinue} onPress={continueFlow}>
+        <PrimaryButton
+          testID="bus-passenger-continue-button"
+          size="lg"
+          disabled={!canContinue}
+          onPress={continueFlow}
+        >
           {tDynamic('request.continueToPayment')}
         </PrimaryButton>
       </RequestScreen>
@@ -465,6 +478,7 @@ function isSupportedPassengerCountry(country: string): country is SupportedPhone
 
 function PassengerField({
   label,
+  testID,
   value,
   onChangeText,
   placeholder,
@@ -472,6 +486,7 @@ function PassengerField({
   autoCapitalize,
 }: {
   label: string;
+  testID?: string;
   value: string;
   onChangeText: (value: string) => void;
   placeholder: string;
@@ -482,6 +497,7 @@ function PassengerField({
     <View style={styles.fieldGroup}>
       <Text style={styles.fieldLabel}>{label}</Text>
       <TextInput
+        testID={testID}
         value={value}
         onChangeText={onChangeText}
         placeholder={placeholder}
@@ -497,11 +513,13 @@ function PassengerField({
 
 function PassengerDateField({
   label,
+  testID,
   value,
   placeholder,
   onPress,
 }: {
   label: string;
+  testID?: string;
   value: string;
   placeholder: string;
   onPress: () => void;
@@ -509,7 +527,7 @@ function PassengerDateField({
   return (
     <View style={styles.fieldGroup}>
       <Text style={styles.fieldLabel}>{label}</Text>
-      <Pressable onPress={onPress} style={styles.dateTrigger}>
+      <Pressable testID={testID} onPress={onPress} style={styles.dateTrigger}>
         <Text style={[styles.dateTriggerText, value ? null : styles.dateTriggerPlaceholder]}>
           {value || placeholder}
         </Text>

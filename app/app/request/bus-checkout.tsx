@@ -239,6 +239,7 @@ export default function BusCheckoutScreen(): JSX.Element {
 
             return (
               <Pressable
+                testID={`bus-checkout-payment-method-${method.id}`}
                 key={method.id}
                 onPress={() => setSelectedPaymentMethod(method.id)}
                 style={[styles.paymentRow, selected ? styles.paymentRowSelected : null]}
@@ -267,6 +268,7 @@ export default function BusCheckoutScreen(): JSX.Element {
       </View>
 
       <PrimaryButton
+        testID="bus-checkout-confirm-button"
         size="lg"
         loading={submitting}
         loadingLabel={tDynamic('common.loading')}

@@ -223,7 +223,7 @@ export function AppOverlayProvider({ children }: PropsWithChildren): JSX.Element
         <View style={[styles.overlay, floatingSheetOverlayStyle]}>
           <View style={styles.sheet}>
             <FloatingGlassBottomSheetBackground />
-            <View style={styles.sheetContent}>
+            <View testID="payment-result-sheet" style={styles.sheetContent}>
               <SheetHandle />
               <View style={styles.header}>
                 <Text style={styles.title}>
@@ -277,7 +277,7 @@ export function AppOverlayProvider({ children }: PropsWithChildren): JSX.Element
 
               <View style={styles.spacer} />
 
-              <PrimaryButton onPress={hidePaymentResult}>
+              <PrimaryButton testID="payment-result-primary-button" onPress={hidePaymentResult}>
                 {isSuccess ? 'Continuar' : 'Intentar de nuevo'}
               </PrimaryButton>
               {!isSuccess ? (

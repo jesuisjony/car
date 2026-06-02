@@ -699,16 +699,19 @@ type SelectionChipProps = PropsWithChildren<{
   iconName?: IconName;
   selected?: boolean;
   onPress?: () => void;
+  testID?: string;
 }>;
 
 export function SelectionChip({
   iconName,
   selected,
   onPress,
+  testID,
   children,
 }: SelectionChipProps): JSX.Element {
   return (
     <Pressable
+      testID={testID}
       onPress={onPress}
       style={({ pressed }) => [
         styles.selectionChip,

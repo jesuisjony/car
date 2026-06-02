@@ -423,6 +423,7 @@ export function CalendarSheet({
 
               return (
                 <Pressable
+                  testID={`calendar-year-${year}`}
                   key={year}
                   accessibilityRole="button"
                   onPress={() => handleSelectBirthYear(year)}
@@ -468,6 +469,7 @@ export function CalendarSheet({
 
             return (
               <Pressable
+                testID={`calendar-month-${month + 1}`}
                 key={monthName}
                 accessibilityRole="button"
                 onPress={() => handleSelectBirthMonth(month)}
@@ -584,6 +586,7 @@ export function CalendarSheet({
 
               return (
                 <Pressable
+                  testID={dateCell ? `calendar-day-${formatIsoDate(dateCell)}` : undefined}
                   key={dateCell ? dateCell.toISOString() : `empty-${rowIndex}-${columnIndex}`}
                   accessibilityState={disabled ? { disabled: true } : undefined}
                   style={[
