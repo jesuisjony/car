@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 
+import { apiUrl } from '../helpers/api';
 import { qaPersonas } from '../helpers/personas';
 import { signInThroughUi, signOutThroughUi } from '../helpers/auth';
 
@@ -7,8 +8,11 @@ test.describe('auth journeys', () => {
   test('signs in and signs out with a seeded demo persona', async ({ page }) => {
     await signInThroughUi(page, 'passenger');
     await expect(page.getByText(qaPersonas.passenger.displayName)).toBeVisible();
+    await expect(await page.request.get(apiUrl('/users/me'))).toBeOK();
 
     await signOutThroughUi(page);
+    const signedOutResponse = await page.request.get(apiUrl('/users/me'));
+    expect(signedOutResponse.status()).toBe(401);
   });
 
   test('rejects invalid demo credentials', async ({ page }) => {
