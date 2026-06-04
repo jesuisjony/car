@@ -9,6 +9,8 @@ import {
 } from './analytics';
 import { isWebRuntime, resolveNativeReachableUrl } from './api-url';
 import { authClient } from './auth-client';
+import { isStaticDemoMode } from './demoMode';
+import { StaticDemoApiError, staticDemoApiRequest } from './staticDemoApi';
 
 const DEFAULT_API_BASE_URL = 'http://localhost:3007';
 
@@ -54,6 +56,23 @@ function getAuthCookie(): string | null {
 
 export async function apiRequest<T>(path: string, init?: RequestInit): Promise<T> {
   const method = init?.method ?? 'GET';
+
+  if (isStaticDemoMode()) {
+    try {
+      return await staticDemoApiRequest<T>(path, init);
+    } catch (error) {
+      if (error instanceof StaticDemoApiError) {
+        throw new ApiRequestError({
+          message: error.message,
+          statusCode: error.statusCode,
+          code: error.statusCode === 401 ? 'UNAUTHORIZED' : 'STATIC_DEMO_ERROR',
+        });
+      }
+
+      throw error;
+    }
+  }
+
   const authCookie = getAuthCookie();
   const headers = new Headers(init?.headers);
 

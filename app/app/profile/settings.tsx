@@ -7,6 +7,8 @@ import { useLanguageStore, supportedLanguages, tDynamic } from '../../src/i18n';
 
 import { signOut } from '../../src/lib/auth';
 import { getAppVersionLabel, getOtaRevision } from '../../src/lib/app-version';
+import { isStaticDemoMode } from '../../src/lib/demoMode';
+import { resetStaticDemoSessionAndData } from '../../src/lib/staticDemoApi';
 
 export default function ProfileSettingsScreen(): JSX.Element {
   const router = useRouter();
@@ -62,6 +64,18 @@ export default function ProfileSettingsScreen(): JSX.Element {
       label: tDynamic('profile.wallet'),
       onPress: () => router.push('/payments/wallet'),
     },
+    ...(isStaticDemoMode()
+      ? [
+          {
+            key: 'reset-demo',
+            label: tDynamic('profile.resetDemoData'),
+            onPress: () => {
+              resetStaticDemoSessionAndData();
+              router.replace('/request');
+            },
+          },
+        ]
+      : []),
     { key: 'sign-out', label: tDynamic('profile.signOut'), onPress: () => void signOut() },
   ];
 

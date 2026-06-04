@@ -43,6 +43,7 @@ export default {
     luggagePreferences: 'Багаж водителя',
     paymentMethods: 'Методы оплаты',
     wallet: 'Кошелёк',
+    resetDemoData: 'Сбросить демоданные',
     signOut: 'Выйти',
     loadingProfile: 'Загрузка профиля...',
     tripPreferences: 'Предпочтения поездки',

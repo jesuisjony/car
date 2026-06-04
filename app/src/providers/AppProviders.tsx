@@ -3,6 +3,7 @@ import { useEffect, type PropsWithChildren } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { KeyboardDismissRoot } from '../components/KeyboardDismissRoot';
+import { DemoWebShell } from '../components/demo/DemoWebShell';
 import { AppAnalyticsProvider } from '../lib/analytics';
 import { queryClient } from '../lib/queryClient';
 import { initI18n, useI18nReady } from '../i18n';
@@ -28,7 +29,9 @@ export function AppProviders({ children }: PropsWithChildren): JSX.Element {
           <PostHogScreenTracker />
           <QueryClientProvider client={queryClient}>
             <KeyboardDismissRoot>
-              <AppOverlayProvider>{children}</AppOverlayProvider>
+              <AppOverlayProvider>
+                <DemoWebShell>{children}</DemoWebShell>
+              </AppOverlayProvider>
             </KeyboardDismissRoot>
           </QueryClientProvider>
         </AppAnalyticsProvider>

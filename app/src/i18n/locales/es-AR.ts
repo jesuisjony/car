@@ -43,6 +43,7 @@ export default {
     luggagePreferences: 'Equipaje del conductor',
     paymentMethods: 'Métodos de pago',
     wallet: 'Billetera',
+    resetDemoData: 'Reiniciar datos demo',
     signOut: 'Cerrar sesión',
     loadingProfile: 'Cargando perfil...',
     tripPreferences: 'Preferencias de viaje',
