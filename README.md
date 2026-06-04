@@ -168,6 +168,38 @@ The API keeps Railway as the primary provider today and adds Render as a ready b
 - Render is configured from `render.yaml` as a continuously deployable backup API service.
 - GitHub includes a manual `api-validation` workflow, and Render auto-deploy stays off until CI is intentionally enabled.
 
+### Static demo on GitHub Pages
+
+The Expo web app can also be built as a backend-free public demo for prospects. This mode is meant
+for product walkthroughs, not production access control: the demo credentials and fixture data are
+bundled into the static JavaScript and must never contain real secrets or real user data.
+
+Static demo behavior:
+
+- `EXPO_PUBLIC_DEMO_MODE=static` makes the app use a browser-only auth/session adapter and a static
+  `apiRequest()` transport backed by shared demo fixtures.
+- Demo mutations such as profile edits, bus bookings, sent messages, and created trips are stored in
+  the visitor's `localStorage`.
+- Profile -> Settings includes `Reset demo data`, which clears the visitor's local demo state and
+  signs them out.
+- Desktop web shows the real Expo app inside a phone-like simulator frame; mobile browsers use the
+  full viewport.
+
+Build locally:
+
+```bash
+bun --cwd app run build:demo
+```
+
+Deploy with GitHub Pages:
+
+1. Enable GitHub Pages for the repository and set the source to GitHub Actions.
+2. Run `.github/workflows/demo-pages.yml` manually, or merge to `main`.
+3. Share the resulting Pages URL with one of the demo credentials below.
+
+If the Pages site is served from a repository subpath and asset routing needs adjustment, keep that
+configuration in the Expo web build rather than creating a separate demo app.
+
 ### Railway primary path
 
 - Deployment file: `railway.json`
@@ -467,6 +499,7 @@ Keep `ADMIN_ENABLED=false` until the admin host, cookie scope, and first backoff
 ### Maps and app
 
 - `EXPO_PUBLIC_API_URL`
+- `EXPO_PUBLIC_DEMO_MODE` (`static` for the GitHub Pages demo, empty/omitted otherwise)
 - `EXPO_PUBLIC_OSM_STYLE_URL`
 - `EXPO_PUBLIC_KYC_USER_ID`
 
@@ -623,7 +656,8 @@ In development, the API seeds demo email/password accounts when database bootstr
 
 Source of truth:
 
-- `api/src/fixtures/demo-data.ts` defines the personas, credentials, and verification state in `demoAuthAccounts`.
+- `packages/shared/src/demo-data.ts` defines the personas, credentials, and verification state in `demoAuthAccounts`.
+- `api/src/fixtures/demo-data.ts` re-exports the shared fixture for backend compatibility.
 - `api/src/modules/auth/demo-seed.ts` provisions credential accounts and assigns admin roles.
 - `api/src/modules/trips/demo-seed.ts` seeds trip/review scenarios for the core passenger and driver personas.
 
