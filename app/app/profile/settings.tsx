@@ -6,6 +6,7 @@ import { AppHeader } from '../../src/components/AppHeader';
 import { useLanguageStore, supportedLanguages, tDynamic } from '../../src/i18n';
 
 import { signOut } from '../../src/lib/auth';
+import { getAppVersionLabel, getOtaRevision } from '../../src/lib/app-version';
 
 export default function ProfileSettingsScreen(): JSX.Element {
   const router = useRouter();
@@ -13,6 +14,12 @@ export default function ProfileSettingsScreen(): JSX.Element {
   // Using tDynamic to avoid deep instantiation error
   const currentCode = useLanguageStore((s) => s.code);
   const currentLang = supportedLanguages.find((l) => l.code === currentCode);
+  const appVersion = getAppVersionLabel();
+  const otaRevision = getOtaRevision();
+  const versionLabel =
+    otaRevision !== null
+      ? tDynamic('settings.versionWithOta', { version: appVersion, otaRevision })
+      : tDynamic('settings.version', { version: appVersion });
 
   const items = [
     {
@@ -91,6 +98,14 @@ export default function ProfileSettingsScreen(): JSX.Element {
           </Pressable>
         ))}
       </View>
+
+      <Text
+        testID="profile-settings-version"
+        className="text-center text-sm text-gray-500 dark:text-dark-tertiary"
+        style={{ fontFamily: 'PlusJakartaSans-Regular' }}
+      >
+        {versionLabel}
+      </Text>
     </ScrollView>
   );
 }

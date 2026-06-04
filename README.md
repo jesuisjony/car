@@ -143,6 +143,23 @@ For a real installed app on a simulator or physical device, use the native run c
 
 Important note for local simulator builds: Apple Sign-In capability can force code signing even on simulator. In this repository it is opt-in with `IOS_ENABLE_APPLE_SIGN_IN=true` (default `false` in `.env.example`) so local simulator runs can work without Apple certificates.
 
+### Expo OTA updates (EAS Update)
+
+JavaScript/asset updates ship through [EAS Update](https://docs.expo.dev/eas-update/introduction/) (`expo-updates`), not Microsoft CodePush. OTA is disabled in local dev until `EAS_PROJECT_ID` is set (from `eas init` in `app/`).
+
+1. Copy `EAS_PROJECT_ID` into `.env` (see `.env.example`).
+2. Run a native build on the matching channel (`production`, `preview`, or `development` — see `app/eas.json`).
+3. Publish JS updates:
+
+```bash
+bun run app:update:prod          # production channel, no revision bump
+bun run app:update:prod:bump     # bumps app/ota-revision.json and sets OTA_REVISION
+```
+
+`runtimeVersion` follows `appVersion` in `app/app.config.ts` — bump the store version when native code or config plugins change. Settings shows the store version and OTA revision (when baked into a published update).
+
+**First-time enablement:** existing installs need a new EAS native build after `EAS_PROJECT_ID` is configured; merging this PR alone does not turn on OTA on devices already in the field.
+
 ## Deployment Strategy
 
 The API keeps Railway as the primary provider today and adds Render as a ready backup deployment path.
