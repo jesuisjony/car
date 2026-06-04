@@ -168,7 +168,7 @@ The API keeps Railway as the primary provider today and adds Render as a ready b
 - Render is configured from `render.yaml` as a continuously deployable backup API service.
 - GitHub includes a manual `api-validation` workflow, and Render auto-deploy stays off until CI is intentionally enabled.
 
-### Static demo on GitHub Pages
+### Static demo on Cloudflare Pages
 
 The Expo web app can also be built as a backend-free public demo for prospects. This mode is meant
 for product walkthroughs, not production access control: the demo credentials and fixture data are
@@ -191,14 +191,22 @@ Build locally:
 bun --cwd app run build:demo
 ```
 
-Deploy with GitHub Pages:
+Deploy with Cloudflare Pages Git integration:
 
-1. Enable GitHub Pages for the repository and set the source to GitHub Actions.
-2. Run `.github/workflows/demo-pages.yml` manually, or merge to `main`.
-3. Share the resulting Pages URL with one of the demo credentials below.
+1. In Cloudflare, open Workers & Pages -> Create application -> Pages -> Connect to Git.
+2. Select the private GitHub repository `edyhvh/car`.
+3. Create the Pages project with production branch `main`.
+4. Leave the root directory as the repository root / blank.
+5. Set the build command to `bun --cwd app run build:demo`.
+6. Set the build output directory to `app/dist`.
+7. Set the build environment variable `BUN_VERSION=1.2.15`.
+8. Optionally set `EXPO_PUBLIC_DEMO_MODE=static` and `EXPO_PUBLIC_POSTHOG_DISABLED=true` in Cloudflare for clarity; `build:demo` already sets both.
+9. Share the Cloudflare Pages production or PR preview URL with one of the demo credentials below.
 
-If the Pages site is served from a repository subpath and asset routing needs adjustment, keep that
-configuration in the Expo web build rather than creating a separate demo app.
+Cloudflare Pages automatically creates preview deployments for pull requests, so the `feat/demo`
+branch can be validated from a hosted preview before merging. This path uses Cloudflare's Git
+integration, not Wrangler Direct Upload, and does not require a Cloudflare API token, GitHub Actions
+deployment secret, or public repository.
 
 ### Railway primary path
 
@@ -499,7 +507,7 @@ Keep `ADMIN_ENABLED=false` until the admin host, cookie scope, and first backoff
 ### Maps and app
 
 - `EXPO_PUBLIC_API_URL`
-- `EXPO_PUBLIC_DEMO_MODE` (`static` for the GitHub Pages demo, empty/omitted otherwise)
+- `EXPO_PUBLIC_DEMO_MODE` (`static` for the Cloudflare Pages demo, empty/omitted otherwise)
 - `EXPO_PUBLIC_OSM_STYLE_URL`
 - `EXPO_PUBLIC_KYC_USER_ID`
 
