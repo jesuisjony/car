@@ -226,6 +226,8 @@ export default {
   },
   settings: {
     title: 'Configurações',
+    version: 'Versão {{version}}',
+    versionWithOta: 'Versão {{version}} · OTA {{otaRevision}}',
   },
   dates: {
     may: 'Maio',

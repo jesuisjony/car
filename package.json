@@ -108,6 +108,13 @@
     "test:qa": "bun run lint && bun run typecheck && bun run test:unit && bun run test:api:integration:local && QA_RESET_DB=1 bun run test:e2e:web",
     "test:prod-like": "bun run test:api:integration && bun run test:app",
     "test:prod-like:stack": "bash ./scripts/run-prod-like-stack.sh",
+    "app:build:ios": "cd app && bun run build:ios",
+    "app:build:android": "cd app && bun run build:android",
+    "app:build:all": "cd app && bun run build:all",
+    "app:update:dev": "cd app && bun run update:dev",
+    "app:update:preview": "cd app && bun run update:preview",
+    "app:update:prod": "cd app && bun run update:prod",
+    "app:update:prod:bump": "cd app && bun run update:prod:bump",
     "format": "prettier --write .",
     "clean": "turbo run clean && rm -rf node_modules",
     "prepare": "husky install"
