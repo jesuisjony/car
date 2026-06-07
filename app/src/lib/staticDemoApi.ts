@@ -16,23 +16,60 @@ import {
   demoUpcomingTrips,
   demoVerifications,
   demoWallet,
+  defaultTripPreferences,
   resolveDemoAuthAccountByEmail,
   resolveDemoCityCoords,
   resolveDemoUserById,
+  type DemoAuthAccount,
   type DemoUser,
+  type LuggageCapacity,
+  type TripPreferences,
 } from '@car/shared';
 
 import { queryClient } from './queryClient';
-import { getStaticDemoSession, signOutStaticDemo } from './staticDemoAuth';
+import {
+  bootstrapDefaultStaticDemoSession,
+  getStaticDemoSession,
+  signOutStaticDemo,
+} from './staticDemoAuth';
+import { formatDate } from './i18n/format';
+import { formatTripClockTime, getTripArrivalDate, parseTripDurationMinutes } from './tripTime';
 
 const DEMO_STATE_STORAGE_KEY = 'car.demo.state.v1';
 
 type DemoState = {
   profileOverrides: Record<string, Partial<DemoUser> & { preferredLanguage?: string }>;
   driverPreferences: Record<string, unknown>;
-  createdTrips: unknown[];
+  createdTrips: DemoCreatedTrip[];
   busBookings: unknown[];
   sentMessages: Record<string, unknown[]>;
+};
+
+type DemoCreatedTrip = {
+  id: string;
+  driverId: string;
+  driverName: string;
+  driverInitials: string;
+  driverRating: number;
+  vehicle: DemoUser['vehicle'];
+  originCity: string;
+  destinationCity: string;
+  departureAt: string;
+  availableSeats: number;
+  seatPriceArsCents: number;
+  luggageCapacity: LuggageCapacity;
+  tripPreferences: TripPreferences;
+};
+
+type DemoDriverTrip = (typeof demoDriverUpcoming)[number] & {
+  pendingRequests?: {
+    id: string;
+    userId: string;
+    passengerName: string;
+    passengerInitials: string;
+    seatsReserved: number;
+    requestedAt: string;
+  }[];
 };
 
 const emptyRatingSummary = {
@@ -43,6 +80,12 @@ const emptyRatingSummary = {
   },
   byRole: [],
 };
+
+const defaultDemoLuggageCapacity = {
+  small: 0,
+  medium: 1,
+  large: 0,
+} satisfies LuggageCapacity;
 
 function createInitialState(): DemoState {
   return {
@@ -62,6 +105,73 @@ function getStorage(): Storage | null {
   return window.localStorage;
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function readString(value: unknown, fallback: string): string {
+  return typeof value === 'string' && value.trim().length > 0 ? value : fallback;
+}
+
+function readNumber(value: unknown, fallback: number): number {
+  return typeof value === 'number' && Number.isFinite(value) ? value : fallback;
+}
+
+function readLuggageCapacity(value: unknown): LuggageCapacity {
+  if (!isRecord(value)) {
+    return defaultDemoLuggageCapacity;
+  }
+
+  return {
+    small: Math.max(0, Math.trunc(readNumber(value.small, defaultDemoLuggageCapacity.small))),
+    medium: Math.max(0, Math.trunc(readNumber(value.medium, defaultDemoLuggageCapacity.medium))),
+    large: Math.max(0, Math.trunc(readNumber(value.large, defaultDemoLuggageCapacity.large))),
+  };
+}
+
+function readTripPreferences(value: unknown): TripPreferences {
+  if (!isRecord(value)) {
+    return defaultTripPreferences;
+  }
+
+  return {
+    smoking: typeof value.smoking === 'boolean' ? value.smoking : defaultTripPreferences.smoking,
+    children:
+      typeof value.children === 'boolean' ? value.children : defaultTripPreferences.children,
+    pets: typeof value.pets === 'boolean' ? value.pets : defaultTripPreferences.pets,
+  };
+}
+
+function readDemoCreatedTrips(value: unknown): DemoCreatedTrip[] {
+  if (!Array.isArray(value)) {
+    return [];
+  }
+
+  return value.flatMap((item, index): DemoCreatedTrip[] => {
+    if (!isRecord(item)) {
+      return [];
+    }
+
+    return [
+      {
+        id: readString(item.id, `demo-created-trip-${index + 1}`),
+        driverId: readString(item.driverId, 'user-manuel'),
+        driverName: readString(item.driverName, 'Manuel Belgrano'),
+        driverInitials: readString(item.driverInitials, 'MB'),
+        driverRating: readNumber(item.driverRating, 4.8),
+        vehicle: isRecord(item.vehicle) ? (item.vehicle as DemoUser['vehicle']) : undefined,
+        originCity: readString(item.originCity, 'Buenos Aires'),
+        destinationCity: readString(item.destinationCity, 'Pinamar'),
+        departureAt: readString(item.departureAt, new Date().toISOString()),
+        availableSeats: Math.max(1, Math.trunc(readNumber(item.availableSeats, 2))),
+        seatPriceArsCents: Math.max(1, Math.trunc(readNumber(item.seatPriceArsCents, 4500000))),
+        luggageCapacity: readLuggageCapacity(item.luggageCapacity),
+        tripPreferences: readTripPreferences(item.tripPreferences),
+      },
+    ];
+  });
+}
+
 function readState(): DemoState {
   const rawValue = getStorage()?.getItem(DEMO_STATE_STORAGE_KEY);
 
@@ -70,7 +180,13 @@ function readState(): DemoState {
   }
 
   try {
-    return { ...createInitialState(), ...(JSON.parse(rawValue) as Partial<DemoState>) };
+    const parsed = JSON.parse(rawValue) as Partial<DemoState>;
+
+    return {
+      ...createInitialState(),
+      ...parsed,
+      createdTrips: readDemoCreatedTrips(parsed.createdTrips),
+    };
   } catch {
     return createInitialState();
   }
@@ -91,7 +207,7 @@ export function resetStaticDemoSessionAndData(): void {
 }
 
 function requireDemoUser(): { id: string; email: string } {
-  const session = getStaticDemoSession();
+  const session = getStaticDemoSession() ?? bootstrapDefaultStaticDemoSession();
 
   if (!session) {
     throw new StaticDemoApiError(401, 'Unauthorized');
@@ -101,6 +217,21 @@ function requireDemoUser(): { id: string; email: string } {
     id: session.user.id,
     email: session.user.email,
   };
+}
+
+function getCurrentDemoUser(): DemoUser {
+  const sessionUser = requireDemoUser();
+  const user = resolveDemoUserById(sessionUser.id);
+
+  if (!user) {
+    throw new StaticDemoApiError(404, 'Demo user not found');
+  }
+
+  return user;
+}
+
+function getCurrentDemoAccount(): DemoAuthAccount | null {
+  return resolveDemoAuthAccountByEmail(requireDemoUser().email);
 }
 
 export class StaticDemoApiError extends Error {
@@ -118,7 +249,11 @@ function parseJsonBody(init?: RequestInit): unknown {
     return {};
   }
 
-  return JSON.parse(init.body) as unknown;
+  try {
+    return JSON.parse(init.body) as unknown;
+  } catch {
+    throw new StaticDemoApiError(400, 'Invalid JSON body');
+  }
 }
 
 function getQuery(path: string): URLSearchParams {
@@ -141,13 +276,8 @@ function matchesCity(value: string, query: string | null): boolean {
 function getCurrentDemoProfile() {
   const sessionUser = requireDemoUser();
   const state = readState();
-  const user = resolveDemoUserById(sessionUser.id);
-
-  if (!user) {
-    throw new StaticDemoApiError(404, 'Demo user not found');
-  }
-
-  const account = resolveDemoAuthAccountByEmail(sessionUser.email);
+  const user = getCurrentDemoUser();
+  const account = getCurrentDemoAccount();
   const override = state.profileOverrides[user.id] ?? {};
   const driverPreferences =
     state.driverPreferences[user.id] ??
@@ -216,7 +346,15 @@ function getDriverDashboard() {
     account?.verificationStatus === 'dni_verified' ||
     account?.verificationLevel === 'identity_verified' ||
     account?.verificationLevel === 'driver_license_verified';
-  const canCreateTrips = Boolean(hasDriverProfile && identityComplete);
+  const driverLicenseComplete =
+    account?.verificationLevel === 'driver_license_verified' &&
+    account.declaredHasArgentineLicense &&
+    account.driverLicenseIssuerCountry === 'AR';
+  const backgroundCheckComplete = account?.driverBackgroundCheckStatus === 'approved';
+  const canCreateTrips = Boolean(
+    hasDriverProfile && identityComplete && driverLicenseComplete && backgroundCheckComplete,
+  );
+  const wallet = getDemoWalletForUser(sessionUser.id);
 
   return {
     profile: {
@@ -227,18 +365,28 @@ function getDriverDashboard() {
         : hasDriverProfile
           ? 'start_identity_verification'
           : 'create_driver_profile',
-      missingRequirements: identityComplete ? [] : ['identity'],
-      statusLabel: canCreateTrips ? 'Perfil conductor habilitado' : 'Verificá tu identidad',
+      missingRequirements: canCreateTrips
+        ? []
+        : identityComplete
+          ? ['driver_license']
+          : ['identity'],
+      statusLabel: canCreateTrips
+        ? 'Perfil conductor habilitado'
+        : identityComplete
+          ? 'Completá tu licencia'
+          : 'Verificá tu identidad',
       statusDescription: canCreateTrips
         ? 'Ya podés publicar viajes en el demo.'
-        : 'Validá tu identidad para publicar y pedir viajes con más confianza.',
+        : identityComplete
+          ? 'Necesitás una licencia argentina aprobada para publicar viajes.'
+          : 'Validá tu identidad para publicar y pedir viajes con más confianza.',
     },
     balance: canCreateTrips
       ? {
           isLocked: false,
-          displayValue: 'ARS 272.000',
+          displayValue: wallet.displayValue,
           currency: 'ARS',
-          amount: 272000,
+          amount: wallet.amount,
           subtitle: 'Disponible para retirar',
         }
       : {
@@ -248,20 +396,339 @@ function getDriverDashboard() {
           amount: null,
           subtitle: 'Completá la verificación para habilitar balance.',
         },
-    stats: canCreateTrips ? demoDriverStats : null,
+    stats: canCreateTrips ? getDemoDriverStatsForUser(sessionUser.id) : null,
     trips: {
-      upcoming: canCreateTrips ? demoDriverUpcoming : [],
-      completed: canCreateTrips ? demoDriverCompleted : [],
+      upcoming: canCreateTrips ? getDemoDriverUpcomingTrips() : [],
+      completed: canCreateTrips ? getDemoDriverCompletedTrips() : [],
     },
     externalReputationImport: {
       enabled: true,
+      providerLabel: 'Carpoolear',
       providers: [],
     },
   };
 }
 
+function getDemoWalletForUser(userId: string): { amount: number; displayValue: string } {
+  const variants: Record<string, { amount: number; displayValue: string }> = {
+    'user-manuel': { amount: 272000, displayValue: 'ARS 272.000' },
+    'user-valentina': { amount: 418500, displayValue: 'ARS 418.500' },
+    'user-tomas': { amount: 96500, displayValue: 'ARS 96.500' },
+    'user-julian': { amount: 351200, displayValue: 'ARS 351.200' },
+    'user-cecilia': { amount: 84200, displayValue: 'ARS 84.200' },
+    'user-superadmin': { amount: 0, displayValue: 'ARS 0' },
+    'user-moderator': { amount: 0, displayValue: 'ARS 0' },
+  };
+
+  return variants[userId] ?? { amount: 0, displayValue: 'ARS 0' };
+}
+
+function getDemoDriverStatsForUser(userId: string): typeof demoDriverStats {
+  const variants: Record<string, typeof demoDriverStats> = {
+    'user-manuel': demoDriverStats,
+    'user-valentina': {
+      weeklyEarnings: 418500,
+      weeklyChangePercent: 31,
+      weeklyTrips: 8,
+      co2SavedKg: 52.4,
+    },
+    'user-tomas': {
+      weeklyEarnings: 96500,
+      weeklyChangePercent: 12,
+      weeklyTrips: 5,
+      co2SavedKg: 18.9,
+    },
+    'user-julian': {
+      weeklyEarnings: 351200,
+      weeklyChangePercent: 19,
+      weeklyTrips: 7,
+      co2SavedKg: 44.1,
+    },
+    'user-cecilia': {
+      weeklyEarnings: 84200,
+      weeklyChangePercent: 7,
+      weeklyTrips: 3,
+      co2SavedKg: 16.2,
+    },
+  };
+
+  return variants[userId] ?? demoDriverStats;
+}
+
+function withPendingCeciliaRequest(trip: DemoDriverTrip): DemoDriverTrip {
+  if (trip.id !== 'trip-101') {
+    return trip;
+  }
+
+  return {
+    ...trip,
+    pendingRequests: [
+      {
+        id: 'request-trip-101-cecilia',
+        userId: 'user-cecilia',
+        passengerName: 'Cecilia Greirson',
+        passengerInitials: 'CG',
+        seatsReserved: 1,
+        requestedAt: new Date().toISOString(),
+      },
+    ],
+  };
+}
+
+function createDriverTrip(
+  trip: DemoDriverTrip | undefined,
+  overrides: Partial<DemoDriverTrip>,
+): DemoDriverTrip {
+  const baseTrip = trip ?? demoDriverUpcoming[0];
+
+  if (!baseTrip) {
+    throw new StaticDemoApiError(500, 'Static demo driver trip seed is missing');
+  }
+
+  return { ...baseTrip, ...overrides } as DemoDriverTrip;
+}
+
+function getSeedDriverTripsForUser(userId: string): DemoDriverTrip[] {
+  if (userId === 'user-valentina') {
+    return [
+      createDriverTrip(demoDriverUpcoming[0], {
+        id: 'trip-costa-101',
+        origin: 'Caballito',
+        destination: 'Mar del Plata',
+        departureTime: '07:15',
+        arrivalTime: '12:35',
+        duration: '5h 20m',
+        price: 52000,
+        availableSeats: 2,
+        bookedSeats: 2,
+        pendingRequestCount: 0,
+        totalAmount: 104000,
+        conditions: ['Baul amplio', 'Parada en Dolores'],
+      }),
+      createDriverTrip(demoDriverUpcoming[1], {
+        id: 'trip-costa-102',
+        origin: 'Retiro',
+        destination: 'Pinamar',
+        departureTime: '17:45',
+        arrivalTime: '22:30',
+        price: 48000,
+        availableSeats: 1,
+        bookedSeats: 3,
+        totalAmount: 144000,
+      }),
+    ];
+  }
+
+  if (userId === 'user-tomas') {
+    return [
+      createDriverTrip(demoDriverUpcoming[0], {
+        id: 'trip-metro-101',
+        origin: 'Villa Crespo',
+        destination: 'La Plata',
+        departureTime: '08:40',
+        arrivalTime: '09:50',
+        duration: '1h 10m',
+        price: 14500,
+        availableSeats: 3,
+        bookedSeats: 1,
+        pendingRequestCount: 0,
+        totalAmount: 14500,
+        conditions: ['Equipaje grande', 'No fumar'],
+      }),
+      createDriverTrip(demoDriverUpcoming[2], {
+        id: 'trip-metro-102',
+        origin: 'Palermo',
+        destination: 'Pilar',
+        departureTime: '18:20',
+        arrivalTime: '19:25',
+        duration: '1h 5m',
+        price: 19000,
+        availableSeats: 2,
+        totalAmount: 38000,
+      }),
+    ];
+  }
+
+  if (userId === 'user-julian') {
+    return [
+      createDriverTrip(demoDriverUpcoming[2], {
+        id: 'trip-litoral-101',
+        origin: 'Nuñez',
+        destination: 'Rosario',
+        departureTime: '06:10',
+        arrivalTime: '10:00',
+        duration: '3h 50m',
+        price: 52000,
+        availableSeats: 2,
+        bookedSeats: 2,
+        pendingRequestCount: 0,
+        totalAmount: 104000,
+        conditions: ['Parada corta en San Pedro'],
+      }),
+      createDriverTrip(demoDriverUpcoming[1], {
+        id: 'trip-litoral-102',
+        origin: 'Retiro',
+        destination: 'Santa Fe',
+        departureTime: '14:30',
+        arrivalTime: '19:50',
+        duration: '5h 20m',
+        price: 69000,
+        availableSeats: 1,
+        totalAmount: 207000,
+      }),
+    ];
+  }
+
+  if (userId === 'user-cecilia') {
+    return [
+      createDriverTrip(demoDriverUpcoming[0], {
+        id: 'trip-cecilia-101',
+        origin: 'Pilar',
+        destination: 'Buenos Aires',
+        departureTime: '18:15',
+        arrivalTime: '19:20',
+        duration: '1h 5m',
+        price: 18000,
+        availableSeats: 2,
+        bookedSeats: 1,
+        pendingRequestCount: 0,
+        totalAmount: 18000,
+        conditions: ['Aire acondicionado'],
+      }),
+    ];
+  }
+
+  return demoDriverUpcoming.map(withPendingCeciliaRequest);
+}
+
+function getDemoDriverUpcomingTrips(): DemoDriverTrip[] {
+  const user = getCurrentDemoUser();
+  const state = readState();
+  const createdTrips = state.createdTrips
+    .filter((trip) => trip.driverId === user.id)
+    .map((trip) => {
+      const duration = getDemoTripDurationFallback(trip.destinationCity);
+
+      return createDriverTrip(demoDriverUpcoming[0], {
+        id: trip.id,
+        origin: trip.originCity,
+        destination: trip.destinationCity,
+        date: formatDemoTripDateLabel(trip.departureAt),
+        departureTime: formatTripClockTime(trip.departureAt),
+        arrivalTime: getDemoTripArrivalTime(trip.departureAt, duration),
+        duration,
+        price: Math.round(trip.seatPriceArsCents / 100),
+        availableSeats: trip.availableSeats,
+        bookedSeats: 0,
+        pendingRequestCount: 0,
+        totalAmount: 0,
+        conditions: ['Publicado en esta demo'],
+      });
+    });
+
+  return [...createdTrips, ...getSeedDriverTripsForUser(user.id)];
+}
+
+function getDemoDriverCompletedTrips() {
+  const user = getCurrentDemoUser();
+
+  if (user.id === 'user-valentina') {
+    return demoDriverCompleted.map((trip, index) => ({
+      ...trip,
+      id: `completed-costa-${index + 1}`,
+      origin: index === 1 ? 'Retiro' : 'Palermo',
+      destination: index === 1 ? 'Mar del Plata' : 'Pinamar',
+      price: index === 1 ? 52000 : trip.price,
+    }));
+  }
+
+  if (user.id === 'user-tomas') {
+    return demoDriverCompleted.slice(0, 2).map((trip, index) => ({
+      ...trip,
+      id: `completed-metro-${index + 1}`,
+      origin: index === 0 ? 'Villa Crespo' : 'Belgrano',
+      destination: index === 0 ? 'La Plata' : 'Pilar',
+      duration: index === 0 ? '1h 10m' : '1h 5m',
+      price: index === 0 ? 15000 : 18500,
+    }));
+  }
+
+  if (user.id === 'user-julian') {
+    return demoDriverCompleted.map((trip, index) => ({
+      ...trip,
+      id: `completed-litoral-${index + 1}`,
+      origin: index === 0 ? 'Nuñez' : 'Retiro',
+      destination: index === 0 ? 'Rosario' : 'Santa Fe',
+      duration: index === 0 ? '3h 50m' : '5h 20m',
+      price: index === 0 ? 52000 : 69000,
+    }));
+  }
+
+  if (user.id === 'user-cecilia') {
+    return demoDriverCompleted.slice(0, 1).map((trip) => ({
+      ...trip,
+      id: 'completed-cecilia-1',
+      origin: 'Pilar',
+      destination: 'Buenos Aires',
+      price: 18000,
+    }));
+  }
+
+  return demoDriverCompleted;
+}
+
+function getDemoTripDurationFallback(destinationCity: string): string {
+  const normalizedDestination = normalize(destinationCity);
+
+  if (normalizedDestination.includes('la plata')) {
+    return '1h 10m';
+  }
+
+  if (normalizedDestination.includes('pinamar')) {
+    return '4h 45m';
+  }
+
+  if (normalizedDestination.includes('mar de ajo')) {
+    return '4h 30m';
+  }
+
+  if (normalizedDestination.includes('santa fe')) {
+    return '5h 20m';
+  }
+
+  return '1h 10m';
+}
+
+function readDepartureAt(value: unknown): string {
+  if (typeof value !== 'string' || value.trim().length === 0) {
+    return new Date().toISOString();
+  }
+
+  const departure = new Date(value);
+  return Number.isNaN(departure.getTime()) ? new Date().toISOString() : value;
+}
+
+function getDemoTripArrivalTime(departureAt: string, duration: string): string {
+  const durationMinutes = parseTripDurationMinutes(duration);
+  const arrivalDate = durationMinutes ? getTripArrivalDate(departureAt, durationMinutes) : null;
+
+  return arrivalDate ? formatTripClockTime(arrivalDate) : '--:--';
+}
+
+function formatDemoTripDateLabel(departureAt: string): string {
+  const departure = new Date(departureAt);
+
+  if (Number.isNaN(departure.getTime())) {
+    return formatDate(new Date(), { day: '2-digit', month: 'short' });
+  }
+
+  return formatDate(departure, { day: '2-digit', month: 'short' });
+}
+
 function getTripItems() {
-  return demoTrips.map((trip) => ({
+  const currentUser = getCurrentDemoUser();
+  const state = readState();
+  const createdTripItems = state.createdTrips.map((trip) => ({
     id: trip.id,
     originCity: trip.originCity,
     destinationCity: trip.destinationCity,
@@ -273,15 +740,169 @@ function getTripItems() {
     driverRating: trip.driverRating,
     vehicle: trip.vehicle,
     availableSeats: trip.availableSeats,
+    duration: getDemoTripDurationFallback(trip.destinationCity),
     luggageCapacity: trip.luggageCapacity,
     tripPreferences: trip.tripPreferences,
-    originCoords: trip.originCoords,
-    destinationCoords: trip.destinationCoords,
-    routeCoordinates: trip.routeCoordinates,
+    originCoords: resolveDemoCityCoords(trip.originCity),
+    destinationCoords: resolveDemoCityCoords(trip.destinationCity),
+    routeCoordinates: undefined,
   }));
+
+  return [...createdTripItems, ...demoTrips]
+    .filter((trip) => trip.driverId !== currentUser.id)
+    .map((trip) => ({
+      id: trip.id,
+      originCity: trip.originCity,
+      destinationCity: trip.destinationCity,
+      departureAt: trip.departureAt,
+      seatPriceArsCents: trip.seatPriceArsCents,
+      driverId: trip.driverId,
+      driverName: trip.driverName,
+      driverInitials: trip.driverInitials,
+      driverRating: trip.driverRating,
+      vehicle: trip.vehicle,
+      availableSeats: trip.availableSeats,
+      duration: trip.duration ?? getDemoTripDurationFallback(trip.destinationCity),
+      luggageCapacity: trip.luggageCapacity,
+      tripPreferences: trip.tripPreferences,
+      originCoords: trip.originCoords,
+      destinationCoords: trip.destinationCoords,
+      routeCoordinates: trip.routeCoordinates,
+    }));
+}
+
+function getPassengerUpcomingTrips() {
+  const user = getCurrentDemoUser();
+  const idsByUser: Record<string, string[]> = {
+    'user-cecilia': ['trip-201', 'trip-202', 'trip-204'],
+    'user-marcos': ['trip-203'],
+    'user-manuel': ['trip-205'],
+    'user-lucia': ['trip-201'],
+    'user-valentina': ['trip-203'],
+    'user-tomas': ['trip-204'],
+    'user-julian': ['trip-202'],
+  };
+  const ids = idsByUser[user.id] ?? [];
+
+  return demoUpcomingTrips.filter((trip) => ids.includes(trip.id));
+}
+
+function getPassengerHistoryTrips() {
+  const user = getCurrentDemoUser();
+  const idsByUser: Record<string, string[]> = {
+    'user-cecilia': ['trip-306', 'trip-307', 'trip-301', 'trip-303'],
+    'user-marcos': ['trip-302'],
+    'user-manuel': ['trip-301', 'trip-305'],
+    'user-lucia': ['trip-302'],
+    'user-valentina': ['trip-304'],
+    'user-tomas': ['trip-303'],
+    'user-julian': ['trip-306', 'trip-307'],
+  };
+  const ids = idsByUser[user.id] ?? [];
+
+  return demoHistoryTrips.filter((trip) => ids.includes(trip.id));
+}
+
+function getPassengerActiveTrip() {
+  const user = getCurrentDemoUser();
+
+  if (user.id === 'user-cecilia') {
+    return demoActiveTrip;
+  }
+
+  if (user.id === 'user-marcos') {
+    return {
+      ...demoActiveTrip,
+      id: 'trip-active-marcos',
+      origin: 'Rosario',
+      destination: 'Santa Fe',
+      duration: '1h 55m',
+      price: 22000,
+      driverId: 'user-julian',
+      driverName: 'Julián Ríos',
+      driverInitials: 'JR',
+      driverRating: 4.7,
+    };
+  }
+
+  return null;
+}
+
+function getPersonaWallet() {
+  const user = getCurrentDemoUser();
+  const wallet = getDemoWalletForUser(user.id);
+
+  return {
+    ...demoWallet,
+    balance: wallet.amount,
+    transactions: demoWallet.transactions.map((transaction, index) => ({
+      ...transaction,
+      id: `${transaction.id}-${user.id}`,
+      amount: index === 0 ? Math.min(wallet.amount, transaction.amount) : transaction.amount,
+    })),
+  };
+}
+
+function getPersonaThreads() {
+  const user = getCurrentDemoUser();
+
+  if (user.id === 'user-marcos') {
+    return demoThreads.filter((thread) => thread.participantId === 'user-lucia');
+  }
+
+  if (user.id === 'user-manuel') {
+    return demoThreads.filter((thread) => thread.participantId === 'user-cecilia');
+  }
+
+  if (user.id === 'user-valentina') {
+    return demoThreads.filter((thread) => thread.participantId === 'user-manuel');
+  }
+
+  if (user.id === 'user-tomas') {
+    return demoThreads.filter((thread) => thread.participantId === 'user-cecilia');
+  }
+
+  if (user.id === 'user-julian') {
+    return demoThreads.filter((thread) => thread.participantId === 'user-marcos');
+  }
+
+  if (user.id === 'user-superadmin' || user.id === 'user-moderator') {
+    return [];
+  }
+
+  return demoThreads;
 }
 
 function getTripDetail(tripId: string) {
+  const activeTrip = getPassengerActiveTrip();
+  const bookedTrip = [
+    ...getPassengerUpcomingTrips(),
+    ...getPassengerHistoryTrips(),
+    ...(activeTrip ? [activeTrip] : []),
+    ...getDemoDriverUpcomingTrips(),
+    ...getDemoDriverCompletedTrips(),
+  ].find((item) => item.id === tripId);
+
+  if (bookedTrip) {
+    return {
+      ...bookedTrip,
+      seats:
+        'seats' in bookedTrip && typeof bookedTrip.seats === 'number'
+          ? bookedTrip.seats
+          : bookedTrip.availableSeats,
+      availableSeats:
+        'availableSeats' in bookedTrip && typeof bookedTrip.availableSeats === 'number'
+          ? bookedTrip.availableSeats
+          : 0,
+      driverTripCount: 24,
+      driverLocation: bookedTrip.origin,
+      baggage:
+        bookedTrip.conditions.find((condition) => normalize(condition).includes('equipaje')) ??
+        'Equipaje confirmado',
+      meetingPoint: 'Av. Santa Fe 3253, puerta del café',
+    };
+  }
+
   const detail = demoTripDetails.get(tripId);
 
   if (detail) {
@@ -432,15 +1053,17 @@ export async function staticDemoApiRequest<T>(path: string, init?: RequestInit):
   }
 
   if (method === 'GET' && pathname === '/trips/upcoming') {
-    return { items: demoUpcomingTrips, total: demoUpcomingTrips.length } as T;
+    const items = getPassengerUpcomingTrips();
+    return { items, total: items.length } as T;
   }
 
   if (method === 'GET' && pathname === '/trips/history') {
-    return { items: demoHistoryTrips, total: demoHistoryTrips.length } as T;
+    const items = getPassengerHistoryTrips();
+    return { items, total: items.length } as T;
   }
 
   if (method === 'GET' && pathname === '/trips/active') {
-    return { trip: demoActiveTrip } as T;
+    return { trip: getPassengerActiveTrip() } as T;
   }
 
   if (method === 'GET' && pathname.startsWith('/trips/')) {
@@ -449,15 +1072,22 @@ export async function staticDemoApiRequest<T>(path: string, init?: RequestInit):
   }
 
   if (method === 'POST' && (pathname === '/trips/offers' || pathname === '/trips')) {
+    const user = getCurrentDemoUser();
     const state = readState();
-    const createdTrip = {
+    const createdTrip: DemoCreatedTrip = {
       id: `demo-created-trip-${state.createdTrips.length + 1}`,
-      ...(body as Record<string, unknown>),
+      driverId: user.id,
+      driverName: user.name,
+      driverInitials: user.initials,
+      driverRating: user.rating,
+      vehicle: user.vehicle,
       originCity: (body as { originCity?: string }).originCity ?? 'Buenos Aires',
       destinationCity: (body as { destinationCity?: string }).destinationCity ?? 'Pinamar',
-      departureAt: new Date().toISOString(),
+      departureAt: readDepartureAt((body as { departureAt?: unknown }).departureAt),
       availableSeats: (body as { availableSeats?: number }).availableSeats ?? 3,
       seatPriceArsCents: (body as { seatPriceArsCents?: number }).seatPriceArsCents ?? 4500000,
+      luggageCapacity: readLuggageCapacity((body as { luggageCapacity?: unknown }).luggageCapacity),
+      tripPreferences: readTripPreferences((body as { tripPreferences?: unknown }).tripPreferences),
     };
     state.createdTrips.push(createdTrip);
     writeState(state);
@@ -491,15 +1121,18 @@ export async function staticDemoApiRequest<T>(path: string, init?: RequestInit):
   }
 
   if (method === 'GET' && pathname === '/driver/stats') {
-    return { stats: demoDriverStats } as T;
+    const user = getCurrentDemoUser();
+    return { stats: getDemoDriverStatsForUser(user.id) } as T;
   }
 
   if (method === 'GET' && pathname === '/driver/upcoming') {
-    return { items: demoDriverUpcoming, total: demoDriverUpcoming.length } as T;
+    const items = getDemoDriverUpcomingTrips();
+    return { items, total: items.length } as T;
   }
 
   if (method === 'GET' && pathname === '/driver/completed') {
-    return { items: demoDriverCompleted, total: demoDriverCompleted.length } as T;
+    const items = getDemoDriverCompletedTrips();
+    return { items, total: items.length } as T;
   }
 
   if (method === 'POST' && pathname === '/driver/external-reputation/import') {
@@ -573,7 +1206,7 @@ export async function staticDemoApiRequest<T>(path: string, init?: RequestInit):
   }
 
   if (method === 'GET' && pathname === '/payments/wallet') {
-    return { wallet: demoWallet } as T;
+    return { wallet: getPersonaWallet() } as T;
   }
 
   if (method === 'GET' && pathname === '/payments/methods') {
@@ -581,7 +1214,8 @@ export async function staticDemoApiRequest<T>(path: string, init?: RequestInit):
   }
 
   if (method === 'GET' && pathname === '/chat/threads') {
-    return { items: demoThreads, total: demoThreads.length } as T;
+    const items = getPersonaThreads();
+    return { items, total: items.length } as T;
   }
 
   if (pathname.startsWith('/chat/threads/')) {
