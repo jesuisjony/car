@@ -13,11 +13,12 @@ import { formatTripRouteCities, useTrip } from '../../src/lib/trips';
 export default function TripDetailScreen(): JSX.Element {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { tripId } = useLocalSearchParams<{ tripId: string }>();
-  const { data, isLoading } = useTrip(tripId ?? '');
+  const { tripId } = useLocalSearchParams<{ tripId: string | string[] }>();
+  const resolvedTripId = Array.isArray(tripId) ? tripId[0] : tripId;
+  const { data, isLoading } = useTrip(resolvedTripId ?? '');
   const trip = data?.trip;
 
-  if (isLoading || !trip) {
+  if (isLoading) {
     return (
       <View
         className="flex-1 items-center justify-center bg-cream-50 dark:bg-dark-bg"
@@ -29,6 +30,23 @@ export default function TripDetailScreen(): JSX.Element {
         >
           {tDynamic('common.loading')}
         </Text>
+      </View>
+    );
+  }
+
+  if (!trip) {
+    return (
+      <View
+        className="flex-1 items-center justify-center bg-cream-50 px-6 dark:bg-dark-bg"
+        style={{ gap: 16, paddingTop: insets.top + 24 }}
+      >
+        <Text
+          className="text-center text-base font-bold text-gray-500 dark:text-dark-tertiary"
+          style={{ fontFamily: 'PlusJakartaSans-Bold', lineHeight: 22 }}
+        >
+          {tDynamic('common.errorGeneric')}
+        </Text>
+        <SecondaryButton label={tDynamic('common.back')} size="md" onPress={() => router.back()} />
       </View>
     );
   }
@@ -161,7 +179,12 @@ export default function TripDetailScreen(): JSX.Element {
           label={trip.driverName ? tDynamic('payments.receipt') : tDynamic('common.cancel')}
           size="lg"
           className="w-[120px]"
-          onPress={() => router.push('/trips/receipts')}
+          onPress={() =>
+            router.push({
+              pathname: '/trips/receipts',
+              params: { tripId: resolvedTripId },
+            })
+          }
         />
         <PrimaryButton
           label={trip.driverName ? tDynamic('messages.chatWith') : tDynamic('trips.startTrip')}

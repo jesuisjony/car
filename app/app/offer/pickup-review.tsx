@@ -16,8 +16,11 @@ import {
 } from '../../src/components/offer/PaperOfferFlow';
 import { useAuthSession } from '../../src/lib/auth';
 import { useDriverDashboard } from '../../src/lib/driver';
+import {
+  buildOfferTripPublishInput,
+  publishOfferTripFromState,
+} from '../../src/lib/offerTripPublish';
 import { formatLocalizedCurrencyAmount } from '../../src/lib/priceFormat';
-import { createTrip } from '../../src/lib/trips';
 import { useCurrentUser } from '../../src/lib/user';
 import { useOfferFormStore } from '../../src/store/offerForm';
 import { tDynamic } from '../../src/i18n';
@@ -37,59 +40,6 @@ function formatTripPreferencesSummary(preferences: TripPreferences): string {
   const allowedCount = Object.values(preferences).filter(Boolean).length;
 
   return tDynamic('tripPreferences.allowedCount', { count: allowedCount });
-}
-
-function parseShortDate(value: string): Date | null {
-  const [dayValue, monthValue, yearValue] = value.split('/');
-  const day = Number(dayValue);
-  const month = Number(monthValue);
-  const year = Number(yearValue);
-
-  if (!Number.isInteger(day) || !Number.isInteger(month) || !Number.isInteger(year)) {
-    return null;
-  }
-
-  const fullYear = year < 100 ? 2000 + year : year;
-  const date = new Date(fullYear, month - 1, day);
-
-  if (date.getFullYear() !== fullYear || date.getMonth() !== month - 1 || date.getDate() !== day) {
-    return null;
-  }
-
-  return date;
-}
-
-function buildDepartureAt(date: string, time: string): string | null {
-  const departure = parseShortDate(date);
-  const [hoursValue, minutesValue] = time.split(':');
-  const hours = Number(hoursValue);
-  const minutes = Number(minutesValue);
-
-  if (
-    !departure ||
-    !Number.isInteger(hours) ||
-    !Number.isInteger(minutes) ||
-    hours < 0 ||
-    hours > 23 ||
-    minutes < 0 ||
-    minutes > 59
-  ) {
-    return null;
-  }
-
-  departure.setHours(hours, minutes, 0, 0);
-
-  return departure.toISOString();
-}
-
-function priceToCents(value: string): number | null {
-  const amount = Number(value);
-
-  if (!Number.isFinite(amount) || amount <= 0) {
-    return null;
-  }
-
-  return Math.round(amount * 100);
 }
 
 export default function OfferPickupReviewScreen(): JSX.Element {
@@ -127,10 +77,11 @@ export default function OfferPickupReviewScreen(): JSX.Element {
       ];
 
       if (activeMissingRequirements.length === 0) {
-        const departureAt = buildDepartureAt(date, time);
-        const seatPriceArsCents = priceToCents(price);
+        const offerFormState = useOfferFormStore.getState();
 
-        if (!origin.trim() || !destination.trim() || !departureAt || !seatPriceArsCents) {
+        try {
+          buildOfferTripPublishInput(offerFormState);
+        } catch {
           Alert.alert(
             tDynamic('offer.publishErrorDataTitle'),
             tDynamic('offer.publishErrorDataBody'),
@@ -138,16 +89,7 @@ export default function OfferPickupReviewScreen(): JSX.Element {
           return;
         }
 
-        await createTrip({
-          originCity: origin.trim(),
-          destinationCity: destination.trim(),
-          departureAt,
-          availableSeats: seats,
-          luggageCapacity: baggage,
-          tripPreferences,
-          seatPriceArsCents,
-        });
-
+        await publishOfferTripFromState(offerFormState);
         router.replace('/offer/review-pending?result=trip-created');
         return;
       }
@@ -199,9 +141,6 @@ export default function OfferPickupReviewScreen(): JSX.Element {
               <Text style={styles.priceLabel}>{tDynamic('offer.perPassenger').toUpperCase()}</Text>
               <View style={styles.priceValueRow}>
                 <Text style={styles.priceValue}>{formatLocalizedCurrencyAmount('ARS', price)}</Text>
-                <View style={styles.freePill}>
-                  <Text style={styles.freePillText}>{tDynamic('common.free')}</Text>
-                </View>
               </View>
             </View>
           </View>
@@ -381,7 +320,6 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '900',
     lineHeight: 19,
-    textDecorationLine: 'line-through',
   },
   freePill: {
     borderRadius: 999,

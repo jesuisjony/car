@@ -108,7 +108,13 @@ export default function ImportReputationScreen(): JSX.Element {
       </View>
 
       <View style={styles.auditNote}>
-        <Icon name="badgeCheck" size={18} color={offerColors.primary} strokeWidth={2.5} />
+        <Icon
+          name="badgeCheck"
+          size={18}
+          color={offerColors.primary}
+          preserveColor
+          strokeWidth={2.5}
+        />
         <Text style={styles.auditText}>{t('offer.externalReputationKycNotice')}</Text>
       </View>
     </OfferScreen>

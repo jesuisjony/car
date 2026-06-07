@@ -1,5 +1,4 @@
 import { useRouter } from 'expo-router';
-import { useEffect } from 'react';
 import { Text, View } from 'react-native';
 
 import {
@@ -10,6 +9,7 @@ import {
 } from '../../src/components/offer/PaperOfferFlow';
 import { useOfferStep } from '../../src/hooks/useFlowStep';
 import { useCarBooleanFeatureFlag } from '../../src/lib/analytics';
+import { formatCurrentCurrencyAmount } from '../../src/lib/priceFormat';
 import { tDynamic } from '../../src/i18n';
 
 const paymentOptions = [
@@ -20,26 +20,68 @@ const paymentOptions = [
 export default function OfferPaymentMethodSheetScreen(): JSX.Element {
   const router = useRouter();
   const freeDriverTripPosting = useCarBooleanFeatureFlag('freeDriverTripPosting');
+  const serviceFeeLabel = formatCurrentCurrencyAmount('ARS', '1200');
   useOfferStep('payment-method-sheet');
-
-  useEffect(() => {
-    if (freeDriverTripPosting) {
-      router.replace('/offer/pickup-review');
-    }
-  }, [freeDriverTripPosting, router]);
 
   if (freeDriverTripPosting) {
     return (
       <OfferBottomSheet
-        title={tDynamic('offer.publishTrip')}
-        description={tDynamic('offer.noPaymentMethodNeeded')}
+        title={tDynamic('offer.freePublishing')}
+        description={tDynamic('offer.freePublishingDescription')}
         footer={
           <OfferButton onPress={() => router.replace('/offer/pickup-review')}>
             {tDynamic('common.continue')}
           </OfferButton>
         }
       >
-        <OfferCard style={{ gap: 8 }}>
+        <OfferCard style={{ gap: 10 }}>
+          <Text
+            style={{
+              color: offerColors.tertiary,
+              fontFamily: 'PlusJakartaSans-Black',
+              fontSize: 11,
+              fontWeight: '900',
+              letterSpacing: 0.8,
+              lineHeight: 15,
+            }}
+          >
+            {tDynamic('offer.serviceFee').toUpperCase()}
+          </Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+            <Text
+              style={{
+                color: offerColors.tertiary,
+                fontFamily: 'PlusJakartaSans-Black',
+                fontSize: 28,
+                fontWeight: '900',
+                lineHeight: 34,
+                textDecorationLine: 'line-through',
+                textDecorationStyle: 'solid',
+              }}
+            >
+              {serviceFeeLabel}
+            </Text>
+            <View
+              style={{
+                borderRadius: 999,
+                backgroundColor: offerColors.accent,
+                paddingHorizontal: 10,
+                paddingVertical: 5,
+              }}
+            >
+              <Text
+                style={{
+                  color: offerColors.primary,
+                  fontFamily: 'PlusJakartaSans-Black',
+                  fontSize: 12,
+                  fontWeight: '900',
+                  lineHeight: 15,
+                }}
+              >
+                {tDynamic('common.free')}
+              </Text>
+            </View>
+          </View>
           <Text
             style={{
               color: offerColors.secondary,

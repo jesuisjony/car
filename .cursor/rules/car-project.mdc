@@ -37,6 +37,7 @@ Turborepo + Bun workspaces.
 
 - First-time or after schema changes: `bun run dev:bootstrap`
 - API: `bun run dev:api` (runs pending migrations on startup when `bootstrapDatabase` is true)
+- Static demo site: `bun run dev:demo` (fixture data, no API); preview build with `bun run build:demo && bun run serve:demo`
 - Migrations: `bun run db:migrate`
 
 ## Before finishing

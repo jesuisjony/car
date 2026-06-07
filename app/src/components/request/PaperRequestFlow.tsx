@@ -35,10 +35,17 @@ import { AppHeader } from '../AppHeader';
 import { useAuthSession } from '../../lib/auth';
 import { useTranslation } from '../../i18n';
 import { triggerNavItemHaptic, useBottomSheetAppearHaptic } from '../../lib/haptics';
+import { isStaticDemoMode } from '../../lib/demoMode';
+import {
+  useDemoAwareAppThemeColors,
+  useResolvedAppTheme,
+  type DesignTokenSet,
+} from '../../lib/themeColors';
 import { resolveThemeMode, useThemeStore } from '../../store/theme';
 import { webAppContentFrameStyle } from '../layout/WebAppFrame';
 import { FloatingGlassBottomSheetBackground } from '../sheets/FloatingGlassBottomSheetBackground';
 import {
+  floatingBottomSheetGlassMetrics,
   floatingBottomSheetMetrics,
   floatingBottomSheetSurfaceStyle,
   getFloatingBottomSheetBottomGap,
@@ -47,6 +54,15 @@ import {
 import { paperRequestColors as requestColors } from '@car/ui';
 
 export { requestColors };
+
+export type RequestThemeColors = Pick<
+  DesignTokenSet,
+  keyof typeof requestColors | 'accentText' | 'actionText'
+>;
+
+export function useRequestThemeColors(): RequestThemeColors {
+  return useDemoAwareAppThemeColors();
+}
 
 function getFinitePositiveNumber(value: number, fallback: number): number {
   return Number.isFinite(value) && value >= 0 ? value : fallback;
@@ -65,13 +81,14 @@ export function RequestScreen({
   centered,
 }: ScreenProps): JSX.Element {
   const insets = useSafeAreaInsets();
+  const colors = useRequestThemeColors();
 
   if (footer) {
     return (
-      <View style={styles.screen}>
+      <View style={[styles.screen, { backgroundColor: colors.app }]}>
         {scroll ? (
           <ScrollView
-            style={{ flex: 1 }}
+            style={{ flex: 1, backgroundColor: colors.app }}
             contentContainerStyle={{
               paddingTop: insets.top + 24,
               paddingHorizontal: 24,
@@ -115,6 +132,7 @@ export function RequestScreen({
       <View
         style={[
           styles.screen,
+          { backgroundColor: colors.app },
           contentStyle,
           centered ? { alignItems: 'center', justifyContent: 'center' } : null,
         ]}
@@ -125,7 +143,10 @@ export function RequestScreen({
   }
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={contentStyle}>
+    <ScrollView
+      style={[styles.screen, { backgroundColor: colors.app }]}
+      contentContainerStyle={contentStyle}
+    >
       {children}
     </ScrollView>
   );
@@ -200,6 +221,9 @@ export function RequestHomeContent({
   const resolvedDateLabel = dateLabel ?? t('common.today');
   const resolvedSeatsLabel = seatsLabel ?? t('request.seatsLabelShort', { count: 1 });
   const resolvedUserName = userName ?? t('common.traveler');
+  const isDemoMode = isStaticDemoMode();
+  const colors = useRequestThemeColors();
+  const demoRequestIconColor = isDemoMode ? colors.primary : undefined;
 
   return (
     <View style={styles.homeContent}>
@@ -233,6 +257,8 @@ export function RequestHomeContent({
         actionLabel={t('request.searchTrips')}
         cornerPillLabel={searchCornerPillLabel}
         cornerPillAccessibilityLabel={searchCornerPillAccessibilityLabel}
+        cornerPillIconColor={demoRequestIconColor}
+        dateIconColor={demoRequestIconColor}
         onOriginPress={onOriginPress}
         onDestinationPress={onDestinationPress}
         onDatePress={onDatePress}
@@ -400,6 +426,8 @@ function AnimatedBottomSheet({
   onClosePress,
 }: PropsWithChildren<{ onClosePress?: () => void }>): JSX.Element {
   const insets = useSafeAreaInsets();
+  const isDemoMode = isStaticDemoMode();
+  const isDark = useResolvedAppTheme() === 'dark';
   const screenHeight = getFinitePositiveNumber(Dimensions.get('window').height, 800);
   const bottomInset = getFinitePositiveNumber(insets.bottom, 0);
   const bottomGap = getFloatingBottomSheetBottomGap(bottomInset);
@@ -490,7 +518,16 @@ function AnimatedBottomSheet({
   });
 
   return (
-    <Animated.View {...panResponder.panHandlers} style={[styles.bottomSheet, animatedStyle]}>
+    <Animated.View
+      {...panResponder.panHandlers}
+      style={[
+        styles.bottomSheet,
+        isDark ? styles.bottomSheetDark : null,
+        isDemoMode ? styles.bottomSheetDemo : null,
+        isDemoMode && isDark ? styles.bottomSheetDemoDark : null,
+        animatedStyle,
+      ]}
+    >
       <FloatingGlassBottomSheetBackground />
       <View style={styles.bottomSheetContent}>{children}</View>
     </Animated.View>
@@ -532,7 +569,9 @@ export function LocationRow({
 }
 
 export function SectionLabel({ children }: PropsWithChildren): JSX.Element {
-  return <Text style={styles.sectionLabel}>{children}</Text>;
+  const colors = useRequestThemeColors();
+
+  return <Text style={[styles.sectionLabel, { color: colors.tertiary }]}>{children}</Text>;
 }
 
 type SearchFieldProps = {
@@ -687,10 +726,12 @@ type InfoRowProps = {
 };
 
 export function InfoRow({ label, value }: InfoRowProps): JSX.Element {
+  const colors = useRequestThemeColors();
+
   return (
     <View style={styles.infoRow}>
-      <Text style={styles.infoLabel}>{label}</Text>
-      <Text style={styles.infoValue}>{value}</Text>
+      <Text style={[styles.infoLabel, { color: colors.secondary }]}>{label}</Text>
+      <Text style={[styles.infoValue, { color: colors.primary }]}>{value}</Text>
     </View>
   );
 }
@@ -741,6 +782,8 @@ export function RequestBottomNav(): JSX.Element {
   const themeMode = useThemeStore((state) => state.mode);
   const systemScheme = useNativeColorScheme();
   const isDark = resolveThemeMode(themeMode, systemScheme) === 'dark';
+  const isDemoMode = isStaticDemoMode();
+  const navContentColor = isDemoMode && isDark ? '#F8F6F0' : undefined;
   const items: Array<{
     labelKey: 'tabs.home' | 'tabs.explore' | 'tabs.trips' | 'tabs.messages' | 'tabs.profile';
     iconName: IconName;
@@ -789,17 +832,28 @@ export function RequestBottomNav(): JSX.Element {
       style={[styles.bottomNavShell, { paddingBottom: Math.max(insets.bottom, 14) }]}
     >
       <View
-        style={[styles.bottomNav, webAppContentFrameStyle, isDark ? styles.bottomNavDark : null]}
+        style={[
+          styles.bottomNav,
+          webAppContentFrameStyle,
+          isDark ? styles.bottomNavDark : null,
+          isDemoMode && isDark ? styles.bottomNavDemo : null,
+        ]}
       >
         {Platform.OS === 'android' ? (
           <View
             pointerEvents="none"
-            style={isDark ? styles.androidBottomNavFillDark : styles.androidBottomNavFill}
+            style={
+              isDemoMode && isDark
+                ? styles.androidBottomNavFillDemo
+                : isDark
+                  ? styles.androidBottomNavFillDark
+                  : styles.androidBottomNavFill
+            }
           />
         ) : (
           <BlurView
-            intensity={24}
-            tint={isDark ? 'dark' : 'default'}
+            intensity={isDemoMode && isDark ? 58 : 24}
+            tint={isDemoMode && isDark ? 'dark' : isDark ? 'dark' : 'default'}
             style={StyleSheet.absoluteFill}
           />
         )}
@@ -810,9 +864,11 @@ export function RequestBottomNav(): JSX.Element {
               ? isDark
                 ? styles.androidBottomNavSheenDark
                 : styles.androidBottomNavSheen
-              : isDark
-                ? styles.bottomNavSheenDark
-                : styles.bottomNavSheen
+              : isDemoMode && isDark
+                ? styles.bottomNavSheenDemo
+                : isDark
+                  ? styles.bottomNavSheenDark
+                  : styles.bottomNavSheen
           }
         />
         {items.map((item) => {
@@ -851,13 +907,14 @@ export function RequestBottomNav(): JSX.Element {
                     name={item.iconName}
                     size={18}
                     color={
-                      active
+                      navContentColor ??
+                      (active
                         ? isDark
                           ? '#F8F6F0'
                           : requestColors.primary
                         : isDark
                           ? '#A9A59A'
-                          : requestColors.secondary
+                          : requestColors.primary)
                     }
                     strokeWidth={2.25}
                   />
@@ -865,8 +922,13 @@ export function RequestBottomNav(): JSX.Element {
                 <Text
                   style={[
                     styles.navLabel,
-                    isDark ? styles.navLabelDark : null,
+                    isDemoMode && isDark
+                      ? styles.navLabelDemo
+                      : isDark
+                        ? styles.navLabelDark
+                        : null,
                     active ? (isDark ? styles.navLabelActiveDark : styles.navLabelActive) : null,
+                    isDemoMode && isDark ? styles.navLabelActiveDark : null,
                   ]}
                 >
                   {label}
@@ -954,6 +1016,19 @@ const styles = StyleSheet.create({
     paddingHorizontal: floatingBottomSheetMetrics.paddingHorizontal,
     paddingBottom: floatingBottomSheetMetrics.paddingBottom,
     ...floatingBottomSheetSurfaceStyle,
+  },
+  bottomSheetDemo: {
+    borderColor: 'rgba(255, 255, 255, 0.62)',
+    shadowColor: '#111111',
+    shadowOffset: { width: 0, height: 18 },
+    shadowOpacity: 0.18,
+    shadowRadius: 34,
+  },
+  bottomSheetDark: {
+    borderColor: floatingBottomSheetGlassMetrics.darkBorderColor,
+  },
+  bottomSheetDemoDark: {
+    borderColor: floatingBottomSheetGlassMetrics.darkBorderColor,
   },
   bottomSheetContent: {
     flex: 1,
@@ -1210,6 +1285,11 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(58, 56, 48, 0.9)',
     backgroundColor: 'rgba(32, 32, 28, 0.88)',
   },
+  bottomNavDemo: {
+    borderColor: 'rgba(248, 246, 240, 0.22)',
+    backgroundColor: 'rgba(21, 21, 18, 0.42)',
+    shadowOpacity: 0.16,
+  },
   bottomNavSheen: {
     position: 'absolute',
     top: 0,
@@ -1228,6 +1308,15 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     backgroundColor: 'rgba(248, 246, 240, 0.04)',
   },
+  bottomNavSheenDemo: {
+    position: 'absolute',
+    top: 0,
+    left: 18,
+    right: 18,
+    height: 24,
+    borderRadius: 999,
+    backgroundColor: 'rgba(248, 246, 240, 0.1)',
+  },
   androidBottomNavFill: {
     ...StyleSheet.absoluteFillObject,
     backgroundColor: 'rgba(244, 241, 234, 0.94)',
@@ -1235,6 +1324,10 @@ const styles = StyleSheet.create({
   androidBottomNavFillDark: {
     ...StyleSheet.absoluteFillObject,
     backgroundColor: 'rgba(32, 32, 28, 0.94)',
+  },
+  androidBottomNavFillDemo: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(21, 21, 18, 0.72)',
   },
   androidBottomNavSheen: {
     position: 'absolute',
@@ -1273,7 +1366,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   navLabel: {
-    color: requestColors.secondary,
+    color: requestColors.primary,
     fontSize: 12,
     lineHeight: 14,
     fontWeight: '600',
@@ -1281,6 +1374,9 @@ const styles = StyleSheet.create({
   },
   navLabelDark: {
     color: '#A9A59A',
+  },
+  navLabelDemo: {
+    color: '#F8F6F0',
   },
   navLabelActive: {
     color: requestColors.primary,

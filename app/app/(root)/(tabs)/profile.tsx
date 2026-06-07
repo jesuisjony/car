@@ -3,7 +3,7 @@ import { useMemo } from 'react';
 import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Icon, SegmentedControl } from '@car/ui';
+import { Icon, SegmentedControl, type IconName } from '@car/ui';
 
 import {
   TopGlassScrollOverlay,
@@ -20,6 +20,7 @@ import {
 } from '../../../src/lib/user';
 import { useThemeStore, type ThemeMode } from '../../../src/store/theme';
 import { tDynamic } from '../../../src/i18n';
+import { useDemoAwareAppThemeColors } from '../../../src/lib/themeColors';
 
 type ProfileActionRow = {
   label: string;
@@ -104,6 +105,11 @@ export default function ProfileTab(): JSX.Element {
   const driver = isDriverRole(user?.role);
   const passengerRating = profileRatingSummary?.byRole.find((item) => item.role === 'passenger');
   const driverRating = profileRatingSummary?.byRole.find((item) => item.role === 'driver');
+  const overallRating = profileRatingSummary?.overall;
+  const passengerRatingValue = passengerRating?.averageScore ?? overallRating?.averageScore ?? 0;
+  const passengerRatingCount = passengerRating?.ratingsCount ?? overallRating?.ratingsCount ?? 0;
+  const driverRatingValue = driverRating?.averageScore ?? overallRating?.averageScore ?? 0;
+  const driverRatingCount = driverRating?.ratingsCount ?? overallRating?.ratingsCount ?? 0;
 
   const verificationState = useMemo(
     () => ({
@@ -203,7 +209,7 @@ export default function ProfileTab(): JSX.Element {
               onPress={() => router.push('/profile/edit')}
               className="size-9 items-center justify-center rounded-2xl bg-gray-50 dark:bg-dark-muted"
             >
-              <Icon name="edit3" size={16} className="text-primary-600 dark:text-dark-secondary" />
+              <ProfileThemedIcon name="edit3" size={16} tone="primary" />
             </Pressable>
           </View>
         </View>
@@ -211,14 +217,14 @@ export default function ProfileTab(): JSX.Element {
         <View className="flex-row" style={{ gap: 10 }}>
           <RatingTile
             label={tDynamic('profile.asPassenger')}
-            value={passengerRating?.averageScore ?? 0}
-            helper={tDynamic('profile.ratingCount', { count: passengerRating?.ratingsCount ?? 0 })}
+            value={passengerRatingValue}
+            helper={tDynamic('profile.ratingCount', { count: passengerRatingCount })}
           />
           {driver ? (
             <RatingTile
               label={tDynamic('profile.asDriver')}
-              value={driverRating?.averageScore ?? 0}
-              helper={tDynamic('profile.ratingCount', { count: driverRating?.ratingsCount ?? 0 })}
+              value={driverRatingValue}
+              helper={tDynamic('profile.ratingCount', { count: driverRatingCount })}
             />
           ) : null}
         </View>
@@ -437,7 +443,7 @@ function RatingTile({
         {label}
       </Text>
       <View className="flex-row items-center" style={{ gap: 6 }}>
-        <Icon name="star" size={18} className="text-primary-600 dark:text-dark-secondary" />
+        <ProfileThemedIcon name="star" size={18} tone="primary" />
         <Text
           className="text-2xl font-black text-primary-600 dark:text-dark-primary"
           style={{ fontFamily: 'PlusJakartaSans-Black', fontVariationSettings: "'wght' 900" }}
@@ -482,7 +488,7 @@ function ActionRow({
       style={{ gap: 12 }}
     >
       <View className="size-10 items-center justify-center rounded-2xl bg-white dark:bg-dark-surface">
-        <Icon name={iconName} size={19} className="text-primary-600 dark:text-dark-secondary" />
+        <ProfileThemedIcon name={iconName} size={19} tone="primary" />
       </View>
       <View style={{ flex: 1, gap: 2 }}>
         <View className="flex-row items-center" style={{ gap: 6 }}>
@@ -490,14 +496,10 @@ function ActionRow({
             {label}
           </Text>
           {verified !== undefined ? (
-            <Icon
+            <ProfileThemedIcon
               name={verified ? 'circleCheck' : 'circleAlert'}
               size={15}
-              className={
-                verified
-                  ? 'text-primary-600 dark:text-dark-secondary'
-                  : 'text-gray-400 dark:text-dark-tertiary'
-              }
+              tone={verified ? 'primary' : 'tertiary'}
             />
           ) : null}
         </View>
@@ -510,7 +512,7 @@ function ActionRow({
           </Text>
         ) : null}
       </View>
-      <Icon name="chevronRight" size={19} className="text-gray-400 dark:text-dark-tertiary" />
+      <ProfileThemedIcon name="chevronRight" size={19} tone="tertiary" />
     </Pressable>
   );
 }
@@ -536,7 +538,7 @@ function ReviewRow({ review }: { review: UserReviewPreview }): JSX.Element {
           {review.authorName}
         </Text>
         <View className="flex-row items-center" style={{ gap: 4 }}>
-          <Icon name="star" size={14} className="text-primary-600 dark:text-dark-secondary" />
+          <ProfileThemedIcon name="star" size={14} tone="primary" />
           <Text className="text-xs font-black text-primary-600 dark:text-dark-primary">
             {review.score.toFixed(1)}
           </Text>
@@ -558,5 +560,26 @@ function ReviewRow({ review }: { review: UserReviewPreview }): JSX.Element {
         </Text>
       ) : null}
     </View>
+  );
+}
+
+function ProfileThemedIcon({
+  name,
+  size,
+  tone,
+}: {
+  name: IconName;
+  size: number;
+  tone: 'primary' | 'tertiary';
+}): JSX.Element {
+  const colors = useDemoAwareAppThemeColors();
+
+  return (
+    <Icon
+      name={name}
+      size={size}
+      color={tone === 'primary' ? colors.primary : colors.tertiary}
+      preserveColor
+    />
   );
 }

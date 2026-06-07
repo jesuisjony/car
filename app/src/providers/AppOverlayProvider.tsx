@@ -57,12 +57,14 @@ function createOverlayStyles(colors: ReturnType<typeof useAppThemeColors>) {
       paddingHorizontal: floatingBottomSheetMetrics.paddingHorizontal,
       paddingBottom: floatingBottomSheetMetrics.paddingBottom,
       ...floatingBottomSheetSurfaceStyle,
+      borderColor: colors.headerBorder,
     },
     messageSheet: {
       paddingTop: floatingBottomSheetMetrics.paddingTop,
       paddingHorizontal: floatingBottomSheetMetrics.paddingHorizontal,
       paddingBottom: floatingBottomSheetMetrics.paddingBottom,
       ...floatingBottomSheetSurfaceStyle,
+      borderColor: colors.headerBorder,
     },
     sheetContent: {
       gap: 16,

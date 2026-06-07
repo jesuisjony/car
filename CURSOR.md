@@ -48,6 +48,7 @@ bun run dev:bootstrap   # stack check + migrations + city seed (first-time / aft
 bun run dev:api         # API only (applies pending migrations on startup)
 bun run dev:app
 bun run dev:web
+bun run dev:demo      # static demo site (fixture data, no API)
 ```
 
 Database migrations live in `api/src/db/migrations/`. Apply with `bun run db:migrate` or let the API apply them on bootstrap.

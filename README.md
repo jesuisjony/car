@@ -132,10 +132,13 @@ bun run dev:android
 bun run dev:android:device
 bun run dev:api
 bun run dev:web
+bun run dev:demo
+bun run build:demo
+bun run serve:demo
 bun run dev:waitlist
 ```
 
-`bun run app:dev`, `bun run dev:app:web`, and `bun run dev:web` start the actual Expo web app. `bun run dev:waitlist` is the legacy Vite waitlist site.
+`bun run app:dev`, `bun run dev:app:web`, and `bun run dev:web` start the actual Expo web app against a live API when one is configured. `bun run dev:demo` starts the static demo site with fixture data and the desktop showcase shell. `bun run dev:waitlist` is the legacy Vite waitlist site.
 
 For a real installed app on a simulator or physical device, use the native run commands above instead of Expo Go. The first run will generate local `ios/` and `android/` folders via Expo prebuild and install a development build on the selected target.
 
@@ -167,6 +170,59 @@ The API keeps Railway as the primary provider today and adds Render as a ready b
 - Railway remains the active production provider and rollback target.
 - Render is configured from `render.yaml` as a continuously deployable backup API service.
 - GitHub includes a manual `api-validation` workflow, and Render auto-deploy stays off until CI is intentionally enabled.
+
+### Static demo on Cloudflare Pages
+
+The Expo web app can also be built as a backend-free public demo for prospects. This mode is meant
+for product walkthroughs, not production access control: the demo credentials and fixture data are
+bundled into the static JavaScript and must never contain real secrets or real user data.
+
+Static demo behavior:
+
+- `EXPO_PUBLIC_DEMO_MODE=static` makes the app use a browser-only auth/session adapter and a static
+  `apiRequest()` transport backed by shared demo fixtures.
+- Demo mutations such as profile edits, bus bookings, sent messages, and created trips are stored in
+  the visitor's `localStorage`.
+- Profile -> Settings includes `Reset demo data`, which clears the visitor's local demo state and
+  signs them out.
+- Desktop web shows the real Expo app inside a phone-like simulator frame; mobile browsers use the
+  full viewport.
+
+Run the demo site locally:
+
+```bash
+# Hot reload while working on the demo UI (opens http://localhost:8083)
+bun run dev:demo
+
+# Production-like static build + local preview (opens http://localhost:4173)
+bun run build:demo
+bun run serve:demo
+```
+
+`bun run dev:web` is **not** the demo site. It starts the regular Expo web app and expects a backend unless you configure static demo env vars yourself.
+
+Build only (same output Cloudflare Pages uses):
+
+```bash
+bun run build:demo
+```
+
+Deploy with Cloudflare Pages Git integration:
+
+1. In Cloudflare, open Workers & Pages -> Create application -> Pages -> Connect to Git.
+2. Select the private GitHub repository `edyhvh/car`.
+3. Create the Pages project with production branch `main`.
+4. Leave the root directory as the repository root / blank.
+5. Set the build command to `bun --cwd app run build:demo`.
+6. Set the build output directory to `app/dist`.
+7. Set the build environment variable `BUN_VERSION=1.2.15`.
+8. Optionally set `EXPO_PUBLIC_DEMO_MODE=static` and `EXPO_PUBLIC_POSTHOG_DISABLED=true` in Cloudflare for clarity; `build:demo` already sets both.
+9. Share the Cloudflare Pages production or PR preview URL with one of the demo credentials below.
+
+Cloudflare Pages automatically creates preview deployments for pull requests, so the `feat/demo`
+branch can be validated from a hosted preview before merging. This path uses Cloudflare's Git
+integration, not Wrangler Direct Upload, and does not require a Cloudflare API token, GitHub Actions
+deployment secret, or public repository.
 
 ### Railway primary path
 
@@ -467,6 +523,7 @@ Keep `ADMIN_ENABLED=false` until the admin host, cookie scope, and first backoff
 ### Maps and app
 
 - `EXPO_PUBLIC_API_URL`
+- `EXPO_PUBLIC_DEMO_MODE` (`static` for the Cloudflare Pages demo, empty/omitted otherwise)
 - `EXPO_PUBLIC_OSM_STYLE_URL`
 - `EXPO_PUBLIC_KYC_USER_ID`
 
@@ -623,7 +680,8 @@ In development, the API seeds demo email/password accounts when database bootstr
 
 Source of truth:
 
-- `api/src/fixtures/demo-data.ts` defines the personas, credentials, and verification state in `demoAuthAccounts`.
+- `packages/shared/src/demo-data.ts` defines the personas, credentials, and verification state in `demoAuthAccounts`.
+- `api/src/fixtures/demo-data.ts` re-exports the shared fixture for backend compatibility.
 - `api/src/modules/auth/demo-seed.ts` provisions credential accounts and assigns admin roles.
 - `api/src/modules/trips/demo-seed.ts` seeds trip/review scenarios for the core passenger and driver personas.
 

@@ -3,7 +3,7 @@ import { Icon, getPressedFeedbackStyle, type IconName } from '@car/ui';
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
 import { tDynamic, useTranslation } from '../i18n';
-import { useAppThemeColors } from '../lib/themeColors';
+import { useDemoAwareAppThemeColors } from '../lib/themeColors';
 import { getCurrentNumberLocale } from '../lib/i18n/format';
 import {
   formatTripClockTime,
@@ -106,7 +106,7 @@ export function TripResultRow({
   onDriverPress: () => void;
   testID?: string;
 }): JSX.Element {
-  const colors = useAppThemeColors();
+  const colors = useDemoAwareAppThemeColors();
   const { t } = useTranslation();
   const { width } = useWindowDimensions();
   const durationMinutes = parseTripDurationMinutes(trip.duration);
@@ -237,13 +237,13 @@ export function TripResultRow({
             ) : null}
           </View>
           <View style={[styles.driverMetaPill, { backgroundColor: colors.muted }]}>
-            <Icon name="star" size={13} color={colors.primary} strokeWidth={2.4} />
+            <Icon name="star" size={13} color={colors.primary} preserveColor strokeWidth={2.4} />
             <Text style={[styles.driverMetaText, { color: colors.primary }]}>
               {(trip.driverRating ?? 4.8).toFixed(1)}
             </Text>
           </View>
           <View style={[styles.driverMetaPill, { backgroundColor: colors.muted }]}>
-            <Icon name="user" size={13} color={colors.primary} strokeWidth={2.4} />
+            <Icon name="user" size={13} color={colors.primary} preserveColor strokeWidth={2.4} />
             <Text style={[styles.driverMetaText, { color: colors.primary }]}>
               {trip.availableSeats ?? 2}
             </Text>

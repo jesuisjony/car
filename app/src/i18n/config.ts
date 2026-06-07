@@ -10,6 +10,7 @@ import ptBR from './locales/pt-BR';
 import ru from './locales/ru';
 
 import { isLanguageCode, useLanguageStore } from '../store/language';
+import { isStaticDemoMode } from '../lib/demoMode';
 
 export const supportedLanguageCodes = ['es-AR', 'en-US', 'pt-BR', 'ru'] as const;
 export type SupportedLanguage = (typeof supportedLanguageCodes)[number];
@@ -36,6 +37,10 @@ function getBestSupportedLocale(deviceLocales: Localization.Locale[]): Supported
 }
 
 async function languageDetector() {
+  if (isStaticDemoMode()) {
+    return 'es-AR';
+  }
+
   // 1. Check our persisted choice first (highest priority)
   try {
     const stored =
@@ -90,6 +95,10 @@ export async function initI18n(): Promise<void> {
   });
 
   isInitialized = true;
+
+  if (typeof document !== 'undefined') {
+    document.documentElement.lang = initialLng;
+  }
 
   // Keep the runtime i18n language and Zustand store aligned on first run.
   useLanguageStore.getState().setCode(initialLng);

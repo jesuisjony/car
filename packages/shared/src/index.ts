@@ -16,3 +16,4 @@ export * from './types/feature-flags';
 export * from './types/domain';
 export * from './utils/money';
 export * from './utils/phone';
+export * from './demo-data';

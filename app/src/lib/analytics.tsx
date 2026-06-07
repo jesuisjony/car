@@ -4,6 +4,8 @@ import { Platform, Text, View } from 'react-native';
 
 import { featureFlagDefaults, type BooleanFeatureFlagKey } from '@car/shared';
 
+import { isStaticDemoMode } from './demoMode';
+
 type PrimitiveProperty = string | number | boolean | null;
 
 type AnalyticsProperties = Record<string, PrimitiveProperty | undefined>;
@@ -63,7 +65,8 @@ function resolveAnalyticsEnvironment(value: string | undefined): AnalyticsEnviro
 const posthogKey = process.env.EXPO_PUBLIC_POSTHOG_KEY ?? '';
 const posthogHost = process.env.EXPO_PUBLIC_POSTHOG_HOST ?? 'https://us.i.posthog.com';
 const apiBaseUrl = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:3007';
-const posthogDisabled = toBoolean(process.env.EXPO_PUBLIC_POSTHOG_DISABLED, false) || !posthogKey;
+const posthogDisabled =
+  isStaticDemoMode() || toBoolean(process.env.EXPO_PUBLIC_POSTHOG_DISABLED, false) || !posthogKey;
 const posthogDebug = toBoolean(process.env.EXPO_PUBLIC_POSTHOG_DEBUG, false);
 const analyticsEnvironment = resolveAnalyticsEnvironment(
   process.env.EXPO_PUBLIC_POSTHOG_ENVIRONMENT,
@@ -261,6 +264,10 @@ export function resetAnalyticsUser(): void {
 }
 
 export function useCarBooleanFeatureFlag(flagKey: BooleanFeatureFlagKey): boolean {
+  if (isStaticDemoMode() && flagKey === 'freeDriverTripPosting') {
+    return true;
+  }
+
   if (Platform.OS === 'web') {
     return featureFlagDefaults[flagKey];
   }

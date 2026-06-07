@@ -78,6 +78,7 @@ export function TripPreferenceIcon({
         name={iconName}
         size={Math.round(size * 0.56)}
         color={resolvedColor}
+        preserveColor
         strokeWidth={2.3}
       />
       {!allowed ? (

@@ -96,8 +96,9 @@ export const Icon = forwardRef<IconRef, IconProps>(function Icon(
 
   ensureNativeWindInterop(IconComponent);
   const { colorScheme } = useColorScheme();
+  const shouldUseFallbackClass = color == null;
   const resolvedClassName =
-    className && DARK_CLASS_PATTERN.test(className)
+    (className && DARK_CLASS_PATTERN.test(className)) || !shouldUseFallbackClass
       ? className
       : [className, LIGHT_ICON_FALLBACK_CLASS].filter(Boolean).join(' ');
   const darkClassColor = getDarkClassColor(resolvedClassName);

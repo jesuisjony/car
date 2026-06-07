@@ -10,6 +10,9 @@ import {
 import { identifyAnalyticsUser, resetAnalyticsUser } from './analytics';
 import { apiRequest } from './api';
 import { authClient } from './auth-client';
+import { isStaticDemoMode } from './demoMode';
+import { queryClient } from './queryClient';
+import { signInStaticDemo, signOutStaticDemo, useStaticDemoSession } from './staticDemoAuth';
 import { changeAppLanguage, isLanguageCode } from '../i18n';
 
 type LoginResponse = {
@@ -156,6 +159,10 @@ async function updateProfileAfterSignUp(input: SignUpInput): Promise<void> {
 }
 
 export function useAuthSession() {
+  if (isStaticDemoMode()) {
+    return useStaticDemoSession();
+  }
+
   const session = authClient.useSession();
   const user = session.data?.user as AuthSessionResponse['user'] | undefined;
 
@@ -167,6 +174,29 @@ export function useAuthSession() {
 }
 
 export async function signInWithEmail(input: SignInInput): Promise<LoginResponse> {
+  if (isStaticDemoMode()) {
+    const session = await signInStaticDemo(input);
+    identifyAnalyticsUser(session.user.id, {
+      authProvider: 'email_password',
+      hasPhoneNumber: Boolean(session.user.phoneNumber),
+      phoneNumberVerified: Boolean(session.user.phoneNumberVerified),
+      verificationStatus: session.user.verificationStatus ?? null,
+    });
+
+    return {
+      user: {
+        id: session.user.id,
+        email: session.user.email,
+        fullName: session.user.fullName,
+        phoneNumber: session.user.phoneNumber,
+        phoneNumberVerified: session.user.phoneNumberVerified,
+        verificationStatus: session.user.verificationStatus,
+        preferredLanguage: session.user.preferredLanguage,
+      },
+      session: session.session,
+    };
+  }
+
   try {
     await assertAuthAction(
       await authClient.signIn.email({
@@ -239,6 +269,13 @@ export async function startSocialSignIn(
 }
 
 export async function signOut(): Promise<void> {
+  if (isStaticDemoMode()) {
+    signOutStaticDemo();
+    queryClient.clear();
+    resetAnalyticsUser();
+    return;
+  }
+
   const result = await authClient.signOut();
 
   if (result.error) {
