@@ -2,6 +2,7 @@ import * as SecureStore from 'expo-secure-store';
 import { create } from 'zustand';
 
 import { apiRequest } from '../lib/api';
+import { isStaticDemoMode } from '../lib/demoMode';
 
 import { LANGUAGE_STORAGE_KEY } from '../i18n/constants';
 import { changeLanguage as changeI18nLanguage } from '../i18n/instance';
@@ -26,6 +27,10 @@ async function saveLanguageCode(code: LanguageCode): Promise<void> {
 }
 
 async function readLanguageCode(): Promise<LanguageCode> {
+  if (isStaticDemoMode()) {
+    return 'es-AR';
+  }
+
   const value =
     typeof window !== 'undefined' && window.localStorage
       ? window.localStorage.getItem(LANGUAGE_STORAGE_KEY)
@@ -57,10 +62,23 @@ export const useLanguageStore = create<LanguageState>((set, get) => ({
     set({ hydrated: true, code });
   },
   setCode: (code) => {
+    if (isStaticDemoMode() && code !== 'es-AR') {
+      set({ code: 'es-AR' });
+      return;
+    }
+
     set({ code });
     void saveLanguageCode(code);
   },
   setLanguage: async (code: LanguageCode) => {
+    if (isStaticDemoMode()) {
+      if (get().code !== 'es-AR') {
+        set({ code: 'es-AR' });
+        await changeI18nLanguage('es-AR');
+      }
+      return;
+    }
+
     const { code: current } = get();
     if (code === current) return;
 

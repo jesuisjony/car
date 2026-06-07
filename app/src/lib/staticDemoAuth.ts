@@ -9,6 +9,8 @@ import {
 
 const DEMO_SESSION_STORAGE_KEY = 'car.demo.session';
 
+export const DEFAULT_DEMO_ACCOUNT_KEY: DemoAuthAccount['key'] = 'verified-driver';
+
 type StaticDemoUser = {
   id: string;
   email: string;
@@ -148,4 +150,22 @@ export async function signInStaticDemo(input: {
 export function signOutStaticDemo(): void {
   getStorage()?.removeItem(DEMO_SESSION_STORAGE_KEY);
   emitSessionChange();
+}
+
+export function bootstrapDefaultStaticDemoSession(): StaticDemoSession | null {
+  const existingSession = getStaticDemoSession();
+
+  if (existingSession) {
+    return existingSession;
+  }
+
+  const account = demoAuthAccounts.find((candidate) => candidate.key === DEFAULT_DEMO_ACCOUNT_KEY);
+
+  if (!account) {
+    return null;
+  }
+
+  getStorage()?.setItem(DEMO_SESSION_STORAGE_KEY, JSON.stringify({ email: account.email }));
+  emitSessionChange();
+  return toStaticDemoSession(account);
 }

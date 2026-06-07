@@ -264,6 +264,10 @@ export function resetAnalyticsUser(): void {
 }
 
 export function useCarBooleanFeatureFlag(flagKey: BooleanFeatureFlagKey): boolean {
+  if (isStaticDemoMode() && flagKey === 'freeDriverTripPosting') {
+    return true;
+  }
+
   if (Platform.OS === 'web') {
     return featureFlagDefaults[flagKey];
   }
