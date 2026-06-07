@@ -21,8 +21,10 @@ import {
   RequestBottomSheet,
   RequestHeader,
   RequestScreen,
+  type RequestThemeColors,
   SecondaryButton,
   requestColors,
+  useRequestThemeColors,
 } from './PaperRequestFlow';
 import { tDynamic, useTranslation } from '../../i18n';
 import { formatPriceCents, getCurrentNumberLocale } from '../../lib/i18n/format';
@@ -152,6 +154,7 @@ export function RequestTripDetailScreen({ tripId }: { tripId: string }): JSX.Ele
 function RequestCarTripDetailContent({ tripId }: { tripId: string }): JSX.Element {
   const router = useRouter();
   const { t } = useTranslation();
+  const colors = useRequestThemeColors();
   const { setSelectedTripId } = useRequestFormStore();
   const baggageNavigationLockedRef = useRef(false);
   const [isOpeningBaggage, setIsOpeningBaggage] = useState(false);
@@ -178,7 +181,9 @@ function RequestCarTripDetailContent({ tripId }: { tripId: string }): JSX.Elemen
   if (isLoading || !trip) {
     return (
       <RequestScreen centered>
-        <Text style={styles.loadingText}>{tDynamic('common.loading')}</Text>
+        <Text style={[styles.loadingText, { color: colors.secondary }]}>
+          {tDynamic('common.loading')}
+        </Text>
       </RequestScreen>
     );
   }
@@ -212,13 +217,17 @@ function RequestCarTripDetailContent({ tripId }: { tripId: string }): JSX.Elemen
         <RequestHeader onBackPress={() => router.back()} />
 
         <View style={styles.titleGroup}>
-          <Text style={styles.title}>{t('request.driverCanTakeYou', { driver: driverName })}</Text>
-          <Text style={styles.subtitle}>
+          <Text style={[styles.title, { color: colors.primary }]}>
+            {t('request.driverCanTakeYou', { driver: driverName })}
+          </Text>
+          <Text style={[styles.subtitle, { color: colors.secondary }]}>
             {trip.originCity} a {trip.destinationCity}
           </Text>
         </View>
 
-        <View style={styles.mapPreview}>
+        <View
+          style={[styles.mapPreview, { borderColor: colors.border, backgroundColor: colors.muted }]}
+        >
           <RouteMap
             origin={trip.originCoords}
             destination={trip.destinationCoords}
@@ -226,28 +235,42 @@ function RequestCarTripDetailContent({ tripId }: { tripId: string }): JSX.Elemen
           />
         </View>
 
-        <View style={styles.timeGrid}>
+        <View
+          style={[styles.timeGrid, { borderColor: colors.border, backgroundColor: colors.surface }]}
+        >
           <View style={styles.timeRow}>
             <View style={styles.timeCell}>
-              <Text style={styles.timeLabel}>{formatUppercaseLabel(t('request.departure'))}</Text>
-              <Text style={styles.timeValue}>{departureTime}</Text>
+              <Text style={[styles.timeLabel, { color: colors.tertiary }]}>
+                {formatUppercaseLabel(t('request.departure'))}
+              </Text>
+              <Text style={[styles.timeValue, { color: colors.primary }]}>{departureTime}</Text>
             </View>
-            <View style={styles.timeDivider} />
+            <View style={[styles.timeDivider, { backgroundColor: colors.border }]} />
             <View style={styles.timeCell}>
-              <Text style={styles.timeLabel}>{formatUppercaseLabel(t('request.arrival'))}</Text>
-              <Text style={styles.timeValue}>{arrivalTime}</Text>
+              <Text style={[styles.timeLabel, { color: colors.tertiary }]}>
+                {formatUppercaseLabel(t('request.arrival'))}
+              </Text>
+              <Text style={[styles.timeValue, { color: colors.primary }]}>{arrivalTime}</Text>
             </View>
           </View>
-          <View style={styles.timeMetricDivider} />
-          <View style={styles.timeMetricRow}>
+          <View style={[styles.timeMetricDivider, { backgroundColor: colors.border }]} />
+          <View style={[styles.timeMetricRow, { backgroundColor: colors.subtle }]}>
             <View style={styles.timeMetricCell}>
-              <Text style={styles.timeMetricLabel}>{t('request.estimatedTripTime')}</Text>
-              <Text style={styles.timeMetricValue}>{estimatedDurationLabel}</Text>
+              <Text style={[styles.timeMetricLabel, { color: colors.tertiary }]}>
+                {t('request.estimatedTripTime')}
+              </Text>
+              <Text style={[styles.timeMetricValue, { color: colors.primary }]}>
+                {estimatedDurationLabel}
+              </Text>
             </View>
-            <View style={styles.timeMetricVerticalDivider} />
+            <View style={[styles.timeMetricVerticalDivider, { backgroundColor: colors.border }]} />
             <View style={styles.timeMetricCell}>
-              <Text style={styles.timeMetricLabel}>{t('request.totalKilometers')}</Text>
-              <Text style={styles.timeMetricValue}>{totalDistanceLabel}</Text>
+              <Text style={[styles.timeMetricLabel, { color: colors.tertiary }]}>
+                {t('request.totalKilometers')}
+              </Text>
+              <Text style={[styles.timeMetricValue, { color: colors.primary }]}>
+                {totalDistanceLabel}
+              </Text>
             </View>
           </View>
         </View>
@@ -257,68 +280,104 @@ function RequestCarTripDetailContent({ tripId }: { tripId: string }): JSX.Elemen
           onPress={() => router.push(driverProfileRoute)}
           style={styles.driverCard}
         >
-          <View style={styles.avatar}>
-            <Text style={styles.avatarText}>{trip.driverInitials ?? 'CG'}</Text>
+          <View
+            style={[styles.avatar, { borderColor: colors.action, backgroundColor: colors.subtle }]}
+          >
+            <Text style={[styles.avatarText, { color: colors.primary }]}>
+              {trip.driverInitials ?? 'CG'}
+            </Text>
           </View>
           <View style={styles.driverTextGroup}>
-            <Text style={styles.driverName}>{driverName}</Text>
-            <Text style={styles.driverMeta}>{trip.driverLocation ?? trip.originCity}</Text>
-            <Text style={styles.driverTrust}>
+            <Text style={[styles.driverName, { color: colors.primary }]}>{driverName}</Text>
+            <Text style={[styles.driverMeta, { color: colors.secondary }]}>
+              {trip.driverLocation ?? trip.originCity}
+            </Text>
+            <Text style={[styles.driverTrust, { color: colors.primary }]}>
               ★ {(trip.driverRating ?? 4.8).toFixed(1)} · {trip.driverTripCount ?? 34} viajes
             </Text>
           </View>
         </Pressable>
 
-        <View style={styles.noticeCard}>
-          <Text style={styles.noticeText}>
+        <View
+          style={[
+            styles.noticeCard,
+            { borderColor: colors.border, backgroundColor: colors.subtle },
+          ]}
+        >
+          <Text style={[styles.noticeText, { color: colors.secondary }]}>
             Los viajes de Car son una actividad no profesional y sin fines lucrativos.
           </Text>
         </View>
 
-        <View style={styles.priceCard}>
+        <View
+          style={[
+            styles.priceCard,
+            { borderColor: colors.border, backgroundColor: colors.surface },
+          ]}
+        >
           <InfoRow label="Total por pasajero" value={formatPriceCents(trip.seatPriceArsCents)} />
-          <View style={styles.priceDivider} />
+          <View style={[styles.priceDivider, { backgroundColor: colors.border }]} />
           <View style={styles.luggageSection}>
-            <Text style={styles.luggageSectionTitle}>Equipaje disponible</Text>
+            <Text style={[styles.luggageSectionTitle, { color: colors.secondary }]}>
+              Equipaje disponible
+            </Text>
             <View style={styles.luggageList}>
               {luggageRows.map((row) => (
                 <View key={row.label} style={styles.luggageRow}>
                   <View style={styles.luggageLabelGroup}>
-                    <View style={styles.luggageIconSlot}>
+                    <View
+                      style={[
+                        styles.luggageIconSlot,
+                        { borderColor: colors.border, backgroundColor: colors.subtle },
+                      ]}
+                    >
                       <Icon
                         name={row.iconName}
                         size={17}
-                        color={requestColors.primary}
+                        color={colors.primary}
+                        preserveColor
                         strokeWidth={2.25}
                       />
                     </View>
-                    <Text style={styles.luggageLabel}>{row.label}</Text>
+                    <Text style={[styles.luggageLabel, { color: colors.primary }]}>
+                      {row.label}
+                    </Text>
                   </View>
-                  <Text style={styles.luggageValue}>× {row.value}</Text>
+                  <Text style={[styles.luggageValue, { color: colors.primary }]}>
+                    × {row.value}
+                  </Text>
                 </View>
               ))}
             </View>
           </View>
-          <View style={styles.priceDivider} />
+          <View style={[styles.priceDivider, { backgroundColor: colors.border }]} />
           <Pressable
             accessibilityRole="button"
             onPress={() => setIsPreferencesSheetOpen(true)}
             style={styles.preferenceSummaryRow}
           >
             <View style={styles.preferenceSummaryCopy}>
-              <Text style={styles.luggageSectionTitle}>{tDynamic('tripPreferences.title')}</Text>
-              <Text style={styles.preferenceSummaryText}>
+              <Text style={[styles.luggageSectionTitle, { color: colors.secondary }]}>
+                {tDynamic('tripPreferences.title')}
+              </Text>
+              <Text style={[styles.preferenceSummaryText, { color: colors.tertiary }]}>
                 {tDynamic('request.tripPreferencesTapForDetails')}
               </Text>
             </View>
             <TripPreferenceIcons
               preferences={trip.tripPreferences}
-              color={requestColors.primary}
-              disabledColor={requestColors.tertiary}
-              backgroundColor={requestColors.muted}
-              borderColor={requestColors.border}
+              color={colors.primary}
+              disabledColor={colors.tertiary}
+              backgroundColor={colors.muted}
+              borderColor={colors.border}
             />
-            <Icon name="chevronRight" size={18} color={requestColors.tertiary} strokeWidth={2.5} />
+            <Icon
+              name="chevronRight"
+              size={18}
+              color={colors.tertiary}
+              preserveColor
+              strokeWidth={2.5}
+            />
           </Pressable>
         </View>
 
@@ -347,19 +406,27 @@ function RequestCarTripDetailContent({ tripId }: { tripId: string }): JSX.Elemen
               const allowed = trip.tripPreferences[item.key];
 
               return (
-                <View key={item.key} style={styles.preferenceSheetRow}>
+                <View
+                  key={item.key}
+                  style={[
+                    styles.preferenceSheetRow,
+                    { borderColor: colors.border, backgroundColor: colors.surface },
+                  ]}
+                >
                   <TripPreferenceIcon
                     iconName={item.iconName}
                     allowed={allowed}
-                    color={requestColors.primary}
-                    disabledColor={requestColors.tertiary}
-                    backgroundColor={requestColors.muted}
-                    borderColor={requestColors.border}
+                    color={colors.primary}
+                    disabledColor={colors.tertiary}
+                    backgroundColor={colors.muted}
+                    borderColor={colors.border}
                     size={44}
                   />
                   <View style={styles.preferenceSheetCopy}>
-                    <Text style={styles.preferenceSheetTitle}>{tDynamic(item.labelKey)}</Text>
-                    <Text style={styles.preferenceSheetDescription}>
+                    <Text style={[styles.preferenceSheetTitle, { color: colors.primary }]}>
+                      {tDynamic(item.labelKey)}
+                    </Text>
+                    <Text style={[styles.preferenceSheetDescription, { color: colors.secondary }]}>
                       {tDynamic(allowed ? item.allowedKey : item.notAllowedKey)}
                     </Text>
                   </View>
@@ -453,10 +520,14 @@ function BusTripDetailContent({
   onSelectSeatType: (seatTypeId: string) => void;
   onContinue: (trip: BusTripDetail, seatType: BusSeatPrice) => void;
 }): JSX.Element {
+  const colors = useRequestThemeColors();
+
   if (isLoading || !trip) {
     return (
       <RequestScreen centered>
-        <Text style={styles.loadingText}>{tDynamic('request.loadingTicket')}</Text>
+        <Text style={[styles.loadingText, { color: colors.secondary }]}>
+          {tDynamic('request.loadingTicket')}
+        </Text>
       </RequestScreen>
     );
   }
@@ -472,21 +543,28 @@ function BusTripDetailContent({
       <RequestHeader onBackPress={onBackPress} />
 
       <View style={styles.titleGroup}>
-        <Text style={styles.title}>
+        <Text style={[styles.title, { color: colors.primary }]}>
           {trip.company.name} a {trip.destinationCity}
         </Text>
-        <Text style={styles.subtitle}>
+        <Text style={[styles.subtitle, { color: colors.secondary }]}>
           {trip.departureTerminal} → {trip.destinationTerminal}
         </Text>
       </View>
 
-      <View style={styles.busHeroCard}>
-        <View style={styles.busHeroLogo}>
-          <Text style={styles.busHeroLogoText}>{trip.company.logoText}</Text>
+      <View
+        style={[
+          styles.busHeroCard,
+          { borderColor: colors.border, backgroundColor: colors.surface },
+        ]}
+      >
+        <View style={[styles.busHeroLogo, { backgroundColor: colors.action }]}>
+          <Text style={[styles.busHeroLogoText, { color: colors.actionText }]}>
+            {trip.company.logoText}
+          </Text>
         </View>
         <View style={styles.busHeroCopy}>
-          <Text style={styles.busHeroTitle}>{trip.company.name}</Text>
-          <Text style={styles.busHeroSubtitle}>
+          <Text style={[styles.busHeroTitle, { color: colors.primary }]}>{trip.company.name}</Text>
+          <Text style={[styles.busHeroSubtitle, { color: colors.secondary }]}>
             {departure.toLocaleDateString(getCurrentNumberLocale(), {
               weekday: 'long',
               day: 'numeric',
@@ -509,7 +587,7 @@ function BusTripDetailContent({
       </View>
 
       <View style={styles.busSection}>
-        <Text style={styles.sectionTitle}>Tipos de asiento</Text>
+        <Text style={[styles.sectionTitle, { color: colors.primary }]}>Tipos de asiento</Text>
         <View style={styles.busSeatPriceList}>
           {trip.seatPrices.map((seatType) => {
             const selected = seatType.id === activeSeatType?.id;
@@ -518,29 +596,53 @@ function BusTripDetailContent({
               <Pressable
                 key={seatType.id}
                 onPress={() => onSelectSeatType(seatType.id)}
-                style={[styles.busSeatPriceRow, selected ? styles.busSeatPriceRowSelected : null]}
+                style={[
+                  styles.busSeatPriceRow,
+                  {
+                    borderColor: selected ? colors.action : colors.border,
+                    backgroundColor: selected ? colors.subtle : colors.surface,
+                  },
+                ]}
               >
                 <View
-                  style={[styles.selectionCircle, selected ? styles.selectionCircleSelected : null]}
+                  style={[
+                    styles.selectionCircle,
+                    {
+                      borderColor: selected ? colors.action : colors.border,
+                      backgroundColor: selected ? colors.accent : colors.surface,
+                    },
+                  ]}
                 >
                   {selected ? (
-                    <Icon name="check" size={14} color={requestColors.primary} strokeWidth={3} />
+                    <Icon
+                      name="check"
+                      size={14}
+                      color={colors.accentText}
+                      preserveColor
+                      strokeWidth={3}
+                    />
                   ) : null}
                 </View>
                 <View style={styles.busSeatPriceCopy}>
-                  <Text style={styles.busSeatPriceTitle}>{seatType.label}</Text>
-                  <Text style={styles.busSeatPriceSubtitle}>{seatType.description}</Text>
-                  <Text style={styles.busSeatPriceAvailability}>
+                  <Text style={[styles.busSeatPriceTitle, { color: colors.primary }]}>
+                    {seatType.label}
+                  </Text>
+                  <Text style={[styles.busSeatPriceSubtitle, { color: colors.secondary }]}>
+                    {seatType.description}
+                  </Text>
+                  <Text style={[styles.busSeatPriceAvailability, { color: colors.tertiary }]}>
                     {seatType.availableSeats} asientos disponibles
                   </Text>
                 </View>
                 <View style={styles.busSeatPriceRight}>
                   {seatType.promotion ? (
-                    <Text style={styles.originalPrice}>
+                    <Text style={[styles.originalPrice, { color: colors.tertiary }]}>
                       {formatPriceCents(seatType.promotion.originalPriceArsCents)}
                     </Text>
                   ) : null}
-                  <Text style={styles.busSeatPriceValue}>{getSeatTypePriceLabel(seatType)}</Text>
+                  <Text style={[styles.busSeatPriceValue, { color: colors.primary }]}>
+                    {getSeatTypePriceLabel(seatType)}
+                  </Text>
                 </View>
               </Pressable>
             );
@@ -549,51 +651,86 @@ function BusTripDetailContent({
       </View>
 
       <View style={styles.busSection}>
-        <Text style={styles.sectionTitle}>{tDynamic('request.availableAmenities')}</Text>
+        <Text style={[styles.sectionTitle, { color: colors.primary }]}>
+          {tDynamic('request.availableAmenities')}
+        </Text>
         <View style={styles.amenityGrid}>
           {trip.amenities.map((amenity) => (
-            <View key={amenity} style={styles.amenityItem}>
-              <View style={styles.amenityIcon}>
+            <View
+              key={amenity}
+              style={[
+                styles.amenityItem,
+                { borderColor: colors.border, backgroundColor: colors.surface },
+              ]}
+            >
+              <View style={[styles.amenityIcon, { backgroundColor: colors.muted }]}>
                 <Icon
                   name={getAmenityIconName(amenity)}
                   size={18}
-                  color={requestColors.primary}
+                  color={colors.primary}
+                  preserveColor
                   strokeWidth={2.2}
                 />
               </View>
-              <Text style={styles.amenityLabel}>{getAmenityLabel(amenity)}</Text>
+              <Text style={[styles.amenityLabel, { color: colors.primary }]}>
+                {getAmenityLabel(amenity)}
+              </Text>
             </View>
           ))}
         </View>
       </View>
 
       <View style={styles.busSection}>
-        <Text style={styles.sectionTitle}>{tDynamic('request.ticketTerms')}</Text>
-        <View style={styles.termsCard}>
+        <Text style={[styles.sectionTitle, { color: colors.primary }]}>
+          {tDynamic('request.ticketTerms')}
+        </Text>
+        <View
+          style={[
+            styles.termsCard,
+            { borderColor: colors.border, backgroundColor: colors.surface },
+          ]}
+        >
           {trip.terms.map((term) => (
             <View key={term} style={styles.termRow}>
-              <View style={styles.termDot} />
-              <Text style={styles.termText}>{term}</Text>
+              <View style={[styles.termDot, { backgroundColor: colors.action }]} />
+              <Text style={[styles.termText, { color: colors.secondary }]}>{term}</Text>
             </View>
           ))}
         </View>
       </View>
 
       <View style={styles.busSection}>
-        <Text style={styles.sectionTitle}>{tDynamic('request.aboutBus')}</Text>
-        <View style={styles.priceCard}>
+        <Text style={[styles.sectionTitle, { color: colors.primary }]}>
+          {tDynamic('request.aboutBus')}
+        </Text>
+        <View
+          style={[
+            styles.priceCard,
+            { borderColor: colors.border, backgroundColor: colors.surface },
+          ]}
+        >
           <BusCompanyInfoRow
+            colors={colors}
             label={tDynamic('request.decks')}
             value={
               trip.deckCount === 2 ? tDynamic('request.twoDecks') : tDynamic('request.oneDeck')
             }
           />
-          <View style={styles.priceDivider} />
-          <BusCompanyInfoRow label={tDynamic('request.company')} value={trip.company.name} />
-          <View style={styles.priceDivider} />
-          <BusCompanyInfoRow label={tDynamic('request.legalName')} value={trip.company.legalName} />
-          <View style={styles.priceDivider} />
+          <View style={[styles.priceDivider, { backgroundColor: colors.border }]} />
           <BusCompanyInfoRow
+            colors={colors}
+            label={tDynamic('request.company')}
+            value={trip.company.name}
+          />
+          <View style={[styles.priceDivider, { backgroundColor: colors.border }]} />
+          <BusCompanyInfoRow
+            colors={colors}
+            label={tDynamic('request.legalName')}
+            value={trip.company.legalName}
+          />
+          <View style={[styles.priceDivider, { backgroundColor: colors.border }]} />
+          <BusCompanyInfoRow
+            colors={colors}
             label={tDynamic('request.fiscalAddress')}
             value={trip.company.fiscalAddress}
           />
@@ -616,11 +753,19 @@ function BusTripDetailContent({
   );
 }
 
-function BusCompanyInfoRow({ label, value }: { label: string; value: string }): JSX.Element {
+function BusCompanyInfoRow({
+  label,
+  value,
+  colors,
+}: {
+  label: string;
+  value: string;
+  colors: RequestThemeColors;
+}): JSX.Element {
   return (
     <View style={styles.busCompanyInfoRow}>
-      <Text style={styles.busCompanyInfoLabel}>{label}</Text>
-      <Text style={styles.busCompanyInfoValue}>{value}</Text>
+      <Text style={[styles.busCompanyInfoLabel, { color: colors.secondary }]}>{label}</Text>
+      <Text style={[styles.busCompanyInfoValue, { color: colors.primary }]}>{value}</Text>
     </View>
   );
 }

@@ -12,12 +12,15 @@ import { RouteMap } from '../../src/components/RouteMap';
 import { useRequestFormStore } from '../../src/store/requestForm';
 import {
   RequestScreen,
+  type RequestThemeColors,
   SectionLabel,
   requestColors,
+  useRequestThemeColors,
 } from '../../src/components/request/PaperRequestFlow';
 import { BusTripResultRow } from '../../src/components/BusTripResultRow';
 import { TripResultRow } from '../../src/components/TripResultRow';
 import { useTranslation } from '../../src/i18n';
+import { isStaticDemoMode } from '../../src/lib/demoMode';
 
 type CarTripResult = {
   id: string;
@@ -95,6 +98,8 @@ export default function RequestResultsScreen(): JSX.Element {
     setSelectedBusSeatNumbers,
   } = useRequestFormStore();
   const [selectedFilter, setSelectedFilter] = useState<ResultsFilter>('price');
+  const isDemoMode = isStaticDemoMode();
+  const colors = useRequestThemeColors();
 
   const carTripsQuery = useQuery({
     queryKey: ['trips', 'list', origin, destination],
@@ -183,11 +188,12 @@ export default function RequestResultsScreen(): JSX.Element {
 
   if (!isLoading && activeItems.length === 0) {
     return (
-      <View style={styles.screenFrame}>
+      <View style={[styles.screenFrame, { backgroundColor: colors.app }]}>
         <RequestScreen scroll={false}>
           <View style={{ height: contentTopSpacer }} />
 
           <NoTripResultsState
+            colors={colors}
             summary={tripSummary}
             onChangeSearch={() => router.replace('/request')}
             title={t('request.emptyResultsTitle')}
@@ -201,12 +207,15 @@ export default function RequestResultsScreen(): JSX.Element {
   }
 
   return (
-    <View testID="request-results-screen" style={styles.screenFrame}>
+    <View
+      testID="request-results-screen"
+      style={[styles.screenFrame, { backgroundColor: colors.app }]}
+    >
       <RequestScreen>
         <View style={{ height: contentTopSpacer }} />
 
         <View style={styles.titleGroup}>
-          <Text style={styles.title}>
+          <Text style={[styles.title, { color: colors.primary }]}>
             {isLoading
               ? resultsMode === 'bus'
                 ? t('request.searchingBusTickets')
@@ -215,7 +224,7 @@ export default function RequestResultsScreen(): JSX.Element {
                 ? t('request.busTicketsFound', { count: totalResults })
                 : t('request.tripsFound', { count: totalResults })}
           </Text>
-          <Text style={styles.subtitle}>
+          <Text style={[styles.subtitle, { color: colors.secondary }]}>
             {t('request.resultsSubtitle', {
               date: date || t('common.today'),
               seats: 1,
@@ -229,6 +238,7 @@ export default function RequestResultsScreen(): JSX.Element {
             testID="request-results-filter-all"
             iconName="route"
             selected={resultsMode === 'all'}
+            colors={colors}
             onPress={() => setResultsMode('all')}
           >
             {t('request.allResults')}
@@ -237,6 +247,7 @@ export default function RequestResultsScreen(): JSX.Element {
             testID="request-results-filter-car"
             iconName="car"
             selected={resultsMode === 'car'}
+            colors={colors}
             onPress={() => setResultsMode('car')}
           >
             {t('request.cars')}
@@ -245,6 +256,7 @@ export default function RequestResultsScreen(): JSX.Element {
             testID="request-results-filter-bus"
             iconName="bus"
             selected={resultsMode === 'bus'}
+            colors={colors}
             onPress={() => setResultsMode('bus')}
           >
             {t('request.bus')}
@@ -256,6 +268,7 @@ export default function RequestResultsScreen(): JSX.Element {
             testID="request-results-sort-price"
             iconName="circleDollarSign"
             selected={selectedFilter === 'price'}
+            colors={colors}
             onPress={() => setSelectedFilter('price')}
           >
             {t('request.filterCheapest')}
@@ -264,6 +277,7 @@ export default function RequestResultsScreen(): JSX.Element {
             testID="request-results-sort-departure"
             iconName="clock"
             selected={selectedFilter === 'departure'}
+            colors={colors}
             onPress={() => setSelectedFilter('departure')}
           >
             {t('request.filterSoonest')}
@@ -271,21 +285,45 @@ export default function RequestResultsScreen(): JSX.Element {
         </View>
 
         {resultsMode === 'car' ? (
-          <View style={styles.mapPreview}>
-            <RouteMap
-              origin={featuredCarTrip?.originCoords}
-              destination={featuredCarTrip?.destinationCoords}
-              routeCoordinates={featuredCarTrip?.routeCoordinates}
-            />
+          <View
+            style={[
+              styles.mapPreview,
+              { backgroundColor: colors.surface, borderColor: colors.border },
+            ]}
+          >
+            {isDemoMode ? (
+              <DemoResultsRoutePreview
+                colors={colors}
+                eyebrow={t('request.estimatedRoute')}
+                originLabel={featuredCarTrip?.originCity ?? (origin || t('request.originFallback'))}
+                destinationLabel={
+                  featuredCarTrip?.destinationCity ??
+                  (destination || t('request.destinationFallback'))
+                }
+              />
+            ) : (
+              <RouteMap
+                origin={featuredCarTrip?.originCoords}
+                destination={featuredCarTrip?.destinationCoords}
+                routeCoordinates={featuredCarTrip?.routeCoordinates}
+              />
+            )}
           </View>
         ) : resultsMode === 'bus' ? (
-          <View style={styles.busTerminalCard}>
-            <View style={styles.busTerminalIcon}>
-              <Text style={styles.busTerminalIconText}>BUS</Text>
+          <View
+            style={[
+              styles.busTerminalCard,
+              { backgroundColor: colors.surface, borderColor: colors.border },
+            ]}
+          >
+            <View style={[styles.busTerminalIcon, { backgroundColor: colors.action }]}>
+              <Text style={[styles.busTerminalIconText, { color: colors.surface }]}>BUS</Text>
             </View>
             <View style={styles.busTerminalCopy}>
-              <Text style={styles.busTerminalTitle}>{t('request.confirmedTerminals')}</Text>
-              <Text style={styles.busTerminalSubtitle}>
+              <Text style={[styles.busTerminalTitle, { color: colors.primary }]}>
+                {t('request.confirmedTerminals')}
+              </Text>
+              <Text style={[styles.busTerminalSubtitle, { color: colors.secondary }]}>
                 {selectedBusTrip?.departureTerminal ??
                   sortedBusTrips[0]?.departureTerminal ??
                   t('request.defaultDepartureTerminal')}{' '}
@@ -300,7 +338,9 @@ export default function RequestResultsScreen(): JSX.Element {
 
         <View style={styles.listHeader}>
           <SectionLabel>{t('request.resultsSection')}</SectionLabel>
-          <Text style={styles.listMeta}>{t('request.updatedNow')}</Text>
+          <Text style={[styles.listMeta, { color: colors.tertiary }]}>
+            {t('request.updatedNow')}
+          </Text>
         </View>
 
         <View style={styles.resultsList}>
@@ -386,16 +426,58 @@ function ResultsTranslucentHeader({
   return <AppHeader title={routeLabel} onBackPress={onBackPress} floating safeAreaTop />;
 }
 
+function DemoResultsRoutePreview({
+  colors,
+  eyebrow,
+  originLabel,
+  destinationLabel,
+}: {
+  colors: RequestThemeColors;
+  eyebrow: string;
+  originLabel: string;
+  destinationLabel: string;
+}): JSX.Element {
+  return (
+    <View style={[styles.demoRoutePreview, { backgroundColor: colors.surface }]}>
+      <View style={styles.demoRouteCopy}>
+        <Text style={[styles.demoRouteEyebrow, { color: colors.tertiary }]}>{eyebrow}</Text>
+        <Text style={[styles.demoRouteTitle, { color: colors.primary }]} numberOfLines={1}>
+          {originLabel} → {destinationLabel}
+        </Text>
+      </View>
+      <View style={styles.demoRouteLineWrap}>
+        <View style={[styles.demoRouteLine, { backgroundColor: colors.action }]} />
+        <View
+          style={[
+            styles.demoRoutePoint,
+            styles.demoRouteOriginPoint,
+            { backgroundColor: colors.surface, borderColor: colors.action },
+          ]}
+        />
+        <View
+          style={[
+            styles.demoRoutePoint,
+            styles.demoRouteDestinationPoint,
+            { backgroundColor: colors.accent, borderColor: colors.action },
+          ]}
+        />
+      </View>
+    </View>
+  );
+}
+
 function ResultsPill({
   testID,
   iconName,
   selected,
+  colors,
   onPress,
   children,
 }: {
   testID?: string;
   iconName: IconName;
   selected: boolean;
+  colors: RequestThemeColors;
   onPress: () => void;
   children: string;
 }): JSX.Element {
@@ -411,13 +493,27 @@ function ResultsPill({
         <View
           style={[
             styles.resultPillShell,
+            {
+              backgroundColor: selected ? colors.accent : colors.surface,
+              borderColor: selected ? colors.primary : colors.border,
+            },
             selected ? styles.resultPillShellSelected : null,
             getPressedFeedbackStyle(pressed),
           ]}
         >
-          <Icon name={iconName} size={13} color={requestColors.primary} strokeWidth={2.6} />
+          <Icon
+            name={iconName}
+            size={13}
+            color={selected ? colors.accentText : colors.primary}
+            preserveColor
+            strokeWidth={2.6}
+          />
           <Text
-            style={[styles.resultPillText, selected ? styles.resultPillTextSelected : null]}
+            style={[
+              styles.resultPillText,
+              { color: selected ? colors.accentText : colors.primary },
+              selected ? styles.resultPillTextSelected : null,
+            ]}
             numberOfLines={1}
           >
             {children}
@@ -429,12 +525,14 @@ function ResultsPill({
 }
 
 function NoTripResultsState({
+  colors,
   summary,
   onChangeSearch,
   title,
   changeSearchLabel,
   notifyLabel,
 }: {
+  colors: RequestThemeColors;
   summary: string;
   onChangeSearch: () => void;
   title: string;
@@ -444,26 +542,42 @@ function NoTripResultsState({
   return (
     <View style={styles.emptyState}>
       <View style={styles.emptyCopy}>
-        <Text style={styles.emptyTitle}>{title}</Text>
-        <Text style={styles.emptySummary}>{summary}</Text>
+        <Text style={[styles.emptyTitle, { color: colors.primary }]}>{title}</Text>
+        <Text style={[styles.emptySummary, { color: colors.secondary }]}>{summary}</Text>
       </View>
 
-      <View style={styles.emptyMark}>
-        <View style={styles.emptyMarkInner}>
-          <View style={styles.emptyMarkDot} />
+      <View
+        style={[
+          styles.emptyMark,
+          { backgroundColor: colors.accent, borderColor: colors.accentBorder },
+        ]}
+      >
+        <View style={[styles.emptyMarkInner, { borderColor: colors.action }]}>
+          <View style={[styles.emptyMarkDot, { borderColor: colors.action }]} />
         </View>
       </View>
 
       <View style={styles.emptyActions}>
         <Pressable
           onPress={onChangeSearch}
-          style={({ pressed }) => [styles.emptyPrimaryButton, getPressedFeedbackStyle(pressed)]}
+          style={({ pressed }) => [
+            styles.emptyPrimaryButton,
+            { backgroundColor: colors.action },
+            getPressedFeedbackStyle(pressed),
+          ]}
           accessibilityRole="button"
         >
-          <Text style={styles.emptyPrimaryText}>{changeSearchLabel}</Text>
+          <Text style={[styles.emptyPrimaryText, { color: colors.surface }]}>
+            {changeSearchLabel}
+          </Text>
         </Pressable>
-        <View style={styles.emptySecondaryButton}>
-          <Text style={styles.emptySecondaryText}>{notifyLabel}</Text>
+        <View
+          style={[
+            styles.emptySecondaryButton,
+            { backgroundColor: colors.surface, borderColor: colors.border },
+          ]}
+        >
+          <Text style={[styles.emptySecondaryText, { color: colors.primary }]}>{notifyLabel}</Text>
         </View>
       </View>
     </View>
@@ -537,7 +651,56 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: requestColors.border,
     borderRadius: 22,
-    backgroundColor: requestColors.muted,
+    backgroundColor: requestColors.surface,
+  },
+  demoRoutePreview: {
+    flex: 1,
+    justifyContent: 'space-between',
+    padding: 16,
+    backgroundColor: requestColors.surface,
+  },
+  demoRouteCopy: {
+    gap: 3,
+  },
+  demoRouteEyebrow: {
+    color: requestColors.tertiary,
+    fontSize: 11,
+    lineHeight: 14,
+    fontWeight: '900',
+    textTransform: 'uppercase',
+  },
+  demoRouteTitle: {
+    color: requestColors.primary,
+    fontSize: 15,
+    lineHeight: 19,
+    fontWeight: '900',
+  },
+  demoRouteLineWrap: {
+    height: 42,
+    justifyContent: 'center',
+    paddingHorizontal: 22,
+  },
+  demoRouteLine: {
+    height: 4,
+    borderRadius: 999,
+    backgroundColor: requestColors.action,
+  },
+  demoRoutePoint: {
+    position: 'absolute',
+    top: 11,
+    width: 20,
+    height: 20,
+    borderWidth: 5,
+    borderRadius: 999,
+    backgroundColor: requestColors.surface,
+    borderColor: requestColors.action,
+  },
+  demoRouteOriginPoint: {
+    left: 18,
+  },
+  demoRouteDestinationPoint: {
+    right: 18,
+    backgroundColor: requestColors.accent,
   },
   busTerminalCard: {
     flexDirection: 'row',
