@@ -77,6 +77,7 @@ function resolveTripSearchLocation(location: string | null | undefined): TripSea
     .map((part) => part.trim())
     .filter(Boolean);
   const label = parts[0] ?? trimmedLocation;
+  const cityScope = parts.find((part) => normalizeLocationName(part) === 'buenos aires') ?? label;
   const coordinateSource = [label, ...parts.slice(1), trimmedLocation].find(
     (candidate) => knownTripOriginCoords[normalizeLocationName(candidate)] !== undefined,
   );
@@ -85,7 +86,7 @@ function resolveTripSearchLocation(location: string | null | undefined): TripSea
     return {
       ...fallbackTripSearchLocation,
       label,
-      exactOriginCity: label,
+      exactOriginCity: cityScope,
     };
   }
 
@@ -95,13 +96,13 @@ function resolveTripSearchLocation(location: string | null | undefined): TripSea
     return {
       ...fallbackTripSearchLocation,
       label,
-      exactOriginCity: label,
+      exactOriginCity: cityScope,
     };
   }
 
   return {
     label,
-    exactOriginCity: label,
+    exactOriginCity: cityScope,
     latitude: coords.latitude,
     longitude: coords.longitude,
   };

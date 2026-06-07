@@ -1,6 +1,8 @@
 import * as SecureStore from 'expo-secure-store';
 import { create } from 'zustand';
 
+import { isStaticDemoMode } from '../lib/demoMode';
+
 export type ThemeMode = 'light' | 'dark' | 'system';
 export type ResolvedTheme = 'light' | 'dark';
 
@@ -26,7 +28,11 @@ async function readThemeMode(): Promise<ThemeMode> {
       ? window.localStorage.getItem(THEME_STORAGE_KEY)
       : await SecureStore.getItemAsync(THEME_STORAGE_KEY);
 
-  return isThemeMode(value) ? value : 'system';
+  if (isThemeMode(value)) {
+    return value;
+  }
+
+  return isStaticDemoMode() ? 'light' : 'system';
 }
 
 export function resolveThemeMode(
@@ -49,7 +55,7 @@ type ThemeState = {
 
 export const useThemeStore = create<ThemeState>((set) => ({
   hydrated: false,
-  mode: 'system',
+  mode: isStaticDemoMode() ? 'light' : 'system',
   hydrate: async () => {
     const mode = await readThemeMode();
     set({ hydrated: true, mode });

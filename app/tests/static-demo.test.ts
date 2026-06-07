@@ -72,6 +72,19 @@ describe('static demo runtime', () => {
     expect(getStaticDemoSession()?.user.id).toBe('user-manuel');
   });
 
+  it('defaults the static demo theme to light when no theme is saved', async () => {
+    const { hydrateThemeStore, useThemeStore } = await import('../src/store/theme');
+
+    expect(useThemeStore.getState().mode).toBe('light');
+
+    await hydrateThemeStore();
+
+    expect(useThemeStore.getState()).toMatchObject({
+      hydrated: true,
+      mode: 'light',
+    });
+  });
+
   it('accepts known demo credentials and rejects invalid credentials', async () => {
     const { getStaticDemoSession, signInStaticDemo } = await import('../src/lib/staticDemoAuth');
 
