@@ -365,6 +365,7 @@ export default {
     tripDetails: 'Детали поездки',
     departure: 'Отправление',
     arrival: 'Прибытие',
+    estimatedRoute: 'Расчетный маршрут',
     estimatedTripTime: 'Расчетное время',
     totalKilometers: 'Всего километров',
     meetingPoint: 'Место встречи',
@@ -728,6 +729,10 @@ export default {
     freeSeats: 'свободно',
     openTripTo: 'Открыть поездку в',
     openLastTrip: 'Открыть последнюю поездку от',
+    approveRequest: 'Одобрить заявку',
+    rejectRequest: 'Отклонить заявку',
+    requestApproved: 'Заявка одобрена',
+    requestRejected: 'Заявка отклонена',
     // Meeting point & other common
     meetingPointQuestion: 'Где вы встречаете пассажиров?',
     meetingPointSubtitle: 'Выберите понятную и безопасную точку встречи.',

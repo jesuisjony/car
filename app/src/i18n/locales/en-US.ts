@@ -364,6 +364,7 @@ export default {
     tripDetails: 'Trip details',
     departure: 'Departure',
     arrival: 'Arrival',
+    estimatedRoute: 'Estimated route',
     estimatedTripTime: 'Estimated time',
     totalKilometers: 'Total kilometers',
     meetingPoint: 'Meeting point',
@@ -653,6 +654,10 @@ export default {
     freeSeats: 'free',
     openTripTo: 'Open trip to',
     openLastTrip: 'Open last trip from',
+    approveRequest: 'Approve request',
+    rejectRequest: 'Reject request',
+    requestApproved: 'Request approved',
+    requestRejected: 'Request rejected',
     // Meeting point & other common
     meetingPointQuestion: 'Where do you meet passengers?',
     meetingPointSubtitle: 'Choose a clear and safe meeting point.',
