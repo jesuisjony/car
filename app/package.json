@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "expo start --dev-client --clear --port 8083",
     "dev:web": "expo start --web --port 8083",
+    "dev:demo": "EXPO_PUBLIC_DEMO_MODE=static EXPO_PUBLIC_POSTHOG_DISABLED=true expo start --web --port 8083",
     "prebuild": "expo prebuild",
     "android": "expo run:android --port 8083",
     "android:device": "expo run:android --device --port 8083",
@@ -17,6 +18,7 @@
     "ios:device": "expo run:ios --device --port 8083",
     "build": "expo export --platform web",
     "build:demo": "EXPO_PUBLIC_DEMO_MODE=static EXPO_PUBLIC_POSTHOG_DISABLED=true expo export --platform web && cp dist/index.html dist/404.html",
+    "serve:demo": "bun ./scripts/serve-demo.ts",
     "lint": "eslint . --ext .ts,.tsx",
     "typecheck": "tsc --noEmit",
     "test": "vitest run --config vitest.config.ts",
