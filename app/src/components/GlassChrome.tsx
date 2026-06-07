@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { isStaticDemoMode } from '../lib/demoMode';
 import { useResolvedAppTheme } from '../lib/themeColors';
 
 type GlassSurfaceProps = PropsWithChildren<{
@@ -110,6 +111,7 @@ export function TopGlassScrollOverlay({
   const insets = useSafeAreaInsets();
   const resolvedTheme = useResolvedAppTheme();
   const isDark = resolvedTheme === 'dark';
+  const isDemoMode = isStaticDemoMode();
   const chromeHeight = height ?? topGlassChromeHeight;
 
   return (
@@ -118,31 +120,45 @@ export function TopGlassScrollOverlay({
         <View
           style={[
             StyleSheet.absoluteFill,
-            isDark ? styles.androidTopFillDark : styles.androidTopFill,
+            isDemoMode
+              ? styles.androidTopFillDemo
+              : isDark
+                ? styles.androidTopFillDark
+                : styles.androidTopFill,
           ]}
         />
       ) : (
-        <BlurView intensity={34} tint={isDark ? 'dark' : 'light'} style={StyleSheet.absoluteFill} />
+        <BlurView
+          intensity={isDemoMode ? 58 : 34}
+          tint={isDemoMode || isDark ? 'dark' : 'light'}
+          style={StyleSheet.absoluteFill}
+        />
       )}
       <View
         style={
-          isAndroid
-            ? isDark
-              ? styles.androidTopTintDark
-              : styles.androidTopTint
-            : isDark
-              ? styles.topTintDark
-              : styles.topTint
+          isDemoMode
+            ? styles.topTintDemo
+            : isAndroid
+              ? isDark
+                ? styles.androidTopTintDark
+                : styles.androidTopTint
+              : isDark
+                ? styles.topTintDark
+                : styles.topTint
         }
       />
-      <View style={isDark ? styles.topBorderDark : styles.topBorder} />
+      <View style={isDemoMode || isDark ? styles.topBorderDark : styles.topBorder} />
       {title ? (
         <View style={[styles.topTitleRow, { height: chromeHeight }]}>
           <Text
             testID={titleTestID}
             numberOfLines={1}
-            className="text-center text-[17px] font-bold text-primary-600 dark:text-dark-primary"
-            style={styles.topTitle}
+            className={
+              isDemoMode
+                ? 'text-center text-[17px] font-bold'
+                : 'text-center text-[17px] font-bold text-primary-600 dark:text-dark-primary'
+            }
+            style={[styles.topTitle, isDemoMode ? styles.topTitleDemo : null]}
           >
             {title}
           </Text>
@@ -162,6 +178,9 @@ const styles = StyleSheet.create({
   androidTopFillDark: {
     backgroundColor: 'rgba(21, 21, 18, 0.82)',
   },
+  androidTopFillDemo: {
+    backgroundColor: 'rgba(21, 21, 18, 0.72)',
+  },
   topOverlay: {
     position: 'absolute',
     top: 0,
@@ -177,6 +196,10 @@ const styles = StyleSheet.create({
   topTintDark: {
     ...StyleSheet.absoluteFillObject,
     backgroundColor: 'rgba(21, 21, 18, 0.24)',
+  },
+  topTintDemo: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(21, 21, 18, 0.44)',
   },
   androidTopTint: {
     ...StyleSheet.absoluteFillObject,
@@ -216,5 +239,8 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     lineHeight: 22,
     textAlign: 'center',
+  },
+  topTitleDemo: {
+    color: '#F8F6F0',
   },
 });

@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon, getPressedFeedbackStyle } from '@car/ui';
 
 import { useTranslation } from '../i18n';
+import { isStaticDemoMode } from '../lib/demoMode';
 import { useAppThemeColors, useResolvedAppTheme } from '../lib/themeColors';
 
 const isAndroid = Platform.OS === 'android';
@@ -32,6 +33,10 @@ export function AppHeader({
   const insets = useSafeAreaInsets();
   const colors = useAppThemeColors();
   const isDark = useResolvedAppTheme() === 'dark';
+  const isDemoMode = isStaticDemoMode();
+  const hasHeaderSurface = true;
+  const hasDemoFloatingSurface = isDemoMode && floating;
+  const headerContentColor = hasDemoFloatingSurface ? '#F8F6F0' : colors.primary;
 
   return (
     <View pointerEvents="box-none" style={[floating ? styles.floatingLayer : null, style]}>
@@ -42,30 +47,45 @@ export function AppHeader({
           { paddingTop: safeAreaTop ? insets.top + 6 : 0 },
         ]}
       >
-        {isAndroid ? (
+        {hasHeaderSurface ? (
+          isAndroid ? (
+            <View
+              pointerEvents="none"
+              style={[
+                StyleSheet.absoluteFill,
+                {
+                  backgroundColor: isDemoMode
+                    ? floating
+                      ? 'rgba(21, 21, 18, 0.72)'
+                      : colors.headerAndroidTint
+                    : floating
+                      ? colors.headerAndroidFloatingTint
+                      : colors.headerAndroidTint,
+                },
+              ]}
+            />
+          ) : (
+            <BlurView
+              intensity={hasDemoFloatingSurface ? 58 : 42}
+              tint={hasDemoFloatingSurface || isDark ? 'dark' : 'light'}
+              style={StyleSheet.absoluteFill}
+            />
+          )
+        ) : null}
+        {hasHeaderSurface ? (
           <View
             pointerEvents="none"
             style={[
-              StyleSheet.absoluteFill,
+              StyleSheet.absoluteFillObject,
               {
-                backgroundColor: floating
-                  ? colors.headerAndroidFloatingTint
-                  : colors.headerAndroidTint,
+                backgroundColor: hasDemoFloatingSurface
+                  ? 'rgba(21, 21, 18, 0.44)'
+                  : colors.headerTint,
               },
             ]}
           />
-        ) : (
-          <BlurView
-            intensity={42}
-            tint={isDark ? 'dark' : 'light'}
-            style={StyleSheet.absoluteFill}
-          />
-        )}
-        <View
-          pointerEvents="none"
-          style={[StyleSheet.absoluteFillObject, { backgroundColor: colors.headerTint }]}
-        />
-        {isAndroid ? (
+        ) : null}
+        {isAndroid && hasHeaderSurface ? (
           <View
             pointerEvents="none"
             style={[StyleSheet.absoluteFillObject, { backgroundColor: colors.headerAndroidSheen }]}
@@ -89,16 +109,28 @@ export function AppHeader({
               !onBackPress ? styles.backButtonDisabled : null,
               getPressedFeedbackStyle(pressed, !onBackPress),
               {
-                backgroundColor: isDark ? colors.surface : colors.headerButton,
+                backgroundColor: isDemoMode
+                  ? hasDemoFloatingSurface
+                    ? 'rgba(248, 246, 240, 0.12)'
+                    : colors.headerButton
+                  : isDark
+                    ? colors.surface
+                    : colors.headerButton,
               },
             ]}
             accessibilityLabel={t('common.back')}
             accessibilityRole="button"
             hitSlop={10}
           >
-            <Icon name="chevronLeft" size={22} color={colors.primary} strokeWidth={2.7} />
+            <Icon
+              name="chevronLeft"
+              size={22}
+              color={headerContentColor}
+              preserveColor={isDemoMode}
+              strokeWidth={2.7}
+            />
           </Pressable>
-          <Text numberOfLines={1} style={[styles.title, { color: colors.primary }]}>
+          <Text numberOfLines={1} style={[styles.title, { color: headerContentColor }]}>
             {title}
           </Text>
           <View style={styles.rightSlot}>{rightSlot}</View>
@@ -124,7 +156,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
   },
   inlineShell: {
-    borderRadius: 22,
+    borderRadius: 0,
   },
   floatingShell: {
     borderRadius: 0,

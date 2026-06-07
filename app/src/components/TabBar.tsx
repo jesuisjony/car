@@ -5,6 +5,7 @@ import { Icon, getPressedFeedbackStyle } from '@car/ui';
 
 import { triggerNavItemHaptic } from '../lib/haptics';
 import { tDynamic } from '../i18n';
+import { isStaticDemoMode } from '../lib/demoMode';
 import { useAppThemeColors, useResolvedAppTheme } from '../lib/themeColors';
 import { GlassSurface } from './GlassChrome';
 import { webAppContentFrameStyle } from './layout/WebAppFrame';
@@ -65,6 +66,8 @@ export function TabBar(props: TabBarProps): JSX.Element {
   const insets = useSafeAreaInsets();
   const colors = useAppThemeColors();
   const isDark = useResolvedAppTheme() === 'dark';
+  const isDemoMode = isStaticDemoMode();
+  const demoContentColor = isDark ? '#F8F6F0' : undefined;
   // tDynamic is used for dynamic tab labels during extraction phase
 
   return (
@@ -84,10 +87,26 @@ export function TabBar(props: TabBarProps): JSX.Element {
       <View style={webAppContentFrameStyle}>
         <GlassSurface
           className="h-16 flex-row items-center justify-around overflow-hidden rounded-3xl border border-white/70 dark:border-dark-border"
-          fallbackColor={isDark ? 'rgba(32, 32, 28, 0.94)' : 'rgba(244, 241, 234, 0.94)'}
-          intensity={50}
-          overlayColor={isDark ? 'rgba(248, 246, 240, 0.04)' : 'rgba(255, 255, 255, 0.04)'}
-          style={[styles.tabPill, { shadowColor: colors.action }]}
+          fallbackColor={
+            isDemoMode && isDark
+              ? 'rgba(21, 21, 18, 0.72)'
+              : isDark
+                ? 'rgba(32, 32, 28, 0.94)'
+                : 'rgba(244, 241, 234, 0.94)'
+          }
+          intensity={isDemoMode && isDark ? 58 : 50}
+          overlayColor={
+            isDemoMode && isDark
+              ? 'rgba(21, 21, 18, 0.38)'
+              : isDark
+                ? 'rgba(248, 246, 240, 0.04)'
+                : 'rgba(255, 255, 255, 0.04)'
+          }
+          style={[
+            styles.tabPill,
+            { shadowColor: colors.action },
+            isDemoMode && isDark ? styles.tabPillDemo : null,
+          ]}
         >
           {state.routes.map((route, index) => {
             const tab = tabs.find((t) => t.name === route.name);
@@ -128,7 +147,13 @@ export function TabBar(props: TabBarProps): JSX.Element {
                 className="h-13 flex-1 items-center justify-center gap-1 rounded-2xl"
                 style={({ pressed }) => [
                   styles.tabItem,
-                  isFocused ? (isDark ? styles.tabItemActiveDark : styles.tabItemActive) : null,
+                  isFocused
+                    ? isDemoMode && isDark
+                      ? styles.tabItemActiveDemo
+                      : isDark
+                        ? styles.tabItemActiveDark
+                        : styles.tabItemActive
+                    : null,
                   getPressedFeedbackStyle(pressed),
                 ]}
               >
@@ -138,7 +163,14 @@ export function TabBar(props: TabBarProps): JSX.Element {
                       name={tab.iconName}
                       size={20}
                       strokeWidth={2}
-                      color={isFocused ? colors.primary : colors.iconSecondary}
+                      color={
+                        demoContentColor
+                          ? demoContentColor
+                          : isDark && !isFocused
+                            ? colors.iconSecondary
+                            : colors.primary
+                      }
+                      preserveColor={Boolean(demoContentColor)}
                       className={
                         isFocused
                           ? 'text-primary-600 dark:text-dark-primary'
@@ -148,12 +180,16 @@ export function TabBar(props: TabBarProps): JSX.Element {
                   </View>
                   <Text
                     numberOfLines={1}
-                    className={`text-xs ${
-                      isFocused
-                        ? 'font-bold text-primary-600 dark:text-dark-primary'
-                        : 'font-semibold text-gray-800 dark:text-dark-secondary'
-                    }`}
-                    style={styles.tabLabel}
+                    className={
+                      isDemoMode
+                        ? `text-xs ${isFocused ? 'font-bold' : 'font-semibold'}`
+                        : `text-xs ${
+                            isFocused
+                              ? 'font-bold text-primary-600 dark:text-dark-primary'
+                              : 'font-semibold text-primary-600 dark:text-dark-secondary'
+                          }`
+                    }
+                    style={[styles.tabLabel, isDemoMode && isDark ? styles.tabLabelDemo : null]}
                   >
                     {tDynamic(tab.labelKey)}
                   </Text>
@@ -174,6 +210,11 @@ const styles = StyleSheet.create({
     shadowRadius: 24,
     elevation: 14,
   },
+  tabPillDemo: {
+    borderColor: 'rgba(248, 246, 240, 0.22)',
+    backgroundColor: 'rgba(21, 21, 18, 0.42)',
+    shadowOpacity: 0.16,
+  },
   tabItem: {
     backgroundColor: 'transparent',
     borderWidth: 1,
@@ -187,6 +228,10 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(248, 246, 240, 0.1)',
     borderColor: 'rgba(248, 246, 240, 0.12)',
   },
+  tabItemActiveDemo: {
+    backgroundColor: 'rgba(248, 246, 240, 0.1)',
+    borderColor: 'rgba(248, 246, 240, 0.14)',
+  },
   tabItemContent: {
     alignItems: 'center',
     justifyContent: 'center',
@@ -199,5 +244,8 @@ const styles = StyleSheet.create({
   },
   tabLabel: {
     textAlign: 'center',
+  },
+  tabLabelDemo: {
+    color: '#F8F6F0',
   },
 });
