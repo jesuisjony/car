@@ -16,6 +16,7 @@ import {
 } from '../../../src/components/request/PaperRequestFlow';
 import { OriginSheet } from '../../../src/components/request/RequestSheets';
 import { useAuthSession } from '../../../src/lib/auth';
+import { isStaticDemoMode } from '../../../src/lib/demoMode';
 import { useTranslation } from '../../../src/i18n';
 import { useNearbyTrips } from '../../../src/lib/trips';
 import { useAppThemeColors } from '../../../src/lib/themeColors';
@@ -125,7 +126,10 @@ export function ExploreScreen({ showBottomNav = false }: ExploreScreenProps): JS
   const { data: userData } = useCurrentUser({ enabled: isAuthenticated });
   const user = userData?.user;
   const profileLocationContext = useMemo(
-    () => (__DEV__ ? fallbackTripSearchLocation : resolveTripSearchLocation(user?.location)),
+    () =>
+      __DEV__ || isStaticDemoMode()
+        ? fallbackTripSearchLocation
+        : resolveTripSearchLocation(user?.location),
     [user?.location],
   );
   const [departureCity, setDepartureCity] = useState(profileLocationContext.label);
