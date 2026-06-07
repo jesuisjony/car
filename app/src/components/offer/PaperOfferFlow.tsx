@@ -9,10 +9,12 @@ import { useBottomSheetAppearHaptic } from '../../lib/haptics';
 import { AppHeader } from '../AppHeader';
 import { FloatingGlassBottomSheetBackground } from '../sheets/FloatingGlassBottomSheetBackground';
 import {
+  floatingBottomSheetGlassMetrics,
   floatingBottomSheetMetrics,
   floatingBottomSheetSurfaceStyle,
   getFloatingBottomSheetBottomGap,
 } from '../sheets/floatingBottomSheet';
+import { useResolvedAppTheme } from '../../lib/themeColors';
 
 import { paperOfferColors as offerColors } from '@car/ui';
 
@@ -285,6 +287,7 @@ export function OfferBottomSheet({
   footer?: ReactNode;
 }>): JSX.Element {
   const insets = useSafeAreaInsets();
+  const isDark = useResolvedAppTheme() === 'dark';
   const bottomGap = getFloatingBottomSheetBottomGap(insets.bottom);
 
   useBottomSheetAppearHaptic();
@@ -292,7 +295,7 @@ export function OfferBottomSheet({
   return (
     <View style={[styles.sheetScreen, { paddingBottom: bottomGap }]}>
       <View style={styles.scrim} />
-      <View style={styles.bottomSheet}>
+      <View style={[styles.bottomSheet, isDark ? styles.bottomSheetDark : null]}>
         <FloatingGlassBottomSheetBackground />
         <View style={styles.bottomSheetContent}>
           <View style={styles.sheetHandle} />
@@ -560,6 +563,9 @@ const styles = StyleSheet.create({
     paddingTop: floatingBottomSheetMetrics.paddingTop,
     paddingBottom: floatingBottomSheetMetrics.paddingBottom,
     ...floatingBottomSheetSurfaceStyle,
+  },
+  bottomSheetDark: {
+    borderColor: floatingBottomSheetGlassMetrics.darkBorderColor,
   },
   bottomSheetContent: {
     gap: 16,

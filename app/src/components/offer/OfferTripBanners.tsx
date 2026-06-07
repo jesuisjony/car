@@ -4,7 +4,7 @@ import type { DriverDashboardTrip } from '@car/shared';
 import { getPressedFeedbackStyle, Icon } from '@car/ui';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { useAppThemeColors } from '../../lib/themeColors';
+import { useDemoAwareAppThemeColors } from '../../lib/themeColors';
 import { getCurrentNumberLocale } from '../../lib/i18n/format';
 import { tDynamic } from '../../i18n';
 
@@ -85,8 +85,14 @@ function getNextTripVariantDynamic(trip: DriverDashboardTrip): NextTripBannerVar
   return 'default';
 }
 
+function formatPendingRequests(count: number): string {
+  return count === 1
+    ? tDynamic('offer.pendingRequests.one')
+    : tDynamic('offer.pendingRequests.other', { count });
+}
+
 function ChevronCircle({ tone }: { tone: 'dark' | 'accent' }): JSX.Element {
-  const colors = useAppThemeColors();
+  const colors = useDemoAwareAppThemeColors();
   const accent = tone === 'accent';
 
   return (
@@ -103,6 +109,7 @@ function ChevronCircle({ tone }: { tone: 'dark' | 'accent' }): JSX.Element {
         name="chevronRight"
         size={20}
         color={accent ? colors.bannerIcon : colors.bannerIconOnDark}
+        preserveColor
         strokeWidth={3}
       />
     </View>
@@ -136,7 +143,7 @@ function BannerPressable({
 }
 
 export function OfferTripSection({ title, meta, children }: OfferTripSectionProps): JSX.Element {
-  const colors = useAppThemeColors();
+  const colors = useDemoAwareAppThemeColors();
 
   return (
     <View style={styles.section}>
@@ -156,7 +163,7 @@ export function OfferTripSection({ title, meta, children }: OfferTripSectionProp
 }
 
 export function NextTripBanner({ trip, onPress }: OfferTripBannerProps): JSX.Element {
-  const colors = useAppThemeColors();
+  const colors = useDemoAwareAppThemeColors();
   const variant = getNextTripVariantDynamic(trip);
   const amount = formatCurrency(trip.currency, getUpcomingTotalAmountDynamic(trip));
   const timeLabel = `${trip.date} · ${trip.departureTime}`;
@@ -169,13 +176,16 @@ export function NextTripBanner({ trip, onPress }: OfferTripBannerProps): JSX.Ele
       <BannerPressable
         trip={trip}
         onPress={onPress}
-        accessibilityLabel={`${tDynamic('offer.reviewRequests')} ${tDynamic('offer.pendingRequests', { count: pendingRequestCount })} ${tDynamic('common.for')} ${destinationCity}`}
+        accessibilityLabel={`${tDynamic('offer.reviewRequests')} ${formatPendingRequests(pendingRequestCount)} ${tDynamic('common.for')} ${destinationCity}`}
         style={[styles.pendingCard, { backgroundColor: colors.bannerStrong }]}
       >
         <View style={styles.pendingStatusRow}>
           <View style={[styles.pendingDot, { backgroundColor: colors.accent }]} />
-          <BannerText numberOfLines={1} style={[styles.pendingStatus, { color: colors.accent }]}>
-            {tDynamic('offer.pendingRequests', { count: pendingRequestCount })}
+          <BannerText
+            numberOfLines={1}
+            style={[styles.pendingStatus, { color: colors.bannerStrongText }]}
+          >
+            {formatPendingRequests(pendingRequestCount)}
           </BannerText>
         </View>
 
@@ -193,10 +203,7 @@ export function NextTripBanner({ trip, onPress }: OfferTripBannerProps): JSX.Ele
           >
             {tDynamic('offer.tripTo')} {destinationCity}
           </BannerText>
-          <BannerText
-            numberOfLines={1}
-            style={[styles.pendingTime, { color: colors.bannerOnDarkMuted }]}
-          >
+          <BannerText numberOfLines={1} style={[styles.pendingTime, { color: colors.inverse }]}>
             {timeLabel}
           </BannerText>
           <BannerText
@@ -303,7 +310,7 @@ export function NextTripBanner({ trip, onPress }: OfferTripBannerProps): JSX.Ele
 }
 
 export function LatestTripBanner({ trip, onPress }: OfferTripBannerProps): JSX.Element {
-  const colors = useAppThemeColors();
+  const colors = useDemoAwareAppThemeColors();
   const amount = formatIncome(trip.currency, trip.totalAmount ?? trip.price);
 
   return (

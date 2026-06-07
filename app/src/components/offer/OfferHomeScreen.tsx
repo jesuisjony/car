@@ -9,7 +9,8 @@ import { useAuthSession } from '../../lib/auth';
 import { tDynamic, useTranslation } from '../../i18n';
 import { useDriverDashboard } from '../../lib/driver';
 import { getFirstName, useCurrentUser } from '../../lib/user';
-import { useAppThemeColors } from '../../lib/themeColors';
+import { isStaticDemoMode } from '../../lib/demoMode';
+import { useDemoAwareAppThemeColors } from '../../lib/themeColors';
 import { useFlowProgressStore } from '../../store/flowProgress';
 import { useOfferFormStore } from '../../store/offerForm';
 import {
@@ -67,7 +68,8 @@ export function OfferHomeScreen({
   const router = useRouter();
   const insets = useSafeAreaInsets();
   // Using tDynamic during extraction to avoid deep type instantiation errors
-  const colors = useAppThemeColors();
+  const isDemoMode = isStaticDemoMode();
+  const colors = useDemoAwareAppThemeColors();
   const { user: sessionUser } = useAuthSession();
   const { data: userData } = useCurrentUser();
   const { data: dashboardData, refetch: refetchDriverDashboard } = useDriverDashboard();
@@ -279,7 +281,13 @@ export function OfferHomeScreen({
               >
                 {tDynamic('offer.viewAll')}
               </Text>
-              <Icon name="chevronRight" size={16} color={colors.actionText} strokeWidth={2.6} />
+              <Icon
+                name="chevronRight"
+                size={16}
+                color={colors.actionText}
+                preserveColor
+                strokeWidth={2.6}
+              />
             </Pressable>
           </View>
           <Text style={[styles.balanceValue, { color: colors.actionText }]}>
@@ -312,6 +320,8 @@ export function OfferHomeScreen({
           dateLabel={formatHomeDateLabel(date)}
           seatsLabel={tDynamic('offer.seatsLabelShort', { count: seats })}
           actionLabel={tDynamic('offer.publishTripAction')}
+          cornerPillIconColor={isDemoMode ? colors.primary : undefined}
+          dateIconColor={isDemoMode ? colors.primary : undefined}
           onOriginPress={() => setActiveSheet('origin')}
           onDestinationPress={() => {
             setActiveSheet('destination');
@@ -352,7 +362,7 @@ export function OfferHomeScreen({
           <OfferTripSection title={tDynamic('offer.lastTrips')} meta={tDynamic('offer.lastCharge')}>
             <LatestTripBanner
               trip={latestCompletedTrip}
-              onPress={() => router.push('/trips/history')}
+              onPress={() => router.push(`/trips/${latestCompletedTrip.id}`)}
             />
           </OfferTripSection>
         ) : null}
@@ -410,7 +420,7 @@ function ExternalReputationImportBanner({
   providerLabel: string;
   onPress: () => void;
 }): JSX.Element {
-  const colors = useAppThemeColors();
+  const resolvedColors = useDemoAwareAppThemeColors();
   const { t } = useTranslation();
 
   return (
@@ -422,19 +432,25 @@ function ExternalReputationImportBanner({
       onPress={onPress}
       style={[
         styles.externalBanner,
-        { backgroundColor: colors.bannerSoft, borderColor: colors.border },
+        { backgroundColor: resolvedColors.bannerSoft, borderColor: resolvedColors.border },
       ]}
     >
       <Image source={carpoolearLogo} style={styles.logo} />
       <View style={styles.externalBannerCopy}>
-        <Text style={[styles.externalBannerTitle, { color: colors.bannerSoftText }]}>
+        <Text style={[styles.externalBannerTitle, { color: resolvedColors.bannerSoftText }]}>
           {t('offer.externalReputationBannerTitle', { provider: providerLabel })}
         </Text>
-        <Text style={[styles.externalBannerDescription, { color: colors.bannerMuted }]}>
+        <Text style={[styles.externalBannerDescription, { color: resolvedColors.secondary }]}>
           {t('offer.externalReputationBannerDescription')}
         </Text>
       </View>
-      <Icon name="chevronRight" size={18} color={colors.bannerSoftText} strokeWidth={2.6} />
+      <Icon
+        name="chevronRight"
+        size={18}
+        color={resolvedColors.bannerSoftText}
+        preserveColor
+        strokeWidth={2.6}
+      />
     </Pressable>
   );
 }
