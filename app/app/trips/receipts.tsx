@@ -2,20 +2,26 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { AppHeader } from '../../src/components/AppHeader';
+import { SecondaryButton } from '@car/ui';
 
-import { useTrip } from '../../src/lib/trips';
-import { getCurrentNumberLocale } from '../../src/lib/i18n/format';
+import { AppHeader } from '../../src/components/AppHeader';
 import { tDynamic } from '../../src/i18n';
+import { getCurrentNumberLocale } from '../../src/lib/i18n/format';
+import { useTrip } from '../../src/lib/trips';
 
 export default function TripsReceiptsScreen(): JSX.Element {
   const router = useRouter();
-  const { tripId } = useLocalSearchParams<{ tripId: string }>();
+  const { tripId } = useLocalSearchParams<{ tripId: string | string[] }>();
   const insets = useSafeAreaInsets();
-  const { data, isLoading } = useTrip(tripId);
+  const resolvedTripId = Array.isArray(tripId) ? (tripId[0] ?? '') : (tripId ?? '');
+  const { data, isLoading } = useTrip(resolvedTripId);
   const trip = data?.trip;
 
-  if (isLoading || !trip) {
+  if (!resolvedTripId) {
+    return <ReceiptErrorState onBackPress={() => router.back()} topPadding={insets.top + 24} />;
+  }
+
+  if (isLoading) {
     return (
       <View
         className="flex-1 items-center justify-center bg-cream-50"
@@ -29,6 +35,10 @@ export default function TripsReceiptsScreen(): JSX.Element {
         </Text>
       </View>
     );
+  }
+
+  if (!trip) {
+    return <ReceiptErrorState onBackPress={() => router.back()} topPadding={insets.top + 24} />;
   }
 
   return (
@@ -120,5 +130,28 @@ export default function TripsReceiptsScreen(): JSX.Element {
         </View>
       </View>
     </ScrollView>
+  );
+}
+
+function ReceiptErrorState({
+  onBackPress,
+  topPadding,
+}: {
+  onBackPress: () => void;
+  topPadding: number;
+}): JSX.Element {
+  return (
+    <View
+      className="flex-1 items-center justify-center bg-cream-50 px-6 dark:bg-dark-bg"
+      style={{ gap: 16, paddingTop: topPadding }}
+    >
+      <Text
+        className="text-center text-base font-bold text-gray-500 dark:text-dark-tertiary"
+        style={{ fontFamily: 'PlusJakartaSans-Bold', lineHeight: 22 }}
+      >
+        {tDynamic('common.errorGeneric')}
+      </Text>
+      <SecondaryButton label={tDynamic('common.back')} size="md" onPress={onBackPress} />
+    </View>
   );
 }
