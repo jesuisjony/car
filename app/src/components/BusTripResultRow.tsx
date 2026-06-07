@@ -2,7 +2,7 @@ import type { BusTripSummary } from '@car/shared';
 import { Icon, getPressedFeedbackStyle } from '@car/ui';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { useAppThemeColors } from '../lib/themeColors';
+import { useDemoAwareAppThemeColors } from '../lib/themeColors';
 import { getCurrentNumberLocale } from '../lib/i18n/format';
 import { tDynamic } from '../i18n';
 
@@ -41,7 +41,7 @@ export function BusTripResultRow({
   onPress: () => void;
   testID?: string;
 }): JSX.Element {
-  const colors = useAppThemeColors();
+  const colors = useDemoAwareAppThemeColors();
   const lowestPriceArsCents = getLowestSeatPriceArsCents(trip);
 
   return (
@@ -183,6 +183,7 @@ export function BusTripResultRow({
                 name={amenity === 'air' ? 'wind' : amenity === 'recline' ? 'armchair' : 'ticket'}
                 size={14}
                 color={colors.primary}
+                preserveColor
                 strokeWidth={2.2}
               />
             </View>

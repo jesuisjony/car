@@ -28,6 +28,8 @@ type SearchCardProps = {
   actionDisabled?: boolean;
   cornerPillLabel?: string;
   cornerPillAccessibilityLabel?: string;
+  cornerPillIconColor?: string;
+  dateIconColor?: string;
   statusLabel?: string;
   onSearchPress?: () => void;
   onCornerPillPress?: () => void;
@@ -49,6 +51,8 @@ export function SearchCard({
   actionDisabled = false,
   cornerPillLabel,
   cornerPillAccessibilityLabel,
+  cornerPillIconColor,
+  dateIconColor,
   onSearchPress,
   onCornerPillPress,
   onDatePress,
@@ -197,7 +201,9 @@ export function SearchCard({
         <Icon
           name="bus"
           size={14}
+          color={cornerPillIconColor}
           className="text-gray-800 dark:text-dark-primary"
+          preserveColor={Boolean(cornerPillIconColor)}
           strokeWidth={2.5}
         />
       </Animated.View>
@@ -309,7 +315,9 @@ export function SearchCard({
           <Icon
             name="calendar"
             size={16}
+            color={dateIconColor}
             className="text-gray-800 dark:text-dark-primary"
+            preserveColor={Boolean(dateIconColor)}
             strokeWidth={2.5}
           />
           <Text className="text-[13px] font-bold text-gray-800 dark:text-dark-primary">
