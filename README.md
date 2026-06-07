@@ -132,10 +132,13 @@ bun run dev:android
 bun run dev:android:device
 bun run dev:api
 bun run dev:web
+bun run dev:demo
+bun run build:demo
+bun run serve:demo
 bun run dev:waitlist
 ```
 
-`bun run app:dev`, `bun run dev:app:web`, and `bun run dev:web` start the actual Expo web app. `bun run dev:waitlist` is the legacy Vite waitlist site.
+`bun run app:dev`, `bun run dev:app:web`, and `bun run dev:web` start the actual Expo web app against a live API when one is configured. `bun run dev:demo` starts the static demo site with fixture data and the desktop showcase shell. `bun run dev:waitlist` is the legacy Vite waitlist site.
 
 For a real installed app on a simulator or physical device, use the native run commands above instead of Expo Go. The first run will generate local `ios/` and `android/` folders via Expo prebuild and install a development build on the selected target.
 
@@ -185,10 +188,23 @@ Static demo behavior:
 - Desktop web shows the real Expo app inside a phone-like simulator frame; mobile browsers use the
   full viewport.
 
-Build locally:
+Run the demo site locally:
 
 ```bash
-bun --cwd app run build:demo
+# Hot reload while working on the demo UI (opens http://localhost:8083)
+bun run dev:demo
+
+# Production-like static build + local preview (opens http://localhost:4173)
+bun run build:demo
+bun run serve:demo
+```
+
+`bun run dev:web` is **not** the demo site. It starts the regular Expo web app and expects a backend unless you configure static demo env vars yourself.
+
+Build only (same output Cloudflare Pages uses):
+
+```bash
+bun run build:demo
 ```
 
 Deploy with Cloudflare Pages Git integration:
