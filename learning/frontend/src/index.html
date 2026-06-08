@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Full Stack Learning Hub</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <aside class="sidebar" aria-label="Lessons">
+        <div class="brand">
+          <span class="brand-mark">FS</span>
+          <div>
+            <p class="eyebrow">Car project</p>
+            <h1>Full Stack Learning Hub</h1>
+          </div>
+        </div>
+
+        <label class="search-label" for="lesson-search">Search concepts</label>
+        <input id="lesson-search" class="search-input" placeholder="routes, models, frontend..." />
+
+        <nav id="lesson-nav" class="lesson-nav"></nav>
+      </aside>
+
+      <section class="content">
+        <div class="topbar">
+          <div>
+            <p class="eyebrow">Learn step by step</p>
+            <h2 id="lesson-title">Loading lessons</h2>
+          </div>
+          <button id="next-lesson" class="secondary-button" type="button">Next lesson</button>
+        </div>
+
+        <section class="lesson-hero">
+          <p id="lesson-goal" class="goal"></p>
+          <div class="concept-box">
+            <h3>Mental model</h3>
+            <p id="mental-model"></p>
+          </div>
+        </section>
+
+        <section class="grid-two">
+          <article class="section-block">
+            <h3>How It Works</h3>
+            <div id="flow-list" class="flow-list"></div>
+          </article>
+
+          <article class="section-block">
+            <h3>Real Files To Look At</h3>
+            <ul id="car-files" class="file-list"></ul>
+          </article>
+        </section>
+
+        <section class="section-block">
+          <div class="section-header">
+            <h3>Small Code Example</h3>
+            <div id="example-tabs" class="tabs"></div>
+          </div>
+          <pre class="code-panel"><code id="code-example"></code></pre>
+          <div id="code-explanation" class="explanation-list"></div>
+        </section>
+
+        <section class="grid-two">
+          <article class="section-block">
+            <h3>Try This</h3>
+            <p id="exercise-text" class="exercise"></p>
+          </article>
+
+          <article class="section-block">
+            <h3>Check Your Understanding</h3>
+            <p id="quiz-question" class="quiz-question"></p>
+            <div id="quiz-options" class="quiz-options"></div>
+            <p id="quiz-result" class="quiz-result" role="status"></p>
+          </article>
+        </section>
+
+        <section class="section-block">
+          <div class="section-header">
+            <div>
+              <p class="eyebrow">Simple Words</p>
+              <h3>Concept Glossary</h3>
+            </div>
+            <input id="concept-search" class="concept-search" placeholder="Search layers, routes, state..." />
+          </div>
+          <div id="concept-grid" class="concept-grid"></div>
+        </section>
+      </section>
+    </main>
+
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>
