@@ -1,0 +1,8 @@
+{
+  "name": "learning-backend",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "bun run src/server.ts"
+  }
+}
